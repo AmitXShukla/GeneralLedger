@@ -1,0 +1,77 @@
+# Preface {.unnumbered}
+
+> **About this edition (version 2.0)**
+>
+> This book is a revised edition of my earlier General Ledger book, which was written in Julia in 2023. The original book and code are at <https://github.com/AmitXShukla/GeneralLedger/tree/v1-julia>.
+>
+> Version 2.0 is rewritten in Python. It keeps the core ideas of the first edition and adds new topics that reflect how far AI has come since then, such as transformers, large language models and graph analytics.
+
+Every company, big or small, has to answer the same simple questions.
+How much money do we have? Who owes us money? Whom do we owe?
+Did we make a profit last month?
+
+The software that answers these questions is called an **ERP**
+(Enterprise Resource Planning) system. At the center of every ERP sits
+one module: the **general ledger**. Sales, purchases, payroll,
+inventory and taxes all end up in the general ledger as accounting entries.
+
+This book shows you how a general ledger works by building one in Python,
+step by step. We start with the basic idea of debits and credits. We end
+with statistics and machine learning on ledger data.
+
+## The ERP from Scratch series
+
+This book is the first of four in the **ERP from Scratch** series. Together, the four books are one course, all in Python, that builds a working ERP from double-entry basics to AI agents. Every module in the series posts journal entries into the general ledger you build in this book, so all four books share one data model.
+
+1. **General ledger** (this book): the core that every other module posts into.
+2. **Procure to pay**: buying from suppliers and paying them.
+3. **E-commerce**: selling to customers and collecting the cash.
+4. **AI agents**: assistants that read and act across all three.
+
+## Who this book is for
+
+- You know basic Python: variables, functions, lists, dictionaries and loops.
+- You do **not** need to know accounting. We explain every accounting word
+  the first time we use it.
+- English does not need to be your first language. We use short sentences
+  and simple words on purpose.
+
+## How this book is organized
+
+The book has five parts.
+
+| Part | What you learn |
+|------|----------------|
+| 1. Accounting and ERP basics | What an ERP is, double-entry bookkeeping, the chart of accounts, journal entries, storing a ledger in SQLite, closing a period |
+| 2. Building the ledger | Sub-ledgers, Postgres, loading data, financial statements, multiple currencies |
+| 3. Analytics and visualization | Self-service reports and dashboards on ledger data |
+| 4. Math foundations | Probability, statistics, calculus and optimization, explained with ledger examples |
+| 5. ML for GL | Forecasting, anomaly detection, deep learning, NLP and graphs on finance data |
+
+Each chapter is also a YouTube episode. The code for each chapter has
+its own tag in the repository (`ch01`, `ch02` and so on), so you can start
+from exactly the same point as the video.
+
+## The sample company
+
+All examples use **Riverbend Coffee Roasters**. It roasts coffee in
+Seattle, runs four cafes (Seattle, Portland, Denver and Austin), sells
+coffee beans to grocery stores and offices, and has an online store.
+
+::: {.callout-note title="This is sample data"}
+Riverbend Coffee Roasters is not a real company. We create its numbers
+with Python, so they look and behave like the books of a real small
+business. Real ERP data has the same shape: accounts, journals, dates,
+departments and amounts. So everything you learn here works on real data too.
+:::
+
+## How to read the code
+
+Code in this book looks like this:
+
+```python
+from erp_gl import JournalEntry
+```
+
+You can type it into a Jupyter notebook or run the chapter files yourself.
+Chapter 3 shows how to set up Python on your computer or in the cloud.

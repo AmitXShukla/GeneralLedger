@@ -1,0 +1,932 @@
+# Training and predicting with deep learning on GL data {#sec-ch39}
+
+**In this chapter**
+
+- How to train neural networks on ledger data with scikit-learn's `MLPRegressor` and `MLPClassifier`, with feature scaling and early stopping.
+- Forecasting next-day cafe sales per location, tested walk-forward against the seasonal-naive and linear baselines.
+- Suggesting accounts for an "uncategorised" queue of bank and card lines, with a confusion matrix.
+- An autoencoder that scores unusual daily entries, compared with an isolation forest on planted anomalies.
+- How to explain a network's predictions (permutation importance), what the same model looks like in PyTorch, and when deep learning is not worth it.
+
+## Three jobs at month end
+
+It is the second working day of the month at Riverbend. Three people
+have three problems, and all three have data in the general ledger.
+
+- **The operations planner** must decide tonight how much milk to order
+  and how many baristas to schedule tomorrow, for each of the four
+  cafes. They want a forecast of tomorrow's sales per cafe.
+- **The accounts payable clerk** has 900 bank and card lines in the
+  "uncategorised" queue. Each one needs an account before the books can
+  close. They want the system to suggest the account.
+- **The controller** signs off on 1,460 daily cafe entries a year. They
+  cannot read them all. They want the strange ones put at the top of the
+  list.
+
+These are the same use cases my old Julia book listed for deep learning
+on the ledger: predict amounts by account and region, classify lines,
+and find unusual invoices. @sec-ch38 built a neural network from scratch
+to understand how it works. In this chapter we use scikit-learn's ready
+networks, the way you would at work, and we keep asking one question:
+**is the network better than something simpler?**
+
+@fig-dl-workflow shows the workflow we follow for every job. It is the
+same for every model in this book. Only the middle box changes.
+
+```{mermaid}
+%%| label: fig-dl-workflow
+%%| fig-cap: "The workflow for every job in this chapter. The network is only one box. The steps around it (features, scaling, a baseline, an honest test and an explanation) decide whether the result can be trusted."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    GL[("Ledger lines<br/>lines_frame()")] --> F["Features<br/>lags, calendar, text"]
+    F --> S["Scale<br/>fit on training data only"]
+    S --> M["Train network<br/>early stopping"]
+    S --> B["Train baseline<br/>naive or linear"]
+    M --> T["Test on held-out data<br/>walk-forward"]
+    B --> T
+    T --> E["Explain<br/>permutation importance"]
+    E --> U(["Use with a person<br/>in the loop"])
+```
+
+## The tools: MLPRegressor and MLPClassifier
+
+**MLP** stands for **multi-layer perceptron**, an old name for the kind
+of network we built in @sec-ch38: layers of neurons, each a weighted sum
+plus an activation. scikit-learn has two versions. `MLPRegressor`
+predicts a number (sales in dollars) with squared error as its loss.
+`MLPClassifier` predicts a class (an account) with cross-entropy as its
+loss. Both do backpropagation and gradient descent for us.
+
+The settings we use most:
+
+| Setting | What it means | Our usual choice |
+|---------|---------------|------------------|
+| `hidden_layer_sizes` | Units in each hidden layer, for example `(32, 16)` for two layers | Small: 8 to 64 units |
+| `activation` | `"relu"` (default), `"tanh"` or `"logistic"` (sigmoid) | Default, or tanh for tiny networks |
+| `solver` | The optimizer: `"adam"` (default), `"lbfgs"` or `"sgd"` | `"lbfgs"` for small data, `"adam"` for larger |
+| `alpha` | Strength of the L2 penalty, the $\lambda$ from @sec-ch38 | Chosen on validation data |
+| `early_stopping` | Hold back part of the training data and stop when it stops improving | `True` with `"adam"` |
+| `random_state` | Seed for the random starting weights | Always fixed |
+
+**Adam** is gradient descent with two improvements: each weight gets its
+own step size, and steps keep some momentum from earlier steps. It is
+the usual optimizer for large networks. **L-BFGS**, which we met in
+@sec-ch38, is often better for small tables like ours.
+
+Networks need **feature scaling** even more than linear regression does
+(@sec-ch35). A raw amount of 3,000 next to a 0 or 1 calendar flag pushes
+tanh and sigmoid units into their flat parts, where the gradient is
+almost zero. So every model in this chapter is a scikit-learn
+**pipeline**: a `StandardScaler` that learns the mean and standard
+deviation from the training rows only, followed by the model. The
+pipeline makes it impossible to scale with test data by mistake.
+
+## Job 1: forecast next-day sales per cafe
+
+### Features from the ledger
+
+::: {.callout-note title="This is sample data"}
+Riverbend Coffee Roasters is not a real company. The daily cafe sales
+come from `build_sample_ledger()` in the `erp_gl` package: account 4000,
+one entry per cafe per day for 2025. The generator makes Seattle the
+biggest cafe, weekends about 25% busier, winter busier than summer, and
+adds about 8% random noise each day, the way weather and luck move real
+point of sale totals.
+:::
+
+```{python}
+import warnings
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import matplotlib.dates as mdates
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.linear_model import LinearRegression
+from sklearn.neural_network import MLPRegressor
+from erp_gl.sample_data import build_sample_ledger
+
+warnings.filterwarnings("ignore")      # quiet convergence notes from small test fits
+COFFEE, CREMA, TEAL, ORANGE, BLUE = "#6f4e37", "#c8a27c", "#3b7d6e", "#f47230", "#257de0"
+money = plt.FuncFormatter(lambda v, _: f"${v:,.0f}")
+
+lines = build_sample_ledger().lines_frame()
+sales = (lines[lines.account == "4000"].groupby(["location", "date"]).credit.sum()
+         .rename("sales").reset_index())
+sales["date"] = pd.to_datetime(sales.date)
+sales = sales.sort_values(["location", "date"]).reset_index(drop=True)
+sales.pivot(index="date", columns="location", values="sales").head(3).round(0)
+```
+
+A forecast for tomorrow can only use what we know tonight. So every
+feature looks backward:
+
+- **Lag features**: sales 1, 2, 7 and 14 days ago, for the same cafe.
+  `lag_7` is "the same weekday last week".
+- **Rolling mean**: the average of the last 7 days, a smooth level.
+- **Calendar features**: the day of the week (seven 0 or 1 columns) and
+  the yearly season wave from @sec-ch35 ($\cos$ and $\sin$ of the day of
+  the year). The calendar of tomorrow is known tonight.
+- **Location**: four 0 or 1 columns, so one model serves all cafes.
+
+```{python}
+by_cafe = sales.groupby("location").sales
+for k in [1, 2, 7, 14]:
+    sales[f"lag_{k}"] = by_cafe.shift(k)                       # same cafe, k days earlier
+sales["mean_7"] = by_cafe.transform(lambda s: s.shift(1).rolling(7).mean())
+day_of_year = sales.date.dt.dayofyear
+sales["season_cos"] = np.cos(2 * np.pi * day_of_year / 365)
+sales["season_sin"] = np.sin(2 * np.pi * day_of_year / 365)
+data = sales.dropna().reset_index(drop=True)                    # first 14 days have no lags
+
+numeric = ["lag_1", "lag_2", "lag_7", "lag_14", "mean_7", "season_cos", "season_sin"]
+X = pd.concat([data[numeric],
+               pd.get_dummies(data.date.dt.dayofweek, prefix="dow").astype(float),
+               pd.get_dummies(data.location, prefix="loc").astype(float)], axis=1)
+y = data.sales
+print(f"{len(X):,} rows (cafe-days), {X.shape[1]} features")
+```
+
+### Two baselines
+
+We compare the network with two baselines from earlier chapters:
+
+- **Seasonal naive** (@sec-ch36): tomorrow will be the same as the same
+  weekday last week. That is just `lag_7`.
+- **Linear regression** (@sec-ch35) on the same features.
+
+Our score is the **mean absolute error (MAE)** in dollars per cafe-day:
+how far off the forecast is on a typical day.
+
+$$
+\text{MAE} = \frac{1}{n}\sum_{i=1}^{n} \left| y_i - \hat{y}_i \right|
+$$
+
+- $y_i$ is the actual sales of one cafe on one day, $\hat{y}_i$ the
+  forecast, and $n$ the number of cafe-days in the test period.
+
+### Early stopping
+
+Before the real test, let us watch a network train. We use the Adam
+optimizer with **early stopping**. scikit-learn holds back 15% of the
+training rows as a **validation set**. After each pass over the data,
+called an **epoch**, it scores the validation set. When the score has
+not improved for 15 epochs in a row, it stops and keeps the best
+weights. It is the "stop when the test loss turns up" lesson from
+@fig-nn-overfitting, done automatically, without ever touching the real
+test data.
+
+```{python}
+train_mask = data.date < "2025-10-01"
+mlp_adam = make_pipeline(StandardScaler(), MLPRegressor(
+    hidden_layer_sizes=(32, 16), early_stopping=True, validation_fraction=0.15,
+    n_iter_no_change=15, learning_rate_init=0.003, max_iter=2_000, random_state=0))
+mlp_adam.fit(X[train_mask], y[train_mask] / 1000)              # target in $ thousands
+net = mlp_adam[-1]
+print(f"stopped after {net.n_iter_} epochs; best validation R² {net.best_validation_score_:.3f}")
+```
+
+We give the network the target in thousands of dollars. Networks train
+best when the numbers going in and coming out are near 1.
+
+```{python}
+#| label: fig-dl-early-stopping
+#| fig-cap: "Training a two-layer network on Riverbend's cafe sales with early stopping (sample data). The training loss keeps falling, but the validation score (R², higher is better) stops improving. Training stops 15 epochs after the best validation score."
+best_epoch = int(np.argmax(net.validation_scores_)) + 1
+fig, ax1 = plt.subplots(figsize=(7, 3.8))
+ax1.plot(range(1, net.n_iter_ + 1), net.loss_curve_, color=COFFEE, lw=2.5, label="training loss")
+ax1.set(xlabel="Epoch", ylabel="Training loss (half MSE, $ thousands²)", yscale="log")
+ax2 = ax1.twinx()
+ax2.plot(range(1, net.n_iter_ + 1), net.validation_scores_, color=ORANGE, lw=2.5, label="validation R²")
+ax2.set(ylabel="Validation R²", ylim=(0, 1))
+ax1.axvline(best_epoch, color=TEAL, ls="--")
+ax1.annotate("best weights kept", (best_epoch, net.loss_curve_[best_epoch - 1]),
+             xytext=(-115, 30), textcoords="offset points", color=TEAL)
+fig.legend(loc="center", ncol=2, bbox_to_anchor=(0.5, 0.55))
+ax1.set_title("Early stopping")
+plt.show()
+```
+
+One warning. scikit-learn picks the validation rows at random. For time
+series, that lets the network peek at days next to the ones it is
+scored on. It is good enough to decide when to stop, but it is not an
+honest test. The honest test comes next.
+
+### Choosing the penalty, then a walk-forward test
+
+For a small table, L-BFGS with an L2 penalty usually beats Adam. We
+need to choose the penalty `alpha` without looking at the test months.
+So we train on January to May and score June, a **validation month**:
+
+```{python}
+def make_mlp(alpha):
+    return make_pipeline(StandardScaler(), MLPRegressor(
+        hidden_layer_sizes=(16,), solver="lbfgs", alpha=alpha, max_iter=2_000, random_state=0))
+
+def mae(actual, forecast):
+    return float(np.mean(np.abs(np.asarray(actual) - np.asarray(forecast))))
+
+fit_rows = data.date < "2025-06-01"
+val_rows = (data.date >= "2025-06-01") & (data.date < "2025-07-01")
+alpha_scores = {a: mae(y[val_rows], make_mlp(a).fit(X[fit_rows], y[fit_rows] / 1000)
+                       .predict(X[val_rows]) * 1000) for a in [0.01, 0.1, 1, 10, 100]}
+best_alpha = min(alpha_scores, key=alpha_scores.get)
+print({a: round(s) for a, s in alpha_scores.items()}, "-> alpha =", best_alpha)
+```
+
+A strong penalty wins. Remember this. It will matter at the end of the
+chapter.
+
+Now the real test. A single train/test split tells us how a model did
+in one period. A **walk-forward test** repeats it the way the model
+would really be used: train on everything before a month, forecast that
+month, then move forward one month and train again
+(@fig-dl-walk-forward-plan).
+
+```{mermaid}
+%%| label: fig-dl-walk-forward-plan
+%%| fig-cap: "A walk-forward test. Each fold trains on all days before the test month and forecasts that month. The training window grows by one month each time, as it would in real use."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart TB
+    A["Train: Jan to Jun"] --> A2["Test: Jul"]
+    B["Train: Jan to Jul"] --> B2["Test: Aug"]
+    C["Train: Jan to Aug"] --> C2["Test: Sep"]
+    D["..."] --> D2["..."]
+    E["Train: Jan to Nov"] --> E2["Test: Dec"]
+```
+
+```{python}
+results, december = [], None
+for month in range(7, 13):
+    start = pd.Timestamp(2025, month, 1)
+    train = data.date < start
+    test = (data.date >= start) & (data.date < start + pd.offsets.MonthBegin(1))
+    linear = make_pipeline(StandardScaler(), LinearRegression()).fit(X[train], y[train])
+    mlp = make_mlp(best_alpha).fit(X[train], y[train] / 1000)
+    forecasts = {"seasonal naive": data.loc[test, "lag_7"], "linear regression": linear.predict(X[test]),
+                 "neural network": mlp.predict(X[test]) * 1000}
+    results.append({"month": start.strftime("%b")} | {k: mae(y[test], v) for k, v in forecasts.items()})
+    if month == 12:
+        december = data[test].assign(**{k: np.asarray(v) for k, v in forecasts.items()})
+walk = pd.DataFrame(results).set_index("month")
+walk.loc["average"] = walk.mean()
+walk.style.format("${:,.0f}")
+```
+
+```{python}
+#| label: fig-dl-walk-forward
+#| fig-cap: "Walk-forward test, July to December (sample data): mean absolute error per cafe-day for each model. Lower is better. Both learned models beat the seasonal-naive baseline every month. The network and linear regression are close."
+fig, ax = plt.subplots(figsize=(8, 3.8))
+months = walk.index[:-1]
+for i, (name, col) in enumerate([("seasonal naive", "grey"), ("linear regression", TEAL),
+                                 ("neural network", ORANGE)]):
+    ax.bar(np.arange(len(months)) + (i - 1) * 0.27, walk.loc[months, name], width=0.27,
+           color=col, label=name)
+ax.set_xticks(np.arange(len(months)), months)
+ax.yaxis.set_major_formatter(money)
+ax.set(ylabel="MAE per cafe-day", title="Walk-forward forecast error by month")
+ax.legend(ncol=3, fontsize=8, loc="upper left")
+plt.show()
+```
+
+```{python}
+#| label: fig-dl-forecast-pdx
+#| fig-cap: "Next-day forecasts for the Portland cafe in December, from models trained on January to November (sample data). Both learned models follow the weekend rhythm. The seasonal-naive forecast copies last week, including last week's noise."
+pdx = december[december.location == "PDX"]
+fig, ax = plt.subplots(figsize=(8, 3.8))
+ax.plot(pdx.date, pdx.sales, color="black", marker="o", ms=4, lw=1, label="actual")
+for name, col, style in [("seasonal naive", "grey", ":"), ("linear regression", TEAL, "--"),
+                         ("neural network", ORANGE, "-")]:
+    ax.plot(pdx.date, pdx[name], color=col, ls=style, lw=2, label=name)
+ax.yaxis.set_major_formatter(money)
+ax.xaxis.set_major_formatter(mdates.DateFormatter("%d %b"))
+ax.set(ylabel="Daily sales", title="Portland cafe, December: actual and next-day forecasts")
+ax.legend(ncol=4, fontsize=8, loc="upper left")
+plt.show()
+```
+
+The result is honest and a little humbling. The network beats the
+seasonal-naive baseline by a wide margin, but so does linear regression,
+and the two are about equal. Look back at how the sample data was made:
+size of the cafe, times a weekend factor, times a smooth season, times
+noise. That is a simple pattern, and once the features describe it, a
+straight line can follow it. There is nothing hidden left for the
+network to find. The rest of the error is the daily noise that no model
+can predict.
+
+### Learning curves: how much history does a network need?
+
+A **learning curve** shows test error against the amount of training
+data. We keep October to December as the test set and train each model
+on only the last few weeks before it.
+
+```{python}
+test = data.date >= "2025-10-01"
+sizes = [21, 42, 84, 168, 259]
+curve = []
+for days in sizes:
+    window = (data.date < "2025-10-01") & (data.date >= pd.Timestamp("2025-10-01") - pd.Timedelta(days=days))
+    lin = make_pipeline(StandardScaler(), LinearRegression()).fit(X[window], y[window])
+    net_small = make_mlp(best_alpha).fit(X[window], y[window] / 1000)
+    curve.append((days, mae(y[test], lin.predict(X[test])), mae(y[test], net_small.predict(X[test]) * 1000)))
+curve = pd.DataFrame(curve, columns=["days", "linear regression", "neural network"])
+naive_test = mae(y[test], data.loc[test, "lag_7"])
+```
+
+```{python}
+#| label: fig-dl-learning-curve
+#| fig-cap: "Learning curves (sample data): test error for October to December against the number of days of history used for training. With three weeks of history both models are worse than seasonal naive. The network, held back by its strong penalty, recovers sooner than plain linear regression. Both need some weeks of data before they pay off."
+fig, ax = plt.subplots(figsize=(7, 3.8))
+ax.plot(curve.days, curve["linear regression"], "o-", color=TEAL, lw=2.5, label="linear regression")
+ax.plot(curve.days, curve["neural network"], "s-", color=ORANGE, lw=2.5, label="neural network")
+ax.axhline(naive_test, color="grey", ls=":", lw=2, label="seasonal naive (needs no training)")
+ax.set_xscale("log")
+ax.xaxis.set_minor_locator(plt.NullLocator())
+ax.set_xticks(sizes, [str(s) for s in sizes])
+ax.yaxis.set_major_formatter(money)
+ax.set(xlabel="Days of training history (log scale)", ylabel="Test MAE per cafe-day",
+       title="More history, better forecasts")
+ax.legend()
+plt.show()
+```
+
+With only three weeks of history, every weekday appears three times per
+cafe, and both models overfit. Here the network does better than linear
+regression with little data, because its strong L2 penalty keeps it from
+chasing the noise, while plain linear regression has no brake at all. A
+new cafe should still start with seasonal naive. The general rule:
+flexible models need enough data, or a strong penalty, before they beat
+a simple one.
+
+### Explaining the forecast: permutation importance
+
+A planner will not trust a number they cannot explain. One simple way to
+explain any model, network or not, is **permutation importance**. Take
+the test data, shuffle one feature so its values land on the wrong rows,
+and measure how much worse the forecast gets. If the error jumps, the
+model relied on that feature. If nothing changes, the feature did not
+matter. We shuffle related columns together, for example all seven
+day-of-week columns as one group.
+
+$$
+\text{importance}_j = \text{MAE}\big(\text{test data with feature } j \text{ shuffled}\big) - \text{MAE}\big(\text{test data}\big)
+$$
+
+- $j$ is one feature or group of features.
+- A bigger number means the model leans harder on that feature.
+
+```{python}
+final_net = make_mlp(best_alpha).fit(X[~test], y[~test] / 1000)
+X_test, y_test = X[test], y[test]
+base_mae = mae(y_test, final_net.predict(X_test) * 1000)
+groups = {"sales yesterday": ["lag_1"], "sales 2 days ago": ["lag_2"],
+          "same weekday last week": ["lag_7"], "same weekday 2 weeks ago": ["lag_14"],
+          "7-day average": ["mean_7"], "season": ["season_cos", "season_sin"],
+          "day of week": [c for c in X if c.startswith("dow_")],
+          "cafe": [c for c in X if c.startswith("loc_")]}
+rng = np.random.default_rng(39)
+importance = {}
+for name, cols in groups.items():
+    rises = []
+    for _ in range(5):
+        shuffled = X_test.copy()
+        shuffled[cols] = X_test[cols].to_numpy()[rng.permutation(len(X_test))]
+        rises.append(mae(y_test, final_net.predict(shuffled) * 1000) - base_mae)
+    importance[name] = np.mean(rises)
+importance = pd.Series(importance).sort_values()
+```
+
+```{python}
+#| label: fig-dl-importance
+#| fig-cap: "Permutation importance of the network's features on the October to December test set (sample data). Shuffling which cafe it is or the day of week makes the forecast much worse. The recent sales features matter less, and single lags least, because they overlap: each one carries much of the same information."
+fig, ax = plt.subplots(figsize=(7, 3.8))
+ax.barh(importance.index, importance.values, color=[ORANGE if v == importance.max() else CREMA
+                                                    for v in importance.values])
+ax.xaxis.set_major_formatter(money)
+ax.set(xlabel="Increase in test MAE when shuffled", title="What the sales network relies on")
+plt.show()
+```
+
+The network learned what a planner would say: "Seattle is our biggest
+cafe, Saturdays are busy, and this cafe has been doing about this much
+lately." That is a good sign.
+If the top feature were something odd, such as a row number, we would
+suspect a mistake in the data. scikit-learn has the same idea built in
+as `sklearn.inspection.permutation_importance`, which shuffles one
+column at a time.
+
+## Job 2: suggest accounts for the uncategorised queue
+
+### The queue
+
+Every bank and card feed brings lines that nobody has coded yet: a card
+payment to a software company, a wire to a coffee importer, a monthly
+bank fee. In a large ERP they wait in a **suspense** or "uncategorised"
+queue until a person picks the account. We want a model that suggests
+the account from three things on each line: the description text, the
+amount, and the source (bank feed, card feed or AP).
+
+::: {.callout-note title="This is sample data"}
+We generate 3,000 already-coded queue lines with numpy and Faker (fixed
+seeds), using accounts from Riverbend's chart: green coffee (1200), cost
+of goods sold (5000), rent (6100), utilities (6200), marketing (6300),
+bank fees (6500) and office and software (6600). Descriptions look like
+real bank text: vendor names, upper and lower case, store numbers, and
+some vague lines such as a marketplace purchase or a wire where only the
+amount gives a clue. About 3% of the lines carry the wrong account on
+purpose, because people make coding mistakes too.
+:::
+
+```{python}
+from faker import Faker
+
+fake = Faker("en_US")
+Faker.seed(39)
+gen = np.random.default_rng(39)
+vendor = {a: [fake.last_name() for _ in range(5)] for a in ["1200", "5000", "6100", "6200", "6300", "6600"]}
+PATTERNS = {
+    "1200": ["GREEN COFFEE {v} LOT {n}", "{v} coffee import inv {n}", "{v} GREEN BEANS PO {n}"],
+    "5000": ["MILK DELIVERY {v}", "{v} oat milk order", "PAPER CUPS 12OZ {v}", "{v} lids sleeves"],
+    "6100": ["RENT {loc} {mon}", "{v} lease payment {loc}", "ACH LANDLORD {loc}"],
+    "6200": ["{v} ENERGY {loc}", "CITY WATER SEWER {loc}", "{v} power bill", "GAS UTILITY {loc}"],
+    "6300": ["{v} ADS {mon}", "SOCIAL MEDIA ADS", "FLYERS PRINT {v}", "COFFEE FEST BOOTH"],
+    "6500": ["MONTHLY SERVICE FEE", "WIRE FEE", "CARD PROCESSING FEE", "MERCHANT FEES {mon}"],
+    "6600": ["{v} SOFTWARE {mon}", "OFFICE SUPPLIES {v}", "CLOUD STORAGE {v}", "{v} subscription"]}
+LOG_AMOUNT = {"1200": (9.6, 0.15), "5000": (6.5, 0.6), "6100": (9.0, 0.25), "6200": (7.0, 0.5),
+              "6300": (6.8, 0.8), "6500": (4.5, 1.0), "6600": (5.5, 0.9)}   # mean and spread of log(amount)
+SOURCES = {"1200": ["AP"], "5000": ["CARD", "AP"], "6100": ["BANK"], "6200": ["BANK", "AP"],
+           "6300": ["CARD"], "6500": ["BANK"], "6600": ["CARD"]}
+# vague lines: one text shared by several accounts, with the lowest and highest amount
+VAGUE = {"5000": ("MARKETPLACE ORDER", 60, 400), "6600": ("MARKETPLACE ORDER", 15, 90),
+         "6300": ("MARKETPLACE ORDER", 350, 2_500), "6500": ("PAYMENTS INC", 20, 300),
+         "1200": ("WIRE OUT {v}", 8_000, 30_000), "6100": ("WIRE OUT {v}", 5_000, 9_000)}
+SHARE = {"1200": .08, "5000": .25, "6100": .06, "6200": .10, "6300": .15, "6500": .12, "6600": .24}
+```
+
+```{python}
+def queue_line():
+    account = gen.choice(list(SHARE), p=list(SHARE.values()))
+    mu, sigma = LOG_AMOUNT[account]
+    text, amount = gen.choice(PATTERNS[account]), np.exp(gen.normal(mu, sigma))
+    if account in VAGUE and gen.random() < 0.3:                 # a vague line: only the amount helps
+        text, low, high = VAGUE[account]
+        amount = np.exp(gen.uniform(np.log(low), np.log(high)))
+    text = text.format(v=gen.choice(vendor.get(account, vendor["6200"])), n=gen.integers(1000, 9999),
+                       loc=gen.choice(["SEA", "PDX", "DEN", "AUS"]), mon=fake.month_name()[:3].upper())
+    if gen.random() < 0.5:
+        text = text.lower() if gen.random() < 0.5 else text.title()
+    if gen.random() < 0.3:
+        text += f" #{gen.integers(100, 999)}"
+    return text, round(float(amount), 2), gen.choice(SOURCES[account]), account
+
+queue = pd.DataFrame([queue_line() for _ in range(3_000)],
+                     columns=["description", "amount", "source", "account"])
+miscoded = gen.random(len(queue)) < 0.03
+queue.loc[miscoded, "account"] = gen.choice(list(SHARE), miscoded.sum())
+queue.sample(6, random_state=1)
+```
+
+### Turning text into numbers
+
+A network needs numbers, not words. The simplest way is a **bag of
+words**: one column per word in the vocabulary, holding how many times
+that word appears in the line. "PAPER CUPS 12OZ" becomes a 1 in the
+`paper` column and a 1 in the `cups` column. Word order is lost, but
+for short bank descriptions that is fine. @sec-ch40 goes much further
+with text.
+
+scikit-learn's `ColumnTransformer` applies a different preparation to
+each column and glues the results side by side: a bag of words for the
+description, a scaled log amount, and 0 or 1 columns for the source.
+
+```{python}
+from sklearn.compose import ColumnTransformer
+from sklearn.feature_extraction.text import CountVectorizer
+from sklearn.preprocessing import OneHotEncoder, FunctionTransformer
+from sklearn.linear_model import LogisticRegression
+from sklearn.neural_network import MLPClassifier
+from sklearn.dummy import DummyClassifier
+
+prepare = ColumnTransformer([
+    ("words", CountVectorizer(token_pattern=r"[a-zA-Z]{2,}", min_df=2), "description"),
+    ("amount", make_pipeline(FunctionTransformer(np.log10), StandardScaler()), ["amount"]),
+    ("source", OneHotEncoder(handle_unknown="ignore"), ["source"])])
+q_train, q_test = queue.iloc[:2_100], queue.iloc[2_100:]
+models = {"most common account": DummyClassifier(strategy="most_frequent"),
+          "logistic regression": LogisticRegression(max_iter=2_000, C=3),
+          "neural network (64 units)": MLPClassifier(hidden_layer_sizes=(64,), early_stopping=True,
+                                                     max_iter=500, random_state=0)}
+fitted = {name: make_pipeline(prepare, m).fit(q_train, q_train.account) for name, m in models.items()}
+pd.Series({name: (m.predict(q_test) == q_test.account).mean() for name, m in fitted.items()},
+          name="test accuracy").to_frame().style.format("{:.1%}")
+```
+
+Both learned models get about 95% of the 900 test lines right. Most of
+the rest are the lines we miscoded on purpose, where the "right answer"
+in the data is itself wrong. Once again the network is no better than
+logistic regression. Words like "rent", "energy" and "ads" are strong
+clues on their own, and a weighted sum of clues is exactly what a
+linear model does.
+
+### The confusion matrix
+
+Accuracy is one number. A **confusion matrix** shows *which* mistakes a
+model makes: one row per true account, one column per suggested
+account, and a count in each cell. The diagonal holds the correct
+suggestions.
+
+```{python}
+#| label: fig-dl-confusion
+#| fig-cap: "Confusion matrix of the network's account suggestions on 900 test lines (sample data). Rows are the true account, columns the suggestion. Nearly everything sits on the diagonal. The biggest group of errors is cost of goods sold suggested as office and software: vague marketplace orders, where only the amount separates paper cups from office supplies."
+from sklearn.metrics import confusion_matrix
+from erp_gl.accounts import default_chart_of_accounts
+
+chart = default_chart_of_accounts()
+accounts = sorted(SHARE)
+short = {"1200": "Green coffee", "5000": "Cost of goods", "6100": "Rent", "6200": "Utilities",
+         "6300": "Marketing", "6500": "Bank fees", "6600": "Office, software"}
+names = [f"{a} {short[a]}" for a in accounts]
+cm = confusion_matrix(q_test.account, fitted["neural network (64 units)"].predict(q_test), labels=accounts)
+fig, ax = plt.subplots(figsize=(7, 5.5))
+ax.imshow(cm, cmap="YlOrBr")
+for i in range(len(accounts)):
+    for j in range(len(accounts)):
+        ax.text(j, i, cm[i, j], ha="center", va="center", fontsize=9,
+                color="white" if cm[i, j] > cm.max() / 2 else "black")
+ax.set_xticks(range(len(accounts)), names, rotation=45, ha="right", fontsize=8)
+ax.set_yticks(range(len(accounts)), names, fontsize=8)
+ax.set(xlabel="Suggested account", ylabel="True account", title="Where the suggestions go")
+plt.tight_layout()
+plt.show()
+```
+
+### Suggest, do not post
+
+`MLPClassifier` gives a probability for every account, not only the top
+one. That lets us route the queue: lines where the model is very sure
+get a suggestion that a clerk accepts with one click, and unsure lines
+go to a person with the top three suggestions. The table shows the
+trade-off for a few confidence thresholds.
+
+```{python}
+proba = fitted["neural network (64 units)"].predict_proba(q_test)
+confidence = proba.max(axis=1)
+suggested = fitted["neural network (64 units)"].classes_[proba.argmax(axis=1)]
+rows = []
+for threshold in [0.5, 0.8, 0.9, 0.95]:
+    sure = confidence >= threshold
+    rows.append((threshold, sure.mean(), (suggested[sure] == q_test.account[sure]).mean()))
+pd.DataFrame(rows, columns=["confidence at least", "share of queue", "accuracy on those lines"]).style.format(
+    {"confidence at least": "{:.2f}", "share of queue": "{:.0%}", "accuracy on those lines": "{:.1%}"}
+).hide(axis="index")
+```
+
+At a high threshold most of the queue is suggested with very high
+accuracy, and the clerk spends their time on the hard lines. The model
+never posts anything by itself. A person accepts each suggestion, and
+the accepted lines become new training data for next month.
+
+## Job 3: an autoencoder for unusual entries
+
+### The idea
+
+An **autoencoder** is a network trained to reproduce its own input.
+That sounds useless, but there is a trick: the middle layer is small, a
+**bottleneck**. To squeeze ten numbers through four and rebuild them,
+the network must learn the normal relationships between them. For a
+cafe-day that means: sales tax is 8% of sales, cost of sales is about
+30% of sales, Seattle sells more than Denver, Saturdays sell more than
+Tuesdays.
+
+A normal entry follows these rules, so the network rebuilds it well. An
+entry that breaks a rule cannot be rebuilt well. The size of the miss,
+the **reconstruction error**, becomes the anomaly score:
+
+$$
+\text{score}(x) = \frac{1}{p} \sum_{j=1}^{p} \big( x_j - \hat{x}_j \big)^2
+$$
+
+- $x = (x_1, \dots, x_p)$ are the scaled features of one entry.
+- $\hat{x}_j$ is the network's rebuilt value of feature $j$.
+- A big score means the entry does not fit the patterns of the others.
+
+```{mermaid}
+%%| label: fig-dl-autoencoder
+%%| fig-cap: "An autoencoder for cafe-days. Ten features go in, are squeezed through a bottleneck of four units, and are rebuilt. The network learns the normal relationships. Entries it cannot rebuild well get a high anomaly score."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    IN["10 features<br/>log sales, tax rate,<br/>cost rate, weekend,<br/>season, cafe"] --> E["Encoder<br/>12 units"]
+    E --> BN(("Bottleneck<br/>4 units"))
+    BN --> D["Decoder<br/>12 units"]
+    D --> OUT["10 rebuilt<br/>features"]
+    OUT --> ERR{"Reconstruction<br/>error = score"}
+    IN --> ERR
+```
+
+In scikit-learn an autoencoder is just an `MLPRegressor` whose target is
+its own input: `fit(X, X)`. It is the network from @sec-ch38 with as
+many outputs as inputs.
+
+### Daily cafe entries, with planted problems
+
+We build one row per cafe per day from the ledger: sales (account 4000),
+sales tax (2200) and cost of sales (5000). Then we **plant** 25 problems
+on purpose, five of each kind, so that we know the right answers and can
+score the detectors. Real ledgers do not come with answers, which is why
+planting is the standard way to test an anomaly detector.
+
+::: {.callout-note title="This is sample data, with planted anomalies"}
+The 1,460 cafe-days come from `build_sample_ledger()`. We then change
+25 of them, chosen at random with a fixed seed, to copy common real
+mistakes: sales tax left out, cost of sales booked too high, a sales
+amount keyed twice (but not its tax or cost), a cafe's sales booked to
+the wrong cafe (Seattle-sized sales in Denver, or the reverse), and the
+wrong sales tax rate. None of these lines exist in the original
+sample ledger.
+:::
+
+```{python}
+cafe_lines = lines[lines.location.isin(["SEA", "PDX", "DEN", "AUS"]) & lines.department.eq("D200")]
+def by_day(account, side):
+    return cafe_lines[cafe_lines.account == account].groupby(["date", "location"])[side].sum()
+days = pd.DataFrame({"sales": by_day("4000", "credit"), "tax": by_day("2200", "credit"),
+                     "cogs": by_day("5000", "debit")}).reset_index()
+days["date"] = pd.to_datetime(days.date)
+days["kind"] = "normal"
+
+plant = np.random.default_rng(39)
+kinds = ["tax missing", "cost of sales too high", "sales keyed twice", "wrong cafe", "wrong tax rate"]
+for i, kind in zip(plant.choice(len(days), 25, replace=False), np.repeat(kinds, 5)):
+    days.loc[i, "kind"] = kind
+    if kind == "tax missing":
+        days.loc[i, "tax"] = 0.0
+    elif kind == "cost of sales too high":
+        days.loc[i, "cogs"] *= 1.8
+    elif kind == "sales keyed twice":                       # tax and cost not doubled
+        days.loc[i, "sales"] *= 2
+    elif kind == "wrong cafe":                              # Seattle-sized sales elsewhere, or the reverse
+        days.loc[i, ["sales", "tax", "cogs"]] *= 0.6 if days.loc[i, "location"] == "SEA" else 1.4
+    else:                                                   # wrong tax rate: 10% instead of 8%
+        days.loc[i, "tax"] = days.loc[i, "sales"] * 0.10
+days["planted"] = days.kind != "normal"
+print(days.kind.value_counts().to_string())
+```
+
+The features describe each cafe-day by its size and its ratios, plus the
+calendar and the cafe:
+
+```{python}
+doy = days.date.dt.dayofyear
+entry_features = pd.concat([pd.DataFrame({
+    "log_sales": np.log(days.sales), "tax_rate": days.tax / days.sales, "cost_rate": days.cogs / days.sales,
+    "weekend": (days.date.dt.dayofweek >= 5).astype(float),
+    "season_cos": np.cos(2 * np.pi * doy / 365), "season_sin": np.sin(2 * np.pi * doy / 365)}),
+    pd.get_dummies(days.location, prefix="loc").astype(float)], axis=1)
+Z = StandardScaler().fit_transform(entry_features)
+
+autoencoder = MLPRegressor(hidden_layer_sizes=(12, 4, 12), activation="tanh", learning_rate_init=0.003,
+                           max_iter=3_000, tol=1e-7, n_iter_no_change=50, random_state=0).fit(Z, Z)
+days["ae_score"] = ((autoencoder.predict(Z) - Z) ** 2).mean(axis=1)
+days.sort_values("ae_score", ascending=False)[["date", "location", "sales", "tax", "cogs", "kind"]].head(6)
+```
+
+The autoencoder is **unsupervised**: it never sees the `kind` column. We
+train it on all days, planted ones included, just as you would on a real
+ledger where you do not know which entries are wrong. Because 25 out of
+1,460 is a small share, the network still learns mostly normal
+behaviour.
+
+### Autoencoder against isolation forest
+
+In @sec-ch37 we met the **isolation forest**, which scores how easy it
+is to cut a point off from the rest with random splits. We run it on the
+same scaled features and compare. The question a controller cares about
+is practical: if I review the top entries on the list, how many real
+problems do I find?
+
+```{python}
+from sklearn.ensemble import IsolationForest
+
+forest = IsolationForest(n_estimators=300, random_state=0).fit(Z)
+days["forest_score"] = -forest.score_samples(Z)            # higher = more unusual
+def found_in_top(score, k):
+    return int(days.nlargest(k, score).planted.sum())
+pd.DataFrame({name: [found_in_top(col, 25), found_in_top(col, 50)]
+              for name, col in [("autoencoder", "ae_score"), ("isolation forest", "forest_score")]},
+             index=["planted problems in top 25", "planted problems in top 50"])
+```
+
+```{python}
+#| label: fig-dl-anomaly-review
+#| fig-cap: "How many of the 25 planted problems a reviewer finds after reading the top entries of each list (sample data). The autoencoder finds almost all of them in the first 25 to 30 entries. The isolation forest finds the obvious ones quickly, then flattens out. Random order finds almost none."
+fig, ax = plt.subplots(figsize=(7, 3.8))
+k = np.arange(1, 101)
+for name, col, color in [("autoencoder", "ae_score", ORANGE), ("isolation forest", "forest_score", TEAL)]:
+    hits = days.sort_values(col, ascending=False).planted.to_numpy().cumsum()[:100]
+    ax.plot(k, hits, color=color, lw=2.5, label=name)
+ax.plot(k, k * 25 / len(days), color="grey", ls=":", lw=2, label="random order")
+ax.axhline(25, color=COFFEE, ls="--", lw=1)
+ax.set(xlabel="Entries reviewed, highest score first", ylabel="Planted problems found",
+       title="Review the top of the list", ylim=(0, 27))
+ax.legend(loc="lower right")
+plt.show()
+```
+
+Which kinds of problem does each method catch? We count how many of
+each kind land in the top 50:
+
+```{python}
+top50 = {name: days.nlargest(50, col).kind.value_counts() for name, col in
+         [("autoencoder", "ae_score"), ("isolation forest", "forest_score")]}
+pd.DataFrame(top50).reindex(kinds).fillna(0).astype(int)
+```
+
+The isolation forest is good at points that are far out on one feature,
+such as a tax rate of zero or a doubled sales amount. It is weaker on
+problems that are only strange in combination. Sales of $\$2,400$ are
+an ordinary day in Portland, but a very high one for a Denver weekday.
+The tax and cost ratios of such a day are perfect. Only the size does
+not fit the cafe, and the forest looks at features more or less one at
+a time. The autoencoder learned
+how features go together, so it catches those relationship errors.
+
+Be fair to the simple tools, though. A one-line rule, "flag any day
+where tax is not 8% of sales", catches fifteen of the 25 with no model
+at all: the ten tax problems and the five doubled sales amounts, whose
+tax was not doubled. If you know the rule, write the rule. The autoencoder
+earns its place when there are many rules that nobody has written down.
+
+## The same model in PyTorch
+
+scikit-learn's networks are fine for tables of a few thousand rows.
+For bigger data, images, text or custom layers, teams move to a deep
+learning framework such as **PyTorch**. The listing shows the sales
+forecaster from Job 1 written in PyTorch, with Adam, weight decay (the
+L2 penalty) and early stopping done by hand on a time-based validation
+month. It is for reading only. Run it on your own machine after `pip
+install torch`; this book does not install PyTorch.
+
+```python
+# Run this on your own machine: pip install torch
+import torch
+from torch import nn
+
+torch.manual_seed(0)
+scaler = StandardScaler().fit(X[fit_rows])                    # same features as Job 1
+to_tensor = lambda a: torch.tensor(a, dtype=torch.float32)
+X_fit, y_fit = to_tensor(scaler.transform(X[fit_rows])), to_tensor(y[fit_rows].to_numpy() / 1000)
+X_val, y_val = to_tensor(scaler.transform(X[val_rows])), to_tensor(y[val_rows].to_numpy() / 1000)
+
+model = nn.Sequential(nn.Linear(X.shape[1], 16), nn.Tanh(), nn.Linear(16, 1))
+optimizer = torch.optim.Adam(model.parameters(), lr=0.003, weight_decay=1e-3)
+loss_fn = nn.MSELoss()
+best, best_state, patience = float("inf"), None, 0
+for epoch in range(2_000):
+    model.train()
+    optimizer.zero_grad()
+    loss = loss_fn(model(X_fit).squeeze(1), y_fit)            # forward pass
+    loss.backward()                                           # backpropagation
+    optimizer.step()                                          # one Adam step
+    model.eval()
+    with torch.no_grad():
+        val_loss = loss_fn(model(X_val).squeeze(1), y_val).item()
+    if val_loss < best:                                       # early stopping on June
+        best, best_state, patience = val_loss, {k: v.clone() for k, v in model.state_dict().items()}, 0
+    else:
+        patience += 1
+        if patience == 50:
+            break
+model.load_state_dict(best_state)
+print(f"stopped at epoch {epoch}, best validation MSE {best:.4f}")
+```
+
+The parts are the same as in @sec-ch38: layers, a loss, `backward()`
+for backpropagation and an optimizer step. PyTorch writes the gradients
+for you with reverse-mode automatic differentiation (@sec-ch33), and it
+can run on a graphics card (GPU) when the data is large.
+
+## When deep learning is not worth it
+
+Here are the three jobs side by side, with the numbers from this
+chapter:
+
+```{python}
+accuracy = {name: (m.predict(q_test) == q_test.account).mean() for name, m in fitted.items()}
+comparison = pd.DataFrame({
+    "simple model": ["linear regression", "logistic regression", "isolation forest"],
+    "simple score": [f"${walk.loc['average', 'linear regression']:,.0f} MAE",
+                     f"{accuracy['logistic regression']:.1%} accuracy",
+                     f"{found_in_top('forest_score', 25)} of 25 found in top 25"],
+    "network score": [f"${walk.loc['average', 'neural network']:,.0f} MAE",
+                      f"{accuracy['neural network (64 units)']:.1%} accuracy",
+                      f"{found_in_top('ae_score', 25)} of 25 found in top 25"]},
+    index=["1. next-day sales forecast", "2. account suggestion", "3. unusual entries"])
+comparison
+```
+
+On a small, clean ledger the network ties with the simple model in two
+jobs out of three. It wins only where the pattern is a combination that
+nobody wrote down. This is common in finance, and it is worth saying
+plainly. Use this table before reaching for a network:
+
+| Situation | Deep learning worth it? | Why |
+|-----------|-------------------------|-----|
+| A few hundred or thousand rows | Usually not | Networks need data. Linear models and trees learn faster from little |
+| The pattern is known (weekday, season, size) | No | Put the pattern in the features. A linear model then follows it |
+| Auditors or regulators must follow each number | Often not | A coefficient is easy to explain. A network needs extra tools |
+| Many inputs that interact in unknown ways | Yes | This is what hidden units are for |
+| Text, images, scanned invoices, long sequences | Yes | Words and pixels have patterns that hand-made features miss (@sec-ch40, @sec-ch41) |
+| Millions of lines across many companies | Yes | Big data lets big models learn without overfitting |
+| You need it working by Friday | Start simple | A baseline that works today beats a network next quarter |
+
+A good habit: always build the baseline first, and keep it in the
+report next to the network. If the network cannot beat it on an honest
+test, ship the baseline.
+
+::: {.callout-warning title="Common mistakes"}
+- **Leaking the future into features.** A rolling mean that includes
+  today, or scaling with the whole year, makes the test look better than
+  real life. Shift lags by at least one day and fit scalers on training
+  rows only. Pipelines help.
+- **Random splits for time series.** Use a walk-forward test with the
+  latest data as the test set.
+- **No baseline.** "92% accuracy" means nothing until you know the lazy
+  model gets 90%.
+- **Trusting the early-stopping score as a test.** It picks the stopping
+  point. It is not the final, honest score.
+- **Letting the model post.** Suggestions and anomaly scores sort a
+  worklist. A person still approves the entry.
+:::
+
+::: {.callout-tip title="In the real world"}
+Most large ERP suites now ship features like Job 2 (account suggestions
+for bank lines and invoices) and Job 3 (journal entries flagged for
+review). They are trained on many companies' data, which is how they
+get past the small-data problem. Many finance teams still keep a simple
+rule-based check next to them, because rules are easy to audit and the
+two together catch more than either alone.
+:::
+
+## Summary
+
+- scikit-learn's **MLPRegressor** and **MLPClassifier** are the networks
+  from @sec-ch38, ready to use. Put a **StandardScaler** in a
+  **pipeline** in front of them.
+- **Early stopping** holds back validation data and stops training when
+  it stops improving. L-BFGS with an L2 penalty chosen on a validation
+  month works well on small tables.
+- For next-day cafe sales, a **walk-forward test** showed the network
+  and linear regression both well ahead of seasonal naive, and about
+  equal to each other. **Learning curves** showed both need a few months
+  of history.
+- **Permutation importance** explained the forecast: day of week and the
+  recent average matter most.
+- For the uncategorised queue, a **bag of words** plus amount and source
+  gave about 95% accuracy. The **confusion matrix** showed where errors
+  go, and a confidence threshold decides which lines get one-click
+  suggestions.
+- An **autoencoder** scores entries by how badly it rebuilds them. On
+  planted problems it beat the isolation forest, mainly on relationship
+  errors such as sales booked to the wrong cafe.
+- The same model in **PyTorch** has the same parts: layers, loss,
+  backward, step.
+- On small, clean ledgers deep learning often only ties with simple
+  models. Build the baseline first.
+
+## Try it yourself
+
+1. In Job 1, add a feature `is_payday` (1 on the 15th and the last day
+   of the month). Does the network's walk-forward MAE change? Check its
+   permutation importance.
+2. Train the sales network with `hidden_layer_sizes=(64, 32)` and
+   `alpha=0.01`. Is it better or worse on the walk-forward test? Why?
+3. In Job 2, remove the amount column from `prepare`. Which accounts get
+   confused most? Look at the "MARKETPLACE ORDER" lines.
+4. In Job 3, plant a new kind of problem: a weekend-sized sale on a
+   Tuesday. Which detector finds it? Try a bottleneck of 2 units and of
+   8 units.
+
+## Words to remember
+
+| Word | Meaning |
+|------|---------|
+| MLP (multi-layer perceptron) | A neural network of fully connected layers, as in @sec-ch38 |
+| Adam | Gradient descent with its own step size per weight and some momentum |
+| Pipeline | A chain of preparation steps and a model, trained and used as one |
+| Epoch | One pass of training over all the training rows |
+| Validation set | Data held back during training to tune settings or decide when to stop |
+| Early stopping | Stopping training when the validation score stops improving |
+| Lag feature | A past value of the target used as an input, such as sales 7 days ago |
+| Seasonal naive | A forecast that repeats the value from one season ago, such as last week |
+| Walk-forward test | Training on all data before a period and testing on that period, again and again |
+| Learning curve | A chart of test error against the amount of training data |
+| Permutation importance | How much worse a model gets when one feature is shuffled |
+| Bag of words | Turning text into counts of each word |
+| Suspense (uncategorised) queue | Lines waiting for a person to choose their account |
+| Confusion matrix | A table of true classes against predicted classes |
+| Autoencoder | A network trained to rebuild its own input through a small bottleneck |
+| Bottleneck | The small middle layer of an autoencoder |
+| Reconstruction error | How far the rebuilt input is from the real input; used as an anomaly score |
+| Planted anomaly | A problem added on purpose to test a detector |
+| Unsupervised | Learning without labels, from the inputs alone |
+| PyTorch | A popular deep learning framework for Python |

@@ -1,0 +1,1087 @@
+# Operational dashboards {#sec-ch20}
+
+**In this chapter**
+
+- The difference between a financial dashboard and an operational dashboard.
+- How to rank vendors with a Pareto chart and an ABC classification.
+- How a point of sale detail table relates to the summary in the general ledger.
+- How to measure the cost per invoice of a payables team.
+- Simple alert rules for expenses and inventory, and an interactive month picker.
+
+## Monday morning at Riverbend
+
+It is a Monday morning in December 2025. Four people at Riverbend
+Coffee Roasters open their laptops. Each one has a different question.
+
+- **One of the owners** wants to know if November was a good month.
+  The owners read the income statement once a month.
+- **The Austin cafe manager** wants to know what sold last week. Should
+  the cafe order more pastries? Is cold brew still popular now that it
+  is cold outside?
+- **The roastery manager** wants to know if there is enough roasted
+  coffee for the next two weeks.
+- **The payables clerk** wants to know which suppliers get most of our
+  money, and what one invoice costs us to process.
+
+The owner's question is a **financial** question. It looks back over a
+month or a year. The other three questions are **operational**
+questions. They are about today, this week, and what to do next.
+
+In my old Julia book I described operational reports in Pluto from the
+pandemic. In 2020 the monthly reports were too slow. Stores closed and
+opened again from one week to the next, and supply chains broke. Managers
+needed daily numbers on spend, invoices and inventory, not a monthly
+pack that arrived ten days after month end. Those were operational
+reports. In this chapter we build the same kind of reports for
+Riverbend, in Python, from the ledger and from a few detail tables.
+
+## Financial dashboards and operational dashboards
+
+A **dashboard** is one screen that shows the few numbers a person needs
+to do their job. In @sec-ch18 and @sec-ch19 we built dashboards for
+analysts and owners. Here we look at the other kind.
+
+| | Financial dashboard | Operational dashboard |
+|---|---|---|
+| Who reads it | Owners, the bank, investors, the finance team | Cafe managers, the roastery, the payables team |
+| How often | Monthly or quarterly | Daily or weekly |
+| Grain (level of detail) | Account, department, month | Product, vendor, invoice, day |
+| Typical question | Did we make a profit? | What do I order, pay or fix today? |
+| Main source | The general ledger, after month-end close | Sub-ledgers and detail tables, plus the ledger |
+| Precision | Must match the books to the cent | Fast and roughly right is often good enough |
+
+An **operational dashboard** helps people run the business day to day.
+A **financial dashboard** helps people judge the business after the
+fact. Both read the same data. The difference is the question, the
+speed and the level of detail.
+
+Remember the idea from @sec-ch11: the devil is in the details. The
+general ledger holds summaries. The cafe's register knows every latte.
+The payables module knows every invoice. Operational dashboards need
+those details, so they read the sub-ledgers and detail tables, and they
+use the ledger to check that the details add up.
+
+```{mermaid}
+%%| label: fig-ops-data-flow
+%%| fig-cap: "Data flows from the point of sale, payables and inventory into the general ledger and the detail tables. The operational dashboard reads both, and each person uses a different view."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    POS[Cafe registers<br/>POS] -->|every sale| PD[(Product sales<br/>detail)]
+    AP[Payables<br/>module] -->|every invoice| AD[(Invoice<br/>detail)]
+    INV[Inventory<br/>module] -->|every movement| ID[(Stock<br/>movements)]
+    POS -->|daily summary| GL[(General<br/>ledger)]
+    AP --> GL
+    INV --> GL
+    PD --> OD{{Operational<br/>dashboard}}
+    AD --> OD
+    ID --> OD
+    GL --> OD
+    OD --> V1[Product ranking]
+    OD --> V2[Vendor ranking]
+    OD --> V3[Cost per invoice]
+    OD --> V4[Expense alerts]
+    OD --> V5[Inventory days]
+    V1 --> CM([Cafe managers])
+    V2 --> APC([Payables clerk])
+    V3 --> APC
+    V4 --> FIN([Controller])
+    V5 --> RM([Roastery manager])
+```
+
+Look at the arrows from the registers. The register sends every sale to
+the product detail table, but it sends only one **daily summary** entry
+to the ledger. We use this fact later in the chapter.
+
+## Loading the ledger
+
+We start, as always, with Riverbend's 2025 ledger.
+
+```{python}
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from faker import Faker
+from erp_gl.sample_data import build_sample_ledger
+
+pd.options.display.float_format = "{:,.2f}".format
+BROWN, TAN, TEAL, RED = "#6f4e37", "#c8a27c", "#3b7d6e", "#b23a48"
+
+gl = build_sample_ledger()            # Riverbend, January to December 2025
+lines = gl.lines_frame()
+print(f"{len(lines):,} journal lines from {lines.date.min():%d %b} "
+      f"to {lines.date.max():%d %b %Y}")
+```
+
+::: {.callout-note title="This is sample data"}
+Riverbend Coffee Roasters is not a real company. Its ledger comes from
+`build_sample_ledger()`, which uses numpy and Faker with a fixed seed.
+It mimics a real small business: a green coffee purchase every Monday,
+suppliers paid 14 days later, cafes busier on weekends and in winter,
+rent and other bills on the 1st, and payroll twice a month. In this
+chapter we also generate a few extra detail tables (product sales,
+invoice counts). Each one has its own note. Real ERP data has the same
+shape, so the same code works on real data.
+:::
+
+## View 1: Which vendors get our money?
+
+A **vendor** (or supplier) is a company we buy from. The payables
+clerk and the owners want to know who the most important vendors are.
+These are the vendors to negotiate prices with, to pay on time, and to
+watch closely if they have problems.
+
+### Finding vendor spend in the ledger
+
+In Riverbend's ledger, the payables module (`source == "AP"`) writes
+two kinds of entries:
+
+- an **invoice**, like "Green coffee from Diaz Inc", which records what
+  we owe or spend, and
+- a **payment**, like "Pay Diaz Inc", which records the cash going out.
+
+**Spend** is the total value of invoices, not payments. If we added
+both, we would count each purchase twice. So we keep the invoice lines
+(the debit side) and drop the payments.
+
+```{python}
+ap = lines[lines.source == "AP"]
+invoices = ap[(ap.debit > 0) & ~ap.description.str.startswith("Pay ")].copy()
+payments = ap[ap.description.str.startswith("Pay ")]
+
+invoices["vendor"] = invoices.description.str.extract(r"from (.+)$")[0]
+print(invoices.drop_duplicates("entry_id").description
+      .str.replace(r" from .+", " from <vendor>", regex=True)
+      .value_counts())
+```
+
+The green coffee invoices carry the vendor's name in the description.
+The monthly bills (rent, utilities, software, marketing) do not. In a
+real payables module every invoice has a `vendor_id`. Our summary
+ledger lost it for these bills. So we add a small **vendor master**: a
+table that lists each vendor once, with an ID and a name.
+
+```{python}
+Faker.seed(20)
+fake = Faker("en_US")
+bill_vendors = {
+    ("Monthly rent", "SEA"): f"{fake.last_name()} Property Group",
+    ("Monthly rent", "PDX"): f"{fake.last_name()} Realty",
+    ("Monthly rent", "DEN"): f"{fake.last_name()} Commercial Leasing",
+    ("Monthly rent", "AUS"): f"{fake.last_name()} Holdings",
+    ("Utilities", "SEA"): f"{fake.last_name()} Power and Water",
+    ("Software subscriptions", "SEA"): f"{fake.last_name()} Cloud Systems",
+    ("Marketing campaign", "SEA"): f"{fake.last_name()} Creative Agency",
+}
+missing = invoices.vendor.isna()
+invoices.loc[missing, "vendor"] = [bill_vendors[(d, l)] for d, l in
+    zip(invoices.loc[missing, "description"], invoices.loc[missing, "location"])]
+
+vendor_master = pd.DataFrame({"vendor": sorted(invoices.vendor.unique())})
+vendor_master["vendor_id"] = [f"V-{1001 + i}" for i in range(len(vendor_master))]
+vendor_master.head(4)
+```
+
+::: {.callout-note title="This is sample data"}
+The landlord, utility, software and agency names are made up with
+Faker and a fixed seed. They mimic a real vendor master, where each
+cafe has its own landlord and the head office has a handful of service
+providers. The green coffee importers come from the ledger itself.
+:::
+
+Now we add up the spend per vendor and sort it from largest to
+smallest.
+
+```{python}
+spend = (invoices.groupby("vendor")
+         .agg(spend=("debit", "sum"), invoices=("entry_id", "nunique"))
+         .sort_values("spend", ascending=False)
+         .reset_index()
+         .merge(vendor_master, on="vendor"))
+spend[["vendor_id", "vendor", "invoices", "spend"]]
+```
+
+### The Pareto idea
+
+In most companies a few vendors get most of the money. This is the
+**Pareto principle**, often called the 80/20 rule: about 80% of the
+effect comes from about 20% of the causes. It is not a law of nature.
+It is a pattern you see again and again in spend, sales and errors.
+
+To see it, we sort the vendors by spend and add up their shares one by
+one. This running total is the **cumulative share**.
+
+$$
+S_k = \frac{\sum_{i=1}^{k} x_{(i)}}{\sum_{i} x_i}
+$$
+
+- $x_i$ is the spend with vendor $i$.
+- $x_{(i)}$ is the spend of the vendor in place $i$ after sorting from
+  largest to smallest. So $x_{(1)}$ is the biggest vendor.
+- The top sum adds the spend of the top $k$ vendors.
+- The bottom sum is the total spend with all vendors.
+- $S_k$ is the share of all spend that goes to the top $k$ vendors. It
+  grows from the first vendor's share to exactly 1 (100%).
+
+In Python the top sum is a cumulative sum, `cumsum()`:
+
+```{python}
+spend["share"] = spend.spend / spend.spend.sum()
+spend["cum_share"] = spend.spend.cumsum() / spend.spend.sum()
+spend[["vendor", "spend", "share", "cum_share"]].round(3).head(6)
+```
+
+### ABC classification
+
+An **ABC classification** puts every vendor into one of three groups:
+
+| Class | Rule (on cumulative share $S_k$) | What we do with them |
+|---|---|---|
+| A | $S_k \le 80\%$ | Few vendors, most of the money. Negotiate, review every month |
+| B | $80\% < S_k \le 95\%$ | Medium. Review every quarter |
+| C | $S_k > 95\%$ | Many small vendors. Automate, review once a year |
+
+Teams draw the lines a little differently. Some put the vendor that
+crosses 80% into class A. What matters is that everyone uses the same
+rule every month.
+
+```{python}
+spend["abc"] = pd.cut(spend.cum_share, bins=[0, 0.80, 0.95, 1.0],
+                      labels=["A", "B", "C"], include_lowest=True)
+spend.groupby("abc", observed=True).agg(vendors=("vendor", "count"),
+                                        spend=("spend", "sum"))
+```
+
+The Pareto chart puts the two ideas in one picture. Bars show each
+vendor's own share. The line shows the cumulative share. Both use the
+same percent axis, so we need only one y-axis.
+
+```{python}
+#| label: fig-vendor-pareto
+#| fig-cap: "Pareto chart of 2025 vendor spend (sample data). Bars are each vendor's share of spend, coloured by ABC class. The line is the cumulative share; the dashed line marks 80%."
+abc_color = {"A": BROWN, "B": TAN, "C": "#bbbbbb"}
+fig, ax = plt.subplots(figsize=(8, 4.5))
+x = np.arange(len(spend))
+ax.bar(x, spend.share * 100, color=spend.abc.map(abc_color), edgecolor="white")
+ax.plot(x, spend.cum_share * 100, color=TEAL, marker="o", lw=2, label="Cumulative share")
+ax.axhline(80, color="grey", ls="--", lw=1)
+ax.text(len(spend) - 0.5, 81.5, "80%", ha="right", color="grey")
+ax.set_xticks(x, [v[:18] for v in spend.vendor], rotation=60, ha="right")
+ax.set_ylabel("Share of 2025 spend (%)")
+ax.set_ylim(0, 105)
+ax.set_title("Vendor ranking: a few vendors get most of the money")
+for cls, col in abc_color.items():
+    ax.bar(0, 0, color=col, label=f"Class {cls}")
+ax.legend(loc="center right")
+plt.tight_layout()
+plt.show()
+```
+
+Five vendors (the four green coffee importers and the Seattle landlord)
+take about four fifths of everything Riverbend spends. If the payables
+clerk saves 2% on green coffee, that is worth more than cancelling all
+the software subscriptions.
+
+At Riverbend the list is short because the sample ledger has only a few
+vendors. In a real company with 2,000 vendors, the curve rises even
+faster. In some spend reports, 50 vendors out of several
+thousand take 80% of the money.
+
+### Invoiced and paid
+
+The "Pay ..." entries are still useful. Invoices minus payments per
+vendor tells the clerk what we still owe. This is the open balance of
+accounts payable from @sec-ch11.
+
+```{python}
+paid = (payments.assign(vendor=payments.description.str.replace("Pay ", "", regex=False))
+        .groupby("vendor").credit.sum().rename("paid"))
+green = spend[spend.vendor.isin(paid.index)].set_index("vendor")
+green["paid"] = paid
+green["still_owed"] = green.spend - green.paid
+green[["spend", "paid", "still_owed"]]
+```
+
+Each payment entry has two lines with the same description: a debit
+to accounts payable and a credit to cash. Only the cash line has a
+value in the `credit` column, so summing it counts each payment once.
+The amounts still owed are the last two Monday purchases of December,
+which are due in January 2026.
+
+## View 2: Which products sell?
+
+The cafe managers do not care about account 4000. They care about
+lattes, croissants and bags of beans. The ledger cannot answer "how
+many lattes did Austin sell last week?". The register can.
+
+### POS detail and the GL summary
+
+A cafe register, or **point of sale (POS)** system, records every item
+on every receipt. At the end of the day it prints a **Z-report**: the
+total sales for the day. Only that total goes to the general ledger, as
+one journal entry per cafe per day. In Riverbend's ledger these are the
+"Daily cafe sales" entries with references like `Z-AUS-20251201`.
+
+So there are two tables:
+
+- the **POS detail table**: one row per product, per cafe, per day, with
+  units and revenue, and
+- the **GL summary**: one credit to account 4000 per cafe per day.
+
+The rule that ties them together is simple. For every cafe and every
+day:
+
+$$
+\sum_{p} \text{revenue}_{p,\,\ell,\,d} = \text{GL cafe sales}_{\ell,\,d}
+$$
+
+- $p$ is a product, $\ell$ is a location (cafe) and $d$ is a day.
+- The left side adds the revenue of all products in the POS detail.
+- The right side is the credit to account 4000 for that cafe and day.
+
+When these two numbers do not match, something is wrong: a missing
+Z-report, a refund keyed in the wrong place, or an interface that
+failed. Checking this every day is a classic operational control.
+
+We do not have real register data, so we generate it. We start from
+the ledger's daily cafe sales.
+
+```{python}
+cafe_sales = (lines[lines.account == "4000"]
+              .groupby(["date", "location"]).credit.sum()
+              .rename("gl_sales").reset_index())
+cafe_sales.head(4)
+```
+
+Next we need a product list with prices and a **product mix**: how
+often each product is bought, compared with the others.
+
+```{python}
+products = pd.DataFrame([
+    # sku, product, category, price, base mix, summer tilt
+    ("ESP", "Espresso",           "Coffee", 3.25, 0.08,  0.0),
+    ("LAT", "Latte",              "Coffee", 5.25, 0.20, -1.0),
+    ("CAP", "Cappuccino",         "Coffee", 4.95, 0.10, -0.8),
+    ("DRP", "Drip coffee",        "Coffee", 3.10, 0.14, -0.3),
+    ("MOC", "Mocha",              "Coffee", 5.60, 0.05, -1.5),
+    ("CBR", "Cold brew",          "Coffee", 4.85, 0.07,  2.5),
+    ("ICL", "Iced latte",         "Coffee", 5.45, 0.06,  2.0),
+    ("CHA", "Chai tea latte",     "Tea",    4.95, 0.05, -0.5),
+    ("CRS", "Croissant",          "Pastry", 3.95, 0.09,  0.0),
+    ("MUF", "Blueberry muffin",   "Pastry", 3.65, 0.06,  0.0),
+    ("SAN", "Breakfast sandwich", "Food",   7.95, 0.05,  0.0),
+    ("BAG", "Retail beans 12 oz", "Retail", 18.50, 0.012, -0.5),
+], columns=["sku", "product", "category", "price", "base_mix", "summer_tilt"])
+products.head(3)
+```
+
+The `summer_tilt` says how a product reacts to the season. Cold brew
+has a big positive tilt: people buy more of it in July. Mocha has a
+negative tilt: people buy more in January. Now we build one row per
+cafe, day and product, and give each row a weight.
+
+```{python}
+rng = np.random.default_rng(2025)
+grid = cafe_sales.merge(products, how="cross")
+
+summer = np.cos(2 * np.pi * (grid.date.dt.dayofyear - 196) / 365)  # +1 mid July
+weight = grid.base_mix * (1 + 0.15 * grid.summer_tilt * summer).clip(lower=0.2)
+
+local_taste = {"PDX": {"DRP": 1.2, "CHA": 1.2}, "DEN": {"SAN": 1.3, "MOC": 1.2},
+               "AUS": {"CBR": 1.6, "ICL": 1.4, "MOC": 0.6}}
+weight *= [local_taste.get(l, {}).get(s, 1.0) for l, s in zip(grid.location, grid.sku)]
+
+weekend_taste = {"CRS": 1.3, "MUF": 1.2, "BAG": 1.5, "SAN": 1.2, "DRP": 0.8}
+is_weekend = grid.date.dt.dayofweek >= 5
+weight *= np.where(is_weekend, grid.sku.map(weekend_taste).fillna(1.0), 1.0)
+
+weight *= rng.lognormal(0, 0.10, len(grid))     # day-to-day noise
+grid["raw_revenue"] = weight * grid.price
+```
+
+`raw_revenue` has the right *shape* (lattes big, beans small, cold
+brew up in summer) but the wrong *size*. Now we **scale** it. For each
+cafe and day we divide every product's raw revenue by the day's raw
+total, then multiply by the ledger amount. This turns the weights into
+shares of the real daily total.
+
+$$
+\text{revenue}_{p,\ell,d} = \frac{r_{p,\ell,d}}{\sum_{q} r_{q,\ell,d}} \times \text{GL cafe sales}_{\ell,d}
+$$
+
+- $r_{p,\ell,d}$ is the raw revenue of product $p$ at cafe $\ell$ on day $d$.
+- $q$ runs over all products, so the bottom sum is the day's raw total.
+- The fraction is product $p$'s share of that cafe's day.
+- Multiplying by the GL amount makes the shares add up to the ledger.
+
+```{python}
+day_key = ["date", "location"]
+share = grid.raw_revenue / grid.groupby(day_key).raw_revenue.transform("sum")
+grid["revenue"] = (share * grid.gl_sales).round(2)
+
+# rounding to cents can leave a cent or two; put it on the first product of the day
+gap = (grid.gl_sales - grid.groupby(day_key).revenue.transform("sum")).round(2)
+first = ~grid.duplicated(day_key)
+grid.loc[first, "revenue"] += gap[first]
+grid["units"] = (grid.revenue / grid.price).round().astype(int)
+
+pos = grid[["date", "location", "sku", "product", "category", "price", "units", "revenue"]]
+check = pos.groupby(day_key).revenue.sum().round(2).values - cafe_sales.gl_sales.round(2).values
+print(f"{len(pos):,} POS detail rows; largest gap to the ledger: ${abs(check).max():.2f}")
+```
+
+The POS detail now adds up to the ledger, cent for cent, for every cafe
+and every day. Units are rounded, so units times list price is close to
+revenue but not exact. Real registers behave the same way, because of
+discounts, size upgrades and staff drinks.
+
+::: {.callout-note title="This is sample data"}
+The product list, prices and mix are made up. We generate the product
+rows with numpy and a fixed seed so they look like a real cafe
+register: lattes sell the most, cold brew and iced lattes rise in
+summer, mochas rise in winter, Austin drinks more cold brew, and
+pastries and retail bags of beans sell more on weekends. The daily
+totals come from the ledger, so the detail always matches the books.
+This is exactly how a real POS detail table relates to the GL summary.
+:::
+
+### Ranking products
+
+Now we can rank products for the whole year, by revenue and by units.
+
+```{python}
+ranking = (pos.groupby("product")
+           .agg(revenue=("revenue", "sum"), units=("units", "sum"))
+           .sort_values("revenue", ascending=False))
+ranking["revenue_rank"] = ranking.revenue.rank(ascending=False).astype(int)
+ranking["units_rank"] = ranking.units.rank(ascending=False).astype(int)
+ranking
+```
+
+```{python}
+#| label: fig-product-ranking
+#| fig-cap: "Cafe products ranked by 2025 revenue (left) and by units sold (right), all four cafes (sample data). The two rankings are not the same."
+fig, axes = plt.subplots(1, 2, figsize=(9, 4.5))
+for ax, col, color, label in [(axes[0], "revenue", BROWN, "Revenue (USD)"),
+                              (axes[1], "units", TEAL, "Units sold")]:
+    data = ranking[col].sort_values()
+    ax.barh(data.index, data.values, color=color)
+    ax.set_xlabel(label)
+    ax.xaxis.set_major_formatter(lambda v, _: f"{v/1000:,.0f}k")
+axes[0].set_title("By revenue")
+axes[1].set_title("By units")
+fig.suptitle("Product ranking, Riverbend cafes, 2025")
+plt.tight_layout()
+plt.show()
+```
+
+The latte wins both rankings. Below it the order changes. Drip coffee
+is cheap, so it sells many cups but brings in less money. The
+breakfast sandwich is the opposite: fewer units, but each one costs
+$7.95, so it ranks high on revenue. A cafe manager who ranks only by
+units would forget how much the food counter earns. A manager who
+ranks only by revenue would forget that drip coffee brings many
+customers through the door. A good operational dashboard shows both.
+
+The season matters too. The next chart shows the same detail table by
+month for three drinks.
+
+```{python}
+#| label: fig-product-season
+#| fig-cap: "Monthly revenue of three drinks across all cafes in 2025 (sample data). Cold brew rises in summer while lattes and mochas fall."
+season = (pos[pos["product"].isin(["Latte", "Cold brew", "Mocha"])]
+          .assign(month=pos.date.dt.month)
+          .pivot_table(index="month", columns="product", values="revenue", aggfunc="sum"))
+ax = season.plot(figsize=(7, 3.8), color=[TEAL, BROWN, TAN], lw=2, marker="o")
+ax.set_xticks(range(1, 13))
+ax.set_xlabel("Month of 2025")
+ax.set_ylabel("Revenue (USD)")
+ax.yaxis.set_major_formatter(lambda v, _: f"${v/1000:,.0f}k")
+ax.set_title("Seasonal products: what to stock each month")
+ax.legend(title="")
+plt.tight_layout()
+plt.show()
+```
+
+## View 3: What does one invoice cost?
+
+The payables team (the AP team) receives supplier invoices, checks
+them, enters them and pays them. A common measure of how well this
+team works is the **cost per invoice** (CPI): how much it costs the
+company to process one invoice.
+
+$$
+\text{CPI} = \frac{\text{AP processing cost}}{\text{invoices processed}}
+$$
+
+- **AP processing cost** is what the team costs in the month: the share
+  of wages for the time spent on payables, plus any tools.
+- **Invoices processed** is the number of invoices entered and approved
+  in the month.
+- **CPI** is in dollars per invoice. Lower is better, as long as the
+  invoices are still correct.
+
+### Where the numbers come from
+
+The cost side comes from the ledger. Riverbend has no separate AP
+department. The payables work is done by people in **D900 Head
+Office**, whose wages are on account 6000. We assume that 30% of
+head office time goes to payables.
+
+The count side does not come from the ledger. The ledger shows only a
+few AP entries per month, because the many small bills (milk from the
+dairy, pastries from the bakery, cups, repairs) are summarised in the
+cost of sales entries. The payables module, though, knows every one of
+them. So we generate a sample count of invoices per month.
+
+There is one more part to the story. In September 2025 Riverbend starts
+using an invoice scanning tool. It reads the supplier's PDF and fills in
+the invoice for the clerk. Payables time drops from 30% to 18% of head
+office wages, and the tool costs $300 a month (sample numbers).
+
+```{python}
+wages_d900 = (lines[(lines.account == "6000") & (lines.department == "D900")]
+              .groupby("period").debit.sum())
+months = pd.Index(wages_d900.index)
+
+rng = np.random.default_rng(7)
+holiday = np.where(months.str[-2:].isin(["11", "12"]), 1.12, 1.0)
+invoice_count = rng.poisson(260 * holiday * np.linspace(1.0, 1.08, 12))
+
+after_tool = months >= "2025-09"
+ap_share = np.where(after_tool, 0.18, 0.30)
+tool_cost = np.where(after_tool, 300.0, 0.0)
+
+cpi = pd.DataFrame({"head_office_wages": wages_d900.values,
+                    "ap_cost": wages_d900.values * ap_share + tool_cost,
+                    "invoices": invoice_count}, index=months)
+cpi["cpi"] = cpi.ap_cost / cpi.invoices
+cpi
+```
+
+::: {.callout-note title="This is sample data"}
+Head office wages come from the ledger. The invoice counts, the 30% and
+18% time shares and the $300 tool are made up with numpy and a fixed
+seed. They mimic a real payables team: a few more invoices every month
+as the business grows, a busier November and December, and a step
+down in effort after a scanning tool arrives.
+:::
+
+```{python}
+#| label: fig-cost-per-invoice
+#| fig-cap: "Invoices processed per month (top) and cost per invoice (bottom), with the scanning tool starting in September 2025 (sample data)."
+fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(8, 5), sharex=True)
+ax1.bar(cpi.index, cpi.invoices, color=TAN)
+ax1.set_ylabel("Invoices")
+ax1.set_title("Payables workload and cost per invoice")
+ax2.plot(cpi.index, cpi.cpi, color=BROWN, marker="o", lw=2)
+ax2.set_ylabel("Cost per invoice (USD)")
+ax2.yaxis.set_major_formatter(lambda v, _: f"${v:,.0f}")
+for ax in (ax1, ax2):
+    ax.axvline("2025-09", color=TEAL, ls="--", lw=1)
+ax2.text("2025-09", cpi.cpi.max() * 1.1, "  scanning tool starts", color=TEAL, va="top")
+ax2.set_ylim(0, cpi.cpi.max() * 1.15)
+plt.xticks(rotation=45)
+plt.tight_layout()
+plt.show()
+```
+
+We use two charts, one above the other, because invoices and dollars
+are different units. Putting them on one chart with two y-axes makes it
+easy to misread. The cost per invoice drops by about 40% after
+September, even though the number of invoices goes up.
+
+How does Riverbend compare with other companies? Published surveys give
+very different numbers, because each one counts cost in its own way.
+Some include only clerk wages. Others add managers, office space,
+software and the cost of fixing errors. Teams that receive electronic
+invoices and match them automatically often report a cost of a few
+dollars per invoice. Teams that open paper mail and type every invoice
+by hand often report several times more. So compare yourself first with
+your own past months, and use outside numbers only as a rough guide.
+
+::: {.callout-tip title="In the real world"}
+In large ERP systems you get the invoice count from the payables
+tables, for example `AP_INVOICES_ALL` in Oracle or `PS_VOUCHER` in
+PeopleSoft, grouped by the month the invoice was entered. The cost
+side usually comes from the GL, by department and account, exactly as
+we did with D900 and account 6000.
+:::
+
+## View 4: Is any expense unusual this month?
+
+The **controller** (the person who looks after the books) wants an
+early warning when an expense account behaves strangely. We look at
+monthly operating expenses by account, the same lines as in the income
+statement of @sec-ch16.
+
+```{python}
+OPEX = {"6000": "Wages", "6100": "Rent", "6200": "Utilities",
+        "6300": "Marketing", "6400": "Depreciation", "6600": "Office and software"}
+ex = lines[lines.account.isin(OPEX)].copy()
+ex["amount"] = ex.debit - ex.credit
+opex = (ex.pivot_table(index="period", columns="account", values="amount", aggfunc="sum")
+          .rename(columns=OPEX))
+opex.round(0).head(4)
+```
+
+### A rolling average
+
+A **rolling average** (or moving average) is the average of the last
+few values. A 3-month rolling average in March is the average of
+January, February and March. In April it moves forward: February,
+March and April. It smooths out the noise and shows the trend. pandas
+does this with `.rolling(3).mean()`.
+
+### A simple alert rule
+
+To decide if a month is unusual, we compare it with the months before
+it. We use the **z-score**:
+
+$$
+z_t = \frac{x_t - \bar{x}}{s}
+$$
+
+- $x_t$ is the expense in month $t$.
+- $\bar{x}$ is the average of the three months *before* month $t$.
+- $s$ is the **standard deviation** of those three months: a measure
+  of how much they usually move up and down.
+- $z_t$ says how many "usual moves" month $t$ is away from the recent
+  average. A $z_t$ of 2.5 means it is two and a half usual moves higher.
+
+Our rule: raise an alert when $|z_t| > k$, with $k = 2$. We use the
+months *before* $t$, not including $t$, so that a strange month cannot
+hide itself by pulling the average towards it. Part 4 explains the
+standard deviation and the z-score properly. Here we only use them.
+
+One more practical rule. With only three months, $s$ can be tiny. Wages
+move by about 1% a month, so a 2% change already gives a large $z_t$.
+Nobody wants an alert for $1,500 on a $100,000 account. So we also ask
+for the change to be at least 5% of the average. This is called a
+**materiality** threshold: a change must be big enough to matter.
+
+```{python}
+def expense_alerts(series, window=3, k=2.0, min_change=0.05):
+    """Flag months that are far from the average of the months before them."""
+    base = series.shift(1).rolling(window).mean()
+    s = series.shift(1).rolling(window).std()
+    z = (series - base) / s
+    big = (series - base).abs() > min_change * base
+    return pd.DataFrame({"amount": series, "rolling_avg": series.rolling(window).mean(),
+                         "baseline": base, "z": z, "alert": (z.abs() > k) & big})
+
+utilities = expense_alerts(opex["Utilities"])
+utilities[utilities.alert]
+```
+
+Rent never changes, so its standard deviation is zero and the z-score
+cannot be computed (pandas gives `NaN`). For a fixed bill like rent, a
+simpler rule is better: alert on *any* change. Let's run the rule over
+all accounts and list the alerts.
+
+```{python}
+all_alerts = pd.concat({acct: expense_alerts(opex[acct]) for acct in opex.columns})
+all_alerts[all_alerts.alert][["amount", "baseline", "z"]]
+```
+
+```{python}
+#| label: fig-opex-alerts
+#| fig-cap: "Monthly utilities and marketing expense with a 3-month rolling average (sample data). Red circles mark months where the z-score rule raised an alert."
+fig, axes = plt.subplots(1, 2, figsize=(10, 4), sharex=True)
+for ax, acct in zip(axes, ["Utilities", "Marketing"]):
+    a = all_alerts.loc[acct]
+    ax.plot(a.index, a.amount, color=BROWN, marker="o", lw=2, label="Monthly expense")
+    ax.plot(a.index, a.rolling_avg, color=TAN, ls="--", lw=2, label="3-month rolling avg")
+    flagged = a[a.alert]
+    ax.scatter(flagged.index, flagged.amount, s=220, facecolors="none",
+               edgecolors=RED, linewidths=2, label="Alert", zorder=3)
+    ax.set_title(acct)
+    ax.yaxis.set_major_formatter(lambda v, _: f"${v:,.0f}")
+    ax.tick_params(axis="x", rotation=60)
+axes[0].legend(loc="upper center", fontsize=8)
+plt.tight_layout()
+plt.show()
+```
+
+Only utilities raises alerts. The rule flags July 2025, when summer
+air conditioning at the roastery lifts the bill about 15% above the
+spring months. It also flags November, when the bill drops about 8%
+below the three months before. Marketing moves up and down a lot, but
+it moves that much every month, so its usual move $s$ is large and no
+month stands out. Wages and depreciation are steady, and the 5% rule
+keeps their small changes quiet.
+
+A drop can be good news, but it can also mean that a bill never
+arrived. In practice, a missing invoice is one of the most common
+reasons for a sudden drop in an expense account. The controller then
+books an **accrual** (an estimated entry for the cost) so that the
+month's profit is not too high.
+
+Alerts are not answers. They tell a person where to look first. With
+real data you tune $k$, the window and the materiality limit until the
+alerts are few and useful. Too many alerts, and people stop reading
+them.
+
+## View 5: Do we have enough roasted coffee?
+
+The roastery manager's question is about inventory. Account 1210,
+Inventory - Roasted Coffee, goes up when a roasting batch is finished
+and goes down every day when cafes and wholesale customers use coffee
+(the cost of sales entries). Its balance at the end of each day is the
+coffee we have on the shelf, in dollars.
+
+```{python}
+roasted = lines[lines.account == "1210"].copy()
+roasted["change"] = roasted.debit - roasted.credit
+daily = roasted.groupby("date").change.sum().to_frame()
+daily["balance"] = daily.change.cumsum()
+
+cogs = lines[lines.account == "5000"].groupby("date").debit.sum()
+daily["avg_daily_cogs"] = cogs.rolling(30, min_periods=7).mean()
+daily[["balance", "avg_daily_cogs"]].tail(3)
+```
+
+A balance of $148,000 means little to a roaster. "We have 45 days of
+coffee" means a lot. This is **days of inventory on hand** (DOH):
+
+$$
+\text{DOH} = \frac{\text{inventory}}{\text{average daily COGS}}
+$$
+
+- **inventory** is the balance of account 1210 at the end of the day.
+- **average daily COGS** is the average cost of goods sold per day over
+  the last 30 days (the coffee we use each day, at cost).
+- **DOH** is the number of days the current stock would last if we
+  stopped roasting today.
+
+We also set a **reorder point**. Green coffee takes about a week to
+arrive and roast, and we want one more week as a safety buffer. So when
+DOH falls below 14 days, the dashboard raises a reorder alert. Above
+45 days, coffee sits on the shelf too long and loses freshness, so we
+mark that as too much stock.
+
+```{python}
+REORDER_DAYS, OVERSTOCK_DAYS = 14, 45
+daily["doh"] = daily.balance / daily.avg_daily_cogs
+daily["reorder_alert"] = daily.doh < REORDER_DAYS
+alert_days = daily[daily.reorder_alert]
+print(f"Reorder alert on {len(alert_days)} days, "
+      f"from {alert_days.index.min():%d %b} to {alert_days.index.max():%d %b}")
+print(f"Days above {OVERSTOCK_DAYS} days of stock: {(daily.doh > OVERSTOCK_DAYS).sum()}")
+```
+
+```{python}
+#| label: fig-inventory-doh
+#| fig-cap: "Roasted coffee inventory (account 1210) by day in dollars (top) and as days of inventory on hand (bottom), with the 14-day reorder line and the 45-day overstock line (sample data)."
+fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(8, 5.5), sharex=True)
+ax1.plot(daily.index, daily.balance, color=BROWN, lw=1.5)
+ax1.set_ylabel("Inventory (USD)")
+ax1.yaxis.set_major_formatter(lambda v, _: f"${v/1000:,.0f}k")
+ax1.set_title("Roasted coffee on the shelf")
+ax2.plot(daily.index, daily.doh, color=TEAL, lw=1.5, label="Days on hand")
+ax2.axhline(REORDER_DAYS, color=RED, ls="--", label=f"Reorder below {REORDER_DAYS} days")
+ax2.axhline(OVERSTOCK_DAYS, color="grey", ls=":", label=f"Overstock above {OVERSTOCK_DAYS} days")
+ax2.fill_between(daily.index, 0, daily.doh, where=daily.reorder_alert, color=RED, alpha=0.2)
+ax2.set_ylabel("Days on hand")
+ax2.set_ylim(0, daily.doh.max() * 1.1)
+ax2.legend(loc="upper left", fontsize=8)
+plt.tight_layout()
+plt.show()
+```
+
+The chart tells a clear story. From January to late March Riverbend
+ran close to the reorder line, and on 34 days it was below it. A late
+green coffee delivery in those weeks would have meant empty grinders
+in the cafes. From spring on, the weekly purchases were larger than
+what the cafes and wholesale customers used, so the stock kept
+growing. From August Riverbend held more than six weeks of roasted
+coffee on many days. That is cash sitting on a shelf, and coffee that
+gets older every day. The saw-tooth shape comes from the weekly
+roasting batch: stock jumps on Monday and falls a little every day
+after.
+
+The monthly balance sheet shows only the end of each month. The daily
+view shows the risk in between. This is why the roastery manager needs
+an operational dashboard, not just the balance sheet.
+
+## View 6: A month picker for the cafes and payables
+
+Many people know dashboards from tools like **Power BI** or
+**Tableau**: you pick a month in a filter and every chart redraws. My
+old Julia book did the same with sliders in **Pluto** notebooks. But it
+had to warn readers: "Since this documentation is a static web page,
+these examples will NOT update data." The sliders worked only on the
+author's own computer.
+
+Now they work on the web page too. As in @sec-ch19, we use Observable
+JS (OJS), which runs in your browser. First we prepare two small
+monthly tables in Python and pass them to OJS.
+
+```{python}
+pos_month = (pos.assign(month=pos.date.dt.month)
+             .groupby(["month", "product"], as_index=False)
+             .agg(revenue=("revenue", "sum"), units=("units", "sum")))
+vendor_month = (invoices.assign(month=invoices.date.dt.month)
+                .groupby(["month", "vendor"], as_index=False).debit.sum()
+                .rename(columns={"debit": "spend"}))
+pos_month["month"] = pos_month.month.astype(int)
+pos_month["units"] = pos_month.units.astype(int)
+pos_month["revenue"] = pos_month.revenue.round(2)
+vendor_month["month"] = vendor_month.month.astype(int)
+vendor_month["spend"] = vendor_month.spend.round(2)
+
+ojs_define(pos_month=pos_month.to_dict(orient="list"),
+           vendor_month=vendor_month.to_dict(orient="list"))
+```
+
+Move the slider to pick a month of 2025. Use the buttons to rank
+products by revenue or by units. Both charts redraw at once.
+
+```{ojs}
+viewof pick_month = Inputs.range([1, 12], {value: 12, step: 1, label: "Month of 2025"})
+```
+
+```{ojs}
+viewof rank_by = Inputs.radio(["revenue", "units"], {value: "revenue", label: "Rank products by"})
+```
+
+```{ojs}
+top_products = transpose(pos_month)
+  .filter(d => d.month === pick_month)
+  .sort((a, b) => b[rank_by] - a[rank_by])
+  .slice(0, 10)
+```
+
+```{ojs}
+//| label: fig-ojs-top-products
+//| fig-cap: "Interactive: top 10 cafe products in the chosen month (sample data)."
+Plot.plot({
+  marginBottom: 90,
+  x: {domain: top_products.map(d => d.product), tickRotate: -35, label: null},
+  y: {label: rank_by === "revenue" ? "Revenue (USD)" : "Units sold", grid: true},
+  marks: [
+    Plot.barY(top_products, {x: "product", y: rank_by, fill: "#6f4e37"}),
+    Plot.ruleY([0])
+  ]
+})
+```
+
+```{ojs}
+vendor_rows = transpose(vendor_month)
+  .filter(d => d.month === pick_month)
+  .sort((a, b) => b.spend - a.spend)
+```
+
+```{ojs}
+vendor_total = d3.sum(vendor_rows, d => d.spend)
+```
+
+```{ojs}
+vendor_pareto = {
+  let running = 0;
+  return vendor_rows.map(d => {
+    running += d.spend;
+    return {vendor: d.vendor, share: 100 * d.spend / vendor_total,
+            cum_share: 100 * running / vendor_total};
+  });
+}
+```
+
+```{ojs}
+//| label: fig-ojs-vendor-pareto
+//| fig-cap: "Interactive: vendor Pareto chart for the chosen month (sample data). Bars are each vendor's share; the line is the cumulative share."
+Plot.plot({
+  marginBottom: 110,
+  x: {domain: vendor_pareto.map(d => d.vendor), tickRotate: -35, label: null},
+  y: {label: "Share of the month's spend (%)", domain: [0, 100], grid: true},
+  marks: [
+    Plot.barY(vendor_pareto, {x: "vendor", y: "share", fill: "#c8a27c"}),
+    Plot.lineY(vendor_pareto, {x: "vendor", y: "cum_share", stroke: "#3b7d6e", strokeWidth: 2}),
+    Plot.dot(vendor_pareto, {x: "vendor", y: "cum_share", fill: "#3b7d6e"}),
+    Plot.ruleY([80], {stroke: "grey", strokeDasharray: "4,4"})
+  ]
+})
+```
+
+Here is what happens when you move the slider. The value `pick_month`
+changes. OJS then runs again every cell that uses it. The first chart
+filters the monthly product table to that month, sorts it by revenue or
+units, and keeps the top ten. The second chart filters the vendor
+table, sorts it, computes each vendor's share and the running
+cumulative share $S_k$, and redraws the Pareto chart. Pick July and
+cold brew and iced latte climb the product list. Pick a month with
+five Mondays, and green coffee takes an even bigger share of spend.
+
+The same idea works in Python web apps such as **Streamlit** or
+**Dash**: a slider widget, a filter on the data frame, and a chart that
+redraws. Only the tool changes.
+
+If you read this book on paper, in a video, or without JavaScript,
+@fig-static-month-picker shows the same two charts for January and July
+side by side.
+
+```{python}
+#| label: fig-static-month-picker
+#| fig-cap: "Static version of the month picker: top 10 products by revenue (top) and the vendor Pareto chart (bottom) for January and July 2025 (sample data)."
+fig, axes = plt.subplots(2, 2, figsize=(10, 8))
+for col, (m, name) in enumerate([(1, "January"), (7, "July")]):
+    top = pos_month[pos_month.month == m].nlargest(10, "revenue").iloc[::-1]
+    axes[0, col].barh(top["product"], top.revenue, color=BROWN)
+    axes[0, col].set_title(f"Top 10 products, {name}")
+    axes[0, col].xaxis.set_major_formatter(lambda v, _: f"${v/1000:,.0f}k")
+
+    v = vendor_month[vendor_month.month == m].sort_values("spend", ascending=False)
+    x = np.arange(len(v))
+    axes[1, col].bar(x, 100 * v.spend / v.spend.sum(), color=TAN)
+    axes[1, col].plot(x, 100 * v.spend.cumsum() / v.spend.sum(), color=TEAL, marker="o", lw=2)
+    axes[1, col].axhline(80, color="grey", ls="--", lw=1)
+    axes[1, col].set_xticks(x, [n[:16] for n in v.vendor], rotation=60, ha="right", fontsize=8)
+    axes[1, col].set_ylim(0, 105)
+    axes[1, col].set_ylabel("Share of spend (%)")
+    axes[1, col].set_title(f"Vendor Pareto, {name}")
+plt.tight_layout()
+plt.show()
+```
+
+## Who uses which view
+
+An operational dashboard is not one big screen for everybody. Each
+person gets the views that help with their own job, at the speed they
+need.
+
+```{mermaid}
+%%| label: fig-who-uses-what
+%%| fig-cap: "Each role at Riverbend uses a few views, and each view has its own rhythm."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart TB
+    subgraph Daily
+        P[Product ranking<br/>by cafe and day]
+        D[Inventory days<br/>on hand]
+    end
+    subgraph Weekly
+        V[Vendor ranking<br/>and open balances]
+        C[Cost per invoice]
+    end
+    subgraph Monthly
+        E[Expense alerts]
+        F[Financial statements]
+    end
+    CM([Cafe managers]) --> P
+    RM([Roastery manager]) --> D
+    APC([Payables clerk]) --> V
+    APC --> C
+    CTRL([Controller]) --> E
+    OWN([Owners and bank]) --> F
+    CTRL --> F
+```
+
+::: {.callout-warning title="Common mistakes"}
+- **Counting invoices and payments as spend.** Spend is invoices. A
+  payment only settles an invoice you already counted.
+- **POS detail that does not match the ledger.** If the product table
+  and account 4000 disagree, nobody will trust either. Check the totals
+  every day.
+- **Ranking by one measure only.** Revenue and units tell different
+  stories. Show both.
+- **Too many alerts.** A rule that fires every week is ignored. Add a
+  materiality limit and tune $k$.
+- **Two y-axes on one chart.** Use two charts, one above the other,
+  when the units differ.
+:::
+
+## Summary
+
+- **Financial dashboards** look back, monthly, for owners and the bank.
+  **Operational dashboards** look at today and this week, for the
+  people who run the cafes, the roastery and payables.
+- Operational views need detail: products, vendors, invoices and days.
+  The ledger is the summary that the details must add up to.
+- A **Pareto chart** and the cumulative share $S_k$ show that a few
+  vendors take most of the spend. An **ABC classification** turns that
+  into groups with different levels of attention.
+- POS detail and the GL summary are tied by one rule: product revenue
+  for a cafe and day adds up to the account 4000 credit for that cafe
+  and day.
+- **Cost per invoice** measures the payables team. Compare it first
+  with your own past months, because published numbers vary widely.
+- A rolling average and a simple z-score rule, plus a materiality
+  limit, give useful expense alerts.
+- **Days on hand** turns an inventory balance into a number a roaster
+  understands, and a reorder line turns it into an action.
+
+## Try it yourself
+
+1. Change the ABC rule so that the vendor that crosses 80% goes into
+   class A. Which vendor moves, and how does the A share change?
+2. Add a new product, "Oat milk latte", with a price of $5.75 and a base
+   mix of 0.04. Run the generation again. Does the POS detail still add
+   up to the ledger? Why?
+3. In the cost per invoice view, assume the scanning tool starts in
+   June instead of September. How much lower is the average cost per
+   invoice for the year?
+4. Change the reorder point to 21 days and the window of the average
+   daily COGS from 30 to 7 days. How many alert days do you get now? Is
+   the shorter window better or worse for a roaster? Think about
+   weekends.
+
+## Words to remember
+
+| Word | Meaning |
+|------|---------|
+| Operational dashboard | A screen of daily or weekly numbers that helps people run the business |
+| Financial dashboard | A screen of monthly or yearly results for owners, banks and investors |
+| Vendor | A company we buy goods or services from |
+| Spend | The total value of invoices from vendors |
+| Vendor master | A table that lists each vendor once, with an ID and a name |
+| Pareto principle | The pattern that a few causes give most of the effect (80/20) |
+| Cumulative share | The running total of shares, after sorting from largest to smallest |
+| ABC classification | Grouping items into A (most value), B and C (least value) |
+| POS | Point of sale: the cafe register system |
+| Z-report | The register's end-of-day total that goes to the ledger |
+| Product mix | How often each product is bought compared with the others |
+| Cost per invoice (CPI) | The cost of the payables team divided by the invoices it processed |
+| Controller | The person responsible for the accounting books and their checks |
+| Rolling average | The average of the last few values, moving forward one step at a time |
+| Z-score | How many standard deviations a value is from an average |
+| Materiality | The rule that a change must be big enough to matter |
+| Accrual | An estimated entry for a cost that happened but has no invoice yet |
+| Days on hand (DOH) | How many days the current inventory would last |
+| Reorder point | The stock level at which we order more |
+
+## What we built in Part 3
+
+Part 3 moved from *writing* the ledger to *understanding* it.
+
+- In @sec-ch18 we built a star schema from the ledger: journal lines as
+  facts, plus account, department, location and period dimensions. With
+  it, business users can pivot, roll up and drill down themselves,
+  without waiting for an IT report.
+- In @sec-ch19 we built interactive dashboards with sliders and filters
+  that run in the reader's browser, with a static twin for print and
+  video.
+- In this chapter we built operational views for the people who run the
+  business every day: vendor and product rankings, cost per invoice,
+  expense alerts and inventory days.
+
+Across all three chapters one idea held. Every number on every
+dashboard can be traced back to journal lines in the general ledger.
+Detail tables add the "which product" and "which vendor", and the
+ledger keeps them honest.
+
+## Looking ahead to Part 4
+
+In this chapter we used a few pieces of math without explaining them:
+the standard deviation inside the z-score, the "usual move" of a
+monthly expense, and the question of how much coffee to keep on the
+shelf. Part 4 gives these ideas a proper foundation, step by step and
+always with Riverbend's data:
+
+- **Probability**: how likely is a stockout, or a late payment?
+- **Statistics**: averages, spread, distributions and tests. Our z-score
+  alert becomes a real statistical tool.
+- **Calculus**: rates of change, and why they matter for trends and for
+  machine learning.
+- **Optimization**: choosing the best order size or reorder point, so
+  that we neither run out of coffee nor fill the shelf with old beans.
+
+These foundations prepare us for Part 5, where we use machine learning
+on the ledger.

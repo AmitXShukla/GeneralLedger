@@ -1,0 +1,150 @@
+/*-- scss:defaults --*/
+
+// Fonts: Lexend was designed to make reading easier, which suits
+// readers who use English as a second language.
+@import url('https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;700&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap');
+
+$font-family-sans-serif: "Source Sans 3", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+$headings-font-family: "Lexend", "Source Sans 3", sans-serif;
+$font-family-monospace: "JetBrains Mono", SFMono-Regular, Menlo, Consolas, monospace;
+$font-size-root: 17px;
+$line-height-base: 1.65;
+
+// Coffee palette, the same colours as the book's charts
+$coffee:      #6f4e37;
+$coffee-dark: #4a3324;
+$crema:       #c8a27c;
+$foam:        #f6efe7;
+$teal:        #3b7d6e;
+
+$primary:   $coffee;
+$secondary: #8a7a6d;
+$success:   $teal;
+$info:      #2f6f9f;
+$warning:   #c98a1b;
+$danger:    #b4432f;
+
+$body-bg:        #fffdfa;
+$body-color:     #2b2622;
+$headings-color: $coffee-dark;
+$link-color:     #9a5b2e;
+$link-hover-color: $coffee-dark;
+
+$code-color: #8a3b12;
+$code-block-bg: #f7f2ec;
+$code-block-border-left-color: $crema;
+
+$table-border-color: #e8dccf;
+$border-radius: 6px;
+
+$sidebar-bg: #f8f3ec;
+$sidebar-fg: #4a3f37;
+
+// Diagrams (Mermaid): warm boxes, dark readable text, brown arrows.
+// A system font keeps box sizes right even before web fonts load.
+$mermaid-font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+$mermaid-bg-color: $body-bg;
+$mermaid-node-bg-color: #f3e7da;
+$mermaid-node-fg-color: $coffee;
+$mermaid-fg-color: $body-color;
+$mermaid-fg-color--lighter: #8a6a52;
+$mermaid-fg-color--lightest: #faf5ef;
+$mermaid-label-bg-color: $body-bg;
+$mermaid-label-fg-color: $body-color;
+$mermaid-edge-color: #8a6a52;
+
+/*-- scss:rules --*/
+
+h1, h2, h3, h4 {
+  letter-spacing: -0.01em;
+}
+
+h1.title, .quarto-title h1 {
+  font-weight: 700;
+  color: $coffee-dark;
+}
+
+// Chapter section numbers in the accent colour
+.header-section-number {
+  color: $crema;
+}
+
+h2 {
+  border-bottom: 2px solid #efe4d8;
+  padding-bottom: 0.25rem;
+  margin-top: 2.2rem;
+}
+
+// "In this chapter" lists and normal text
+main p, main li {
+  max-width: 46rem;
+}
+
+// Tables: tinted header, soft rows
+table.table, .table {
+  font-size: 0.95rem;
+}
+.table > thead > tr > th, table thead th {
+  background: $foam;
+  color: $coffee-dark;
+  border-bottom: 2px solid $crema;
+}
+.table-striped > tbody > tr:nth-of-type(odd) > * {
+  --bs-table-accent-bg: #fbf7f2;
+}
+
+// Code: warm background, a brown bar on the left
+div.sourceCode, pre.sourceCode {
+  background-color: $code-block-bg;
+  border-left: 4px solid $crema;
+  border-radius: 6px;
+}
+.cell-output pre, .cell-output-stdout pre {
+  background: #fdfbf8;
+  border: 1px solid #efe4d8;
+  border-radius: 6px;
+  padding: 0.6rem 0.8rem;
+  font-size: 0.85rem;
+}
+
+// Figures: centred with a little air around them
+.quarto-figure, .cell-output-display {
+  margin: 1.2rem 0 1.6rem 0;
+}
+figcaption, .figure-caption {
+  color: #6b5d52;
+  font-size: 0.9rem;
+}
+
+// Diagrams: a light card so they stand out from the text
+.cell-output-display .mermaid,
+div.mermaid-js,
+pre.mermaid-js {
+  background: #fdf9f4;
+  border: 1px solid #efe4d8;
+  border-radius: 10px;
+  padding: 1rem;
+}
+
+// Callouts in the book's colours
+.callout {
+  border-radius: 8px;
+}
+.callout.callout-style-default .callout-header {
+  font-family: $headings-font-family;
+}
+
+// Sidebar: part titles stand out
+.sidebar-item-section > .sidebar-item-container .sidebar-item-text {
+  font-weight: 600;
+  color: $coffee-dark;
+}
+.sidebar-title a {
+  color: $coffee-dark;
+  font-family: $headings-font-family;
+}
+
+// Interactive (OJS) controls
+form.oi-3a86ea, .observablehq form {
+  font-family: $font-family-sans-serif;
+}

@@ -1,0 +1,1325 @@
+# NLP for GL {#sec-ch40}
+
+**In this chapter**
+
+- Where text hides in a general ledger, and the four questions the old Julia book asked about it.
+- How to clean text and split it into words: lowercase, punctuation, stop words and a simple stemmer, in plain Python.
+- How to find and mask confidential data (card numbers, social security numbers, emails, phone numbers) before text leaves the ERP.
+- How bag of words, TF-IDF and cosine similarity find duplicate invoices whose descriptions are a little different.
+- How to sort news headlines into topics and sentiment, pull out places, vendors, amounts and dates, and turn news into a daily signal.
+
+## Numbers with words attached
+
+Every number in a ledger comes with words. A journal line has a **memo**,
+a short free-text note typed by a person. An invoice line has a
+**description**. Suppliers send emails. The finance team reads news about
+coffee prices and taxes. Most ERP reports ignore all of this text. They
+sum the numbers and throw the words away.
+
+That is a waste. Imagine three small problems at Riverbend Coffee
+Roasters in one week.
+
+1. The accounts payable (AP) clerk enters an invoice from a coffee
+   importer. A week later the importer emails "a reminder copy" of the
+   same invoice. The clerk enters it again. The invoice number has a
+   different suffix, and the description has a typo. The ERP's duplicate
+   check only compares invoice numbers, so it says nothing.
+2. An auditor finds a full card number in a journal memo: "Refund to
+   customer card ...". The memo was exported to a spreadsheet and emailed
+   to an outside consultant.
+3. The controller reads that new tariffs on imported coffee may come next
+   quarter. What does that mean for cost of goods sold?
+
+All three problems are about text. **Natural language processing**
+(**NLP**) is the part of computing that reads human language. In this
+chapter we use NLP on Riverbend's memos, invoices, emails and news.
+
+My old Julia book started its NLP chapter with a few sentences and four
+plain questions. They are still the right questions for any text in a
+ledger:
+
+| Question from the old book | What it means in finance |
+|---|---|
+| What are you talking about here? | Which words and topics appear most |
+| Which places are you talking about? | Which cities, states or countries an expense or a news item is about |
+| Is there any personal data? | Names, emails, phone numbers, ID numbers, card numbers |
+| Is there any protected health information? | Health facts linked to a person, for example "out sick with the flu" |
+
+The old book also listed business questions. Did a vendor submit
+duplicate invoices? What does a change in tax rates mean for cash flow?
+How does a market report affect operating revenue? We answer the first
+one fully and take a careful first step on the other two.
+
+## The text pipeline
+
+Text is messy. Before a computer can count or compare it, we run it
+through a **pipeline**: a fixed list of steps, one after the other.
+@fig-text-pipeline shows the pipeline we build in this chapter.
+
+```{mermaid}
+%%| label: fig-text-pipeline
+%%| fig-cap: "The text pipeline in this chapter. Confidential data is masked first, before any text leaves the ERP. Then the text is cleaned, turned into numbers, and used for three tasks."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    A["Raw text<br/>memos, invoices,<br/>emails, news"] --> B["Find and mask<br/>confidential data<br/>(regular expressions)"]
+    B --> C["Clean<br/>lowercase, punctuation,<br/>abbreviations, typos"]
+    C --> D["Tokenize<br/>stop words, stems"]
+    D --> E["Vectors<br/>bag of words,<br/>TF-IDF"]
+    E --> F["Duplicate invoices<br/>(cosine similarity)"]
+    E --> G["Topics and sentiment<br/>(Naive Bayes, logistic)"]
+    D --> H["Entities<br/>places, vendors,<br/>amounts, dates"]
+    G --> I["Daily news signal<br/>next to the ledger"]
+```
+
+## Sample text data
+
+The ledger from `erp_gl` has short, clean descriptions such as
+"Payroll" or "Daily cafe sales SEA". Real memos are much messier. So
+for this chapter we generate four kinds of text.
+
+::: {.callout-note title="This is sample data"}
+Every word of text in this chapter is made up. We generate it with numpy
+(seed 40) and Faker (seed 40). There are no real companies and no real
+people: vendor names come from `erp_gl.sample_data.vendor_names()`, which
+uses Faker, and person names are Faker names. The text mimics real ERP
+text in the ways that matter:
+
+- **Journal memos** use abbreviations ("grn coffee purch", "util elec"),
+  typos ("cofee", "utilties") and location codes, because people type
+  them fast at month end.
+- **Invoice descriptions** repeat each vendor's usual items, and we plant
+  **duplicate invoices** whose text, number or date is a little different.
+  We know exactly which ones are duplicates, so we can check our method.
+- **Supplier emails** mix prices, dates, places and contact details.
+- **News headlines** about coffee prices, tariffs, sales tax and shipping
+  delays are written from templates. The events in them never happened.
+
+Real text from any ERP has the same shape, so the methods carry over.
+:::
+
+First the setup and the building blocks we use for every kind of text.
+The four green coffee importers are the same vendors that appear in the
+ledger's "Green coffee from ..." entries.
+
+```{python}
+import re
+import math
+from collections import Counter
+from functools import lru_cache
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from faker import Faker
+from erp_gl.sample_data import build_sample_ledger, vendor_names
+
+BROWN, TAN, TEAL, RED, GREY = "#6f4e37", "#c8a27c", "#3b7d6e", "#b23a48", "#9a9a9a"
+pd.set_option("display.max_colwidth", 90)       # show whole memos in tables
+
+vendors = vendor_names()            # 12 Faker company names (call before seeding)
+rng = np.random.default_rng(40)
+fake = Faker("en_US")
+Faker.seed(40)
+
+IMPORTERS = vendors[:4]             # green coffee, as in the ledger
+DAIRY, PACKAGING, SERVICE, FREIGHT = vendors[4:8]
+ORIGINS = ["Colombia", "Ethiopia", "Brazil", "Guatemala", "Kenya", "Vietnam"]
+CITIES = {"SEA": "Seattle", "PDX": "Portland", "DEN": "Denver", "AUS": "Austin"}
+STATES = ["Washington", "Oregon", "Colorado", "Texas"]
+PORTS = ["Seattle", "Tacoma", "Oakland", "Santos"]
+MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
+          "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+
+def pick(options):
+    return options[int(rng.integers(0, len(options)))]
+
+def person():
+    return f"{fake.first_name()} {fake.last_name()}"    # a Faker name, never a real person
+
+print("Importers:", IMPORTERS)
+print("Dairy:", DAIRY, "| Packaging:", PACKAGING, "| Service:", SERVICE, "| Freight:", FREIGHT)
+```
+
+### Fake card numbers and the Luhn check
+
+Some memos will hold card-like numbers, so we need a way to make fake
+ones. Real payment card numbers end with a **check digit**. It is
+computed with the **Luhn algorithm**, a simple test that catches most
+typing errors. The rule:
+
+1. Start from the rightmost digit. Double every second digit.
+2. If a doubled digit is more than 9, subtract 9.
+3. Add up all the digits. The number passes if the sum ends in 0.
+
+In symbols, with $d_i$ the digits counted from the right starting at
+$i = 1$:
+
+$$
+\sum_{i=1}^{n} f(d_i, i) \equiv 0 \pmod{10},
+\qquad
+f(d, i) = \begin{cases} d & i \text{ odd} \\ 2d & i \text{ even},\ 2d \le 9 \\ 2d - 9 & i \text{ even},\ 2d > 9 \end{cases}
+$$
+
+- $n$ is the number of digits.
+- $d_i$ is the digit in position $i$, counted from the right.
+- $f(d_i, i)$ is the digit after the doubling step.
+- $\equiv 0 \pmod{10}$ means "the sum divides by 10 with nothing left over".
+
+```{python}
+def luhn_ok(number: str) -> bool:
+    """True if the digits in `number` pass the Luhn check."""
+    digits = [int(c) for c in re.sub(r"\D", "", number)]
+    total = 0
+    for i, d in enumerate(reversed(digits), start=1):
+        if i % 2 == 0:
+            d = d * 2 - 9 if d * 2 > 9 else d * 2
+        total += d
+    return total % 10 == 0
+
+def fake_card(passes=True):
+    """A 16-digit card-LIKE number that starts with 0 (no card network uses 0)."""
+    body = "0" + "".join(str(d) for d in rng.integers(0, 10, 14))
+    last = next(str(k) for k in range(10) if luhn_ok(body + str(k)) == passes)
+    num = body + last
+    return " ".join(num[i:i + 4] for i in range(0, 16, 4))
+
+a, b = fake_card(True), fake_card(False)
+print(a, luhn_ok(a), "|", b, luhn_ok(b))
+```
+
+::: {.callout-warning title="All numbers in this chapter are fake"}
+The card-like numbers start with 0, and no card network issues numbers
+that start with 0. The social-security-like numbers start with 9, and no
+real social security number starts with 9. Phone numbers use the
+555-0100 to 555-0199 range, which is kept for fiction. Email addresses
+use `example.com`, a domain kept for examples. Never test a masking
+tool with real customer or employee data.
+:::
+
+### Journal memos
+
+Now 400 journal memos. Most are ordinary. A few, planted on purpose,
+hold something they should not: a card number, an ID number, a phone
+number or email, or a health fact about a person. Freight memos carry a
+16-digit tracking number, which looks like a card number but is not one.
+
+```{python}
+def ordinary_memo():
+    loc, m = pick(list(CITIES)), pick(MONTHS)
+    return pick([
+        lambda: f"grn coffee purch {pick(ORIGINS)} lot {rng.integers(10, 99)}",
+        lambda: f"Green cofee purchase - {pick(ORIGINS)} {rng.integers(20, 80)} bags",
+        lambda: f"Util elec {loc} {m}",
+        lambda: f"utilties gas & elec {CITIES[loc]} cafe {m}",
+        lambda: f"Milk & dairy supl {loc} wk{rng.integers(1, 52)}",
+        lambda: f"milk delivery {CITIES[loc]} cafe",
+        lambda: f"Espresso mach repair {CITIES[loc]} cafe",
+        lambda: f"Mktg IG ads {m} - online store",
+        lambda: f"Rent {CITIES[loc]} cafe {m}",
+        lambda: f"Sales tax adj {loc} Q{rng.integers(1, 5)}",
+        lambda: f"Reimb mileage {fake.first_name()[0]}. {fake.last_name()} {loc}->SEA",
+        lambda: f"Freight trk {''.join(str(d) for d in rng.integers(0, 10, 16))} {pick(ORIGINS)} beans",
+    ])()
+```
+
+```{python}
+def risky_memo():
+    name = person()
+    email = f"{name.split()[0].lower()}.{name.split()[-1].lower()}@example.com"
+    return pick([
+        lambda: f"Refund to cust card {fake_card(True)} - cold brew order",
+        lambda: f"Emp advance {name} SSN {rng.integers(900, 999)}-{rng.integers(10, 99)}-{rng.integers(1000, 9999)}",
+        lambda: f"Call {name} (206) 555-01{rng.integers(10, 99)} re short shipment",
+        lambda: f"Send remit advice to {email}",
+        lambda: f"Petty cash {name} doctor visit, out sick with flu",
+        lambda: f"Reimb {name} pharmacy - pills for migraine",
+    ])()
+
+memos = pd.DataFrame({"memo": [risky_memo() if rng.random() < 0.06 else ordinary_memo()
+                               for _ in range(400)]})
+memos.insert(0, "memo_id", [f"JL-{5001 + i}" for i in range(len(memos))])
+memos.sample(8, random_state=4)
+```
+
+## Cleaning and tokenizing text
+
+A computer sees "Green cofee purchase", "grn coffee purch" and "GREEN
+COFFEE PURCHASE" as three different strings. To a person they say the
+same thing. **Cleaning** removes the differences that do not change the
+meaning. **Tokenizing** splits the text into **tokens**, usually words.
+
+We do it in plain Python, in five small steps:
+
+| Step | Example before | Example after |
+|---|---|---|
+| Lowercase | `Green Cofee` | `green cofee` |
+| Remove punctuation and digits | `elec & gas - PDX` | `elec gas pdx` |
+| Expand abbreviations, fix typos | `grn cofee purch` | `green coffee purchase` |
+| Remove stop words | `delivery to the cafe` | `delivery cafe` |
+| Stem | `deliveries delivered` | `delivery deliver` |
+
+A **stop word** is a very common word that carries little meaning on
+its own, such as "the", "to" or "and". A **stem** is the core of a word
+after we cut off endings such as "-ing", "-ed" or "-s". Stemming makes
+"lives", "living" and "lived" count as one word.
+
+```{python}
+STOP_WORDS = {"a", "an", "and", "the", "to", "of", "for", "in", "on", "at", "re",
+              "is", "are", "was", "with", "from", "by", "as", "it", "our", "we",
+              "or", "be", "this", "me", "us", "hi", "dear", "best", "regards",
+              "thanks", "please", "about", "still", "have", "has", "go", "up", "sorry"}
+ABBREVIATIONS = {"grn": "green", "purch": "purchase", "util": "utilities",
+                 "elec": "electricity", "supl": "supplies", "mach": "machine",
+                 "mktg": "marketing", "ig": "instagram", "reimb": "reimbursement",
+                 "adj": "adjustment", "trk": "tracking", "wk": "week",
+                 "cust": "customer", "emp": "employee", "inv": "invoice"}
+
+def clean(text: str) -> str:
+    text = text.lower()
+    text = re.sub(r"[^a-z\s]", " ", text)      # punctuation and digits become spaces
+    return " ".join(text.split())
+
+print(clean("Util elec PDX->SEA, Mar 2025!"))
+```
+
+Typos are harder than abbreviations, because there are endless ways to
+mistype a word. We use the same tool as for vendor names in @sec-ch14:
+`difflib` finds the closest word in a list of words we trust. Our
+trusted **vocabulary** here is the set of words in the ledger's own clean
+descriptions and the chart of accounts, plus a few business words.
+
+```{python}
+from difflib import get_close_matches
+
+lines = build_sample_ledger().lines_frame()
+trusted = set(clean(" ".join(lines.description.unique())).split())
+trusted |= set(clean(" ".join(lines.account_name.unique())).split())
+trusted |= {"coffee", "green", "milk", "delivery", "repair", "espresso", "refund",
+            "advance", "shipment", "pharmacy", "doctor", "cafe", "beans", "bags"}
+
+@lru_cache(maxsize=None)
+def fix_word(word):
+    word = ABBREVIATIONS.get(word, word)
+    if word in trusted or word in STOP_WORDS or len(word) < 5:
+        return word
+    match = get_close_matches(word, trusted, n=1, cutoff=0.85)
+    return match[0] if match else word
+
+print([fix_word(w) for w in "grn cofee purch utilties elec".split()])
+```
+
+The cut-off of 0.85 is strict on purpose. A loose cut-off "fixes" real
+words into wrong ones, for example a person's name into a vendor's name.
+Now the stemmer. Real libraries use the **Porter stemmer**, which has
+dozens of rules. Ours has a handful, and that is enough to show the idea.
+
+```{python}
+SUFFIXES = ["ings", "ing", "ies", "ed", "es", "ly", "s"]
+
+def stem(word: str) -> str:
+    for suf in SUFFIXES:
+        if word.endswith(suf) and len(word) - len(suf) >= 3 and not word.endswith("ss"):
+            word = word[: -len(suf)] + ("y" if suf == "ies" else "")
+            break
+    return word[:-1] if word.endswith("e") and len(word) > 3 else word
+
+def tokenize(text: str) -> list[str]:
+    words = [fix_word(w) for w in clean(text).split()]
+    return [stem(w) for w in words if w not in STOP_WORDS and len(w) > 1]
+
+print(tokenize("Lives, live, living, LIVING and lived"))
+print(tokenize("Green cofee purchase - Kenya 40 bags"))
+```
+
+The first line repeats the old book's example. "Lives", "live", "living",
+"LIVING" and "lived" all become the one stem `liv`. A stem does not have
+to be a real word. It only has to be the same for words that mean the
+same thing.
+
+### What are you talking about here?
+
+Now the old book's first question, asked of all 400 memos. We count the
+stems and plot the most common ones.
+
+```{python}
+#| label: fig-top-stems
+#| fig-cap: "The 15 most common stems in 400 journal memos after cleaning, abbreviation expansion, typo fixing and stemming (sample data)."
+memos["tokens"] = memos.memo.map(tokenize)
+counts = Counter(t for toks in memos.tokens for t in toks)
+top = pd.Series(dict(counts.most_common(15))).sort_values()
+
+fig, ax = plt.subplots(figsize=(8, 4.2))
+ax.barh(top.index, top.values, color=TAN)
+ax.barh(top.index[-1], top.values[-1], color=BROWN)
+ax.set_xlabel("Number of times the stem appears")
+ax.set_title("What are the memos talking about?")
+plt.tight_layout()
+plt.show()
+```
+
+Cafes, utilities, coffee purchases and milk lead. Location codes such
+as `sea` also show up; a real project would map them to city names
+first. Without cleaning, "coffee" and "cofee", "utilities" and "utilties",
+"elec" and "electricity" would each be split into two smaller bars.
+In text work, cleaning decides most of the result.
+
+## Finding confidential data before it leaves the ERP
+
+Memos travel: into exports, audit files, data warehouses and outside
+text services. Once a card number leaves the ERP, you cannot call it
+back. So the rule is: **find and mask confidential data first, then let
+the text travel.**
+
+**Masking** means replacing the sensitive part with a symbol such as `*`
+and keeping only what people need, for example the last four digits.
+
+The tool for finding patterns in text is a **regular expression**, often
+called a **regex**. A regex is a small pattern language. `\d` means "any
+digit", `\d{4}` means "four digits", `[ -]?` means "an optional space or
+dash", and `\b` means "the edge of a word".
+
+| What we look for | Pattern idea | Extra check |
+|---|---|---|
+| Card-like number | 16 digits, maybe in groups of four | Must pass the Luhn check |
+| Social-security-like number | 3 digits, dash, 2 digits, dash, 4 digits | None |
+| Email address | text `@` domain `.` ending | None |
+| Phone number | (206) 555-0142, 206-555-0142, 206.555.0142 | None |
+
+```{python}
+PATTERNS = {
+    "card":  re.compile(r"\b(?:\d{4}[ -]?){3}\d{4}\b"),
+    "ssn":   re.compile(r"\b\d{3}-\d{2}-\d{4}\b"),
+    "email": re.compile(r"\b[\w.+-]+@[\w-]+\.[\w.]+\b"),
+    "phone": re.compile(r"\(?\b\d{3}\)?[ .-]?\d{3}[ .-]\d{4}\b"),
+}
+
+def find_sensitive(text: str) -> list[tuple[str, str]]:
+    hits = []
+    for kind, pattern in PATTERNS.items():
+        for m in pattern.finditer(text):
+            if kind == "card" and not luhn_ok(m.group()):
+                hits.append(("card_failed_luhn", m.group()))
+            else:
+                hits.append((kind, m.group()))
+    return hits
+
+find_sensitive(f"Refund card {a}, call (206) 555-0142")
+```
+
+The Luhn check matters. Freight memos hold 16-digit tracking numbers.
+They match the card pattern, but most of them fail the Luhn check, so we
+do not flag them as cards. A random 16-digit number passes Luhn about
+one time in ten, so the check cuts false alarms a lot, but not to zero.
+Let's run the finder on every memo.
+
+```{python}
+found = [(row.memo_id, kind, value)
+         for row in memos.itertuples()
+         for kind, value in find_sensitive(row.memo)]
+found = pd.DataFrame(found, columns=["memo_id", "kind", "value"])
+print(found.kind.value_counts().to_string())
+memo_of = memos.set_index("memo_id").memo
+cards = found[found.kind == "card"].memo_id.map(memo_of)
+print("Card hits that are really freight tracking numbers:", cards.str.contains("trk").sum())
+```
+
+The tracking numbers that pass Luhn by chance show up as "card". A
+person sees from the word "trk" that they are freight references. A
+better rule would also read the words near the number.
+
+### Masking
+
+Masking keeps the useful part. AP staff often need the last four digits
+of a card to match a refund. They never need the whole number.
+
+```{python}
+def mask(text: str) -> str:
+    def card(m):
+        if not luhn_ok(m.group()):
+            return m.group()                     # not a card: leave it
+        return "**** **** **** " + re.sub(r"\D", "", m.group())[-4:]
+    text = PATTERNS["card"].sub(card, text)
+    text = PATTERNS["ssn"].sub(lambda m: "***-**-" + m.group()[-4:], text)
+    text = PATTERNS["email"].sub(lambda m: m.group()[0] + "***@" + m.group().split("@")[1], text)
+    text = PATTERNS["phone"].sub(lambda m: "(***) ***-" + m.group()[-4:], text)
+    return text
+
+memos["masked"] = memos.memo.map(mask)
+changed = memos[memos.memo != memos.masked]
+changed[["memo_id", "masked"]].head(6)
+```
+
+The tracking numbers that passed Luhn by chance are masked too. That is
+a safe mistake: we hide a freight reference that nobody needed in the
+export. The other mistake, a real card number left in plain text, is
+the one we must avoid.
+
+### Is there any protected health information?
+
+**Protected health information** (**PHI**) is a health fact that is
+linked to a person: a diagnosis, a doctor visit, a medicine. In many
+countries the law protects it strictly, for example HIPAA in the United
+States. A regex cannot understand health. But a list of health words
+next to a person's name is a good first filter.
+
+```{python}
+HEALTH_WORDS = {"sick", "flu", "doctor", "pharmacy", "pills", "migraine",
+                "surgery", "hospital", "medical", "clinic", "headache"}
+NAME = re.compile(r"\b[A-Z][a-z]+ (?:[A-Z]\. )?[A-Z][a-z]+\b")
+
+def phi_flag(text: str) -> bool:
+    words = set(clean(text).split())
+    return bool(words & HEALTH_WORDS) and bool(NAME.search(text))
+
+memos["phi"] = memos.memo.map(phi_flag)
+memos.loc[memos.phi, ["memo_id", "masked"]].head(4)
+```
+
+Notice that masking did not hide these. The name and the health fact
+are both still there. PHI needs a person to decide: move the cost to a
+restricted account, or rewrite the memo as "employee reimbursement".
+@fig-sensitive-found sums up what the finders caught.
+
+```{python}
+#| label: fig-sensitive-found
+#| fig-cap: "Confidential data found in 400 journal memos. Grey: 16-digit numbers that look like cards but fail the Luhn check, so they are left alone. Red: card and SSN-like numbers. Teal: contact details and health facts (sample data)."
+summary = found.kind.value_counts()
+summary["health (PHI)"] = memos.phi.sum()
+summary = summary.sort_values()
+colors = [GREY if k == "card_failed_luhn" else (RED if k in ("card", "ssn") else TEAL)
+          for k in summary.index]
+
+fig, ax = plt.subplots(figsize=(8, 3.6))
+ax.barh(summary.index, summary.values, color=colors)
+for y, v in enumerate(summary.values):
+    ax.text(v + 0.3, y, str(v), va="center")
+ax.set_xlabel("Number of matches")
+ax.set_title("Is there any personal data in the memos?")
+plt.tight_layout()
+plt.show()
+```
+
+::: {.callout-important title="In the real world"}
+Mask at the edge of the ERP, in the export or the interface, not later
+in a spreadsheet. Many companies also use the same regex as a
+validation rule, so card numbers cannot be typed into memo fields at
+all. Under the card industry rules (PCI DSS), one full card number in a
+memo can bring the whole GL database into a card security audit.
+:::
+
+## Bag of words and TF-IDF
+
+To compare or classify text, we must turn it into numbers. The simplest
+way is a **bag of words**. We list every word in all documents, the
+**vocabulary**, and represent each document by how often each word
+appears. Word order is thrown away, as if we shook the words in a bag.
+
+Some words appear everywhere and tell us little. In Riverbend's invoices,
+"coffee" is on many lines. Other words are rare and tell us a lot, such
+as "Kenya" or "espresso". **TF-IDF** (term frequency, inverse document
+frequency) gives rare words more weight:
+
+$$
+\text{tfidf}(t,d) = \text{tf}(t,d) \times \log\frac{N}{\text{df}(t)}
+$$
+
+- $t$ is a term (a word), and $d$ is a document (one invoice description).
+- $\text{tf}(t,d)$ is the **term frequency**: how many times $t$ appears in $d$.
+- $N$ is the number of documents.
+- $\text{df}(t)$ is the **document frequency**: how many documents contain $t$ at least once.
+- $\log\frac{N}{\text{df}(t)}$ is the **inverse document frequency** (IDF). It is 0 when a word is in every document and large when a word is rare.
+
+A small worked example with three invoice lines. "green", "coffee" and
+"bags" appear in two of the three, so their IDF is
+$\log(3/2) \approx 0.405$. "kenya" appears in one, so its IDF is
+$\log(3/1) \approx 1.099$.
+
+```{python}
+docs = ["green coffee colombia 40 bags",
+        "green coffee kenya 20 bags",
+        "espresso machine repair"]
+bags = [Counter(d.split()) for d in docs]
+vocab = sorted(set(w for b in bags for w in b))
+N = len(docs)
+df = {w: sum(w in b for b in bags) for w in vocab}
+tfidf = pd.DataFrame([[b[w] * math.log(N / df[w]) for w in vocab] for b in bags],
+                     columns=vocab, index=["d1", "d2", "d3"])
+tfidf.round(3)
+```
+
+Now the same with scikit-learn. Its `TfidfVectorizer` uses
+$\log\frac{N}{\text{df}(t)} + 1$, so that a word in every document keeps
+a small weight instead of vanishing. With `smooth_idf=False` and
+`norm=None`, its result is exactly ours plus the plain counts.
+
+```{python}
+from sklearn.feature_extraction.text import CountVectorizer, TfidfVectorizer
+
+vec = TfidfVectorizer(smooth_idf=False, norm=None, token_pattern=r"\S+")
+sk = pd.DataFrame(vec.fit_transform(docs).toarray(),
+                  columns=vec.get_feature_names_out(), index=tfidf.index)
+counts_sk = CountVectorizer(token_pattern=r"\S+").fit_transform(docs).toarray()
+print("Same as ours (after removing the +1)?",
+      np.allclose(sk[vocab].to_numpy() - counts_sk, tfidf.to_numpy()))
+```
+
+By default scikit-learn also does two more things. It **smooths** the
+IDF, acting as if one extra document contains every word, which avoids
+dividing by zero. And it **normalizes** each row so that its length is 1.
+That makes long and short descriptions comparable, and it prepares the
+vectors for cosine similarity.
+
+## Finding duplicate invoices with cosine similarity
+
+Duplicate invoices are one of the most common ways money leaks out of a
+company. (@sec-ch24 showed why simple duplicate checks raise so many
+false alarms.) Most ERPs check for an exact match on vendor and invoice
+number. The duplicates that get paid are the ones that are *almost* the
+same.
+
+### Invoice lines with planted duplicates
+
+We generate 220 invoice lines for Riverbend's eight main suppliers in
+2025. Then we plant 14 duplicates on purpose. Each duplicate copies an
+earlier invoice, then changes it the way real duplicates differ: a typo,
+an abbreviation, words in another order, capital letters, a changed or
+re-issued invoice number, a date a few days later, and sometimes a few
+dollars of difference.
+
+```{python}
+def describe(vendor):
+    city, origin = pick(list(CITIES.values())), pick(ORIGINS)
+    if vendor in IMPORTERS:
+        bags = int(rng.integers(20, 60))
+        process = pick(["washed", "natural", "honey"])
+        return f"Green coffee {origin} {process} lot, {bags} bags x 60kg", bags * 60 * rng.uniform(6, 9)
+    if vendor == DAIRY:
+        gal = int(rng.integers(80, 240))
+        return f"Whole milk {gal} gal and oat milk, weekly delivery {city} cafe", gal * rng.uniform(3.5, 4.5)
+    if vendor == PACKAGING:
+        n = int(rng.integers(2, 10)) * 1000
+        return f"{n:,} compostable cups 12oz with lids, sleeves", n * 0.21
+    if vendor == SERVICE:
+        hrs = int(rng.integers(2, 9))
+        return f"Espresso machine service {city} cafe, {hrs} hrs labor plus parts", hrs * 145 + rng.uniform(50, 600)
+    return f"Ocean freight {origin} to Seattle, container {pick(['20ft', '40ft'])}", rng.uniform(1800, 4200)
+```
+
+```{python}
+suppliers = IMPORTERS + [DAIRY, PACKAGING, SERVICE, FREIGHT]
+rows = []
+for i in range(220):
+    vendor = pick(suppliers)
+    text, amount = describe(vendor)
+    rows.append({"vendor": vendor, "invoice_no": f"INV-{3000 + i}",
+                 "date": pd.Timestamp("2025-01-01") + pd.Timedelta(days=int(rng.integers(0, 355))),
+                 "description": text, "amount": round(float(amount), 2), "dup_of": None})
+invoices = pd.DataFrame(rows).sort_values("date", kind="stable", ignore_index=True)
+invoices.head()
+```
+
+```{python}
+SHORT = {"coffee": "cof", "machine": "mach", "service": "svc", "delivery": "dlvry",
+         "compostable": "compost", "freight": "frt", "bags": "bg"}
+
+def typo(text):
+    words = text.split()
+    k = max(range(len(words)), key=lambda n: len(words[n]))   # the longest word
+    w = words[k]
+    j = int(rng.integers(1, len(w) - 2))
+    words[k] = w[:j] + w[j + 1] + w[j] + w[j + 2:]           # swap two letters
+    return " ".join(words)
+
+def make_duplicate(row):
+    text = pick([typo, lambda t: " ".join(SHORT.get(w.lower(), w) for w in t.split()),
+                 lambda t: ", ".join(reversed(t.split(", "))), str.upper])(row.description)
+    number = pick([row.invoice_no, row.invoice_no.replace("-", ""), row.invoice_no + "-A",
+                   f"INV-{rng.integers(7000, 8000)}"])           # last one: re-issued
+    extra = 0.0 if rng.random() < 0.6 else round(float(rng.uniform(-5, 5)), 2)
+    return {"vendor": row.vendor, "invoice_no": number, "description": text,
+            "date": row.date + pd.Timedelta(days=int(rng.integers(0, 10))),
+            "amount": round(row.amount + extra, 2), "dup_of": row.invoice_no}
+```
+
+```{python}
+originals = invoices.sample(14, random_state=40)
+dups = pd.DataFrame([make_duplicate(r) for r in originals.itertuples()])
+invoices = pd.concat([invoices, dups]).sort_values("date", kind="stable", ignore_index=True)
+invoices["is_dup"] = invoices.dup_of.notna()
+invoices.loc[invoices.is_dup, ["vendor", "invoice_no", "dup_of", "description", "amount"]].head(6)
+```
+
+### Cosine similarity
+
+Each description becomes a TF-IDF vector. Two descriptions are similar
+when their vectors point in the same direction. The **cosine
+similarity** measures exactly that:
+
+$$
+\cos(\mathbf{a}, \mathbf{b}) = \frac{\mathbf{a} \cdot \mathbf{b}}{\lVert \mathbf{a} \rVert \, \lVert \mathbf{b} \rVert}
+= \frac{\sum_{i} a_i b_i}{\sqrt{\sum_{i} a_i^2}\,\sqrt{\sum_{i} b_i^2}}
+$$
+
+- $\mathbf{a}$ and $\mathbf{b}$ are the TF-IDF vectors of two descriptions.
+- $a_i$ and $b_i$ are their weights for word number $i$ in the vocabulary.
+- $\mathbf{a} \cdot \mathbf{b}$ is the **dot product**: multiply word by word and add up.
+- $\lVert \mathbf{a} \rVert$ is the **length** of the vector, the square root of the sum of squares.
+- The result is between 0 (no words in common) and 1 (the same mix of words). TF-IDF weights are never negative, so it is never below 0.
+
+Using `d1` and `d2` from the worked example, the shared words are
+"green", "coffee" and "bags". Here it is with numpy, then with
+scikit-learn:
+
+```{python}
+from sklearn.metrics.pairwise import cosine_similarity
+
+v1, v2, v3 = (tfidf.loc[k].to_numpy() for k in ["d1", "d2", "d3"])
+cos_numpy = v1 @ v2 / (np.linalg.norm(v1) * np.linalg.norm(v2))
+print(f"cosine(d1, d2) numpy   = {cos_numpy:.4f}")
+print(f"cosine(d1, d2) sklearn = {cosine_similarity([v1], [v2])[0, 0]:.4f}")
+print(f"cosine(d1, d3)         = {cosine_similarity([v1], [v3])[0, 0]:.4f}")
+```
+
+The two coffee invoices share some words, so their cosine is between 0
+and 1. The coffee invoice and the espresso repair share no words, so
+their cosine is exactly 0.
+
+### Words or pieces of words?
+
+A typo such as "cofefe" makes a completely new word, so a word-level bag
+does not see it as "coffee". The fix is to cut text into **character
+n-grams**: short overlapping pieces of $n$ letters. "coffee" gives the
+3-grams `cof`, `off`, `ffe`, `fee`. "cofefe" still shares `cof` with it,
+and longer words share many more pieces. scikit-learn does this with
+`analyzer="char_wb"`.
+
+```{python}
+word_vec = TfidfVectorizer()
+char_vec = TfidfVectorizer(analyzer="char_wb", ngram_range=(3, 5))
+X_word = word_vec.fit_transform(invoices.description)
+X_char = char_vec.fit_transform(invoices.description)
+
+no = invoices.invoice_no
+originals_idx = {no[k]: k for k in invoices.index[~invoices.is_dup]}
+for d in invoices.index[invoices.is_dup][:4]:
+    o = originals_idx[invoices.dup_of[d]]
+    w, c = cosine_similarity(X_word[o], X_word[d])[0, 0], cosine_similarity(X_char[o], X_char[d])[0, 0]
+    print(f"word {w:.2f} | char {c:.2f} | {invoices.description[d]}")
+```
+
+For an abbreviation such as "mach svc", the word score drops a lot,
+but the character score drops much less, because "mach" and "machine"
+still share pieces. When only the word order changes, the word score
+stays at 1.00, because a bag ignores order. The character score drops a
+little, because the commas moved and "20ft," gives different pieces
+from "20ft".
+
+### Text alone is not enough
+
+High text similarity alone is not a duplicate. The dairy supplier sends
+a "weekly delivery" invoice every week, and they all look alike. So we
+combine the text score with simple business rules, as @fig-dup-rules
+shows. This mix of a model score and rules is common in real AP
+controls. It is the same idea as combining an anomaly score with
+judgment in @sec-ch37.
+
+```{mermaid}
+%%| label: fig-dup-rules
+%%| fig-cap: "The duplicate invoice check. Cheap rules on vendor, date and amount narrow the pairs first. Text similarity then decides among the pairs that are left."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart TD
+    A["All pairs of invoices"] --> B{"Same vendor?"}
+    B -- no --> X["Not a duplicate"]
+    B -- yes --> C{"Dates at most<br/>10 days apart?"}
+    C -- no --> X
+    C -- yes --> D{"Amounts within 1%?"}
+    D -- no --> X
+    D -- yes --> E{"Text cosine<br/>at least 0.6?"}
+    E -- no --> X
+    E -- yes --> F["Flag for AP review"]
+```
+
+```{python}
+sim = cosine_similarity(X_char)
+pairs = []
+for vendor, grp in invoices.groupby("vendor"):
+    idx = grp.index.to_numpy()
+    for i in idx:
+        for j in idx[idx > i]:
+            pairs.append({"i": i, "j": j,
+                          "days": abs((invoices.date[j] - invoices.date[i]).days),
+                          "amount_gap": abs(invoices.amount[j] / invoices.amount[i] - 1),
+                          "cosine": sim[i, j]})
+pairs = pd.DataFrame(pairs)
+dup_of = invoices.dup_of
+pairs["truth"] = [(dup_of[j] == no[i] and not invoices.is_dup[i]) or
+                  (dup_of[i] == no[j] and not invoices.is_dup[j]) for i, j in zip(pairs.i, pairs.j)]
+print(f"{len(pairs):,} same-vendor pairs, {pairs.truth.sum()} are planted duplicates")
+```
+
+Now we compare four checks on the same pairs. The first is the usual ERP
+check: the same vendor and exactly the same invoice number. The second
+compares only the digits of the invoice number. The third uses dates and
+the exact amount. The fourth is our full check with text.
+
+```{python}
+def digits(s):
+    return re.sub(r"\D", "", s)
+
+checks = {
+    "ERP: same invoice number": [no[i] == no[j] for i, j in zip(pairs.i, pairs.j)],
+    "Same invoice digits": [digits(no[i]) == digits(no[j]) for i, j in zip(pairs.i, pairs.j)],
+    "10 days, exact amount": (pairs.days <= 10) & (pairs.amount_gap == 0),
+    "Rules + text cosine 0.6": (pairs.days <= 10) & (pairs.amount_gap <= 0.01) & (pairs.cosine >= 0.6),
+}
+result = []
+for name, flag in checks.items():
+    flag = np.asarray(flag)
+    caught = int((flag & pairs.truth).sum())
+    result.append({"check": name, "flagged": int(flag.sum()), "caught": caught,
+                   "precision": caught / max(flag.sum(), 1), "recall": caught / pairs.truth.sum()})
+pd.DataFrame(result).round(2)
+```
+
+**Precision** is the share of flags that are real duplicates.
+**Recall** is the share of real duplicates that we flag. Both run from 0
+to 1, and we want both high.
+
+The exact invoice number check, used by many ERPs, never raises a false
+alarm but misses most duplicates. Comparing digits helps, but a
+re-issued invoice has new digits. The exact-amount rule misses copies
+that differ by a few dollars. Tolerant rules plus text catch the most.
+They are not perfect. The false alarms are standard packaging orders,
+such as "5,000 compostable cups": two real orders a week apart have the
+same text and price, and only a purchase order number or a person can
+tell them apart. One missed duplicate has a typo in "Colombia" and
+scored just under 0.6. The other differs in amount by just over 1%. A
+lower threshold catches more and flags more good invoices, the same
+trade-off as in @sec-ch24. The AP team sets the line.
+
+@fig-dup-scatter shows why we need both the text and the rules.
+
+```{python}
+#| label: fig-dup-scatter
+#| fig-cap: "Every pair of invoices from the same vendor at most 10 days apart. Text similarity (character TF-IDF cosine) against the gap in amount. Planted duplicates (red) sit in the top left corner: very similar text and almost the same amount. The dashed lines are the rule thresholds (sample data)."
+near = pairs[pairs.days <= 10]
+fig, ax = plt.subplots(figsize=(8, 4.2))
+ax.scatter(100 * near.amount_gap[~near.truth], near.cosine[~near.truth],
+           s=18, color=TAN, alpha=0.9, zorder=3, label="Other same-vendor pairs")
+ax.scatter(100 * near.amount_gap[near.truth], near.cosine[near.truth],
+           s=50, color=RED, marker="D", label="Planted duplicates")
+ax.axhline(0.6, color=BROWN, ls="--", lw=1)
+ax.axvline(1, color=BROWN, ls="--", lw=1)
+ax.set_xscale("symlog", linthresh=1)
+ax.set_xlim(-0.08, 100 * near.amount_gap.max() * 1.5)
+ax.set_xlabel("Gap in amount (%, log scale above 1%)")
+ax.set_ylabel("Text cosine similarity")
+ax.set_title("Duplicates have similar text AND a similar amount")
+ax.legend(loc="upper left", bbox_to_anchor=(1.01, 1), frameon=False)
+plt.tight_layout()
+plt.show()
+```
+
+Many pairs have high text similarity, but most are far apart in amount,
+such as two weekly milk deliveries of different size. The few tan dots
+on top of the red diamonds in the top left corner are the standard
+packaging orders: identical text, identical amount, and not duplicates.
+
+### A similarity heatmap
+
+A **heatmap** shows a whole table of numbers as colors. Here we take one
+importer's invoices around a planted duplicate and show the cosine
+similarity of every pair. A duplicate shows up as a dark square off the
+main diagonal.
+
+```{python}
+#| label: fig-sim-heatmap
+#| fig-cap: "Cosine similarity between the invoice descriptions of one coffee importer, for 16 invoices in date order. The diagonal is each invoice against itself (1.0). The red boxes mark the planted duplicate pair. Other dark squares are honest repeat orders of the same coffee (sample data)."
+d = invoices.index[invoices.is_dup & invoices.vendor.isin(IMPORTERS)][0]
+grp = invoices[invoices.vendor == invoices.vendor[d]]
+pos = grp.index.get_loc(d)
+sub = grp.iloc[max(pos - 9, 0): max(pos - 9, 0) + 16]
+S = sim[np.ix_(sub.index, sub.index)]
+
+fig, ax = plt.subplots(figsize=(7, 6))
+im = ax.imshow(S, cmap="YlOrBr", vmin=0, vmax=1)
+ax.set_xticks(range(len(sub)), sub.invoice_no, rotation=90, fontsize=8)
+ax.set_yticks(range(len(sub)), sub.invoice_no, fontsize=8)
+o = list(sub.invoice_no).index(invoices.dup_of[d])
+k = list(sub.index).index(d)
+for r, c in [(o, k), (k, o)]:
+    ax.add_patch(plt.Rectangle((c - 0.5, r - 0.5), 1, 1, fill=False, ec=RED, lw=2.5))
+ax.set_title(f"Description similarity, {invoices.vendor[d]}")
+fig.colorbar(im, ax=ax, label="Cosine similarity")
+plt.tight_layout()
+plt.show()
+```
+
+TF-IDF gives the words every invoice shares ("green coffee", "lot",
+"bags") a low weight, so the origin, process and number of bags decide
+the score. The planted duplicate in the red boxes is dark, but so are a
+few honest repeat orders of the same coffee. On text alone, the
+duplicate does not stand out. That is why we need the amount and date
+rules of @fig-dup-rules.
+
+## Classifying news headlines
+
+Now we turn to the outside world. The old book asked how news, such as
+a market report or a tax change, affects a company's numbers. The first
+step is to sort a stream of headlines automatically.
+
+A **classifier** is a model that puts each item into one of a few
+**classes**. We train two:
+
+- **Topic**: `coffee_price`, `tax_change` or `supply_delay`. A **tariff**
+  is a tax on imported goods, so tariff news goes under `tax_change`.
+- **Sentiment**: is the news `good` or `bad` *for Riverbend's costs*?
+  Higher bean prices, higher taxes and late shipments are bad. Falling
+  prices, tax cuts and faster shipping are good.
+
+### Sample headlines
+
+We write 420 headlines from templates. Each one gets a date in 2025.
+The share of bad news drifts slowly over the year, following a hidden
+"market mood" that we made up. To keep the task honest, some templates
+share words across topics ("tariff fears lift coffee prices" is about a
+tax but talks about prices), and we flip 6% of the labels at random,
+because people who label news disagree too.
+
+```{python}
+T = {("coffee_price", "bad"): ["Arabica prices {up} {pct}% as {weather} hits {origin}",
+                               "Coffee bean costs {up} again after {weather} in {origin}",
+                               "Roasters brace for higher green coffee prices on {origin} {weather}"],
+     ("coffee_price", "good"): ["Coffee futures {down} {pct}% on big harvest in {origin}",
+                                "Green coffee prices {down} as {origin} reports strong crop",
+                                "Cheaper beans ahead as {origin} crop beats forecasts"],
+     ("tax_change", "bad"): ["{state} lawmakers approve {pt} point sales tax increase",
+                             "New {pct}% tariff on coffee imports from {origin} takes effect",
+                             "Tariff fears lift coffee prices for {city} cafes"],
+     ("tax_change", "good"): ["{state} cuts sales tax on prepared food from {month}",
+                              "Tariff on {origin} coffee removed, importers relieved",
+                              "{city} pauses planned sales tax rise for small cafes"],
+     ("supply_delay", "bad"): ["Port {problem} at {port} delays coffee containers",
+                               "Shipping {problem} leaves {origin} beans stuck at {port}",
+                               "Driver shortage slows coffee deliveries in {state}, prices may rise"],
+     ("supply_delay", "good"): ["Backlog at {port} clears, coffee shipments back on schedule",
+                                "Shipping times from {origin} return to normal",
+                                "New rail link speeds coffee deliveries to {city}"]}
+```
+
+```{python}
+def fill(template):
+    return template.format(
+        up=pick(["jump", "climb", "surge", "rise"]), down=pick(["slip", "fall", "drop", "ease"]),
+        pct=int(rng.integers(2, 15)), pt=pick(["0.25", "0.5", "1"]),
+        weather=pick(["frost", "drought", "heavy rain"]), origin=pick(ORIGINS),
+        state=pick(STATES), city=pick(list(CITIES.values())), month=pick(MONTHS),
+        port=pick(PORTS), problem=pick(["strike", "congestion", "closure"]))
+
+days = pd.date_range("2025-01-01", "2025-12-31")
+mood = np.cumsum(rng.normal(0, 0.15, len(days)))          # hidden market mood
+news = []
+for _ in range(420):
+    k = int(rng.integers(0, len(days)))
+    sentiment = "bad" if rng.random() < 1 / (1 + np.exp(-mood[k])) else "good"
+    topic = pick(["coffee_price", "tax_change", "supply_delay"])
+    news.append({"date": days[k], "headline": fill(pick(T[(topic, sentiment)])),
+                 "topic": topic, "sentiment": sentiment})
+news = pd.DataFrame(news).sort_values("date", kind="stable", ignore_index=True)
+```
+
+```{python}
+TOPICS = ["coffee_price", "tax_change", "supply_delay"]
+flip = rng.random(len(news)) < 0.06
+news.loc[flip, "topic"] = [pick(TOPICS) for _ in range(flip.sum())]
+flip = rng.random(len(news)) < 0.06
+news.loc[flip, "sentiment"] = news.loc[flip, "sentiment"].map({"good": "bad", "bad": "good"})
+news.sample(6, random_state=1)
+```
+
+Look at the second row: a tariff that was removed, labelled "bad". That
+is one of the labels we flipped. Real labelled data has mistakes like
+this too, and no model can be more right than its labels.
+
+### Naive Bayes from scratch
+
+**Naive Bayes** is the classic text classifier. It uses Bayes' theorem
+from @sec-ch24. For a headline $d$ and a class $c$:
+
+$$
+P(c \mid d) \propto P(c) \prod_{t \in d} P(t \mid c),
+\qquad
+P(t \mid c) = \frac{\text{count}(t, c) + 1}{\sum_{t'} \text{count}(t', c) + |V|}
+$$
+
+- $P(c \mid d)$ is the probability of class $c$ given the words of headline $d$.
+- $\propto$ means "is proportional to". We only need to know which class scores highest.
+- $P(c)$ is the **prior**: the share of training headlines in class $c$.
+- $P(t \mid c)$ is how likely word $t$ is in a headline of class $c$. The product runs over every word $t$ in the headline.
+- $\text{count}(t, c)$ is the number of times word $t$ appears in class $c$. The sum in the bottom adds this up over all words $t'$. $|V|$ is the vocabulary size.
+- The $+1$ is **Laplace smoothing**. Without it, one word never seen in a class would make the whole product zero.
+
+It is "naive" because it treats every word as independent of the
+others. That is clearly false ("sales" and "tax" go together), but the
+model still works well on short texts. Multiplying many small numbers
+gives numbers too small for a computer, so in code we add logarithms
+instead: $\log P(c) + \sum_t \log P(t \mid c)$.
+
+We keep a **held-out test set**: 25% of the headlines that the model
+never sees in training. Only the test set tells us how the model will
+do on new news.
+
+```{python}
+from sklearn.model_selection import train_test_split
+
+train, test = train_test_split(news, test_size=0.25, random_state=40, stratify=news.topic)
+cv = CountVectorizer(tokenizer=tokenize, token_pattern=None, lowercase=False)
+X_train, X_test = cv.fit_transform(train.headline), cv.transform(test.headline)
+print(f"{len(train)} training and {len(test)} test headlines, {len(cv.vocabulary_)} stems")
+```
+
+```{python}
+def nb_fit(X, y):
+    classes = np.unique(y)
+    log_prior = np.log([np.mean(y == c) for c in classes])
+    counts = np.vstack([X[y == c].sum(axis=0) for c in classes]) + 1     # Laplace +1
+    log_lik = np.log(counts / counts.sum(axis=1, keepdims=True))
+    return classes, log_prior, log_lik
+
+def nb_predict(model, X):
+    classes, log_prior, log_lik = model
+    scores = X @ log_lik.T + log_prior          # sum of log P(t|c) per word, plus log P(c)
+    return classes[np.asarray(scores).argmax(axis=1)]
+
+nb = nb_fit(X_train.toarray(), train.topic.to_numpy())
+pred_scratch = nb_predict(nb, X_test.toarray())
+print(f"From scratch: test accuracy = {np.mean(pred_scratch == test.topic):.3f}")
+```
+
+Now scikit-learn's `MultinomialNB` with the same smoothing, and the
+simplest possible **baseline**: always guess the most common topic.
+
+```{python}
+from sklearn.naive_bayes import MultinomialNB
+from sklearn.dummy import DummyClassifier
+from sklearn.metrics import accuracy_score, confusion_matrix
+
+sk_nb = MultinomialNB(alpha=1.0).fit(X_train, train.topic)
+pred_topic = sk_nb.predict(X_test)
+base = DummyClassifier(strategy="most_frequent").fit(X_train, train.topic)
+print(f"Baseline (most common topic): {accuracy_score(test.topic, base.predict(X_test)):.3f}")
+print(f"scikit-learn Naive Bayes:     {accuracy_score(test.topic, pred_topic):.3f}")
+print("Same predictions as ours?", (pred_topic == pred_scratch).all())
+```
+
+The baseline gets about one in three right, because the three topics
+are about equally common. Naive Bayes does far better. It does not reach
+100%, and it should not: about 6% of the labels were flipped at random,
+so even a perfect reader would "miss" those. A **confusion matrix**
+shows where the mistakes are.
+
+```{python}
+#| label: fig-confusion
+#| fig-cap: "Confusion matrix of the Naive Bayes topic classifier on the held-out test headlines. The diagonal is correct. Everything off the diagonal is a mistake; there are very few (sample data)."
+cm = confusion_matrix(test.topic, pred_topic, labels=TOPICS)
+
+fig, ax = plt.subplots(figsize=(5.8, 4.6))
+ax.imshow(cm, cmap="YlOrBr")
+for (r, c), v in np.ndenumerate(cm):
+    ax.text(c, r, str(v), ha="center", va="center",
+            color="white" if v > cm.max() / 2 else "black", fontsize=12)
+ax.set_xticks(range(3), TOPICS)
+ax.set_yticks(range(3), TOPICS)
+ax.set_xlabel("Predicted topic")
+ax.set_ylabel("True topic")
+ax.set_title("Topic classifier on test headlines")
+plt.tight_layout()
+plt.show()
+```
+
+### Sentiment with logistic regression
+
+For sentiment we use **logistic regression**: a linear model, like the
+regression in @sec-ch35, followed by an S-shaped curve that turns the
+score into a probability. It learns one weight per word. We feed it
+TF-IDF vectors.
+
+```{python}
+from sklearn.linear_model import LogisticRegression
+
+tv = TfidfVectorizer(tokenizer=tokenize, token_pattern=None, lowercase=False)
+Xs_train, Xs_test = tv.fit_transform(train.headline), tv.transform(test.headline)
+logit = LogisticRegression(max_iter=1000).fit(Xs_train, train.sentiment)
+base_s = DummyClassifier(strategy="most_frequent").fit(Xs_train, train.sentiment)
+print(f"Baseline (most common sentiment): {accuracy_score(test.sentiment, base_s.predict(Xs_test)):.3f}")
+print(f"Logistic regression:              {accuracy_score(test.sentiment, logit.predict(Xs_test)):.3f}")
+```
+
+A big advantage of a linear model is that we can read it.
+@fig-sentiment-words shows the words with the largest weights.
+
+```{python}
+#| label: fig-sentiment-words
+#| fig-cap: "The stems with the largest logistic regression weights. Positive weights (red) push a headline towards 'bad for costs', negative weights (teal) towards 'good' (sample data)."
+weights = pd.Series(logit.coef_[0], index=tv.get_feature_names_out())
+sign = 1 if logit.classes_[1] == "bad" else -1     # make positive mean "bad"
+weights = (sign * weights).sort_values()
+show = pd.concat([weights.head(8), weights.tail(8)])
+
+fig, ax = plt.subplots(figsize=(8, 4.6))
+ax.barh(show.index, show.values, color=[TEAL if v < 0 else RED for v in show.values])
+ax.axvline(0, color="black", lw=0.8)
+ax.set_xlabel("Weight (positive = bad news for costs)")
+ax.set_title("Which words make a headline bad news for Riverbend?")
+plt.tight_layout()
+plt.show()
+```
+
+Most stems make sense: frost, drought, delays and ports on the bad
+side, a strong crop, a cleared backlog and a removed tariff on the good
+side. But "arabica", "importer" and "report" are not good or bad by
+themselves. They got large weights because, in our templates, each
+appears in only one kind of headline. The model learned how the data
+was *written*, not only what it *means*. This is a form of
+**overfitting**, and reading the weights is how you catch it.
+
+Real headlines are also more subtle. "Prices fall less than feared" is
+bad news with the word "fall" in it. A bag of words cannot read word
+order. That is where the transformers of @sec-ch41 come in.
+
+## Named entities: places, vendors, amounts and dates
+
+A **named entity** is a word or short phrase that names one specific
+thing: a place ("Denver"), a company ("Davis Group"), an amount
+("$17,280.00"), a date ("Mar 3, 2025"). **Named entity recognition**
+(**NER**) finds them in text. Large NLP libraries use trained models for
+this. For finance text, a small **rule-based extractor** goes a long way,
+because our entities come from known lists (cities, vendors) or have a
+fixed shape (amounts, dates, invoice numbers).
+
+We test it on six supplier emails.
+
+```{python}
+ap_clerk = fake.first_name()
+def contact():
+    n = person()
+    return n, f"{n.split()[0].lower()}@example.com", f"(206) 555-01{rng.integers(10, 99)}"
+
+n1, e1, p1 = contact()
+emails = [
+    f"Hi {ap_clerk}, our invoice INV-3110 for 40 bags of Colombia washed lot ($17,280.00) was sent on Mar 3, 2025. The container left Santos on 2025-03-01. Please remit to {e1} or call {p1}. Best, {n1}, {IMPORTERS[1]}",
+    f"Dear {ap_clerk}, from May 1 our milk prices go up 4% because of feed costs. This affects the Portland and Denver cafes. Regards, {person()}, {DAIRY}",
+    f"Hi {ap_clerk}, congestion at Tacoma delays container MSKU 448812 by about 6 days. New arrival is Apr 14, 2025. Thanks, {person()}, {FREIGHT}",
+    f"Hi {ap_clerk}, sorry for the late visit to the Austin cafe. Our technician {person()} was out sick with the flu. The invoice is $612.50. Best, {person()}, {SERVICE}",
+    f"Hi {ap_clerk}, to pay invoice INV-3187 by card we still have card {fake_card(True)} on file from last time. Call me at (503) 555-01{rng.integers(10, 99)}. Thanks, {person()}, {PACKAGING}",
+    f"Hi {ap_clerk}, resending invoice INV-3110 as a reminder copy, total $17,280.00, due Apr 2, 2025. Best, {n1}, {IMPORTERS[1]}",
+]
+print(mask(emails[0]))
+```
+
+```{python}
+GAZETTEER = {"PLACE": sorted(set(CITIES.values()) | set(ORIGINS) | set(STATES) | set(PORTS)),
+             "VENDOR": vendors}
+MONTH_RE = r"(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*"
+SHAPES = {"AMOUNT": re.compile(r"\$\d[\d,]*(?:\.\d{2})?|\b\d+(?:\.\d+)?%"),
+          "DATE": re.compile(rf"\b\d{{4}}-\d{{2}}-\d{{2}}\b|\b{MONTH_RE} \d{{1,2}}(?:, \d{{4}})?"),
+          "INVOICE": re.compile(r"\bINV-?\d+\b"),
+          "PERSON": re.compile(r"(?:Hi|Dear|Regards,|Thanks,|Best,|technician)\s+([A-Z][a-z]+(?: [A-Z][a-z]+)*)")}
+
+def entities(text: str) -> list[tuple[str, str]]:
+    found = [(label, name) for label, names in GAZETTEER.items()
+             for name in names if re.search(rf"\b{re.escape(name)}\b", text)]
+    for label, pattern in SHAPES.items():
+        for m in pattern.finditer(text):
+            found.append((label, m.group(1) if m.groups() else m.group()))
+    return found
+
+pd.DataFrame(entities(emails[0]), columns=["entity", "text"])
+```
+
+The extractor is about 15 lines with no model at all. Its limits are
+clear: it knows only the places and vendors in its lists, and it finds a
+person only after a greeting or a word like "technician". "May" in "from
+May 1" is a date, but in "we may ship" it is not, so the date pattern
+asks for a number after the month. Many projects start with rules like
+these and add a trained model later for the cases the rules miss.
+
+### The four questions, answered
+
+Now we can answer the old book's four questions for all six supplier
+emails in one table.
+
+```{python}
+answers = []
+for k, text in enumerate(emails, start=1):
+    ents = entities(text)
+    names = [v for e, v in ents if e == "PERSON"]
+    no_names = re.sub("|".join(map(re.escape, names)), " ", text) if names else text
+    personal = {kind for kind, _ in find_sensitive(text)}
+    personal |= {"name"} if any(e == "PERSON" for e, _ in ents) else set()
+    answers.append({"email": k,
+                    "talking about": ", ".join(t for t, _ in Counter(tokenize(no_names)).most_common(3)),
+                    "places": ", ".join(sorted({v for e, v in ents if e == "PLACE"})),
+                    "personal data": ", ".join(sorted(personal)),
+                    "health (PHI)": "yes" if phi_flag(text) else ""})
+pd.DataFrame(answers).set_index("email")
+```
+
+Email 4 is the PHI case: a named technician who was "out sick with the
+flu". Email 5 holds a full card number. Emails 1 and 6 mention the same
+invoice number and the same total, which is exactly the "reminder copy"
+that turns into a duplicate payment. Here the text warns the AP team
+about a duplicate before the second invoice is even entered.
+
+## From news to a daily signal
+
+The last question from the old book is the hardest: what does the news
+mean for the company's numbers? We take a careful first step. We turn
+the classified headlines into one number per day, a **signal**, and plot
+it next to Riverbend's cost of goods sold (account 5000).
+
+The **cost pressure index** for a day is the number of headlines the
+model calls bad for costs, minus the number it calls good. We smooth it
+with a 28-day rolling sum, so that one noisy day does not dominate.
+
+$$
+s_t = \sum_{h \in H_t} \big(\mathbb{1}[\hat{y}_h = \text{bad}] - \mathbb{1}[\hat{y}_h = \text{good}]\big),
+\qquad
+S_t = \sum_{k=0}^{27} s_{t-k}
+$$
+
+- $H_t$ is the set of headlines published on day $t$.
+- $\hat{y}_h$ is the sentiment the model predicts for headline $h$.
+- $\mathbb{1}[\cdot]$ is 1 when the condition is true and 0 otherwise.
+- $s_t$ is the daily score, and $S_t$ is the smoothed index over the last 28 days.
+
+```{python}
+news["pred"] = logit.predict(tv.transform(news.headline))
+news["score"] = np.where(news.pred == "bad", 1, -1)
+daily = news.groupby("date").score.sum().reindex(days, fill_value=0)
+index_28 = daily.rolling(28, min_periods=1).sum()
+
+cogs_daily = lines[lines.account == "5000"].groupby("date").debit.sum()
+cogs_daily.index = pd.DatetimeIndex(cogs_daily.index).as_unit("ns")
+cogs = cogs_daily.reindex(days, fill_value=0).resample("W").sum().iloc[1:-1]   # full weeks only
+print(f"Weekly COGS: mean ${cogs.mean():,.0f}, from ${cogs.min():,.0f} to ${cogs.max():,.0f}")
+```
+
+```{python}
+#| label: fig-news-signal
+#| fig-cap: "Illustrative only. The 28-day cost pressure index from classified sample headlines (red, right axis) next to Riverbend's weekly cost of goods sold from the sample ledger (bars, left axis). The two series were generated separately, so any match between them is chance."
+fig, ax = plt.subplots(figsize=(9, 4.2))
+ax.bar(cogs.index, cogs.values, width=5, color=TAN, edgecolor=BROWN, label="Weekly COGS")
+ax.set_ylabel("Cost of goods sold per week (USD)")
+ax.set_ylim(0, cogs.max() * 1.35)
+ax.yaxis.set_major_formatter(lambda v, _: f"${v:,.0f}")
+ax2 = ax.twinx()
+ax2.plot(index_28.index, index_28.values, color=RED, lw=2, label="Cost pressure index (28 days)")
+ax2.axhline(0, color=RED, lw=0.8, ls=":")
+ax2.set_ylabel("Bad minus good headlines, 28 days")
+ax.set_title("News signal next to the ledger (illustrative)")
+h1, l1 = ax.get_legend_handles_labels()
+h2, l2 = ax2.get_legend_handles_labels()
+ax.legend(h1 + h2, l1 + l2, loc="upper left", ncol=2)
+plt.tight_layout()
+plt.show()
+```
+
+```{python}
+weekly_index = index_28.resample("W").last().loc[cogs.index]
+r = np.corrcoef(weekly_index, cogs)[0, 1]
+print(f"Correlation between the weekly index and weekly COGS: {r:.2f}")
+```
+
+Look at the chart honestly. The COGS bars follow the seasons: more
+coffee is sold in winter. The red line follows our made-up market mood.
+The two are not connected, because the ledger generator never reads the
+news, so any correlation is chance.
+
+In real life, news can lead costs. A drought raises green coffee
+prices, and that reaches COGS weeks later, when the expensive beans are
+roasted and sold. To test that properly you would:
+
+- use real headlines and the real purchase price per kilogram, not total COGS, which also moves with sales volume;
+- compare the signal with the cost several weeks *later* (a **lag**), using the time series tools of @sec-ch36;
+- test whether the link is stronger than chance (@sec-ch31), and check it on months the model has not seen.
+
+::: {.callout-warning title="Common mistakes"}
+- **Sending raw memos to an outside service.** Mask first.
+- **Trusting the regex alone.** Let a person review the flags.
+- **Testing on the training data.** Only held-out data shows how a
+  model does on new text.
+- **Forgetting the baseline.** 90% accuracy is not good if always
+  guessing "bad news" also gets 90%.
+- **Reading correlation as cause.** Volume, seasons and prices all move
+  together.
+:::
+
+## What comes next
+
+Everything in this chapter treats text as a bag of words or letter
+pieces. That is fast, easy to explain to an auditor, and good enough for
+duplicates and simple topics. But "tariff cut, prices rise" and "prices
+cut, tariff rise" give the same bag, and a bag does not know that
+"beans" and "coffee" are related. **Transformers**, the models behind
+large language models, read the whole sentence at once and learn word
+meanings from huge amounts of text. We meet them in @sec-ch41, where
+the masking step of this chapter becomes even more important.
+
+## Summary
+
+- The old book's four questions guide text work in a ledger: what are
+  you talking about, which places, is there personal data, is there
+  health information.
+- A text **pipeline** masks confidential data first, then cleans,
+  tokenizes and stems, then turns text into vectors.
+- **Regular expressions** plus the **Luhn check** find card-like numbers,
+  SSN-like numbers, emails and phones. **Masking** keeps only what people
+  need. **PHI** flags still need a person.
+- **TF-IDF** gives rare words more weight. **Cosine similarity** compares
+  two vectors by direction. With character n-grams and rules on vendor,
+  date and amount, it found duplicates that an invoice number check
+  missed.
+- **Naive Bayes** and **logistic regression** classified headlines and
+  beat a most-common-class baseline on held-out data.
+- A small **rule-based extractor** finds places, vendors, amounts and
+  dates. A news signal can sit next to the ledger, but proving that news
+  drives costs needs lags, tests and real data.
+
+## Try it yourself
+
+1. Add two new abbreviations to `ABBREVIATIONS`, for example "rpr" for
+   "repair" and "dlvry" for "delivery", and write a few memos that use
+   them. Does @fig-top-stems change?
+2. Change the card pattern so that it also finds 15-digit numbers in
+   groups of 4, 6 and 5 digits. Generate a few such numbers that pass
+   and fail Luhn, and check that `mask` handles them.
+3. In the duplicate check, use word-level TF-IDF (`X_word`) instead of
+   character n-grams. How many planted duplicates do you lose? Then try
+   cosine thresholds of 0.4, 0.6 and 0.8, and make a small table of
+   precision and recall.
+4. Raise the label noise for headlines from 6% to 20% and retrain both
+   classifiers. How does test accuracy change, compared with the
+   baseline?
+
+## Words to remember
+
+| Word | Meaning |
+|---|---|
+| NLP | Natural language processing: computing that reads human language |
+| Memo | A short free-text note on a journal line or invoice line |
+| Token | One unit of text after splitting, usually a word |
+| Stop word | A very common word with little meaning, such as "the" or "and" |
+| Stem | The core of a word after cutting endings such as "-ing" or "-s" |
+| Regular expression (regex) | A small pattern language for finding text, such as `\d{4}` |
+| Luhn check | A check-digit rule that real card numbers pass |
+| Masking | Replacing sensitive text with symbols, keeping only what is needed |
+| PHI | Protected health information: a health fact linked to a person |
+| Bag of words | A document as word counts, ignoring word order |
+| TF-IDF | Word count times a weight that is higher for rare words |
+| Character n-gram | A short overlapping piece of $n$ letters, robust to typos |
+| Cosine similarity | How closely two vectors point the same way, from 0 to 1 |
+| Precision / recall | Share of flags that are right / share of real cases that are flagged |
+| Naive Bayes | A classifier that uses Bayes' theorem and treats words as independent |
+| Baseline | The simplest possible model, such as always guessing the most common class |
+| Named entity | A word or phrase that names one thing: a place, vendor, amount or date |
+| Signal | A number per day built from data, here from classified news |

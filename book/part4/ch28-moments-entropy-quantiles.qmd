@@ -1,0 +1,809 @@
+# Moments, skewness, kurtosis, entropy and quantiles {#sec-ch28}
+
+**In this chapter**
+
+- Moments: one family of formulas that gives the mean, the variance and the shape of the data.
+- Skewness (is one tail longer?) and kurtosis (how heavy are the tails?) on invoice sizes, cafe sales and coffee prices.
+- Shannon entropy: a number for "how unpredictable", applied to accounts, vendors and payment days.
+- Quantiles, quartiles, percentiles, the IQR and box plots.
+- The 1.5 × IQR outlier rule on journal lines, and a value-at-risk style answer to "how bad can a cash day get?"
+
+## Two people, two worries
+
+Riverbend's external auditor arrives for the year-end audit with a
+question: "Out of 9,000 journal lines, which ones look strange? We
+cannot read them all." The same week the treasurer asks: "How much cash
+do we need in the bank so that a bad day does not hurt us? What does a
+bad day look like?"
+
+In @sec-ch27 we described data with its center (mean, median) and its
+spread (standard deviation). Those numbers are not enough for these two
+questions. Both are about the **edges** of the data: the rare, extreme
+values in the tails. Two data sets can have the same mean and the same
+standard deviation and still have very different tails.
+
+This chapter gives us the tools for edges and shapes:
+
+```{mermaid}
+%%| label: fig-ch28-map
+%%| fig-cap: "The tools in this chapter. Moments describe shape (skewness and kurtosis). Entropy describes how unpredictable a category is. Quantiles describe positions, and give us box plots, the outlier rule and value at risk."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    D[(Ledger data)] --> M[Moments]
+    D --> E[Entropy]
+    D --> Q[Quantiles]
+    M --> M1[1st: mean]
+    M --> M2[2nd: variance]
+    M --> M3[3rd: skewness<br/>which tail is longer]
+    M --> M4[4th: kurtosis<br/>how heavy the tails]
+    E --> E1[How unpredictable<br/>accounts, vendors, days]
+    Q --> Q1[Quartiles and IQR]
+    Q1 --> Q2[Box plot]
+    Q1 --> Q3[1.5 x IQR<br/>outlier rule]
+    Q --> Q4[Value at risk<br/>the bad 5% of days]
+```
+
+```{python}
+import math
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from scipy import stats
+from erp_gl.sample_data import build_sample_ledger
+
+gl = build_sample_ledger()
+lines = gl.lines_frame()
+lines["amount"] = lines.debit + lines.credit            # size of each line, always positive
+invoices = lines[lines.account == "4100"].amount.to_numpy()
+print(f"Journal lines: {len(lines):,}   Wholesale invoices: {len(invoices)}")
+```
+
+::: {.callout-note title="This is sample data"}
+Riverbend Coffee Roasters is not a real company. The `erp_gl` package
+generates its 2025 ledger with numpy and a fixed seed, so it looks like
+a real small business: wholesale invoices have a long right tail, cafe
+cost of sales is about 30% of sales with small daily noise, payroll
+runs twice a month and big bills are paid on fixed days. A few extra
+tables in this chapter (a stormy year in Denver, coffee futures prices,
+some keying errors) are also generated with fixed seeds, and each one
+says how it mimics reality.
+:::
+
+## Moments
+
+### Raw and central moments
+
+A **moment** is the average of the values raised to a power. The power
+is called the **order** of the moment. There are two kinds.
+
+The **raw moment** of order $k$ uses the values as they are:
+
+$$
+m'_k = \frac{1}{n} \sum_{i=1}^{n} x_i^{\,k}
+$$
+
+The **central moment** of order $k$ first moves the data so that its
+mean sits at zero:
+
+$$
+m_k = \frac{1}{n} \sum_{i=1}^{n} (x_i - \bar{x})^{k}
+$$
+
+- $x_i$ are the $n$ values and $\bar{x}$ is their mean.
+- $k$ is the order: 1, 2, 3, 4, ...
+- $m'_k$ (with a small dash) is the raw moment; $m_k$ is the central one.
+
+You already know the first two. The first raw moment is the mean. The
+second central moment is the variance (the population version, divided
+by $n$). The second raw moment is the mean square from @sec-ch27. So the
+moments are one family that holds the measures we already met, plus two
+new ones:
+
+| Order $k$ | Moment | What it tells us |
+|-----------|--------|------------------|
+| 1 | raw $m'_1$ | Mean: where the center is |
+| 2 | central $m_2$ | Variance: how spread out |
+| 3 | central $m_3$ | Skewness: which tail is longer |
+| 4 | central $m_4$ | Kurtosis: how heavy the tails are |
+
+Why does a power tell us about shape? An odd power (3) keeps the sign:
+values far below the mean give big negative numbers, values far above
+give big positive ones, and the side with the longer tail wins. An even
+power (4) makes everything positive and makes the far values *huge*
+($10^4 = 10{,}000$, but $2^4 = 16$). So the fourth moment is dominated
+by the extreme values in the tails.
+
+```{python}
+def moment(values, k, central=True):
+    m = sum(values) / len(values) if central else 0.0
+    return sum((v - m) ** k for v in values) / len(values)
+
+inv_k = invoices / 1000                                  # in thousands, to keep numbers readable
+for k in (1, 2, 3, 4):
+    print(f"k={k}: raw {moment(inv_k, k, central=False):10.3f}   "
+          f"central {moment(inv_k, k):8.3f}   scipy central {stats.moment(inv_k, k):8.3f}")
+```
+
+The first central moment is always 0, because distances above and below
+the mean cancel. That is the definition of the mean.
+
+### Skewness
+
+The raw third moment has strange units (thousands of dollars, cubed) and
+its size depends on the spread. To get a pure shape number, we divide by
+the standard deviation cubed:
+
+$$
+g_1 = \frac{m_3}{m_2^{3/2}}
+= \frac{\frac{1}{n}\sum (x_i - \bar{x})^3}{\left(\frac{1}{n}\sum (x_i - \bar{x})^2\right)^{3/2}}
+$$
+
+- $m_3$ is the third central moment and $m_2$ the variance.
+- $m_2^{3/2} = \sigma^3$ is the standard deviation cubed. Dividing by it
+  removes the units.
+- $g_1$ is the **skewness**.
+
+How to read it:
+
+| Skewness | Shape | Mean vs median | Ledger example |
+|----------|-------|----------------|----------------|
+| $g_1 > 0$ | Long tail on the right | Mean > median | Invoice sizes |
+| $g_1 \approx 0$ | Symmetric | Mean ≈ median | Daily cost of sales as % of sales |
+| $g_1 < 0$ | Long tail on the left | Mean < median | Cafe sales in a year with bad-weather days |
+
+A rough guide: between $-0.5$ and $0.5$ is nearly symmetric, beyond
+$\pm 1$ is strongly skewed.
+
+To see all three shapes, we need a left-skewed example. Riverbend's
+ledger does not have one, so we make one.
+
+::: {.callout-note title="This is sample data"}
+The "stormy year" is made up. We take Denver's 365 days of cafe sales
+and, with a fixed seed, cut 15 random days to between 15% and 50% of
+normal. This mimics what a real cafe sees in a year with snowstorms, a
+power cut and a few days of road works: most days are normal, a few are
+very bad, and there are no "very good" days to balance them.
+:::
+
+```{python}
+cafe = lines[lines.account == "4000"]
+den = cafe[cafe.location == "DEN"].groupby("date").amount.sum().to_numpy()
+rng = np.random.default_rng(28)
+stormy = den.copy()
+bad_days = rng.choice(len(stormy), size=15, replace=False)
+stormy[bad_days] *= rng.uniform(0.15, 0.50, size=15)
+
+cost = lines[(lines.account == "5000") & (lines.department == "D200")]
+ratio = (cost.groupby(["date", "location"]).amount.sum()
+         / cafe.groupby(["date", "location"]).amount.sum() * 100).to_numpy()
+
+def skewness(values):
+    return moment(values, 3) / moment(values, 2) ** 1.5
+
+for name, data in [("Invoice sizes", invoices), ("Cost of sales % of sales", ratio),
+                   ("Denver, stormy year", stormy)]:
+    print(f"{name:26s} skew by hand {skewness(data):+.3f}   scipy {stats.skew(data):+.3f}")
+```
+
+```{python}
+#| label: fig-ch28-skew-shapes
+#| fig-cap: "Three shapes. Left: wholesale invoices, skewed to the right. Middle: daily cafe cost of sales as a percentage of sales, nearly symmetric. Right: Denver cafe sales in a made-up stormy year, skewed to the left. The tail pulls the mean (dashed) away from the median (solid) (sample data)."
+panels = [("Invoice size (USD)", invoices, "#c8a27c"),
+          ("Cost of sales (% of sales)", ratio, "#3b7d6e"),
+          ("Denver daily sales, stormy year (USD)", stormy, "#a0522d")]
+fig, axes = plt.subplots(1, 3, figsize=(11, 3.4))
+for ax, (label, data, color) in zip(axes, panels):
+    ax.hist(data, bins=30, color=color, edgecolor="white")
+    ax.axvline(np.median(data), color="black", lw=1.8)
+    ax.axvline(np.mean(data), color="black", lw=1.8, ls="--")
+    ax.set_title(f"skewness = {stats.skew(data):+.2f}", fontsize=10)
+    ax.set_xlabel(label)
+axes[0].set_ylabel("Count")
+plt.tight_layout()
+plt.show()
+```
+
+The rule "mean is pulled toward the tail" from @sec-ch27 now has a
+number. When you see skewness above 1 in money data, use the median and
+quantiles, not the mean and standard deviation, to describe it.
+
+### Kurtosis
+
+The fourth moment, divided by the variance squared, gives the
+**kurtosis**:
+
+$$
+g_2 = \frac{m_4}{m_2^{2}},
+\qquad\qquad
+\text{excess kurtosis} = g_2 - 3
+$$
+
+- $m_4$ is the fourth central moment.
+- $m_2^2 = \sigma^4$ removes the units.
+- The bell-shaped **normal distribution** (@sec-ch29) always has
+  $g_2 = 3$. **Excess kurtosis** subtracts 3, so the normal curve scores
+  0 and everything is compared with it.
+
+Kurtosis is often described as "how peaked" the data is, but that is
+misleading. It mostly measures **how heavy the tails are**: how often
+values land very far from the mean. Positive excess kurtosis means
+extreme values happen more often than a normal curve would predict.
+Finance people call these **fat tails** or **heavy tails**.
+
+Where does this matter for a coffee roaster? Riverbend's buyer watches
+the price of green coffee on the futures market, because it sets the
+price of every bag Riverbend buys.
+
+::: {.callout-note title="This is sample data"}
+These coffee futures prices are made up. We generate four years of daily
+price changes (**returns**) with a fixed seed, using a Student-t
+distribution with 3 degrees of freedom, scaled to a typical daily move
+of 2%. This mimics real commodity markets: most days the price moves a
+little, but a frost in Brazil or a shipping problem can move it 8% or
+more in one day, far more often than a bell curve allows. For
+comparison we also draw normal returns with the same standard deviation.
+:::
+
+```{python}
+rng = np.random.default_rng(2028)
+n_days = 1_000                                           # about four years of trading days
+fat = stats.t.rvs(df=3, size=n_days, random_state=rng)
+fat = fat / fat.std() * 0.02                             # scale to a 2% daily standard deviation
+normal = rng.normal(0, 0.02, size=n_days)
+
+def excess_kurtosis(values):
+    return moment(values, 4) / moment(values, 2) ** 2 - 3
+
+for name, r in [("Coffee futures (fat tails)", fat), ("Normal, same std", normal)]:
+    beyond = (np.abs(r - r.mean()) > 3 * r.std()).sum()
+    print(f"{name:27s} std {r.std():.4f}  excess kurtosis by hand {excess_kurtosis(r):5.2f}"
+          f"  scipy {stats.kurtosis(r):5.2f}  days beyond 3 std: {beyond}")
+```
+
+Both series have the same standard deviation, 2%. Yet the fat-tailed
+one has several times more days beyond three standard deviations. A
+normal curve says such days are very rare (about 3 in 1,000). In real
+markets, and in real cash flows, they are not.
+
+```{python}
+#| label: fig-ch28-kurtosis
+#| fig-cap: "Daily returns of made-up coffee futures (fat tails, brown) and normal returns with the same standard deviation (green). Left: on a normal scale they look alike. Right: the same counts on a log scale show the tails, where the fat-tailed series has many more extreme days."
+bins = np.linspace(-0.14, 0.14, 57)
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10, 3.6))
+for ax in (ax1, ax2):
+    ax.hist(fat, bins=bins, color="#6f4e37", alpha=0.6,
+            label=f"Fat tails, excess kurtosis {stats.kurtosis(fat):.1f}")
+    ax.hist(normal, bins=bins, color="#3b7d6e", alpha=0.6,
+            label=f"Normal, excess kurtosis {stats.kurtosis(normal):.1f}")
+    ax.set_xlabel("Daily return")
+    ax.xaxis.set_major_formatter(lambda v, _: f"{v:.0%}")
+ax1.set_ylabel("Number of days")
+ax1.set_title("Same std: they look alike")
+ax2.set_yscale("log")
+ax2.set_title("Log scale: the tails differ")
+ax1.legend(fontsize=8)
+plt.tight_layout()
+plt.show()
+```
+
+::: {.callout-warning title="Check which kurtosis your tool reports"}
+`scipy.stats.kurtosis` returns **excess** kurtosis by default
+(`fisher=True`), so a normal curve gives 0. Excel's `KURT` also reports
+excess kurtosis. Some other tools report $g_2$, where a normal curve
+gives 3. Before you compare numbers from two tools, check which one
+each tool uses.
+:::
+
+## Entropy: how unpredictable is it?
+
+Moments describe numbers. But much ledger data is **categorical**: which
+account, which vendor, which department. For categories there is no
+mean or skew. There is a different question: how hard is it to guess
+the next value? That is measured by **Shannon entropy**:
+
+$$
+H = -\sum_{i=1}^{k} p_i \log_2 p_i
+$$
+
+- There are $k$ possible categories, for example $k$ vendors.
+- $p_i$ is the share (probability) of category $i$. The $p_i$ add up
+  to 1.
+- $\log_2$ is the logarithm with base 2. $\log_2 8 = 3$ because
+  $2^3 = 8$.
+- The minus sign makes $H$ positive, because the logarithm of a number
+  below 1 is negative.
+- We use the rule $0 \cdot \log_2 0 = 0$: a category that never happens
+  adds nothing.
+- $H$ is measured in **bits**.
+
+The plain meaning: $H$ is about the number of yes-or-no questions you
+need, on average, to guess the next value. If one category always
+happens, you need no questions: $H = 0$. If there are $k$ equally likely
+categories, you need $\log_2 k$ questions: 4 equal vendors give
+$H = 2$ bits ("is it A or B? then which one?"). Entropy is highest when
+everything is equally likely, and lowest when one outcome dominates.
+
+Start with the smallest case: one invoice, two outcomes, paid on time
+or late. If on-time has probability $p$:
+
+```{python}
+def entropy_bits(probs):
+    h = -sum(p * math.log2(p) for p in probs if p > 0)
+    return max(h, 0.0)                     # avoid printing -0.0 when one outcome is certain
+
+for p in (0.5, 0.9, 0.99, 1.0):
+    print(f"P(on time) = {p:4.2f}: H = {entropy_bits([p, 1 - p]):.3f} bits"
+          f"   scipy: {stats.entropy([p, 1 - p], base=2):.3f}")
+```
+
+```{python}
+#| label: fig-ch28-binary-entropy
+#| fig-cap: "Entropy of a yes/no outcome, such as 'is this invoice paid on time?'. It is 1 bit when both outcomes are equally likely, and falls to 0 when one outcome is certain."
+p = np.linspace(0.001, 0.999, 400)
+H = -(p * np.log2(p) + (1 - p) * np.log2(1 - p))
+fig, ax = plt.subplots(figsize=(7, 3.2))
+ax.plot(p, H, color="#6f4e37", lw=2)
+for pp in (0.5, 0.9, 0.99):
+    hh = entropy_bits([pp, 1 - pp])
+    ax.plot(pp, hh, "o", color="#3b7d6e")
+    ax.annotate(f"p = {pp}: {hh:.2f} bits", (pp, hh), textcoords="offset points",
+                xytext=(-95, -4), fontsize=9)
+ax.set_xlabel("P(invoice paid on time)")
+ax.set_ylabel("Entropy H (bits)")
+ax.set_title("Most unpredictable at 50/50, certain at 0 or 1")
+plt.tight_layout()
+plt.show()
+```
+
+### Entropy in the ledger
+
+**Which account does a journal line hit?** Riverbend's chart has 25
+accounts, and 22 of them are used in 2025. If every account were equally
+likely, the entropy would be $\log_2 22 \approx 4.46$ bits. In reality,
+a few accounts (cash, inventory, cafe sales, cost of sales, sales tax)
+take most lines.
+
+```{python}
+account_share = lines.account.value_counts(normalize=True)
+H_acc = entropy_bits(account_share)
+print(f"Accounts used: {len(account_share)}   H = {H_acc:.2f} bits   "
+      f"(scipy {stats.entropy(account_share, base=2):.2f}, maximum {math.log2(len(account_share)):.2f})")
+print(f"Normalized entropy: {H_acc / math.log2(len(account_share)):.0%} of the maximum")
+```
+
+The **normalized entropy**, $H / \log_2 k$, puts any set of categories on
+a 0 to 1 scale. Riverbend's lines sit at about two thirds of the
+maximum: concentrated in a few accounts but not all in one. If next year
+this number jumps, the mix of transactions has changed, which is worth
+asking about. In Part 5 we use the same idea to spot unusual entries:
+an entry that hits a rare account combination carries more "surprise".
+
+**How concentrated is the spend across vendors?** Purchasing managers
+worry about **concentration risk**: if one supplier gets most of the
+spend and that supplier fails, the roastery stops. Riverbend buys green
+coffee from four importers. The ledger tells us how much went to each.
+
+```{python}
+buys = lines[(lines.account == "1200") & lines.description.str.startswith("Green coffee from")]
+spend = buys.groupby(buys.description.str.replace("Green coffee from ", "")).amount.sum()
+share_actual = spend / spend.sum()
+
+scenarios = {
+    "Riverbend 2025 (actual)": share_actual.to_numpy(),
+    "Concentrated": np.array([0.91, 0.03, 0.03, 0.03]),
+    "Perfectly spread": np.array([0.25, 0.25, 0.25, 0.25]),
+}
+for name, s in scenarios.items():
+    print(f"{name:25s} shares {np.round(s, 2)}  H = {entropy_bits(s):.2f} bits")
+```
+
+```{python}
+#| label: fig-ch28-vendor-entropy
+#| fig-cap: "Spend shares across four green coffee importers. Riverbend's actual 2025 spend (sample data) is well spread, close to the 2-bit maximum. A concentrated spend has low entropy and high supplier risk."
+fig, axes = plt.subplots(1, 3, figsize=(11, 3.2), sharey=True)
+for ax, (name, s) in zip(axes, scenarios.items()):
+    ax.bar(["V1", "V2", "V3", "V4"], s, color="#c8a27c", edgecolor="#6f4e37")
+    ax.set_title(f"{name}\nH = {entropy_bits(s):.2f} bits", fontsize=10)
+    ax.set_xlabel("Vendor")
+axes[0].set_ylabel("Share of spend")
+axes[0].yaxis.set_major_formatter(lambda v, _: f"{v:.0%}")
+plt.tight_layout()
+plt.show()
+```
+
+The same tool works for timing. A customer who always pays on day 30
+has a payment-day entropy of 0: the credit team knows exactly when cash
+arrives. Riverbend's wholesale customers pay anywhere between 20 and 44
+days after the invoice. We match payments to invoices by their
+`reference`, as in @sec-ch27:
+
+```{python}
+inv = lines[lines.account == "4100"][["reference", "date"]]
+paid = lines[(lines.account == "1100") & (lines.credit > 0)][["reference", "date"]]
+pay = inv.merge(paid, on="reference", suffixes=("_inv", "_paid"))
+days = (pd.to_datetime(pay.date_paid) - pd.to_datetime(pay.date_inv)).dt.days
+day_share = days.value_counts(normalize=True)
+print(f"Different payment days seen: {len(day_share)}   H = {entropy_bits(day_share):.2f} bits"
+      f"   maximum for {len(day_share)} days: {math.log2(len(day_share)):.2f}")
+print(f"Customer who always pays on day 30: H = {entropy_bits([1.0]):.2f} bits")
+```
+
+The payment day is almost as unpredictable as it can be. Cash timing
+from wholesale is hard to guess day by day, so the treasurer should keep
+a buffer. How big? That brings us to quantiles.
+
+## Quantiles
+
+### Quantiles, percentiles and quartiles
+
+A **quantile** answers the reverse question of the CDF from @sec-ch26.
+The CDF asks "what share of values is below $x$?" The quantile asks
+"below which value is a share $p$ of the data?"
+
+$$
+Q(p) = \text{the smallest } x \text{ with } F(x) \ge p
+$$
+
+- $p$ is a share between 0 and 1, for example 0.9.
+- $F$ is the CDF.
+- $Q(0.9)$ is the value that 90% of the data is at or below.
+
+Some quantiles have their own names:
+
+| Name | Meaning | Example |
+|------|---------|---------|
+| **Percentile** | A quantile written in percent | The 90th percentile = $Q(0.90)$ |
+| **Quartiles** | The three cuts into four equal parts | $Q_1 = Q(0.25)$, $Q_2 = Q(0.50)$, $Q_3 = Q(0.75)$ |
+| **Median** | The second quartile | $Q_2 = Q(0.50)$ |
+
+With real data, $Q(p)$ often falls between two sorted values. The usual
+method (numpy's default) puts it at position $h = (n - 1)\,p$ in the
+sorted list, counting from 0, and draws a straight line between the two
+neighbours:
+
+$$
+Q(p) = x_{(\lfloor h \rfloor)} + \big(h - \lfloor h \rfloor\big)\big(x_{(\lfloor h \rfloor + 1)} - x_{(\lfloor h \rfloor)}\big)
+$$
+
+- $x_{(j)}$ is the value at position $j$ of the sorted data.
+- $\lfloor h \rfloor$ ("floor of $h$") is $h$ rounded down to a whole number.
+- $h - \lfloor h \rfloor$ is the fraction of the way to the next value.
+
+```{python}
+def quantile(values, p):
+    s = sorted(values)
+    h = (len(s) - 1) * p
+    lo = math.floor(h)
+    hi = min(lo + 1, len(s) - 1)
+    return s[lo] + (h - lo) * (s[hi] - s[lo])
+
+for p in (0.25, 0.50, 0.75, 0.90, 0.95):
+    print(f"Q({p:.2f}) of invoices: by hand ${quantile(invoices, p):,.2f}   "
+          f"numpy ${np.quantile(invoices, p):,.2f}")
+```
+
+Excel's `QUARTILE.INC` and `PERCENTILE.INC` use this same method. Other
+tools have other methods, so small differences in the last digits are
+normal.
+
+### The IQR and the box plot
+
+The **interquartile range (IQR)** is the width of the middle half of
+the data:
+
+$$
+\text{IQR} = Q_3 - Q_1
+$$
+
+- $Q_1$ is the 25th percentile and $Q_3$ the 75th.
+- Half of all values lie between them.
+
+The IQR is a spread measure like the standard deviation, but it is
+**robust**: like the median, it ignores the extreme values. A **box
+plot** draws these numbers in one picture. The box goes from $Q_1$ to
+$Q_3$, the line inside is the median, the **whiskers** reach to the last
+values inside the fences we define next, and dots beyond the whiskers
+are possible outliers.
+
+```{python}
+#| label: fig-ch28-boxplot-anatomy
+#| fig-cap: "A box plot of Riverbend's 104 wholesale invoices (sample data), with its parts labelled. The box holds the middle half of the invoices. Two invoices lie beyond the upper fence."
+q1, q2, q3 = np.quantile(invoices, [0.25, 0.50, 0.75])
+iqr = q3 - q1
+upper_fence = q3 + 1.5 * iqr
+fig, ax = plt.subplots(figsize=(9, 2.8))
+ax.boxplot(invoices, vert=False, widths=0.5, patch_artist=True,
+           boxprops=dict(facecolor="#f3e7da", color="#6f4e37"),
+           medianprops=dict(color="#3b7d6e", lw=2.5))
+for value, text, dy in [(q1, f"Q1\n${q1:,.0f}", 0.42), (q2, f"median\n${q2:,.0f}", 0.42),
+                        (q3, f"Q3\n${q3:,.0f}", 0.42), (upper_fence, f"upper fence\n${upper_fence:,.0f}", -0.48)]:
+    ax.annotate(text, (value, 1), xytext=(value, 1 + dy), ha="center", fontsize=9,
+                arrowprops=dict(arrowstyle="-", color="grey"))
+ax.annotate("possible outliers", (invoices.max(), 1), xytext=(invoices.max() - 1_000, 1.42),
+            ha="center", fontsize=9, arrowprops=dict(arrowstyle="-", color="grey"))
+ax.set_ylim(0.3, 1.75)
+ax.set_yticks([])
+ax.set_xlabel("Invoice amount (USD)")
+ax.xaxis.set_major_formatter(lambda v, _: f"${v:,.0f}")
+ax.set_title(f"Box plot of wholesale invoices: IQR = ${iqr:,.0f}")
+plt.tight_layout()
+plt.show()
+```
+
+Box plots shine when you compare groups side by side. Here are daily
+cafe sales for the four locations. In one picture you see that Seattle
+is the biggest cafe, that Portland, Denver and Austin are close, and
+that each has a few unusually busy days.
+
+```{python}
+#| label: fig-ch28-boxplot-cafes
+#| fig-cap: "Daily cafe sales by location in 2025 (sample data). Each box is the middle half of the year's days; dots are unusually busy days, mostly winter weekends."
+by_loc = cafe.groupby(["location", "date"]).amount.sum()
+order = ["SEA", "PDX", "DEN", "AUS"]
+fig, ax = plt.subplots(figsize=(8, 3.6))
+ax.boxplot([by_loc.loc[loc].to_numpy() for loc in order], tick_labels=order, patch_artist=True,
+           boxprops=dict(facecolor="#f3e7da", color="#6f4e37"),
+           medianprops=dict(color="#3b7d6e", lw=2))
+ax.set_ylabel("Daily cafe sales (USD)")
+ax.yaxis.set_major_formatter(lambda v, _: f"${v:,.0f}")
+ax.set_title("Daily cafe sales by location")
+plt.tight_layout()
+plt.show()
+```
+
+### The 1.5 × IQR outlier rule
+
+The whiskers stop at two **fences**. This rule was proposed by the
+statistician John Tukey, and it is still the first outlier test most
+analysts use:
+
+$$
+\text{lower fence} = Q_1 - 1.5 \cdot \text{IQR},
+\qquad
+\text{upper fence} = Q_3 + 1.5 \cdot \text{IQR}
+$$
+
+- Any value below the lower fence or above the upper fence is flagged as
+  a possible **outlier**: a value far from the rest.
+- The 1.5 is a convention. Use 3 for "extreme outliers only".
+- Because the fences come from quartiles, the outliers themselves cannot
+  move the fences much. A rule based on mean and standard deviation does
+  not have this protection: one huge error inflates the standard
+  deviation and hides itself.
+
+Now the auditor's question. To test the rule, we plant three keying
+errors of a kind that is common in real ledgers.
+
+::: {.callout-note title="This is sample data, with planted errors"}
+We copy the 2025 revenue and expense lines and change three of them on
+purpose, picked at random with a fixed seed. A Portland cafe sales line
+and a marketing bill get an extra digit (a slipped finger turns 2,841.20
+into 28,412.00). An Austin cost of sales line loses two digits (350.00
+becomes 3.50). These mimic the most common real keying mistakes: an
+extra or a missing digit. The rest of the ledger is unchanged.
+:::
+
+```{python}
+pl = lines[lines.account_type.isin(["revenue", "expense"])].copy()
+pl[["department", "location"]] = pl[["department", "location"]].fillna("NONE")
+
+rng = np.random.default_rng(2801)
+planted = {}
+for account, location, factor in [("4000", "PDX", 10), ("6300", "SEA", 10), ("5000", "AUS", 0.01)]:
+    idx = rng.choice(pl.index[(pl.account == account) & (pl.location == location)])
+    planted[idx] = (pl.at[idx, "amount"], round(pl.at[idx, "amount"] * factor, 2))
+    pl.at[idx, "amount"] = planted[idx][1]
+for idx, (before, after) in planted.items():
+    print(f"line {idx}: account {pl.at[idx, 'account']}  {before:>10,.2f} -> {after:>10,.2f}")
+```
+
+One important detail. The rule must compare **like with like**. Seattle's
+cafe sells more than Denver's, and payroll lines are much bigger than
+software bills. If we put all lines in one pile, every payroll line
+would look like an outlier. So we apply the rule within each group of
+account, department and location.
+
+```{python}
+def iqr_flags(values):
+    q1, q3 = np.quantile(values, [0.25, 0.75])
+    iqr = q3 - q1
+    return (values < q1 - 1.5 * iqr) | (values > q3 + 1.5 * iqr)
+
+pl["outlier"] = pl.groupby(["account", "department", "location"]).amount.transform(iqr_flags)
+caught = pl.loc[list(planted), "outlier"]
+print(f"Lines checked: {len(pl):,}   flagged: {pl.outlier.sum()}")
+print(f"Planted errors caught: {caught.sum()} of {len(planted)}")
+pl[pl.outlier].groupby("account_name").size().rename("flagged lines")
+```
+
+All three planted errors are caught. That is the good news. The other
+news is that the rule also flags dozens of perfectly normal lines: busy
+winter Saturdays in the cafes, big wholesale invoices, the extra cost
+of sales that comes with them. These are **false positives**: flags on
+lines that are not errors. An auditor will happily read about fifty
+lines instead of almost 4,000, but a rule that flags too much soon gets
+ignored.
+
+```{python}
+#| label: fig-ch28-outliers
+#| fig-cap: "The 1.5 × IQR rule on Portland cafe sales lines with one planted keying error (sample data). Grey dots are normal days, orange dots are flagged busy days (false positives), and the red cross is the planted error, far above the upper fence."
+grp = pl[(pl.account == "4000") & (pl.location == "PDX")].sort_values("date")
+err = grp.index.intersection(list(planted))
+q1, q3 = np.quantile(grp.amount, [0.25, 0.75])
+fence = q3 + 1.5 * (q3 - q1)
+fig, ax = plt.subplots(figsize=(9, 3.6))
+ok = grp[~grp.outlier]
+flag = grp[grp.outlier & ~grp.index.isin(err)]
+ax.scatter(pd.to_datetime(ok.date), ok.amount, s=10, color="grey", label="Normal")
+ax.scatter(pd.to_datetime(flag.date), flag.amount, s=22, color="#e67e22", label="Flagged, but genuine")
+ax.scatter(pd.to_datetime(grp.loc[err, "date"]), grp.loc[err, "amount"], s=90, marker="x",
+           color="red", label="Planted keying error")
+ax.axhline(fence, color="#6f4e37", ls="--", lw=1, label=f"Upper fence ${fence:,.0f}")
+ax.set_ylabel("Line amount (USD)")
+ax.yaxis.set_major_formatter(lambda v, _: f"${v:,.0f}")
+ax.set_title("1.5 × IQR rule on Portland cafe sales lines")
+ax.legend(fontsize=8, loc="upper left")
+plt.tight_layout()
+plt.show()
+```
+
+The orange dots sit just above the fence. The red cross sits ten times
+higher. A simple improvement is to sort the flags by how far beyond the
+fence they are and read the worst first. The real fix is to model what
+normal looks like (weekends, seasons, the size of each cafe) and flag
+only what the model cannot explain. That is the job of anomaly detection
+in Part 5 (@sec-ch37), and the residuals from @sec-ch27 are its first
+step.
+
+::: {.callout-tip title="In the real world"}
+Auditors call this **analytical procedures** or **journal entry
+testing**. Besides amount outliers, they look at lines posted on
+weekends or at night, round amounts like exactly $10,000, entries just
+below an approval limit, and rare account pairs. Each test is simple.
+Their power comes from running all of them on every line, which code
+does in seconds.
+:::
+
+## Value at risk: how bad is a bad day?
+
+Now the treasurer's question. Every day, cash goes in (cafe takings,
+customer payments, online orders) and cash goes out (coffee purchases,
+rent, payroll, tax). The **daily net cash flow** is the change in the
+operating bank account, 1000 Cash, on that day.
+
+```{python}
+cash = lines[(lines.account == "1000") & (lines.reference != "OPEN-001")]
+flow = (cash.debit - cash.credit).groupby(cash.date).sum()
+print(f"Days: {len(flow)}   mean ${flow.mean():,.0f}   median ${flow.median():,.0f}")
+print(f"Best day ${flow.max():,.0f}   worst day -${-flow.min():,.0f}")
+print(f"skewness {stats.skew(flow):.2f}   excess kurtosis {stats.kurtosis(flow):.2f}")
+```
+
+Most days are positive: the cafes bring in about $10,000. A few days are
+very negative: rent, payroll funding and sales tax go out in big
+amounts. The distribution is strongly skewed to the left with fat tails.
+The mean and standard deviation describe it badly. A quantile describes
+it well.
+
+**Value at risk (VaR)** is a quantile turned into a risk statement. The
+5% VaR of daily cash flow is the value that the worst 5% of days fall
+below:
+
+$$
+\text{VaR}_{5\%} = Q(0.05)
+$$
+
+- $Q(0.05)$ is the 5th percentile of daily net cash flow.
+- In words: "On 95% of days, cash changes by more than this. On the
+  worst 5% of days, it falls by this much or more."
+
+```{python}
+def usd(v):
+    return f"-${-v:,.0f}" if v < 0 else f"${v:,.0f}"
+
+var_python = quantile(flow.tolist(), 0.05)
+var_numpy = np.quantile(flow, 0.05)
+worst = flow[flow <= var_numpy]
+print(f"5% VaR, by hand: {usd(var_python)}   numpy: {usd(var_numpy)}")
+print(f"Days at or below it: {len(worst)} of {len(flow)}")
+print(f"Average of those worst days (expected shortfall): {usd(worst.mean())}")
+balance = 250_000 + flow.cumsum()          # opening cash from OPEN-001, then every day's flow
+print(f"5% quantile of the end-of-day cash balance: ${np.quantile(balance, 0.05):,.0f}")
+```
+
+```{python}
+#| label: fig-ch28-var
+#| fig-cap: "Riverbend's daily net cash flow in 2025 (sample data). The shaded bars are the worst 5% of days, at or below the 5% value at risk (dashed line). They are the days when rent, payroll and sales tax leave the bank."
+fig, ax = plt.subplots(figsize=(9, 3.8))
+bins = np.linspace(flow.min(), flow.max(), 50)
+ax.hist(flow[flow > var_numpy], bins=bins, color="#c8a27c", label="Other days")
+ax.hist(worst, bins=bins, color="#a0522d", label="Worst 5% of days")
+ax.axvline(var_numpy, color="black", ls="--", lw=1.5)
+ax.text(var_numpy, ax.get_ylim()[1] * 0.85, f"  5% VaR\n  {usd(var_numpy)}", fontsize=9)
+ax.set_xlabel("Net cash flow in one day (USD)")
+ax.set_ylabel("Number of days")
+ax.xaxis.set_major_formatter(lambda v, _: usd(v / 1000) + "k")
+ax.set_title("Daily net cash flow and its 5% value at risk")
+ax.legend(loc="upper left")
+plt.tight_layout()
+plt.show()
+```
+
+The treasurer now has a sentence for the board: "On 5% of days, our
+cash falls by about $41,000 or more. On those days it falls by about
+$60,000 on average." The second number is the **expected shortfall**,
+the average of the worst days. Regulators prefer it to VaR, because VaR
+says where the bad days start but not how bad they get.
+
+The same quantile works on the cash balance itself (the last line of
+the output above). On 5% of days in 2025, Riverbend's operating account
+ended the day with less than about $390,000. That
+gives the treasurer a level to watch, and a reason to keep the credit
+line open.
+
+::: {.callout-important title="Historical VaR looks backwards"}
+We computed **historical VaR**: a quantile of what already happened.
+It assumes next year looks like this year. A new lease, a second
+roastery or a bad coffee harvest would change the tail. With only one
+year of data, the 5% VaR rests on just 19 days. In @sec-ch29 we fit
+distributions to tails, and in @sec-ch30 we learn how sure we can be
+about numbers estimated from small samples.
+:::
+
+## Summary
+
+- **Moments** are averages of powers. Raw moment $m'_k = \frac1n\sum x_i^k$,
+  central moment $m_k = \frac1n\sum (x_i - \bar{x})^k$. The first raw
+  moment is the mean; the second central moment is the variance.
+- **Skewness** $g_1 = m_3 / m_2^{3/2}$ says which tail is longer.
+  Invoices are skewed right, cost ratios are symmetric, a stormy year is
+  skewed left.
+- **Excess kurtosis** $m_4 / m_2^2 - 3$ says how heavy the tails are
+  compared with a normal curve. Commodity prices and cash flows have fat
+  tails: extreme days happen far more often than a bell curve predicts.
+- **Shannon entropy** $H = -\sum p_i \log_2 p_i$ measures how
+  unpredictable a category is, in bits. Low entropy means concentrated
+  (one vendor, one payment day); high entropy means spread out.
+- **Quantiles** read the CDF backwards. **Quartiles** cut the data into
+  four parts; the **IQR** $= Q_3 - Q_1$ is a robust spread. A **box plot**
+  draws them.
+- The **1.5 × IQR rule** flags values beyond $Q_1 - 1.5\,\text{IQR}$ and
+  $Q_3 + 1.5\,\text{IQR}$. Apply it within like-for-like groups. It
+  catches keying errors but also flags genuine busy days.
+- **Value at risk** is a low quantile of daily results: Riverbend's 5%
+  VaR of daily cash flow is about $41,000.
+
+## Try it yourself
+
+1. Compute the skewness and excess kurtosis of daily **online** sales.
+   Is the shape closer to the invoices or to the cost ratio?
+2. Compute the entropy of the `source` column of the journal lines (POS,
+   INV, WEB, AR, ...). Which source would you remove to lower the entropy
+   most?
+3. Rerun the outlier rule with 3 × IQR instead of 1.5 × IQR. How many
+   genuine lines are still flagged? Are all three planted errors still
+   caught?
+4. Compute the 1% and 10% value at risk of daily cash flow. How many
+   days does each one rest on? Which one would you trust more, and why?
+
+## Words to remember
+
+| Word | Meaning |
+|------|---------|
+| Moment | Average of the values (or their distances from the mean) raised to a power |
+| Raw / central moment | Moment of the values as they are / of their distances from the mean |
+| Skewness | Which tail is longer; positive means a long right tail |
+| Kurtosis | How heavy the tails are; excess kurtosis compares with a normal curve |
+| Fat (heavy) tails | Extreme values happen more often than a normal curve predicts |
+| Entropy | How unpredictable a category is, in bits |
+| Normalized entropy | Entropy divided by its maximum, from 0 to 1 |
+| Concentration risk | Too much depends on one supplier, customer or account |
+| Quantile | The value below which a given share of the data lies |
+| Percentile | A quantile written in percent |
+| Quartiles | $Q_1$, $Q_2$, $Q_3$: the cuts at 25%, 50% and 75% |
+| IQR | Interquartile range, $Q_3 - Q_1$: the width of the middle half |
+| Box plot | A chart of the quartiles, whiskers and outliers |
+| Outlier | A value far from the rest of the data |
+| False positive | A flag on something that is actually fine |
+| Value at risk (VaR) | A low quantile of results: how bad the bad days are |
+| Expected shortfall | The average of the results beyond the VaR |

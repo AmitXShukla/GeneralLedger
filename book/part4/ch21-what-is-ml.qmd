@@ -1,0 +1,866 @@
+# What machine learning is {#sec-ch21}
+
+**In this chapter**
+
+- What the words AI, machine learning and deep learning mean, and how they fit inside each other.
+- What data is, and what a function is, in simple terms.
+- The difference between discrete and continuous functions.
+- How machine learning "finds a function" from examples, using Riverbend's cafe revenue.
+- Supervised and unsupervised learning, training and test data, and why Part 4 teaches math first.
+
+## "What will the cafes sell next winter?"
+
+It is September 2025 at Riverbend Coffee Roasters. The owners are
+planning the budget for next year. They ask the finance team a simple
+question: "How much will the four cafes sell in October, November and
+December?"
+
+The finance team has three ways to answer.
+
+1. **Guess.** "About the same as last month." This is fast. It is also
+   often wrong.
+2. **Use a known formula.** Some numbers in the ledger follow a rule.
+   Sales tax is 8% of sales. Depreciation is $3,000 every month. Rent is
+   fixed in the lease. For these, we know the formula, so we know the
+   answer.
+3. **Learn a formula from the data.** Nobody wrote down a formula for
+   cafe sales. Sales depend on the weather, the day of the week, the
+   season and many small things. But the ledger has nine months of
+   history. Maybe the history can show us the rule.
+
+The third way is **machine learning**. This chapter opens Part 4, where
+we learn the math that machine learning needs: probability, statistics,
+calculus and optimization. In Part 5 we use it on the ledger. You will
+see that the core idea is simple. Machine learning is the search for a
+function.
+
+My old Julia book called this part **ML4GL**: machine learning for the
+general ledger. The goal has not changed. We want to analyze, evaluate
+and predict how a company is doing, using the *techno-fundamental
+analysis* of @sec-ch02: market numbers and ledger detail together.
+
+## AI, machine learning and deep learning
+
+People use these three words as if they mean the same thing. They do
+not. They fit inside each other, like boxes inside boxes.
+
+- **Artificial intelligence (AI)** is any computer system that acts in
+  a smart way. It can follow rules that a person wrote by hand. "Flag
+  every journal entry above $50,000 for review" is a very small AI.
+- **Machine learning (ML)** is the part of AI where the computer
+  *learns* the rule from data, instead of a person writing it. We give
+  it examples. It finds the pattern.
+- **Deep learning (DL)** is the part of machine learning that uses
+  **neural networks** with many layers. A neural network is a big
+  function made from many small, simple functions joined together. Large
+  language models, like the chat tools many people use today, are deep
+  learning.
+
+```{mermaid}
+%%| label: fig-ai-ml-dl
+%%| fig-cap: "AI, machine learning and deep learning fit inside each other. Every deep learning model is machine learning, and every machine learning model is AI, but not the other way round."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart TB
+    subgraph AI["Artificial intelligence: computers that act in a smart way"]
+        R["Rules written by people<br/>Flag entries over $50,000"]
+        subgraph ML["Machine learning: rules learned from data"]
+            L["Lines, groups, decision trees<br/>Forecast cafe revenue"]
+            subgraph DL["Deep learning: neural networks with many layers"]
+                N["Neural networks, transformers<br/>Read invoice text"]
+            end
+        end
+    end
+```
+
+My old book had a funny set of definitions. I still like them, because
+they are not completely wrong:
+
+- If you see a PowerPoint slide, it is AI.
+- If you see code with calculus you understand, it is ML.
+- If you see code with calculus you do not understand, it is deep learning.
+
+The joke has a true message. Behind every ML model there is math, and
+most of it is the math of Part 4. Once you understand that math, deep
+learning stops being magic.
+
+## What is data?
+
+**Data** is useful information that a computer can read, write and
+understand. It can be numbers, text, images, audio or video. Inside the
+computer, all of it becomes numbers in the end.
+
+For a finance team, the most important data is the general ledger. One
+journal line tells us very little. Nine thousand lines tell us how the
+company lives.
+
+| Kind of data | Example at Riverbend | Where we meet it |
+|--------------|----------------------|------------------|
+| Numbers | The amount on a journal line | Every chapter |
+| Text | The description "Monthly rent" | @sec-ch40 (text and NLP) |
+| Dates | The posting date of an entry | @sec-ch36 (time series) |
+| Categories | Account `4000`, location `PDX` | @sec-ch22 |
+| Links between things | A vendor, its invoice, the payment | @sec-ch42 (graphs) |
+
+@sec-ch22 looks at these kinds of data in detail. For now, let's load
+the ledger.
+
+::: {.callout-note title="This is sample data"}
+Riverbend Coffee Roasters is not a real company. The `erp_gl` package
+generates its 2025 ledger with numpy and Faker, using a fixed random
+seed, so you get the same numbers as this book. The data mimics a real
+small business: cafes sell more in winter and on weekends, payroll runs
+twice a month, bills arrive on the 1st, and the online store grows a
+little each month (see @sec-ch15 for how the generator works). Real ERP
+data has the same shape, so everything in this chapter works on real
+data too.
+:::
+
+```{python}
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from erp_gl.sample_data import build_sample_ledger
+
+COFFEE, CREMA, TEAL, RED = "#6f4e37", "#c8a27c", "#3b7d6e", "#b4432f"
+
+gl = build_sample_ledger()
+lines = gl.lines_frame()
+
+# Cafe sales are credits to account 4000. Add them up per month.
+cafe_lines = lines[lines.account == "4000"]
+monthly = cafe_lines.groupby("period").credit.sum().reset_index()
+monthly.columns = ["period", "cafe_revenue"]
+monthly["month_no"] = np.arange(1, 13)
+monthly.head(4)
+```
+
+Twelve rows, one per month of 2025, with the revenue of all four cafes.
+This little table carries us through the chapter.
+
+## What is a function?
+
+A **function** takes an input and gives back an output, using some
+rule. You already write functions in Python every day. Math writes the
+same idea in one short line:
+
+$$
+y = f(x)
+$$
+
+- $x$ is the **input**, the thing we know.
+- $f$ is the **function**, the rule that turns the input into an output.
+- $y$ is the **output**, the thing we want to know.
+
+```{mermaid}
+%%| label: fig-function-machine
+%%| fig-cap: "A function is a machine with a rule inside. Put an input in, get an output out."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    X["Input x<br/>gross cafe sale: $5.40"] --> F["Function f<br/>rule: multiply by 0.08"]
+    F --> Y["Output y<br/>sales tax: $0.43"]
+```
+
+Riverbend's ledger is full of functions that we know exactly. Sales tax
+is one. Here it is in Python:
+
+```{python}
+def sales_tax(gross_sale):
+    """Riverbend charges 8% sales tax on every cafe sale."""
+    return round(gross_sale * 0.08, 2)
+
+print(sales_tax(5.40))      # one latte
+print(sales_tax(2_340.75))  # one cafe's day
+```
+
+The same input always gives the same output. That is what makes a
+function useful. If we know the rule, we can **predict** the output for
+any input, even one we have never seen.
+
+### Discrete functions
+
+A function is **discrete** when its outputs are separate values with
+gaps between them, usually whole numbers that you count. There is no
+value "in between".
+
+Riverbend always has 12 people at work in the roastery and the office.
+Baristas on cafe shifts come on top. The number of people at work is:
+
+$$
+f(x) = x + 12
+$$
+
+- $x$ is the number of baristas on shift, a whole number.
+- $f(x)$ is the number of people at work that day.
+
+```{python}
+def people_at_work(baristas):
+    return baristas + 12
+
+print(people_at_work(30))   # 42 people
+```
+
+You cannot have 30.5 baristas. Both the input and the output are counts.
+
+### Continuous functions
+
+A function is **continuous** when its output can take *any* value in a
+range, with no gaps. Money, time, weight and temperature are continuous.
+
+The value of a bank deposit is a good example. In @sec-ch15 we put
+$100,000 in a deposit at 3.875% a year with monthly compound interest.
+Its value after $t$ years is:
+
+$$
+f(t) = 100{,}000 \left(1 + \frac{0.03875}{12}\right)^{12 t}
+$$
+
+- $t$ is the time in years. It can be 1, or 1.5, or 1.4167 (one year and
+  five months).
+- $f(t)$ is the value of the deposit in dollars at time $t$.
+
+```{python}
+def deposit_value(years, principal=100_000, rate=0.03875, n=12):
+    return principal * (1 + rate / n) ** (n * years)
+
+print(f"{deposit_value(1.5):,.2f}")
+print(f"{deposit_value(1.4167):,.2f}")
+```
+
+@fig-discrete-continuous shows both kinds side by side. On the left,
+each day of January has a count of journal entries. We draw dots, not a
+line, because there is nothing between two days. On the right, the
+deposit grows as a smooth curve. Every point on the curve is a valid
+value.
+
+```{python}
+#| label: fig-discrete-continuous
+#| fig-cap: "Left: a discrete function, the number of journal entries Riverbend posted each day in January 2025 (sample data). Right: a continuous function, the value of a $100,000 deposit at 3.875% over five years."
+jan = lines[lines.period == "2025-01"].drop_duplicates("entry_id")
+entries_per_day = jan.groupby(jan.date.dt.day).size()
+
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10, 3.8))
+ax1.vlines(entries_per_day.index, 0, entries_per_day.values, color=CREMA)
+ax1.plot(entries_per_day.index, entries_per_day.values, "o", color=COFFEE)
+ax1.set(title="Discrete: entries per day", xlabel="Day of January",
+        ylabel="Journal entries")
+
+t = np.linspace(0, 5, 300)
+ax2.plot(t, deposit_value(t), color=TEAL, lw=2.5)
+ax2.set(title="Continuous: deposit value", xlabel="Years", ylabel="Value (USD)")
+ax2.yaxis.set_major_formatter(lambda v, _: f"${v/1000:,.0f}k")
+plt.tight_layout()
+plt.show()
+```
+
+Every day has at least 9 entries: four cafe sales, four cost-of-sales
+entries and one online order batch. Tuesdays and Thursdays add
+wholesale invoices. Mondays add a coffee purchase and a roasting batch.
+The 1st (rent and bills) and the 31st (payroll, depreciation, interest
+and sales tax) are the busiest days. These are the patterns we built in
+@sec-ch15.
+
+## Using functions: when we know the rule
+
+Engineers predict with known formulas all the time, such as $F = m a$
+(force equals mass times acceleration). Accounting has known formulas
+too: sales tax, depreciation, loan interest, the deposit above. **If we
+know the function, we can always predict the output.**
+
+The problem is that we often do *not* know the function. Nobody can
+write down the exact rule for "cafe revenue in November". The rule
+exists in the real world, but it is hidden from us. So here is the big
+question of machine learning: *when we do not know the rule, can we
+still predict the output from the input?*
+
+## Functions without any library
+
+Riverbend's van delivers coffee to wholesale customers around Seattle.
+The sales team wants to promise a delivery time. Time depends mostly on
+**distance** and **speed**. But loading, parking, traffic and weather
+also play a part.
+
+::: {.callout-note title="This is sample data"}
+These deliveries are not real. We generate them with numpy and Faker
+using fixed seeds. The customer names are fake company names. The
+distances (3 to 25 km) and city speeds (25 to 45 km/h) are typical for
+a delivery van in Seattle. We add 15 minutes for loading and parking,
+plus a random delay for traffic. Real delivery logs look very similar.
+:::
+
+```{python}
+from faker import Faker
+
+Faker.seed(21)
+fake = Faker("en_US")
+rng = np.random.default_rng(21)
+
+n = 6
+deliveries = pd.DataFrame({
+    "customer": [fake.company() for _ in range(n)],
+    "distance_km": rng.uniform(3, 25, n).round(1),
+    "avg_speed_kmh": rng.uniform(25, 45, n).round(0),
+})
+traffic = rng.normal(0, 3, n)                        # minutes, can be + or -
+deliveries["actual_min"] = (deliveries.distance_km / deliveries.avg_speed_kmh * 60
+                            + 15 + traffic).round(1)
+deliveries
+```
+
+A simple formula for the time is distance divided by speed, plus a fixed
+extra time for loading and parking:
+
+$$
+\text{time} = \frac{d}{s} \times 60 + b
+$$
+
+- $d$ is the distance in kilometres.
+- $s$ is the average speed in kilometres per hour.
+- $\times 60$ turns hours into minutes.
+- $b$ is a fixed extra time in minutes. It is the same for every
+  delivery, whatever the distance.
+
+That fixed extra $b$ has a name in machine learning: the **bias**. It
+captures everything our formula does not explain directly. Here it
+holds the loading and parking time. We will meet $b$ again soon.
+
+We write the formula in plain Python first, with no library:
+
+```{python}
+def delivery_minutes(distance_km, speed_kmh, bias_min=15):
+    return distance_km / speed_kmh * 60 + bias_min
+
+plain = [delivery_minutes(d, s) for d, s in
+         zip(deliveries.distance_km, deliveries.avg_speed_kmh)]
+print([round(m, 1) for m in plain])
+```
+
+The same function also works on whole numpy columns at once. Both
+versions must give the same numbers:
+
+```{python}
+vectorised = delivery_minutes(deliveries.distance_km.to_numpy(),
+                              deliveries.avg_speed_kmh.to_numpy())
+print("Same result:", np.allclose(plain, vectorised))
+deliveries["predicted_min"] = vectorised.round(1)
+deliveries[["customer", "actual_min", "predicted_min"]]
+```
+
+The predictions are close, but not exact, because our formula does not
+know about traffic. No formula is perfect. A good one is close enough to
+be useful.
+
+## Finding the magical function
+
+Now imagine we did *not* know the delivery formula. How could we still
+predict the time?
+
+Ask the van driver. After a year of the same trips, a driver can say
+"Ballard is about 35 minutes" without any formula. Their brain learned
+the rule from experience, and often beats the formula, because they
+know where parking is hard.
+
+My old book said it this way: the human mind keeps "magical functions"
+in its brain cells, the **neurons**. These functions are trained on
+experience, not written as formulas. **Machine learning is the art of
+finding this magical function from data**, so that a computer can
+predict the output for a new input.
+
+```{mermaid}
+%%| label: fig-ml-finds-function
+%%| fig-cap: "Normal programming versus machine learning. In normal programming a person writes the rule. In machine learning the computer finds the rule from examples of inputs and outputs."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    subgraph P["Normal programming"]
+        A1[Input data] --> P1[Rule written<br/>by a person]
+        P1 --> O1[Output]
+    end
+    subgraph M["Machine learning"]
+        A2[Input data] --> L2[Learning<br/>algorithm]
+        O2[Known outputs] --> L2
+        L2 --> R2[Rule found<br/>from data]
+    end
+```
+
+### A first model: a straight line
+
+Let's go back to the owners' question about cafe revenue. Our input $x$
+is the month number (1 for January, 12 for December). Our output $y$ is
+the cafe revenue for that month. We pretend it is the end of September,
+so we only use January to September to learn. We keep October to
+December hidden, to check our prediction later.
+
+The simplest function we can try is a straight line:
+
+$$
+\hat{y} = w\,x + b
+$$
+
+- $x$ is the input, the month number.
+- $\hat{y}$ (say "y hat") is the **prediction**, our model's guess for
+  $y$. The little hat means "estimated", not the real value.
+- $w$ is the **weight**. It says how much $\hat{y}$ changes when $x$
+  goes up by one. Here it is the change in revenue per month.
+- $b$ is the **bias**, the same fixed extra amount we met in the
+  delivery formula. On a chart it is where the line crosses $x = 0$.
+
+$w$ and $b$ are the **parameters** of the model. Learning means finding
+good values for them. Here is the prediction in plain Python and in
+numpy, with a first guess for $w$ and $b$:
+
+```{python}
+def predict(x, w, b):
+    return w * x + b
+
+w_test, b_test = -5_000, 300_000
+plain = [predict(x, w_test, b_test) for x in [1, 2, 3]]
+with_numpy = predict(np.array([1, 2, 3]), w_test, b_test)
+print(plain, with_numpy, "same:", np.allclose(plain, with_numpy))
+```
+
+### How good is a line? Measuring the error
+
+To pick good parameters, we need a number that says how wrong a model
+is. The simplest one is the **mean absolute error (MAE)**: on average,
+how many dollars is the prediction away from the real value?
+
+$$
+\text{MAE} = \frac{1}{n} \sum_{i=1}^{n} \left| y_i - \hat{y}_i \right|
+$$
+
+- $n$ is the number of months we check.
+- $y_i$ is the real revenue in month number $i$.
+- $\hat{y}_i$ is the predicted revenue in month number $i$.
+- $\left| \cdot \right|$ means "absolute value": drop the minus sign, so
+  a guess that is too low counts as much as one that is too high.
+- $\sum$ means "add up" for all months from $i = 1$ to $n$, and
+  $\frac{1}{n}$ turns the total into an average.
+
+```{python}
+def mean_absolute_error(actual, predicted):
+    total = 0.0
+    for y, y_hat in zip(actual, predicted):
+        total += abs(y - y_hat)
+    return total / len(actual)
+
+train = monthly[monthly.month_no <= 9]        # January to September
+test = monthly[monthly.month_no >= 10]        # October to December, hidden
+
+guess = predict(train.month_no, w_test, b_test)
+mae_plain = mean_absolute_error(train.cafe_revenue, guess)
+mae_numpy = np.mean(np.abs(train.cafe_revenue - guess))
+print(f"MAE plain: {mae_plain:,.2f}  numpy: {mae_numpy:,.2f}")
+```
+
+With our first guess ($w = -5{,}000$, $b = 300{,}000$), the line is off
+by the printed number of dollars per month, on average. Can we do
+better?
+
+::: {.callout-tip title="Try it in the web version"}
+Move the two sliders below. Watch the line move, and watch the average
+error. Try to make the error as small as you can. You are now doing,
+by hand, what a learning algorithm does by itself.
+:::
+
+```{python}
+ojs_define(months_cols=monthly[["month_no", "cafe_revenue"]].to_dict(orient="list"))
+```
+
+```{ojs}
+months = transpose(months_cols)
+viewof w = Inputs.range([-15000, 15000], {step: 500, value: -5000, label: "Weight w"})
+viewof b = Inputs.range([200000, 340000], {step: 1000, value: 300000, label: "Bias b"})
+```
+
+```{ojs}
+mae = d3.mean(months.filter(d => d.month_no <= 9),
+  d => Math.abs(d.cafe_revenue - (w * d.month_no + b)))
+md`**Average error (MAE), January to September:** USD ${d3.format(",.0f")(mae)}`
+```
+
+```{ojs}
+//| label: fig-ojs-line-sliders
+//| fig-cap: "Interactive: move w and b to fit a straight line to Riverbend's monthly cafe revenue for January to September 2025 (sample data)."
+Plot.plot({
+  height: 320, marginLeft: 70,
+  x: {label: "Month number", domain: [0.5, 12.5]},
+  y: {label: "Cafe revenue (USD)", grid: true, domain: [150000, 350000]},
+  marks: [
+    Plot.dot(months.filter(d => d.month_no <= 9), {x: "month_no", y: "cafe_revenue", fill: "#6f4e37", r: 5}),
+    Plot.line([1, 12].map(x => ({x: x, y: w * x + b})), {x: "x", y: "y", stroke: "#3b7d6e", strokeWidth: 2.5})
+  ]
+})
+```
+
+On paper or in a video, @fig-static-lines is the static twin. It shows
+three slider settings and the average error each one gives.
+
+```{python}
+#| label: fig-static-lines
+#| fig-cap: "Static twin of the slider chart: three hand-picked lines for January to September cafe revenue (sample data), with the average error (MAE) of each."
+fig, ax = plt.subplots(figsize=(8, 4))
+ax.plot(train.month_no, train.cafe_revenue, "o", color=COFFEE, ms=8, label="Actual revenue")
+x_line = np.array([1, 9])
+for (w_try, b_try), color in zip([(0, 260_000), (-5_000, 300_000), (-8_000, 305_000)],
+                                 [CREMA, RED, TEAL]):
+    err = mean_absolute_error(train.cafe_revenue, predict(train.month_no, w_try, b_try))
+    ax.plot(x_line, predict(x_line, w_try, b_try), color=color, lw=2,
+            label=f"w={w_try:,}, b={b_try:,}: MAE ${err:,.0f}")
+ax.set(xlabel="Month number", ylabel="Cafe revenue (USD)", title="Three guesses for w and b")
+ax.yaxis.set_major_formatter(lambda v, _: f"${v/1000:,.0f}k")
+ax.legend(fontsize=8)
+plt.tight_layout()
+plt.show()
+```
+
+### Letting the computer find the best line
+
+Moving sliders by hand is slow. For a straight line, there is a direct
+formula that finds the $w$ and $b$ with the smallest *squared* error.
+It is called **least squares**. The idea: the best slope compares how
+$x$ and $y$ move away from their averages together.
+
+$$
+w = \frac{\sum_{i=1}^{n} (x_i - \bar{x})(y_i - \bar{y})}{\sum_{i=1}^{n} (x_i - \bar{x})^2},
+\qquad b = \bar{y} - w\,\bar{x}
+$$
+
+- $\bar{x}$ (say "x bar") is the average of all inputs, here the average
+  month number.
+- $\bar{y}$ is the average of all outputs, here the average revenue.
+- $x_i - \bar{x}$ says how far one month is from the middle month.
+- $y_i - \bar{y}$ says how far that month's revenue is from the average.
+- The top of the fraction is big when both move in the same direction
+  together. The bottom only depends on the inputs.
+
+You do not need to remember this formula. In @sec-ch35 we will find the
+best parameters in a more general way that works for any model. Here
+it is in plain Python, then with numpy's `polyfit`:
+
+```{python}
+def fit_line(xs, ys):
+    x_bar = sum(xs) / len(xs)
+    y_bar = sum(ys) / len(ys)
+    top = sum((x - x_bar) * (y - y_bar) for x, y in zip(xs, ys))
+    bottom = sum((x - x_bar) ** 2 for x in xs)
+    w = top / bottom
+    return w, y_bar - w * x_bar
+
+w_line, b_line = fit_line(list(train.month_no), list(train.cafe_revenue))
+w_np, b_np = np.polyfit(train.month_no, train.cafe_revenue, deg=1)
+print(f"plain: w={w_line:,.2f} b={b_line:,.2f}")
+print(f"numpy: w={w_np:,.2f} b={b_np:,.2f}")
+print("same:", np.allclose([w_line, b_line], [w_np, b_np]))
+```
+
+The best line has $w$ of about $-7{,}000$. It says: "cafe revenue falls
+by about $7,000 every month." That is true for January to September.
+But look at what happens when we use this line to predict October to
+December.
+
+### A better model: follow the season
+
+Coffee sells more in winter. We know this from @sec-ch15. A straight
+line cannot bend, so it keeps going down. A better input is not the
+month number, but *where the month sits in the yearly season*. We turn
+the month number into a smooth wave with the cosine function. The wave
+is $+1$ in January (the coldest month), $-1$ in July (the hottest) and
+back near $+1$ in December:
+
+$$
+s = \cos\!\left(\frac{2\pi\,(x - 1)}{12}\right), \qquad \hat{y} = w\,s + b
+$$
+
+- $x$ is the month number, as before.
+- $s$ is the **season wave**, a number between $-1$ and $+1$.
+- $2\pi / 12$ makes the wave repeat every 12 months.
+- $w$ now says how much more the cafes sell in deep winter than in an
+  average month. $b$ is the revenue of an average month.
+
+This is still the same straight-line formula. We only changed the
+input. Changing the input to make the pattern easier to learn is called
+**feature engineering**. In practice it often matters more than choosing
+a fancy model.
+
+```{python}
+def season_wave(month_no):
+    return np.cos(2 * np.pi * (month_no - 1) / 12)
+
+w_s, b_s = fit_line(list(season_wave(train.month_no)), list(train.cafe_revenue))
+monthly["line_pred"] = predict(monthly.month_no, w_line, b_line)
+monthly["season_pred"] = predict(season_wave(monthly.month_no), w_s, b_s)
+print(f"season model: w={w_s:,.0f}  b={b_s:,.0f}")
+monthly[["period", "cafe_revenue", "line_pred", "season_pred"]].tail(3).round(0)
+```
+
+@fig-line-vs-season shows both models. Both learned only from the dots
+on the left of the dashed line.
+
+```{python}
+#| label: fig-line-vs-season
+#| fig-cap: "Two learned functions for Riverbend's monthly cafe revenue (sample data). Both models learned from January to September only. The straight line keeps falling and misses the winter rise; the season model predicts October to December well."
+fig, ax = plt.subplots(figsize=(8, 4.2))
+is_train = monthly.month_no <= 9
+ax.plot(monthly.month_no[is_train], monthly.cafe_revenue[is_train], "o",
+        color=COFFEE, ms=8, label="Training data (Jan-Sep)")
+ax.plot(monthly.month_no[~is_train], monthly.cafe_revenue[~is_train], "s",
+        color=RED, ms=8, label="Test data (Oct-Dec, hidden)")
+x_smooth = np.linspace(1, 12, 200)
+ax.plot(x_smooth, predict(x_smooth, w_line, b_line), color=CREMA, lw=2.5,
+        label="Straight line on month number")
+ax.plot(x_smooth, predict(season_wave(x_smooth), w_s, b_s), color=TEAL, lw=2.5,
+        label="Straight line on season wave")
+ax.axvline(9.5, color="gray", ls="--")
+ax.set(xlabel="Month of 2025", ylabel="Cafe revenue (USD)",
+       title="Learning cafe revenue from nine months of history")
+ax.yaxis.set_major_formatter(lambda v, _: f"${v/1000:,.0f}k")
+ax.set_xticks(range(1, 13))
+ax.legend(fontsize=8, loc="lower left")
+plt.tight_layout()
+plt.show()
+```
+
+Now let's put numbers on it. We measure the error on the training
+months and on the hidden test months.
+
+```{python}
+rows = []
+for name, col in [("Straight line", "line_pred"), ("Season wave", "season_pred")]:
+    tr, te = monthly[is_train], monthly[~is_train]
+    rows.append({"model": name,
+                 "MAE train (Jan-Sep)": mean_absolute_error(tr.cafe_revenue, tr[col]),
+                 "MAE test (Oct-Dec)": mean_absolute_error(te.cafe_revenue, te[col])})
+pd.DataFrame(rows).round(0)
+```
+
+Look at the straight line. On the training months its error is about
+$11,000, which looks acceptable. On the test months its error jumps to
+about $67,000. The season model is off by about $7,000 on training and
+$8,000 on test. It **generalises**: it works on data it has never seen.
+
+This happens often in real work. A model can look great on the data
+it learned from and still fail badly on new data. **You only know how
+good a model is when you test it on data it did not see.**
+
+::: {.callout-note title="We cheated a little, and that is fine"}
+We knew to use a cosine wave because we wrote the data generator in
+@sec-ch15, and we put a yearly cosine wave in it. With real data you
+do not know the hidden rule. You look at charts, you use what the
+business knows ("people drink more hot coffee in winter"), and you test
+several ideas. That is what Part 5 is about.
+:::
+
+## Two main kinds of machine learning
+
+There are two big families of machine learning problems. The difference
+is simple: do we have the right answers in our data, or not?
+
+| | Supervised learning | Unsupervised learning |
+|---|---|---|
+| What the data has | Inputs **and** the known right answer | Inputs only, no answer |
+| What the model does | Learns to predict the answer for new inputs | Finds groups or patterns by itself |
+| Riverbend example | Forecast next month's revenue from past months | Group journal entries that look alike |
+| Another example | Predict how many days a customer takes to pay | Find unusual entries that fit no group |
+| Typical methods | Lines, trees, neural networks | Clustering, anomaly detection |
+
+**Supervised learning** is what we just did. Each month had an input
+(month number) and a known answer (revenue). The answers "supervise"
+the learning, like a teacher who checks your homework.
+
+**Unsupervised learning** has no answers. Nobody told the computer what
+the right group is for each journal entry. The computer looks at the
+data and puts similar things together. Here is a small example. We
+describe every journal entry by two numbers: its size (on a log scale,
+so $100 and $10,000 fit on one chart) and how many lines it has. Then we
+ask a clustering method called **k-means** to find four groups.
+
+```{python}
+from sklearn.cluster import KMeans
+
+entries = (lines.groupby("entry_id")
+           .agg(date=("date", "first"), source=("source", "first"),
+                total=("debit", "sum"), n_lines=("line_no", "count"))
+           .reset_index())
+features = np.column_stack([np.log10(entries.total), entries.n_lines])
+features = (features - features.mean(axis=0)) / features.std(axis=0)
+
+kmeans = KMeans(n_clusters=4, n_init=10, random_state=0).fit(features)
+entries["group"] = kmeans.labels_
+pd.crosstab(entries.group, entries.source)
+```
+
+We never showed k-means the `source` column. Still, look at the table.
+One group holds only cafe sales (POS). Another holds the small
+two-line entries: cost of sales and online orders. A third holds big
+two-line bills and payments. The last small group holds the large
+entries with many lines: payroll and rent. The computer found the
+structure of the business by itself.
+
+```{python}
+#| label: fig-entry-groups
+#| fig-cap: "Unsupervised learning on Riverbend's 2025 journal entries (sample data). k-means found four groups from size and number of lines only. Each dot is one journal entry."
+fig, ax = plt.subplots(figsize=(8, 4))
+for g, color in zip(range(4), [COFFEE, CREMA, TEAL, RED]):
+    part = entries[entries.group == g]
+    ax.scatter(part.date, part.total, s=8, alpha=0.6, color=color,
+               label=f"Group {g} ({len(part):,} entries)")
+ax.set_yscale("log")
+ax.set(xlabel="Posting date", ylabel="Entry total (USD, log scale)",
+       title="Journal entries grouped by k-means")
+ax.yaxis.set_major_formatter(lambda v, _: f"${v:,.0f}")
+ax.legend(fontsize=8, markerscale=2, loc="upper left", ncol=2)
+plt.tight_layout()
+plt.show()
+```
+
+An auditor would now ask: "Which entries do not fit well in *any*
+group?" Those are the unusual entries worth a second look. That is
+**anomaly detection**, and we build it in Part 5 (chapter 37).
+
+## Training data and test data
+
+In the revenue example we split the data into two parts on purpose.
+
+- **Training data** is the data the model learns from. For us, January
+  to September.
+- **Test data** is data we hide from the model while it learns. We use
+  it only at the end, to check how well the model works on new data.
+  For us, October to December.
+
+```{mermaid}
+%%| label: fig-ml-workflow
+%%| fig-cap: "The basic machine learning workflow. The test data is kept aside and used only once, at the end, to check the model honestly."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    D[(Ledger data<br/>Jan to Dec)] --> S{Split by time}
+    S --> TR[Training data<br/>Jan to Sep]
+    S --> TE[Test data<br/>Oct to Dec]
+    TR --> FIT[Learn parameters<br/>w and b]
+    FIT --> M[Model]
+    TE --> CHK[Measure error<br/>MAE]
+    M --> CHK
+    CHK --> USE[Use the model<br/>to predict 2026]
+```
+
+Two rules matter in finance:
+
+1. **Split by time.** For anything that happens over time, train on the
+   past and test on the future. If you shuffle the months randomly,
+   the model can "peek" at December while it learns about November.
+   That never happens in real life, so the test would lie to you.
+2. **Never tune on the test data.** If you keep changing the model
+   until the test error looks good, the test data has become training
+   data. Your next real forecast will be worse than you think.
+
+::: {.callout-warning title="There is no magic prediction"}
+My old book had a short warning, and I repeat it here. Machine learning
+does not see the future. It finds patterns in the past and assumes the
+future looks similar. If a new competitor opens next to the Denver cafe,
+or a pandemic closes all cafes, no model trained on 2025 data will
+predict it. A good forecast always comes with a range ("between $270k
+and $300k"), a test score, and a person who understands the business
+and checks if the result makes sense. Treat a model as an experienced
+colleague, not as a crystal ball.
+:::
+
+## Why we learn math first
+
+You could skip the math and call a library: `model.fit(X, y)`. It works
+until something goes wrong. Then you need to know *why* the forecast is
+bad, *how sure* the model is, and *which* number to change. Those are
+math questions. Everything in this chapter used math from the next 14
+chapters:
+
+| What we did here | The math behind it | Chapter |
+|------------------|--------------------|---------|
+| Sorted data into numbers, counts and categories | Kinds of data | @sec-ch22 |
+| Said a forecast "might be off" | Probability | @sec-ch23 to @sec-ch26 |
+| Took averages $\bar{x}$, $\bar{y}$ and the MAE | Descriptive statistics | @sec-ch27, @sec-ch28 |
+| Assumed sales follow a pattern plus noise | Distributions, the central limit theorem | @sec-ch29, @sec-ch30 |
+| Asked "is the season model really better?" | Hypothesis tests | @sec-ch31 |
+| Updated a number every day as data arrives | Streaming statistics | @sec-ch32 |
+| Found the best $w$ and $b$ | Derivatives, optimization | @sec-ch33, @sec-ch35 |
+| Used a cosine wave for the season | Taylor and Fourier series | @sec-ch34 |
+
+@fig-ml-roadmap shows the road through Part 4 and into Part 5.
+
+```{mermaid}
+%%| label: fig-ml-roadmap
+%%| fig-cap: "The road through Part 4 (math foundations) into Part 5 (machine learning on the ledger)."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    subgraph P4["Part 4: Math foundations"]
+        A["Ch 21 to 22<br/>ML and data"] --> B["Ch 23 to 26<br/>Probability"]
+        B --> C["Ch 27 to 32<br/>Statistics"]
+        C --> D["Ch 33 to 34<br/>Calculus"]
+        D --> E["Ch 35<br/>Optimization"]
+    end
+    subgraph P5["Part 5: ML on the ledger"]
+        F["Ch 36<br/>Time series"]
+        G["Ch 37<br/>Anomalies"]
+        H["Ch 38 to 39<br/>Neural networks"]
+        I["Ch 40 to 41<br/>Text and LLMs"]
+        J["Ch 42<br/>Graphs"]
+    end
+    C --> F
+    C --> G
+    E --> H
+    H --> I
+    E --> J
+```
+
+Each chapter in Part 4 follows the same pattern: the idea in plain
+words, the formula with every symbol explained, the formula in plain
+Python and then with a library, and a chart. You need no math
+background, only the ability to read a Python function.
+
+## Summary
+
+- **AI** is any computer system that acts smartly. **Machine learning**
+  is AI that learns rules from data. **Deep learning** is machine
+  learning with many-layer neural networks.
+- A **function** turns an input into an output: $y = f(x)$. If we know
+  the function, we can predict.
+- **Discrete** functions give separate counts. **Continuous** functions
+  can give any value in a range.
+- Machine learning is the search for an unknown function from examples.
+  A simple model is a line, $\hat{y} = w x + b$, with a **weight** $w$
+  and a **bias** $b$.
+- We measure how wrong a model is with an error such as the **MAE**.
+- **Supervised** learning has known answers (forecast revenue).
+  **Unsupervised** learning finds groups by itself (group journal entries).
+- Always judge a model on **test data** it did not learn from, split by
+  time for finance data. There is no magic prediction.
+
+## Try it yourself
+
+1. Use the sliders in the web version (or change `w_test` and `b_test`)
+   to find a line with a training MAE below $12,000. How close can you
+   get to the least squares line?
+2. Train both models on January to June only, and test on July to
+   December. Which model suffers more? Why?
+3. Repeat the revenue example for online sales (account `4200`). The
+   online store grows every month. Which model fits better now, the
+   straight line or the season wave?
+4. In the k-means example, change `n_clusters` to 3 and then to 6. Look
+   at the cross table each time. Which groups merge or split?
+
+## Words to remember
+
+| Word | Meaning |
+|------|---------|
+| Artificial intelligence (AI) | Any computer system that acts in a smart way |
+| Machine learning (ML) | AI that learns its rules from data |
+| Deep learning (DL) | Machine learning with neural networks of many layers |
+| Function | A rule that turns an input into an output, $y = f(x)$ |
+| Discrete | Separate values with gaps, usually counts |
+| Continuous | Any value in a range, with no gaps |
+| Model | A function with parameters that we learn from data |
+| Weight ($w$) | A parameter that says how much the output changes with an input |
+| Bias ($b$) | A fixed extra amount added to every prediction |
+| Prediction ($\hat{y}$) | The model's estimate of the output |
+| Mean absolute error (MAE) | The average size of the prediction errors |
+| Feature engineering | Changing inputs to make a pattern easier to learn |
+| Supervised learning | Learning from data that includes the right answers |
+| Unsupervised learning | Finding groups or patterns in data with no answers |
+| Training data | The data a model learns from |
+| Test data | Data hidden during learning, used to check the model |

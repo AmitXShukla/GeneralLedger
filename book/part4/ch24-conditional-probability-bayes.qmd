@@ -1,0 +1,697 @@
+# Joint, marginal and conditional probability, and Bayes' theorem {#sec-ch24}
+
+**In this chapter**
+
+- How to build a contingency table from ledger data, and read joint and marginal probabilities from it.
+- What conditional probability is, and how to test whether two events are independent.
+- The multiplication rule and the law of total probability.
+- Bayes' theorem, and why most alerts from a duplicate-invoice check are false alarms.
+- How to explain Bayes to a manager with a simple table of counts.
+
+## 692 flags and an angry AP team
+
+Imagine a finance team that switches on a new
+**duplicate-invoice check** in its payables system. A duplicate invoice
+is the same supplier bill entered twice, often once from the paper copy
+and once from the email copy. If nobody notices, the company pays the
+same bill twice. Getting that money back is slow and embarrassing.
+
+The software vendor promises a lot: "Our rule catches 95% of duplicates,
+and it wrongly flags only 3% of good invoices." Everyone is happy. Then
+the first month runs. The rule flags hundreds of invoices. The
+**accounts payable (AP)** team checks them one by one. Most are fine.
+After two weeks the team lead asks: "Is this rule broken? It said 95%!"
+
+The rule is not broken. The team asked the wrong question. "How
+often does the rule catch a duplicate?" is one question. "When the rule
+flags an invoice, how often is it really a duplicate?" is a completely
+different question. The answer to the second one is about 14%.
+
+This chapter explains why. The tool is **Bayes' theorem**, one of the most
+useful ideas in data science. To get there, we first learn to read
+probabilities from a table: joint, marginal and conditional. We build
+every table from Riverbend's ledger.
+
+## Contingency tables from the ledger
+
+A **contingency table** (also called a cross table) counts how often two
+things happen together. One thing goes in the rows, the other in the
+columns. If you have used a pivot table in Excel, you have built one.
+
+Our first question is about cafe sales. Riverbend has four cafes, and the
+ledger holds one sales number per cafe per day. That is $4 \times 365 =
+1{,}460$ **cafe-days** in 2025. We call a cafe-day **high** when sales are
+above $2,500, and **low** otherwise. Is a high day more likely on a
+weekend?
+
+::: {.callout-note title="This is sample data"}
+Riverbend Coffee Roasters is not a real company. The `erp_gl` package
+generates its 2025 ledger with numpy and Faker, using a fixed random
+seed. Cafe sales mimic real coffee shops: weekends are about 25% busier,
+winter is busier than summer, Seattle is the largest cafe and Denver the
+smallest, and every day has some random noise. Real point-of-sale data
+has the same shape, so these tables work the same way on real data.
+:::
+
+```{python}
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from erp_gl.sample_data import build_sample_ledger
+
+lines = build_sample_ledger().lines_frame()
+cafe_days = (lines[lines.account == "4000"]
+             .groupby(["date", "location"], as_index=False).credit.sum()
+             .rename(columns={"credit": "sales"}))
+cafe_days["day_type"] = np.where(cafe_days.date.dt.dayofweek >= 5, "Weekend", "Weekday")
+cafe_days["level"] = np.where(cafe_days.sales > 2_500, "High", "Low")
+print(f"Cafe-days: {len(cafe_days):,}")
+cafe_days.head()
+```
+
+Now the table. First in plain Python, with a dictionary that counts each
+pair. Then with `pd.crosstab`, which does the same in one line and also
+adds totals.
+
+```{python}
+# Plain Python: count each (day_type, level) pair
+pair_counts = {}
+for day_type, level in zip(cafe_days.day_type, cafe_days.level):
+    pair_counts[(day_type, level)] = pair_counts.get((day_type, level), 0) + 1
+print(pair_counts)
+
+# Library: pandas crosstab, with row and column totals ("margins")
+table = pd.crosstab(cafe_days.day_type, cafe_days.level, margins=True, margins_name="Total")
+table
+```
+
+Read the table row by row. On weekdays, 212 cafe-days were high and 832
+were low. On weekends, 185 were high and 231 were low. The **Total** row
+and column hold the sums. The bottom-right cell, 1,460, is the number of
+cafe-days.
+
+## Joint probability
+
+A **joint probability** is the probability that two things happen
+together. "This cafe-day is a weekend *and* a high day" is a joint event.
+
+$$
+P(A \cap B) = \frac{n(A \cap B)}{n}
+$$
+
+- $A \cap B$ is the event "$A$ and $B$ both happen".
+- $n(A \cap B)$ is the number of cases where both happen (one cell of the table).
+- $n$ is the total number of cases (the bottom-right cell).
+
+To turn the whole table of counts into a table of joint probabilities, we
+divide every cell by $n$.
+
+```{python}
+n = len(cafe_days)
+p_weekend_high_plain = pair_counts[("Weekend", "High")] / n           # plain Python
+
+joint = pd.crosstab(cafe_days.day_type, cafe_days.level, normalize="all")  # library
+print(f"P(Weekend and High), plain:  {p_weekend_high_plain:.4f}")
+print(f"P(Weekend and High), pandas: {joint.loc['Weekend', 'High']:.4f}")
+joint.round(4)
+```
+
+The four joint probabilities add up to 1, because every cafe-day falls
+in exactly one cell. Let's also build a second table, location by level,
+and draw both as **heatmaps**. A heatmap colours each cell by its value,
+so the eye finds the big cells at once.
+
+```{python}
+#| label: fig-joint-heatmap
+#| fig-cap: "Joint probability tables as heatmaps (2025 sample data). Left: day type by sales level. Right: cafe location by sales level. Each cell is the share of all 1,460 cafe-days; each panel adds up to 1."
+joint_loc = pd.crosstab(cafe_days.location, cafe_days.level, normalize="all")
+
+fig, axes = plt.subplots(1, 2, figsize=(9, 3.6))
+for ax, tbl, title in [(axes[0], joint, "Day type x sales level"),
+                       (axes[1], joint_loc, "Location x sales level")]:
+    ax.imshow(tbl.values, cmap="YlOrBr", vmin=0, vmax=0.6)
+    ax.set_xticks(range(tbl.shape[1]), tbl.columns)
+    ax.set_yticks(range(tbl.shape[0]), tbl.index)
+    for i in range(tbl.shape[0]):
+        for j in range(tbl.shape[1]):
+            v = tbl.values[i, j]
+            ax.text(j, i, f"{v:.3f}", ha="center", va="center",
+                    color="white" if v > 0.35 else "black")
+    ax.set_title(title)
+    ax.set_xlabel("Sales level (High = above $2,500)")
+plt.tight_layout()
+plt.show()
+```
+
+The right panel tells a clear story. Seattle has most of the high days.
+Denver almost never has one. A cafe's size matters more than the day of
+the week.
+
+## Marginal probability
+
+A **marginal probability** is the probability of one event on its own,
+ignoring the other variable. The name comes from where it lives: in the
+margins (the Total row and column) of the table.
+
+To get it, we add up the joint probabilities across the other variable:
+
+$$
+P(A) = \sum_{b} P(A \cap B = b)
+$$
+
+- $P(A)$ is the marginal probability of $A$, for example "the day is a weekend".
+- $b$ runs over every value of the other variable, here "High" and "Low".
+- $\sum_{b}$ means "add up over all those values".
+
+So $P(\text{Weekend}) = P(\text{Weekend} \cap \text{High}) +
+P(\text{Weekend} \cap \text{Low})$.
+
+```{python}
+# Plain Python: add the joint probabilities across the row
+p_weekend_plain = sum(c for (d, lvl), c in pair_counts.items() if d == "Weekend") / n
+p_high_plain = sum(c for (d, lvl), c in pair_counts.items() if lvl == "High") / n
+
+# Library: sum the joint table along an axis
+p_weekend_pd = joint.sum(axis=1)["Weekend"]
+p_high_pd = joint.sum(axis=0)["High"]
+print(f"P(Weekend): plain {p_weekend_plain:.4f}, pandas {p_weekend_pd:.4f}")
+print(f"P(High):    plain {p_high_plain:.4f}, pandas {p_high_pd:.4f}")
+```
+
+About 28.5% of cafe-days are weekend days (2 days out of 7 is 0.286, so
+this makes sense). About 27.2% of cafe-days are high days.
+
+## Conditional probability
+
+Now the most important idea of the chapter. A **conditional probability**
+is the probability of $A$ *when we already know* that $B$ happened. We
+write it $P(A \mid B)$ and read it "the probability of $A$ given $B$".
+
+Knowing $B$ shrinks our world. We stop looking at all 1,460 cafe-days
+and look only at the cafe-days where $B$ is true. Then we ask what share
+of *those* also have $A$.
+
+$$
+P(A \mid B) = \frac{P(A \cap B)}{P(B)}
+$$
+
+- $P(A \mid B)$ is the probability of $A$ given $B$. The vertical bar means "given".
+- $P(A \cap B)$ is the joint probability of $A$ and $B$.
+- $P(B)$ is the marginal probability of $B$. It must be more than 0.
+
+With counts, the $n$ cancels out and it becomes even simpler:
+$P(A \mid B) = n(A \cap B) / n(B)$. Of the 416 weekend cafe-days, 185
+were high. So $P(\text{High} \mid \text{Weekend}) = 185 / 416$.
+
+```{python}
+# Plain Python: joint divided by marginal
+p_high_given_weekend = p_weekend_high_plain / p_weekend_plain
+
+# Library: crosstab with normalize="index" divides each row by its row total
+cond = pd.crosstab(cafe_days.day_type, cafe_days.level, normalize="index")
+print(f"P(High | Weekend), plain:  {p_high_given_weekend:.4f}")
+print(f"P(High | Weekend), pandas: {cond.loc['Weekend', 'High']:.4f}")
+cond.round(4)
+```
+
+`normalize="index"` divides each row by its own total, so each row adds
+up to 1. Each row is now a small probability space of its own: the world
+of weekdays and the world of weekends.
+
+```{python}
+#| label: fig-conditional-bars
+#| fig-cap: "Conditional probability of a high sales day (above $2,500), given the day type (left) and given the location (right). The dashed line is the overall P(High) = 0.272. Bars far from the line mean the condition changes the probability (2025 sample data)."
+cond_loc = pd.crosstab(cafe_days.location, cafe_days.level, normalize="index")
+
+fig, axes = plt.subplots(1, 2, figsize=(9, 3.6), sharey=True)
+axes[0].bar(cond.index, cond["High"], color=["#c8a27c", "#6f4e37"])
+axes[1].bar(cond_loc.index, cond_loc["High"], color="#3b7d6e")
+for ax, tbl in [(axes[0], cond), (axes[1], cond_loc)]:
+    ax.axhline(p_high_plain, color="black", ls="--", lw=1, label=f"P(High) = {p_high_plain:.3f}")
+    for i, v in enumerate(tbl["High"]):
+        ax.text(i, v + 0.02, f"{v:.3f}", ha="center")
+axes[0].set(title="P(High | day type)", ylabel="Probability of a high day")
+axes[1].set(title="P(High | location)")
+axes[0].legend(loc="upper left")
+plt.tight_layout()
+plt.show()
+```
+
+## Are two events independent? Compare $P(A \mid B)$ with $P(A)$
+
+In @sec-ch23 we said that two events are **independent** when knowing one
+does not change the chance of the other. Conditional probability lets us
+test this with numbers.
+
+$$
+A \text{ and } B \text{ are independent} \iff P(A \mid B) = P(A)
+$$
+
+- $\iff$ means "if and only if": the two statements are always true together.
+
+If knowing $B$ leaves the probability of $A$ the same, $B$ tells us
+nothing about $A$. The same test, written with the joint probability, is
+$P(A \cap B) = P(A) \times P(B)$.
+
+For our cafes: $P(\text{High}) = 0.272$, but $P(\text{High} \mid
+\text{Weekend}) = 0.445$. Knowing it is a weekend raises the chance of a
+high day by more than half. These events are clearly **dependent**.
+
+Now a pair we expect to be independent. Riverbend's generator draws the
+size of each wholesale invoice and the customer's payment day with two
+separate random calls. So "the invoice is large" and "the invoice is paid
+within 30 days" should not affect each other.
+
+```{python}
+ar = lines[(lines.source == "AR") & (lines.account == "1100")]
+inv = ar[ar.debit > 0][["reference", "date", "debit"]]
+pay = ar[ar.credit > 0][["reference", "date"]]
+paid = inv.merge(pay, on="reference", suffixes=("_inv", "_pay"))
+paid["fast"] = (paid.date_pay - paid.date_inv).dt.days <= 30
+paid["large"] = paid.debit > paid.debit.median()
+
+def independence_report(a, b, name_a, name_b):
+    p_a, p_a_given_b = a.mean(), a[b].mean()
+    print(f"P({name_a}) = {p_a:.3f}   P({name_a} | {name_b}) = {p_a_given_b:.3f}")
+    print(f"P(both) = {(a & b).mean():.3f}   P({name_a}) x P({name_b}) = {p_a * b.mean():.3f}")
+
+independence_report(cafe_days.level == "High", cafe_days.day_type == "Weekend", "High", "Weekend")
+independence_report(paid.fast, paid.large, "Fast", "Large")
+```
+
+For the cafe pair the numbers are far apart. For the invoice pair they
+are close: 0.406 against 0.417. They are not exactly equal, because 96
+invoices is a small sample and luck plays a part. How far apart is "too
+far" to be luck? That question needs a **hypothesis test**, which we
+build in @sec-ch31.
+
+::: {.callout-tip title="In the real world"}
+Testing independence is the first step of almost every analysis on
+ledger data. Do late payments depend on the customer's region? Do
+expense claims over $500 depend on the day of the week? If the answer is
+"yes", the variable is useful for a forecast or for an audit rule. If the
+answer is "no", leave it out. In Part 5, machine learning models do this
+search for us over hundreds of variables at once.
+:::
+
+## The multiplication rule
+
+If we turn the conditional probability formula around, we get a way to
+compute a joint probability from things we may already know:
+
+$$
+P(A \cap B) = P(B) \times P(A \mid B)
+$$
+
+- $P(B)$ is the chance that $B$ happens.
+- $P(A \mid B)$ is the chance that $A$ then happens, given $B$.
+
+In words: first $B$ must happen, then $A$ must happen in the world where
+$B$ is true. When $A$ and $B$ are independent, $P(A \mid B) = P(A)$ and
+the rule becomes the product rule from @sec-ch23.
+
+For example, the chance that a random cafe-day is a weekend *and* a high
+day is $P(\text{Weekend}) \times P(\text{High} \mid \text{Weekend})$.
+
+```{python}
+p_joint_rule = p_weekend_plain * p_high_given_weekend         # multiplication rule
+p_joint_wrong = p_weekend_plain * p_high_plain                # pretends independence
+print(f"Multiplication rule:     {p_joint_rule:.4f}")
+print(f"Counted from the table:  {joint.loc['Weekend', 'High']:.4f}")
+print(f"Wrong (independent) way: {p_joint_wrong:.4f}")
+```
+
+The rule matches the table exactly. The "wrong" line multiplies the two
+marginals as if the events were independent. It gives 0.078 instead of
+0.127, which is a big error. Many mistakes in finance
+probability come from this one shortcut.
+
+## The law of total probability
+
+Sometimes we know the conditional probabilities for each group, and we
+want the overall number. The **law of total probability** says: take a
+weighted average of the group probabilities, where each weight is the
+size of the group.
+
+$$
+P(A) = \sum_{i} P(A \mid B_i) \, P(B_i)
+$$
+
+- $B_1, B_2, \dots$ are groups that do not overlap and together cover
+  everything. Here, the four locations.
+- $P(B_i)$ is the share of cases in group $i$.
+- $P(A \mid B_i)$ is the probability of $A$ inside group $i$.
+
+The overall chance of a high day is the chance in each cafe, weighted by
+each cafe's share of cafe-days. Every cafe has 365 days, so each weight
+is exactly 0.25.
+
+```{python}
+p_loc = cafe_days.location.value_counts(normalize=True).sort_index()   # P(B_i)
+p_high_given_loc = cond_loc["High"]                                     # P(A | B_i)
+
+total_plain = sum(p_high_given_loc[loc] * p_loc[loc] for loc in p_loc.index)
+total_np = np.dot(p_high_given_loc.values, p_loc.values)               # same, with numpy
+print(pd.DataFrame({"P(location)": p_loc, "P(High | location)": p_high_given_loc}).round(4))
+print(f"Total probability, plain: {total_plain:.4f}, numpy: {total_np:.4f}")
+print(f"P(High) from the table:   {p_high_plain:.4f}")
+```
+
+This rule is the hidden step inside Bayes' theorem, as we see next.
+
+## Bayes' theorem
+
+Conditional probability has a direction. $P(\text{High} \mid
+\text{Weekend})$ is not the same as $P(\text{Weekend} \mid
+\text{High})$. Of all weekend days, 44.5% are high. Of all high days, what
+share are weekends? **Bayes' theorem** turns one direction into the other.
+
+$$
+P(A \mid B) = \frac{P(B \mid A) \, P(A)}{P(B)}, \qquad P(B) \neq 0
+$$
+
+- $P(A)$ is the **prior**: what we believe about $A$ before we see $B$.
+- $P(B \mid A)$ is the **likelihood**: how likely the evidence $B$ is when $A$ is true.
+- $P(B)$ is the **evidence**: how likely $B$ is overall. We often get it from
+  the law of total probability.
+- $P(A \mid B)$ is the **posterior**: what we believe about $A$ after seeing $B$.
+
+The formula comes straight from the multiplication rule. $P(A \cap B)$
+can be written two ways, $P(A)P(B \mid A)$ and $P(B)P(A \mid B)$. Set them
+equal and divide by $P(B)$.
+
+```{python}
+# Bayes: P(Weekend | High) = P(High | Weekend) * P(Weekend) / P(High)
+posterior_plain = p_high_given_weekend * p_weekend_plain / p_high_plain
+
+# Check: read it straight from the table, normalised by columns
+by_column = pd.crosstab(cafe_days.day_type, cafe_days.level, normalize="columns")
+print(f"P(Weekend | High), Bayes:      {posterior_plain:.4f}")
+print(f"P(Weekend | High), from table: {by_column.loc['Weekend', 'High']:.4f}")
+```
+
+The prior was 0.285 (any cafe-day is a weekend with that chance). After
+we learn that the day was high, the posterior is 0.466. The evidence
+"high sales" moved our belief.
+
+My old Julia book asked a similar question about funds: "Given a stock
+is Nike, what is the chance it belongs to Group C?" Here is the Riverbend
+version: given a high day, what is the chance it happened in Seattle?
+
+```{python}
+p_sea_given_high = cond_loc.loc["SEA", "High"] * p_loc["SEA"] / p_high_plain
+print(f"P(Seattle | High) = {p_sea_given_high:.3f}")
+```
+
+Almost 8 out of 10 high days happen in Seattle.
+
+## Why most flags are false alarms
+
+Back to the story at the start of the chapter. Let's put the vendor's
+promise into probability words. Let $D$ be "the invoice is a duplicate"
+and $F$ be "the rule flags the invoice".
+
+| What we know | Symbol | Value |
+|--------------|--------|-------|
+| How common duplicates are (the **base rate**) | $P(D)$ | 0.5%, 1 invoice in 200 |
+| The rule catches a duplicate (the **hit rate**) | $P(F \mid D)$ | 95% |
+| The rule flags a good invoice (the **false alarm rate**) | $P(F \mid D^c)$ | 3% |
+| What the AP team wants to know | $P(D \mid F)$ | ? |
+
+The vendor gave us $P(F \mid D)$. The AP team needs $P(D \mid F)$. Bayes
+connects them, with the law of total probability in the bottom line:
+
+$$
+P(D \mid F) = \frac{P(F \mid D) \, P(D)}{P(F \mid D) \, P(D) + P(F \mid D^c) \, P(D^c)}
+$$
+
+- $D^c$ is "not a duplicate", a good invoice. $P(D^c) = 1 - P(D)$.
+- The bottom line is $P(F)$, all flags: true flags plus false alarms.
+
+```{python}
+base_rate, hit_rate, false_alarm = 0.005, 0.95, 0.03
+
+# Plain Python
+p_flag = hit_rate * base_rate + false_alarm * (1 - base_rate)       # total probability
+p_dup_given_flag = hit_rate * base_rate / p_flag                    # Bayes
+print(f"P(flag) = {p_flag:.4f}")
+print(f"P(duplicate | flag) = {p_dup_given_flag:.4f}")
+```
+
+Only about 14% of flagged invoices are real duplicates. The rule is good,
+but duplicates are rare. Among 200 invoices there is about 1 duplicate
+and 199 good ones. 3% of 199 is about 6 false alarms, against 1 real
+catch.
+
+We can check the same formula with exact fractions in **sympy**, a Python
+library for symbolic math. Fractions avoid any rounding.
+
+```{python}
+import sympy as sp
+
+P_D, hit, fa = sp.Rational(5, 1000), sp.Rational(95, 100), sp.Rational(3, 100)
+posterior_exact = hit * P_D / (hit * P_D + fa * (1 - P_D))
+print("Exact fraction:", posterior_exact, "=", float(posterior_exact))
+print("Same as plain Python?", np.isclose(float(posterior_exact), p_dup_given_flag))
+```
+
+### Natural frequencies: Bayes without the formula
+
+Managers do not like formulas. They like counts. The trick is to imagine
+a fixed number of invoices, say 20,000 (about a year of invoices for a
+mid-sized company), and follow them through the rule. This is called a
+**natural frequency** table.
+
+```{mermaid}
+%%| label: fig-bayes-tree
+%%| fig-cap: "20,000 supplier invoices pass through the duplicate check. 100 are duplicates and 95 of them are flagged. 19,900 are good and 597 of them are flagged by mistake. Of 692 flags, only 95 (13.7%) are real duplicates."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    ALL["20,000 invoices"] -->|"0.5%"| DUP["100 duplicates"]
+    ALL -->|"99.5%"| GOOD["19,900 good invoices"]
+    DUP -->|"95% caught"| TP["95 flagged<br/>(real duplicates)"]
+    DUP -->|"5% missed"| FN["5 not flagged<br/>(missed)"]
+    GOOD -->|"3% false alarm"| FP["597 flagged<br/>(false alarms)"]
+    GOOD -->|"97% clear"| TN["19,303 not flagged<br/>(correct)"]
+    TP --> FLAGS["692 flags in total<br/>95 / 692 = 13.7% real"]
+    FP --> FLAGS
+```
+
+```{python}
+n_inv = 20_000
+dup = n_inv * base_rate
+good = n_inv - dup
+natural = pd.DataFrame({
+    "Flagged": [dup * hit_rate, good * false_alarm],
+    "Not flagged": [dup * (1 - hit_rate), good * (1 - false_alarm)],
+}, index=["Duplicate", "Good invoice"]).round(0).astype(int)
+natural.loc["Total"] = natural.sum()
+natural["Total"] = natural.sum(axis=1)
+natural
+```
+
+Read the "Flagged" column from top to bottom: 95 real duplicates and 597
+false alarms. So $95 / 692 = 13.7\%$, the same number Bayes gave us.
+Nobody in the meeting needs to see the formula.
+
+### Checking by simulation
+
+Let's check the result a third way. We simulate a year of supplier
+invoices with numpy, mark some as duplicates, and run a pretend rule.
+
+::: {.callout-note title="This is sample data"}
+These supplier invoices are made up with numpy (seed 24) and the vendor
+names come from `erp_gl`'s Faker list. They mimic a real AP sub-ledger:
+amounts follow a lognormal shape (many small bills, a few large ones), a
+small share of invoices are entered twice, and the check flags most
+duplicates but also some good invoices. The rates are example values, not
+facts about any real company or product.
+:::
+
+```{python}
+from erp_gl.sample_data import vendor_names
+
+rng = np.random.default_rng(24)
+n_sim = 200_000
+ap = pd.DataFrame({
+    "invoice_id": [f"AP-{100_000 + i}" for i in range(n_sim)],
+    "vendor": rng.choice(vendor_names(), size=n_sim),
+    "amount": rng.lognormal(np.log(1_800), 0.9, size=n_sim).round(2),
+    "is_duplicate": rng.random(n_sim) < base_rate,
+})
+u = rng.random(n_sim)
+ap["flagged"] = np.where(ap.is_duplicate, u < hit_rate, u < false_alarm)
+ap.head()
+```
+
+```{python}
+flags = ap[ap.flagged]
+print(f"Flags: {len(flags):,} of {n_sim:,} invoices")
+print(f"Simulated P(duplicate | flag): {flags.is_duplicate.mean():.4f}")
+print(f"Bayes' theorem:                {p_dup_given_flag:.4f}")
+pd.crosstab(ap.is_duplicate, ap.flagged, margins=True)
+```
+
+Formula, counting and simulation all agree.
+
+### Updating with a second check
+
+A 14% hit rate on flags is still useful. Without the rule, an auditor
+picking invoices at random would find a duplicate only 0.5% of the time.
+The flag makes a duplicate 27 times more likely.
+
+And Bayes has one more gift. Today's posterior can be tomorrow's prior.
+Suppose the AP team adds a second, independent check, for example "the
+same amount was paid to the same bank account within 60 days", with the
+same hit rate and false alarm rate. An invoice that fails *both* checks
+starts from a prior of 0.137 instead of 0.005.
+
+```{python}
+def bayes_update(prior, hit=hit_rate, false_alarm=false_alarm):
+    """Posterior probability of a duplicate after one more flag."""
+    return hit * prior / (hit * prior + false_alarm * (1 - prior))
+
+after_one = bayes_update(base_rate)
+after_two = bayes_update(after_one)
+print(f"Before any check: {base_rate:.4f}")
+print(f"After one flag:   {after_one:.4f}")
+print(f"After two flags:  {after_two:.4f}")
+```
+
+```{python}
+#| label: fig-prior-posterior
+#| fig-cap: "Prior and posterior probability that an invoice is a duplicate. One flag raises it from 0.5% to 13.7%. A second, independent flag raises it to about 83%."
+stages = ["Prior\n(no check)", "Posterior\nafter 1 flag", "Posterior\nafter 2 flags"]
+values = [base_rate, after_one, after_two]
+fig, ax = plt.subplots(figsize=(7, 3.8))
+bars = ax.bar(stages, values, color=["#bfb3a8", "#c8a27c", "#6f4e37"])
+for bar, v in zip(bars, values):
+    ax.text(bar.get_x() + bar.get_width() / 2, v + 0.02, f"{v:.1%}", ha="center")
+ax.set_ylim(0, 1)
+ax.set_ylabel("P(invoice is a duplicate)")
+ax.set_title("How evidence updates our belief")
+ax.yaxis.set_major_formatter(lambda v, _: f"{v:.0%}")
+plt.tight_layout()
+plt.show()
+```
+
+With two flags, more than 8 in 10 invoices are real duplicates. In
+practice, this is how good audit rules are built: several cheap checks,
+each one weak on its own, combined so that each one updates the result of
+the last.
+
+### How the base rate changes everything
+
+The base rate is the number people forget. The same rule, with the same
+95% hit rate and 3% false alarm rate, gives very different answers in a
+clean AP team and in a messy one.
+
+```{python}
+#| label: fig-posterior-vs-base-rate
+#| fig-cap: "P(duplicate | flag) for the same rule (95% hit rate, 3% false alarms) at different base rates. When duplicates are rare, most flags are false alarms. The dot marks our example, a base rate of 0.5%."
+rates = np.linspace(0.001, 0.20, 200)
+fig, ax = plt.subplots(figsize=(7, 3.8))
+ax.plot(rates, bayes_update(rates), color="#6f4e37", lw=2)
+ax.plot(base_rate, p_dup_given_flag, "o", color="#3b7d6e", ms=8)
+ax.annotate(f"0.5% base rate -> {p_dup_given_flag:.0%}", (base_rate, p_dup_given_flag),
+            xytext=(0.04, 0.12), arrowprops={"arrowstyle": "->"})
+ax.set(xlabel="Base rate: share of invoices that are duplicates",
+       ylabel="P(duplicate | flag)", title="Same rule, different base rates")
+ax.set_xticks(np.arange(0, 0.21, 0.04))
+ax.xaxis.set_major_formatter(lambda v, _: f"{v:.0%}")
+ax.yaxis.set_major_formatter(lambda v, _: f"{v:.0%}")
+plt.tight_layout()
+plt.show()
+```
+
+On the web version you can move the sliders yourself. The chart above is
+the printed twin.
+
+```{ojs}
+viewof baseRate = Inputs.range([0.001, 0.2], {step: 0.001, value: 0.005, label: "Base rate P(D)"})
+viewof hitRate = Inputs.range([0.5, 1], {step: 0.01, value: 0.95, label: "Hit rate P(F|D)"})
+viewof falseAlarm = Inputs.range([0.001, 0.2], {step: 0.001, value: 0.03, label: "False alarm P(F|not D)"})
+```
+
+```{ojs}
+posterior = hitRate * baseRate / (hitRate * baseRate + falseAlarm * (1 - baseRate))
+```
+
+```{ojs}
+//| label: fig-ojs-bayes
+//| fig-cap: "Interactive: move the base rate, hit rate and false alarm rate. The bars show the prior and the posterior probability that a flagged invoice is a duplicate."
+Plot.plot({
+  height: 260, marginLeft: 60,
+  y: {label: "Probability", domain: [0, 1], grid: true, tickFormat: "%"},
+  marks: [
+    Plot.barY([{stage: "Prior P(D)", p: baseRate}, {stage: "Posterior P(D|F)", p: posterior}],
+      {x: "stage", y: "p", fill: "#6f4e37"}),
+    Plot.text([{stage: "Posterior P(D|F)", p: posterior}],
+      {x: "stage", y: "p", text: d => (d.p * 100).toFixed(1) + "%", dy: -8}),
+    Plot.ruleY([0])
+  ]
+})
+```
+
+::: {.callout-warning title="Common mistakes"}
+- **Swapping the condition.** $P(F \mid D)$ and $P(D \mid F)$ are
+  different numbers. "The rule catches 95% of duplicates" does not mean
+  "95% of flags are duplicates".
+- **Ignoring the base rate.** A rare event stays fairly rare even after a
+  good test flags it. Always ask how common the event is before the test.
+- **Dividing by the wrong total.** For $P(A \mid B)$, divide by the count of
+  $B$, not by the count of everything.
+- **Multiplying marginals of dependent events.** Use
+  $P(B) \times P(A \mid B)$, not $P(A) \times P(B)$, unless you have
+  checked that the events are independent.
+:::
+
+## Summary
+
+- A **contingency table** counts how often two things happen together.
+  `pd.crosstab` builds one in a line.
+- **Joint probability** $P(A \cap B)$: one cell divided by the total.
+- **Marginal probability** $P(A)$: a row or column total divided by the
+  total, or the sum of the joint probabilities across the other variable.
+- **Conditional probability** $P(A \mid B) = \frac{P(A \cap B)}{P(B)}$:
+  look only at the cases where $B$ is true.
+- $A$ and $B$ are **independent** when $P(A \mid B) = P(A)$. Weekend and
+  high sales are dependent. Invoice size and payment speed are not.
+- **Multiplication rule** $P(A \cap B) = P(B) P(A \mid B)$ and **law of
+  total probability** $P(A) = \sum_i P(A \mid B_i) P(B_i)$.
+- **Bayes' theorem** turns $P(B \mid A)$ into $P(A \mid B)$. With a low
+  base rate, most flags from even a good rule are false alarms. A natural
+  frequency table explains this without any formula.
+
+## Try it yourself
+
+1. Change the definition of a high day to "sales above $2,200". Rebuild
+   the day type table. Is $P(\text{High} \mid \text{Weekend})$ still far
+   from $P(\text{High})$?
+2. Build a contingency table of `location` by `day_type`. Are location
+   and day type independent? (Think before you compute: every cafe opens
+   every day.)
+3. A supplier fraud rule has a hit rate of 80% and a false alarm rate of
+   1%. Fraud happens on 1 invoice in 2,000. What share of flags are real
+   fraud? Draw the natural frequency table for 100,000 invoices.
+4. Use `bayes_update` three times in a row. How many independent flags
+   does it take before the posterior is above 99%?
+
+## Words to remember
+
+| Word | Meaning |
+|------|---------|
+| Contingency table | A table that counts how often two things happen together |
+| Joint probability | The probability that two events both happen, $P(A \cap B)$ |
+| Marginal probability | The probability of one event on its own, from the table's totals |
+| Conditional probability | The probability of $A$ when we know $B$ happened, $P(A \mid B)$ |
+| Independent | Knowing one event does not change the probability of the other |
+| Multiplication rule | $P(A \cap B) = P(B) \, P(A \mid B)$ |
+| Law of total probability | The overall probability is a weighted average of group probabilities |
+| Bayes' theorem | A rule that turns $P(B \mid A)$ into $P(A \mid B)$ |
+| Prior | What we believe before seeing new evidence |
+| Posterior | What we believe after seeing new evidence |
+| Base rate | How common an event is before any test or check |
+| Hit rate | The share of real cases that a check catches |
+| False alarm rate | The share of normal cases that a check flags by mistake |
+| Natural frequencies | Explaining probabilities as counts out of a fixed group, such as 20,000 invoices |

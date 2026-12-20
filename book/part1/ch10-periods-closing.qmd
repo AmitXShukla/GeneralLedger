@@ -1,0 +1,710 @@
+# Periods, trial balance and closing {#sec-ch10}
+
+**In this chapter**
+
+- What fiscal periods, quarters and fiscal years are, and why each period is open or closed.
+- Why cut-off matters: every entry must land in the month it belongs to.
+- What the trial balance proves, and the errors it cannot catch.
+- How the month-end close works, and how closing entries move profit into retained earnings.
+- How period locking stops late entries, and what happens at year end.
+
+## "Can you just put it in December?"
+
+It is 6 January. The sales manager at Riverbend walks into the finance
+office with a wholesale invoice. The coffee was delivered to a grocery
+chain on 30 December. The invoice was printed, but nobody entered it.
+
+"Can you post it today? It's the same money."
+
+It is the same money, but it is not the same month. The delivery
+happened in December, so the sale belongs to December. If it goes into
+January, December's revenue is too low and January's is too high. Two
+monthly reports are now wrong, and the yearly report puts the sale in
+the wrong year, which also changes the tax bill.
+
+Now the opposite problem. It is 20 February, and someone tries to post
+a forgotten January bill. January's reports went to the bank two weeks
+ago. Should the system allow it?
+
+This chapter is about time in the ledger: how we cut the year into
+periods, how we check and close each one, and how we stop entries from
+landing in a month that is already finished.
+
+## Fiscal periods and fiscal years
+
+A **fiscal year** is the twelve-month year a company uses for its
+accounts. A **fiscal period** is one part of it, almost always one
+month. Three periods make a **quarter**.
+
+Many companies use the calendar year: January to December. Many do
+not. The fiscal year usually ends after the busiest season, when things
+are quiet and the books are easier to close.
+
+| Organization | Fiscal year starts | Period 1 is |
+|--------------|--------------------|-------------|
+| Riverbend Coffee Roasters (and many small companies) | 1 January | January |
+| Microsoft | 1 July | July |
+| US federal government | 1 October | October |
+
+Riverbend uses the calendar year. In our code, a period is simply the
+text `"2025-01"`, and `Ledger.period_of()` turns a date into its period.
+Here is a small helper that builds a fiscal calendar for any start
+month. It shows how period numbers and calendar months can differ.
+
+```{python}
+import pandas as pd
+
+def fiscal_calendar(fiscal_year, start_month=1):
+    """One row per fiscal period. The fiscal year is named after the year it ends in."""
+    first_day = pd.Timestamp(year=fiscal_year if start_month == 1 else fiscal_year - 1,
+                             month=start_month, day=1)
+    rows = []
+    for n in range(12):
+        start = first_day + pd.DateOffset(months=n)
+        rows.append({"fiscal_year": f"FY{fiscal_year}", "period_no": n + 1,
+                     "quarter": f"Q{n // 3 + 1}", "calendar_month": start.strftime("%Y-%m"),
+                     "start": start.date(), "end": (start + pd.offsets.MonthEnd(0)).date()})
+    return pd.DataFrame(rows)
+
+fiscal_calendar(2025).head(4)
+```
+
+For a company whose year starts in July, period 1 of FY2025 is
+July 2024:
+
+```{python}
+fiscal_calendar(2025, start_month=7).iloc[[0, 5, 6, 11]]
+```
+
+::: {.callout-tip title="In the real world"}
+Big ERPs keep the fiscal calendar in its own table. Retailers often use
+a "4-4-5" calendar, where each quarter has two four-week periods and
+one five-week period, so every period ends on a Saturday. Many ERPs
+also have a **period 13**, or an adjustment period, for the last
+year-end corrections that the auditors ask for. Our ledger uses simple
+calendar months, which is what most small companies do.
+:::
+
+### Open and closed periods
+
+Each period has a **status**. The simplest version has two values:
+
+- **Open**: entries can be posted into this period.
+- **Closed**: the period is finished. Nobody can post into it.
+
+Real ERPs have a few more. Oracle General Ledger, for example, has
+"Never Opened", "Future Entry", "Open", "Closed" and "Permanently
+Closed". The idea is always the same.
+
+```{mermaid}
+%%| label: fig-period-status
+%%| fig-cap: "The life of a fiscal period. A closed period can be reopened only with approval. A permanently closed period never opens again."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+stateDiagram-v2
+    [*] --> Future: calendar created
+    Future --> Open: month starts
+    Open --> Closed: month-end close done
+    Closed --> Open: reopen (needs approval)
+    Closed --> PermanentlyClosed: year-end audit done
+    PermanentlyClosed --> [*]
+```
+
+In our `Ledger`, closed periods live in the set `gl.closed_periods`. In
+@sec-ch09 we saw that the SQLite table `fiscal_period` stores the same
+status, so every user sees it.
+
+## Cut-off: every entry in its own month
+
+**Cut-off** is the rule that each entry is recorded in the period when
+the event happened, not when someone got around to typing it. The
+delivery date decides a sale. The date the service was used decides a
+cost. The accrual we posted in @sec-ch08 is a cut-off tool: it put
+December's payroll cost into December, even though the payment came in
+January.
+
+Let's see what the late invoice from the opening story does to
+December. We load Riverbend's sample year.
+
+::: {.callout-note title="This is sample data"}
+Riverbend Coffee Roasters is not a real company. `build_sample_ledger()`
+creates one year of entries with numpy and Faker, using a fixed seed,
+so your numbers match the book. It mimics a real small business: daily
+cafe sales that rise on weekends and in winter, wholesale invoices
+twice a week, payroll on the 15th and the last day of each month, rent
+and bills on the 1st, and depreciation, loan interest and sales tax at
+month end. Real ERP data has the same shape, so everything in this
+chapter works on a real ledger too.
+:::
+
+```{python}
+from datetime import date
+from erp_gl.sample_data import build_sample_ledger
+
+gl = build_sample_ledger()
+lines = gl.lines_frame()
+
+dec_wholesale = lines[(lines.period == "2025-12") & (lines.account == "4100")]
+dec_wholesale[["entry_id", "date", "reference", "description", "credit"]].tail(3)
+```
+
+The last wholesale invoice of the year is `INV-1104`, delivered on
+30 December. What if it had been posted in January instead?
+
+```{python}
+late = dec_wholesale[dec_wholesale.reference == "INV-1104"].credit.sum()
+total = dec_wholesale.credit.sum()
+
+print(f"December wholesale revenue, correct cut-off: {total:>10,.2f}")
+print(f"December wholesale revenue, invoice in Jan:  {total - late:>10,.2f}")
+print(f"Revenue moved to the wrong year:             {late:>10,.2f} ({late / total:.0%})")
+```
+
+One forgotten invoice moves about a tenth of December's wholesale
+revenue into the next year. The cost of that coffee would stay in
+December, because the warehouse shipped it on time. So December would
+show the cost without the sale. That is why finance teams check
+cut-off carefully at every month end, and even more at year end.
+
+## The trial balance
+
+At month end, the first report an accountant runs is the **trial
+balance**. It lists every account with its balance, in a debit column
+or a credit column. We met it in @sec-ch09. Here it is for the end of
+January, with `as_of` so that we see only entries up to that date.
+
+```{python}
+tb_jan = gl.trial_balance(as_of=date(2025, 1, 31))
+print(f"Debits:  {tb_jan.debit.sum():>14,.2f}")
+print(f"Credits: {tb_jan.credit.sum():>14,.2f}")
+tb_jan.style.format({"debit": "{:,.2f}", "credit": "{:,.2f}"})
+```
+
+The two columns add up to the same total. That is the main thing a
+trial balance proves.
+
+### What the trial balance proves
+
+Because every posted entry is balanced (@sec-ch08), the whole ledger
+must be balanced too. If the trial balance does not balance, something
+is badly wrong: an entry got into the ledger without passing the
+posting checks, or a report reads the data wrongly. In our ledger, the
+`post()` door makes this almost impossible. In old systems, and in
+spreadsheets, it was a real check.
+
+The trial balance is also the starting point for every financial
+statement. The asset, liability and equity rows become the balance
+sheet. The revenue and expense rows become the income statement.
+
+### What the trial balance does not prove
+
+A balanced trial balance does **not** mean the books are right. It
+only means every mistake was a balanced mistake. Let's make three such
+mistakes in a small ledger and watch the trial balance stay happy.
+
+```{python}
+from erp_gl import Ledger, JournalEntry, money
+
+def tb_totals(ledger):
+    tb = ledger.trial_balance()
+    return f"debits {tb.debit.sum():,.2f} = credits {tb.credit.sum():,.2f}"
+
+oops = Ledger()
+oops.post(JournalEntry(date(2025, 3, 1), "Owner capital").debit("1000", 50_000).credit("3000", 50_000))
+# 1. Wrong account: the electricity bill goes to Marketing, not Utilities
+oops.post(JournalEntry(date(2025, 3, 3), "Electricity").debit("6300", 1_180).credit("1000", 1_180))
+# 2. Missing entry: the March rent was paid but never posted (no code at all)
+# 3. Two equal mistakes: a 5,000 sale typed as 50,000 on both lines
+oops.post(JournalEntry(date(2025, 3, 5), "Wholesale INV-1042").debit("1100", 50_000).credit("4100", 50_000))
+
+print(tb_totals(oops))
+```
+
+The trial balance balances. Yet the ledger has three serious errors:
+
+| Error | Example | Why the trial balance cannot see it |
+|-------|---------|-------------------------------------|
+| Wrong account | Electricity posted to Marketing | Debit and credit are still equal |
+| Missing entry | Rent paid but never posted | Nothing posted means nothing out of balance |
+| Two equal mistakes | 5,000 typed as 50,000 on both lines | Both sides are wrong by the same amount |
+| Reversed sides | Debit and credit swapped | The totals do not change |
+
+To find these errors, accountants use other checks: comparing the bank
+balance with the bank statement (a **bank reconciliation**), comparing
+each account with last month and last year (a **flux analysis**), and
+looking at large or unusual entries. Parts 3 to 5 of this book build
+tools for exactly these checks.
+
+## The month-end close
+
+The **month-end close** is the work finance does at the start of each
+month to finish the previous one. It ends when the period is locked and
+the reports are out. A typical small company closes in three to five
+working days. Large companies can take ten days or more, with
+hundreds of people, and good teams can bring that down to three
+by automating the boring steps. Most of that work is the checklist
+below.
+
+```{mermaid}
+%%| label: fig-close-checklist
+%%| fig-cap: "A typical month-end close checklist for January, spread over the first five working days of February."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+gantt
+    title Closing January at Riverbend
+    dateFormat YYYY-MM-DD
+    axisFormat %a %d
+    section Sub-ledgers
+    Last AR invoices and cut-off check   :a1, 2025-02-03, 1d
+    AP bills received, accrue the rest   :a2, 2025-02-03, 2d
+    Inventory count and cost of sales    :a3, 2025-02-04, 1d
+    section General ledger
+    Payroll and other accruals           :b1, 2025-02-04, 1d
+    Depreciation and interest            :b2, 2025-02-04, 1d
+    Bank reconciliation                  :b3, 2025-02-05, 1d
+    section Review
+    Trial balance review                 :c1, 2025-02-05, 1d
+    Flux analysis vs last month          :c2, 2025-02-06, 1d
+    section Close
+    Closing entry and lock the period    :d1, 2025-02-07, 1d
+    Financial statements to owners       :d2, 2025-02-07, 1d
+```
+
+The order matters. The sub-ledgers (AP, AR, inventory, payroll) must
+finish first, because they post into the GL. Then the GL team posts
+its own month-end entries, such as accruals and depreciation. Then
+everyone reviews. Only at the very end do we run the closing entry and
+lock the period.
+
+## Closing entries and retained earnings
+
+Revenue and expense accounts measure one period. At the end of the
+period, their balances are "used up": they tell us the profit, and the
+profit then belongs to the owners. A **closing entry** moves every
+revenue and expense balance to zero and puts the difference into
+**retained earnings**, the equity account that holds the profit the
+company has kept over the years.
+
+Accounts that are emptied at closing are called **temporary accounts**
+(revenue and expense). Accounts that carry their balance forward are
+called **permanent accounts** (assets, liabilities and equity).
+
+### The math
+
+First, the **net income** (profit) of the period:
+
+$$
+NI = \sum R - \sum X
+$$
+
+- $NI$ is the net income of the period. If it is negative, it is a loss.
+- $\sum R$ is the total of all revenue account balances.
+- $\sum X$ is the total of all expense account balances.
+
+Then retained earnings at the end of the period:
+
+$$
+RE_{end} = RE_{start} + NI - \text{Dividends}
+$$
+
+- $RE_{start}$ is retained earnings at the start of the period.
+- $NI$ is the net income from the first formula.
+- $\text{Dividends}$ is the money paid out to the owners in the period.
+- $RE_{end}$ is retained earnings after the close.
+
+Here is January's net income, computed from the journal lines in
+Python:
+
+```{python}
+jan = lines[lines.period == "2025-01"]
+revenue = jan[jan.account_type == "revenue"]
+expense = jan[jan.account_type == "expense"]
+
+R = (revenue.credit - revenue.debit).sum()     # revenue: credit is the normal side
+X = (expense.debit - expense.credit).sum()     # expense: debit is the normal side
+NI = R - X
+print(f"Revenue  sum R = {R:>12,.2f}")
+print(f"Expenses sum X = {X:>12,.2f}")
+print(f"Net income  NI = {NI:>12,.2f}")
+```
+
+Riverbend made a profit of about 104,000 in January, one of its
+strongest cafe months.
+
+### close_period() step by step
+
+`Ledger.close_period()` in `src/erp_gl/ledger.py` does the close. Here
+is the core of it:
+
+```python
+for acct, amt in sorted(net.items()):    # net signed balance per revenue/expense account
+    if amt > 0:      # expense with a debit balance -> credit it to zero
+        closing.credit(acct, amt)
+    elif amt < 0:    # revenue with a credit balance -> debit it to zero
+        closing.debit(acct, -amt)
+    profit -= amt
+if profit > 0:
+    closing.credit(retained_earnings, profit)
+elif profit < 0:
+    closing.debit(retained_earnings, -profit)
+
+entry = self.post(closing) if len(closing.lines) >= 2 else None
+self.closed_periods.add(period)
+```
+
+It works in four steps:
+
+1. Add up the signed balance of each revenue and expense account, using
+   only the lines in this period.
+2. Build one entry, dated the last day of the period, with `source =
+   "CLOSE"`. Each account gets a line on its *opposite* side, for the
+   same amount, so its balance becomes zero.
+3. The difference goes to account 3100 Retained Earnings. A profit is a
+   credit (equity goes up). A loss is a debit.
+4. Post the entry through the normal `post()` door, then add the period
+   to `closed_periods`.
+
+Notice step 4. The closing entry is a normal journal entry, checked like
+any other. It must balance, and it does, because the retained earnings
+line is exactly the difference.
+
+```{python}
+closing = gl.close_period("2025-01")
+
+pd.DataFrame([{"account": l.account, "name": gl.chart[l.account].name,
+               "debit": float(l.debit), "credit": float(l.credit)}
+              for l in closing.lines]).style.format({"debit": "{:,.2f}", "credit": "{:,.2f}"})
+```
+
+Revenue accounts get debits, expense accounts get credits, and the last
+line credits retained earnings with January's profit. Let's check that
+the January revenue and expense accounts are now at zero, and that
+retained earnings went up by exactly $NI$.
+
+```{python}
+lines = gl.lines_frame()          # read again: it now has the closing entry
+jan = lines[(lines.period == "2025-01") & lines.account_type.isin(["revenue", "expense"])]
+left = (jan.debit - jan.credit).groupby(jan.account).sum().round(2)
+
+print("Revenue and expense accounts left with a January balance:", (left != 0).sum())
+print(f"Retained earnings now: {gl.balance('3100'):>12,}")
+print(f"January net income:    {NI:>12,.2f}")
+print("RE_end = RE_start + NI - Dividends:", gl.balance("3100") == money(0 + NI - 0))
+```
+
+$RE_{start}$ was zero, because Riverbend started business on 1 January.
+There were no dividends. So $RE_{end} = NI$.
+
+## Period locking
+
+January is now closed. Let's try the late wholesale invoice from the
+start of the chapter, but this time dated in January.
+
+```{python}
+from erp_gl import PeriodClosedError
+
+late_invoice = (JournalEntry(date(2025, 1, 30), "Wholesale invoice (late)", source="AR",
+                             reference="INV-1999")
+                .debit("1100", 1_200, department="D300", location="SEA")
+                .credit("4100", 1_200, department="D300", location="SEA"))
+try:
+    gl.post(late_invoice)
+except PeriodClosedError as err:
+    print("Rejected:", err)
+print("Status:", late_invoice.status)
+```
+
+`post()` checks the period first, before it even looks at the lines.
+This is **period locking**. It protects reports that have already gone
+out. The January numbers the owners read last week are still the
+January numbers in the ledger today.
+
+So what does the accountant do with the late invoice? There are two
+honest choices:
+
+- **Post it in the current open period** (February), with a clear
+  description. For small amounts this is the normal practice.
+- **Reopen January**, post it, and close again. This needs approval,
+  because January's reports change. Companies do this for large
+  amounts, and almost never after the year-end audit.
+
+Riverbend takes the first path:
+
+```{python}
+fix = gl.post(JournalEntry(date(2025, 2, 3), "Wholesale invoice dated 30 Jan, posted late",
+                           source="AR", reference="INV-1999")
+              .debit("1100", 1_200, department="D300", location="SEA")
+              .credit("4100", 1_200, department="D300", location="SEA"))
+print(fix.entry_date, fix.status, fix.reference)
+```
+
+::: {.callout-warning title="Common mistakes"}
+- **Changing the date to get past the lock.** Typing 1 February on a
+  January event hides a cut-off error. Keep the real story in the
+  description, as above, so the auditor can follow it.
+- **Reopening periods as a habit.** If a team reopens last month every
+  week, the close is not really done. Fix the process that makes entries
+  late.
+- **Closing before the sub-ledgers finish.** AP or payroll entries that
+  arrive after the lock end up in the wrong month.
+:::
+
+## Pre-closing and post-closing trial balance
+
+After the close, `gl.trial_balance(as_of=date(2025, 1, 31))` includes
+the closing entry. Revenue and expense accounts are zero, so they are
+not in the report. That is a **post-closing trial balance**: only
+permanent accounts are left.
+
+The report before the closing entry is the **pre-closing trial
+balance**. It still shows revenue and expenses, and it is the one we
+need for the income statement. Our `trial_balance()` cannot leave out
+the closing entries, so we build both from the lines with a small
+helper.
+
+```{python}
+def trial_balance_from_lines(df):
+    net = (df.debit - df.credit).groupby([df.account, df.account_name, df.account_type]).sum()
+    net = net.round(2)
+    net = net[net != 0].reset_index(name="net")
+    net["debit"] = net.net.clip(lower=0)
+    net["credit"] = (-net.net).clip(lower=0)
+    return net.drop(columns="net")
+
+jan_lines = lines[lines.date <= "2025-01-31"]
+pre = trial_balance_from_lines(jan_lines[jan_lines.source != "CLOSE"])
+post = trial_balance_from_lines(jan_lines)
+
+for name, tb in [("Pre-closing", pre), ("Post-closing", post)]:
+    print(f"{name:<13} {len(tb):>2} accounts, types: {sorted(tb.account_type.unique())}, "
+          f"debits = credits: {round(tb.debit.sum(), 2) == round(tb.credit.sum(), 2)}")
+```
+
+Both balance. The pre-closing report has all five account types. The
+post-closing report has only assets, liabilities and equity, and its
+retained earnings row now holds January's profit.
+
+| Report | When | Revenue and expenses | Used for |
+|--------|------|----------------------|----------|
+| Pre-closing trial balance | Before the closing entry | Shown | Income statement, review |
+| Post-closing trial balance | After the closing entry | All zero | Balance sheet, opening balances of the next period |
+
+## Closing the whole year
+
+Let's close the other eleven months. Before we close December, the
+owners take a distribution of 150,000. In a corporation this is called
+a **dividend**: profit paid out to the owners. It reduces retained
+earnings directly. It is not an expense, so it does not change net
+income.
+
+```{python}
+gl.post(JournalEntry(date(2025, 12, 19), "Dividend to owners", source="GL",
+                     reference="DIV-2025")
+        .debit("3100", 150_000).credit("1000", 150_000))
+
+months = [f"2025-{m:02d}" for m in range(2, 13)]
+closings = {"2025-01": closing}
+for period in months:
+    closings[period] = gl.close_period(period)
+
+print("Closed periods:", len(gl.closed_periods))
+```
+
+Each closing entry's retained earnings line is that month's net income.
+We collect them, together with the retained earnings balance at each
+month end.
+
+```{python}
+def net_income_of(entry):
+    re = [l for l in entry.lines if l.account == "3100"][0]
+    return float(re.credit - re.debit)
+
+summary = pd.DataFrame({
+    "period": list(closings),
+    "net_income": [net_income_of(e) for e in closings.values()],
+    "retained_earnings": [float(gl.balance("3100", as_of=e.entry_date)) for e in closings.values()],
+})
+summary.style.format({"net_income": "{:,.2f}", "retained_earnings": "{:,.2f}"})
+```
+
+```{python}
+#| label: fig-net-income-re
+#| fig-cap: "Riverbend's monthly net income (top) and the growth of retained earnings after each month-end close (bottom). The December drop is the dividend (sample data)."
+import matplotlib.pyplot as plt
+
+fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(8, 6), sharex=True)
+ax1.bar(summary.period, summary.net_income, color="#6f4e37")
+ax1.set_ylabel("Net income (USD)")
+ax1.set_title("Monthly net income")
+ax1.yaxis.set_major_formatter(lambda v, _: f"${v/1000:,.0f}k")
+
+ax2.plot(summary.period, summary.retained_earnings, marker="o", color="#3b7d6e")
+ax2.set_ylabel("Retained earnings (USD)")
+ax2.set_title("Retained earnings after each close")
+ax2.yaxis.set_major_formatter(lambda v, _: f"${v/1000:,.0f}k")
+ax2.annotate("Dividend 150k", xy=(11, summary.retained_earnings.iloc[-1]),
+             xytext=(8.5, summary.retained_earnings.iloc[-1] - 300_000),
+             arrowprops=dict(arrowstyle="->"))
+plt.xticks(rotation=45)
+plt.xlabel("Fiscal period")
+plt.tight_layout()
+plt.show()
+```
+
+Net income follows the cafe season: higher in winter, lower in summer.
+Retained earnings climbs every month, because every month made a
+profit, and steps down in December because of the dividend. Let's
+check the yearly formula:
+
+```{python}
+NI_year = summary.net_income.sum()
+dividends = 150_000
+RE_end = 0 + NI_year - dividends
+
+print(f"Net income 2025:          {NI_year:>14,.2f}")
+print(f"Dividends:                {dividends:>14,.2f}")
+print(f"RE_end by the formula:    {RE_end:>14,.2f}")
+print(f"RE_end in the ledger:     {float(gl.balance('3100')):>14,.2f}")
+```
+
+The formula and the ledger agree to the cent.
+
+## Year-end close
+
+At the end of the fiscal year, the closing work is bigger:
+
+1. **Close December** like any other month.
+2. **Make sure every temporary account is zero** for the whole year.
+3. **Carry forward** the permanent accounts. The post-closing trial
+   balance of 31 December becomes the opening balance of 1 January.
+4. **Open the new year** and its first period.
+5. After the auditors finish, **permanently close** the year.
+
+Here is Riverbend's post-closing trial balance for the year. It is
+exactly what the books will start with on 1 January 2026.
+
+```{python}
+year_end = gl.trial_balance()
+print("Account types left:", sorted(year_end.type.unique()))
+print(f"Debits = credits: {year_end.debit.sum():,.2f} = {year_end.credit.sum():,.2f}")
+year_end.style.format({"debit": "{:,.2f}", "credit": "{:,.2f}"})
+```
+
+Only assets, liabilities and equity remain. Retained earnings holds the
+year's profit minus the dividend. Nothing was lost on the way: the
+profit simply moved from twelve months of revenue and expense lines
+into one equity account.
+
+::: {.callout-note title="Monthly closing entries or one yearly entry?"}
+Our `close_period()` posts a closing entry every month. This makes each
+month's profit very easy to see, and it is how we learn the idea. Many
+large ERPs (Oracle, PeopleSoft, SAP) work differently. Their monthly
+close only *locks* the period. Revenue and expense accounts keep
+growing all year, so a year-to-date income statement is one simple
+query. Then a single **year-end close** process moves the whole year's
+profit into retained earnings and carries the balances forward. The
+end result on 31 December is the same. When you read a real ledger,
+first find out which way it closes. In our ledger, an income statement
+must leave out entries with `source == "CLOSE"`, as the pre-closing
+trial balance did.
+:::
+
+## What we built in Part 1
+
+This chapter ends Part 1. Let's look back at the journey.
+
+```{mermaid}
+%%| label: fig-part1-recap
+%%| fig-cap: "What we built in Part 1: from one balanced entry to a closed fiscal year stored in a database."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    A[Debits and credits<br/>ch 4] --> B[Chart of accounts<br/>and dimensions<br/>ch 5]
+    B --> C[GL processes<br/>ch 6]
+    C --> D[GL data model<br/>ch 7]
+    D --> E[Journal entries<br/>and posting<br/>ch 8]
+    E --> F[SQLite storage<br/>ch 9]
+    F --> G[Periods, trial balance<br/>and closing<br/>ch 10]
+```
+
+| Chapter | What we can now do |
+|---------|-------------------|
+| @sec-ch04 | Explain debits, credits and normal balances |
+| @sec-ch05 | Organize accounts with a chart of accounts, departments and locations |
+| @sec-ch06 | Describe how journals arrive: templates, uploads, allocations |
+| @sec-ch07 | Store a ledger as headers, lines and balances, and drill down |
+| @sec-ch08 | Build, validate and post journal entries, and fix them with reversals |
+| @sec-ch09 | Save the ledger in SQLite and answer questions with SQL |
+| @sec-ch10 | Close periods, lock them, and move profit into retained earnings |
+
+The `erp_gl` package is small, a few hundred lines of Python, but it
+follows the same rules as every large ERP: one door for posting,
+balanced entries, a fixed chart of accounts, periods that close and
+stay closed, and an audit trail that never deletes anything.
+
+## Looking ahead to Part 2
+
+In Part 2 we turn this small ledger into a more complete system. We add
+**sub-ledgers**, the detailed books behind the GL, because the devil is
+in the details: the AP invoice behind a payable, the customer behind a
+receivable. We move the database from SQLite to **Postgres** in
+chapter 12, using SQLAlchemy, and we load data from files and other
+systems. Then we build the reports everyone asks for: the **balance
+sheet**, the **income statement** and the **cash flow statement**,
+all straight from the ledger. Finally, we handle money in more than one
+currency.
+
+## Summary
+
+- A **fiscal year** is the company's accounting year. It is split into
+  twelve **fiscal periods**, grouped into four quarters.
+- Each period is **open** or **closed**. Closed periods are locked.
+- **Cut-off** means every entry lands in the period when the event
+  happened.
+- The **trial balance** proves that debits equal credits. It cannot
+  find wrong accounts, missing entries, equal mistakes on both sides
+  or swapped sides.
+- The **month-end close** is a checklist: sub-ledgers first, then GL
+  entries, review, closing entry and lock.
+- The **closing entry** sets revenue and expenses to zero and moves the
+  profit to retained earnings: $NI = \sum R - \sum X$ and
+  $RE_{end} = RE_{start} + NI - \text{Dividends}$.
+- `post()` raises `PeriodClosedError` for any entry dated in a closed
+  period.
+- The **pre-closing** trial balance shows all accounts. The
+  **post-closing** trial balance shows only permanent accounts and
+  becomes next year's opening balance.
+
+## Try it yourself
+
+1. Build a fresh ledger with `build_sample_ledger(months=3)`. Close
+   January and February only. Then post a late March entry. Does it
+   work? Now try a late January entry.
+2. Write a function `reopen_period(ledger, period)` that removes a
+   period from `closed_periods`. What else should a real reopen do?
+   (Think about the closing entry that is already posted.)
+3. Use `trial_balance_from_lines()` to build a pre-closing trial
+   balance for the whole year. Compute $NI$ from it and check that it
+   matches `summary.net_income.sum()`.
+4. Change the dividend to 1,500,000. What happens to retained earnings?
+   What does a negative retained earnings balance tell the owners?
+
+## Words to remember
+
+| Word | Meaning |
+|------|---------|
+| Fiscal year | The twelve-month year a company uses for its accounts |
+| Fiscal period | One part of the fiscal year, usually one month |
+| Quarter | Three fiscal periods |
+| Open period | A period that still accepts entries |
+| Closed period | A finished period that no longer accepts entries |
+| Cut-off | Recording each entry in the period when the event happened |
+| Trial balance | A list of all accounts with their debit or credit balances |
+| Month-end close | The work to finish a month: entries, checks, closing and lock |
+| Closing entry | The entry that moves revenue and expense balances to retained earnings |
+| Net income | Revenue minus expenses for a period; a loss if negative |
+| Retained earnings | The equity account that holds the profit the company has kept |
+| Dividend | Profit paid out to the owners |
+| Temporary account | An account emptied at closing: revenue and expense |
+| Permanent account | An account that carries its balance forward: asset, liability, equity |
+| Period locking | Refusing entries dated in a closed period |
+| Pre-closing trial balance | The trial balance before closing entries |
+| Post-closing trial balance | The trial balance after closing entries; only permanent accounts remain |
+| Year-end close | Closing the last period, carrying balances forward and opening the new year |

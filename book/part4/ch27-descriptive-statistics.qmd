@@ -1,0 +1,784 @@
+# Descriptive statistics {#sec-ch27}
+
+**In this chapter**
+
+- How to describe the "middle" of the data: mean, median, mode, weighted average and expected value.
+- Why the median is safer than the mean for skewed data like invoice sizes.
+- How to describe the spread of the data: variance, standard deviation and mean square, and why we sometimes divide by $n - 1$.
+- How two numbers move together: covariance and correlation, and why correlation is not causation.
+- Residuals: what is left over after a simple model, and why they matter for finding problems later.
+
+## "What is a typical invoice?"
+
+At Riverbend's quarterly review, the owner asks a simple question: "What
+does a typical wholesale invoice look like?"
+
+The sales manager answers first: "The average invoice is about $3,300."
+The credit manager disagrees: "Most of the invoices I see are
+under $3,000." Both of them looked at the same 104 invoices in the
+ledger. Both of them are right. They used two different ways to say
+"typical".
+
+**Descriptive statistics** are short numbers that describe a large set
+of data. Instead of reading 104 invoices, or 9,000 journal lines, we
+read five or six numbers. Every report you have ever seen, from a bank
+statement to a company's annual report, is full of them. In machine
+learning they are the first thing you compute on any new data, and they
+are what models use inside to learn.
+
+This chapter is about choosing the right summary and knowing what each
+one hides. My old Julia book grouped them the same way we do here:
+
+```{mermaid}
+%%| label: fig-ch27-map
+%%| fig-cap: "Descriptive statistics answer three questions. Where is the middle? How spread out is the data? Do two measures move together?"
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    DS[Descriptive<br/>statistics] --> C[Center<br/>where is the middle?]
+    DS --> S[Spread<br/>how far apart?]
+    DS --> R[Relationship<br/>do two move together?]
+    C --> C1[Mean]
+    C --> C2[Median]
+    C --> C3[Mode]
+    C --> C4[Weighted average<br/>and expected value]
+    S --> S1[Variance]
+    S --> S2[Standard deviation]
+    S --> S3[Mean square]
+    R --> R1[Covariance]
+    R --> R2[Correlation]
+    R --> R3[Residuals]
+```
+
+We start with the ledger, as always.
+
+::: {.callout-note title="This is sample data"}
+Riverbend Coffee Roasters is not a real company. The `erp_gl` package
+generates its 2025 ledger with numpy and a fixed seed. The data mimics
+a real small business: wholesale invoices have a long right tail (a few
+big orders), cafes sell more on weekends and in winter, cost of sales is
+about 30% of cafe sales, and the online store grows a little every month.
+Extra tables in this chapter (coffee purchase lots, loans, payment
+outcomes) are also made up, and we say how each one mimics reality.
+:::
+
+```{python}
+import math
+from collections import Counter
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from scipy import stats
+from erp_gl.sample_data import build_sample_ledger
+
+gl = build_sample_ledger()
+lines = gl.lines_frame()
+invoices = lines[lines.account == "4100"][["date", "reference", "credit"]]
+invoices = invoices.rename(columns={"credit": "amount"}).reset_index(drop=True)
+invoices.head()
+```
+
+## Measures of center
+
+### Mean
+
+The **mean**, also called the **average**, is the sum of all values
+divided by how many values there are. It is the "fair share": if all
+invoices had the same size, the mean is the size each one would have.
+
+$$
+\bar{x} = \frac{1}{n} \sum_{i=1}^{n} x_i
+$$
+
+- $x_1, x_2, \dots, x_n$ are the values, here invoice amounts.
+- $n$ is how many values we have.
+- $\sum_{i=1}^{n} x_i$ means "add up all $x_i$, from $i = 1$ to $i = n$".
+- $\bar{x}$ ("x bar") is the mean of the data.
+
+A small worked example first, with the first five invoices of 2025:
+
+$$
+\bar{x} = \frac{2{,}760.53 + 3{,}752.17 + 1{,}564.26 + 4{,}846.73 + 1{,}687.99}{5}
+= \frac{14{,}611.68}{5} = 2{,}922.34
+$$
+
+The same in plain Python, then with numpy and pandas on all invoices:
+
+```{python}
+first_five = invoices.amount.head(5).tolist()
+
+def mean(values):
+    return sum(values) / len(values)
+
+print(f"First five, by hand: {mean(first_five):,.2f}")
+print(f"All invoices, plain Python: {mean(invoices.amount.tolist()):,.2f}")
+print(f"numpy: {np.mean(invoices.amount):,.2f}   pandas: {invoices.amount.mean():,.2f}")
+```
+
+This is the sales manager's "about $3,300".
+
+### Median
+
+The **median** is the middle value after you sort the data. Half the
+values are below it and half are above it.
+
+- If $n$ is odd, the median is the value in the middle.
+- If $n$ is even, there are two middle values, and the median is their
+  mean.
+
+$$
+\text{median} =
+\begin{cases}
+x_{((n+1)/2)} & \text{if } n \text{ is odd} \\[4pt]
+\dfrac{x_{(n/2)} + x_{(n/2+1)}}{2} & \text{if } n \text{ is even}
+\end{cases}
+$$
+
+- $x_{(k)}$ with the brackets means "the $k$-th smallest value", that
+  is, position $k$ in the sorted list.
+
+For the first five invoices, the sorted list is 1,564.26, 1,687.99,
+**2,760.53**, 3,752.17, 4,846.73. The middle one is the third, so the
+median is 2,760.53.
+
+```{python}
+def median(values):
+    s = sorted(values)
+    n = len(s)
+    mid = n // 2
+    return s[mid] if n % 2 == 1 else (s[mid - 1] + s[mid]) / 2
+
+print(f"First five, by hand: {median(first_five):,.2f}")
+print(f"All 104 invoices (even n): {median(invoices.amount.tolist()):,.2f}")
+print(f"numpy: {np.median(invoices.amount):,.2f}   pandas: {invoices.amount.median():,.2f}")
+```
+
+This is the credit manager's "under $3,000". Half of all invoices are
+below about $2,950.
+
+### Mode
+
+The **mode** is the value that appears most often. It is most useful for
+counts and categories, where values repeat. For amounts with cents, most
+values appear only once, so the mode of raw amounts means little.
+
+A good ledger example is **days to pay**: how many days after the
+invoice a wholesale customer paid. We can compute it from the ledger. A
+`Customer payment` entry has the same `reference` as its invoice, so we
+join the two and subtract the dates.
+
+```{python}
+inv = lines[lines.account == "4100"][["reference", "date"]]
+paid = lines[(lines.account == "1100") & (lines.credit > 0)][["reference", "date"]]
+pay = inv.merge(paid, on="reference", suffixes=("_invoice", "_paid"))
+pay["days_to_pay"] = (pd.to_datetime(pay.date_paid) - pd.to_datetime(pay.date_invoice)).dt.days
+
+counts = Counter(pay.days_to_pay)                    # plain Python
+top = max(counts.values())
+print("Mode(s), plain Python:", sorted(k for k, c in counts.items() if c == top), f"({top} invoices each)")
+print("Mode(s), pandas:      ", pay.days_to_pay.mode().tolist())
+```
+
+There are two modes here: 34 and 44 days. A data set can have more
+than one mode. My old book showed the same thing with a tiny list:
+$[1, 2, 2, 4, 5, 5]$ has the modes 2 and 5.
+
+### Mean or median? Skew decides
+
+Why did the two managers get different answers? Look at the shape of
+the invoices. Most are between $1,500 and $4,500, but a few big orders
+reach $8,000 to $11,000. The data has a long tail on the right. We say
+it is **skewed to the right**. @sec-ch28 measures skew with a number.
+
+The mean feels every value, including the big ones, so the tail pulls it
+to the right. The median only cares about the order of values, so the
+tail does not pull it at all. To see the difference clearly, imagine
+that next year a hotel chain places one big one-off order of $60,000.
+
+```{python}
+amounts = invoices.amount.to_numpy()
+with_hotel = np.append(amounts, 60_000)
+summary = pd.DataFrame({"mean": [amounts.mean(), with_hotel.mean()],
+                        "median": [np.median(amounts), np.median(with_hotel)]},
+                       index=["104 invoices", "plus one $60,000 order"])
+summary.style.format("${:,.0f}")
+```
+
+One invoice out of 105 moved the mean by more than $500, or 16%. The
+median moved by less than $30. The mean is **sensitive** to extreme
+values. The median is **robust**: it resists them.
+
+```{python}
+#| label: fig-ch27-mean-median
+#| fig-cap: "Wholesale invoice sizes in 2025 (sample data). The long right tail pulls the mean (dashed) above the median (solid). For skewed money data, the median is the better answer to 'what is a typical invoice?'"
+fig, ax = plt.subplots(figsize=(8, 3.8))
+ax.hist(amounts, bins=25, color="#c8a27c", edgecolor="white")
+ax.axvline(np.median(amounts), color="#3b7d6e", lw=2.5, label=f"Median ${np.median(amounts):,.0f}")
+ax.axvline(amounts.mean(), color="#6f4e37", lw=2.5, ls="--", label=f"Mean ${amounts.mean():,.0f}")
+ax.set_xlabel("Invoice amount (USD)")
+ax.set_ylabel("Number of invoices")
+ax.xaxis.set_major_formatter(lambda v, _: f"${v:,.0f}")
+ax.set_title("Skewed data: the mean is pulled toward the tail")
+ax.legend()
+plt.tight_layout()
+plt.show()
+```
+
+::: {.callout-tip title="In the real world"}
+For anything that is money and cannot go below zero (invoice sizes,
+salaries, house prices, order values) the data is almost always skewed
+to the right. Report the median as "typical", and the mean when you need
+totals: mean × count = total revenue, which the median cannot give you.
+Budget meetings can go badly because one team says "average
+order" and another says "typical order", and both mean different
+numbers. Say which one you use.
+:::
+
+### Weighted average
+
+A plain mean treats every value as equally important. Often they are
+not. Riverbend's buyer bought six lots of green coffee this quarter, at
+very different sizes and prices.
+
+::: {.callout-note title="This is sample data"}
+These six purchase lots are made up. They mimic how a roastery really
+buys: big lots of cheaper everyday coffee from Brazil and Colombia, and
+small lots of expensive specialty coffee from Kenya or Ethiopia. Real
+purchase order lines in an ERP have the same columns: item, quantity
+and unit price.
+:::
+
+```{python}
+lots = pd.DataFrame({
+    "po_line": ["PO-2501-1", "PO-2501-2", "PO-2502-1", "PO-2502-2", "PO-2503-1", "PO-2503-2"],
+    "origin": ["Colombia", "Ethiopia", "Brazil", "Guatemala", "Kenya", "Sumatra"],
+    "kg": [6_000, 1_200, 9_000, 3_000, 600, 2_400],
+    "price_per_kg": [7.10, 9.80, 5.90, 7.60, 11.20, 8.30],
+})
+print(f"Simple average price: ${lots.price_per_kg.mean():.2f} per kg")
+```
+
+"Our average price is $8.32 per kg" sounds right, but it is wrong. The
+tiny 600 kg Kenyan lot counts as much as the 9,000 kg Brazilian lot.
+The true **weighted average cost** gives each price a weight equal to
+the kilograms bought:
+
+$$
+\bar{x}_w = \frac{\sum_{i=1}^{n} w_i \, x_i}{\sum_{i=1}^{n} w_i}
+$$
+
+- $x_i$ is a value, here the price per kg of lot $i$.
+- $w_i$ is its **weight**, here the kg in lot $i$.
+- The top adds up "weight times value", which is the total money spent.
+- The bottom adds up the weights, which is the total kg bought.
+- If all weights are equal, this becomes the plain mean.
+
+```{python}
+def weighted_average(values, weights):
+    return sum(w * x for x, w in zip(values, weights)) / sum(weights)
+
+wavg = weighted_average(lots.price_per_kg, lots.kg)
+print(f"Weighted average cost, plain Python: ${wavg:.4f} per kg")
+print(f"numpy np.average with weights:       ${np.average(lots.price_per_kg, weights=lots.kg):.4f} per kg")
+print(f"Check, total spend / total kg:       ${(lots.kg * lots.price_per_kg).sum() / lots.kg.sum():.4f}")
+```
+
+The real cost is $7.07 per kg, not $8.32. That 15% difference flows
+straight into the cost of every cup and every wholesale price quote.
+This is also how inventory systems value stock under the
+**weighted average cost** method that many ERPs use.
+
+The same idea answers a treasury question: what interest rate does
+Riverbend pay on its borrowing? The bank loan in Riverbend's ledger
+(account 2500) is $100,000 at 7%. Suppose Riverbend also has an equipment lease of
+$40,000 at 9.5% and a credit line with $15,000 drawn at 12%. The simple
+average of the three rates is 9.5%. The weighted average, with the
+balances as weights, is the true cost:
+
+```{python}
+debt = pd.DataFrame({"facility": ["Bank loan", "Equipment lease", "Credit line"],
+                     "balance": [100_000, 40_000, 15_000], "rate": [0.07, 0.095, 0.12]})
+print(f"Simple average rate:   {debt.rate.mean():.2%}")
+print(f"Weighted average rate: {np.average(debt.rate, weights=debt.balance):.2%}")
+```
+
+### Expected value
+
+The **expected value** is a weighted average where the weights are
+probabilities. It answers: "If this situation happened many times, what
+would the result be on average?"
+
+$$
+E[X] = \sum_{i} x_i \, p_i
+$$
+
+- $x_i$ is one possible outcome, for example a dollar amount.
+- $p_i$ is the probability of that outcome. All $p_i$ add up to 1.
+- $E[X]$ is the expected value of the random variable $X$. For a PMF
+  from @sec-ch26, it is the "balance point" of the bars.
+
+My old book used the four investment groups from @sec-ch26. You invest
+$1,000 in one group, picked at random. Each group has probability 0.25.
+
+| Group | ROI | Value after a year | Probability | Value × probability |
+|-------|-----|--------------------|-------------|---------------------|
+| A | 5.6% | $1,056 | 0.25 | $264.00 |
+| B | 4.3% | $1,043 | 0.25 | $260.75 |
+| C | 3.3% | $1,033 | 0.25 | $258.25 |
+| D | 0.3% | $1,003 | 0.25 | $250.75 |
+| | | | **Expected value** | **$1,033.75** |
+
+You never get exactly $1,033.75 in any single year. It is what you get
+*on average* over many years. Now a question Riverbend really faces:
+what does a late payment cost?
+
+::: {.callout-note title="This is sample data"}
+The payment outcome probabilities and costs below are made up but
+realistic for small wholesale customers: most pay on time, some pay a
+few weeks late, a few need collection calls, and about 2% never pay.
+Riverbend's cost of waiting is its 7% loan rate, because cash that is
+not collected has to be borrowed.
+:::
+
+```{python}
+invoice, rate = 3_000, 0.07
+outcomes = pd.DataFrame({
+    "outcome": ["On time", "1-30 days late", "31-90 days late", "Never paid"],
+    "probability": [0.72, 0.18, 0.08, 0.02],
+    "cost": [0.0,
+             invoice * rate * 20 / 365 + 15,     # 20 days of interest + reminder email
+             invoice * rate * 60 / 365 + 80,     # 60 days of interest + collection calls
+             invoice],                           # write-off of the whole invoice
+})
+outcomes["cost_x_prob"] = outcomes.cost * outcomes.probability
+ev_python = sum(c * p for c, p in zip(outcomes.cost, outcomes.probability))
+print(f"Expected cost per $3,000 invoice: ${ev_python:,.2f} (numpy: ${np.dot(outcomes.cost, outcomes.probability):,.2f})")
+print(f"Expected cost per year, 104 invoices: ${104 * ev_python:,.0f}")
+```
+
+```{python}
+#| label: fig-ch27-expected-cost
+#| fig-cap: "Expected cost of late payment on a $3,000 wholesale invoice (sample probabilities). Left: the probability of each outcome. Right: each outcome's contribution, cost × probability. The rare 'never paid' outcome is most of the expected cost."
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10, 3.6))
+colors = ["#3b7d6e", "#c8a27c", "#a0522d", "#6f4e37"]
+ax1.barh(outcomes.outcome, outcomes.probability, color=colors)
+ax1.set_xlabel("Probability")
+ax1.invert_yaxis()
+ax1.set_title("How often")
+ax2.barh(outcomes.outcome, outcomes.cost_x_prob, color=colors)
+ax2.set_xlabel("Cost × probability (USD)")
+ax2.invert_yaxis()
+ax2.set_yticks([])
+ax2.set_title(f"Contribution to expected cost (total ${ev_python:,.0f})")
+plt.tight_layout()
+plt.show()
+```
+
+The picture tells the credit manager where to work. Late payers are
+common but cheap. The rare customer who never pays is most of the
+expected cost. So a credit check before big orders (the $5,000 rule
+from @sec-ch26) is worth more than chasing every late payer.
+
+## Measures of spread
+
+Two cafes can have the same mean daily sales but very different days.
+One sells about $1,800 every day. The other sells $900 on quiet days and
+$2,700 on busy ones. The **spread** tells them apart, and spread is what
+risk and planning are about.
+
+### Variance and standard deviation
+
+The **variance** is the average squared distance from the mean. We
+square the distances for two reasons: so that values below and above the
+mean do not cancel out, and so that big misses count more than small
+ones.
+
+There are two versions. The **population variance** is for when you
+have *all* the data that exists. The **sample variance** is for when
+your data is a sample from something bigger.
+
+$$
+\sigma^2 = \frac{1}{N} \sum_{i=1}^{N} (x_i - \mu)^2
+\qquad\qquad
+s^2 = \frac{1}{n-1} \sum_{i=1}^{n} (x_i - \bar{x})^2
+$$
+
+- $x_i - \mu$ or $x_i - \bar{x}$ is the distance of one value from the mean.
+- $N$ and $\mu$ ("mu") are the size and mean of the whole population.
+- $n$ and $\bar{x}$ are the size and mean of the sample.
+- $\sigma^2$ ("sigma squared") is the population variance; $s^2$ is the
+  sample variance.
+
+The variance is in "squared dollars", which nobody understands. So we
+take the square root and get the **standard deviation**, back in
+dollars: $\sigma = \sqrt{\sigma^2}$ and $s = \sqrt{s^2}$. Read it as "a
+typical distance from the mean".
+
+```{python}
+def variance(values, sample=True):
+    m = mean(values)
+    squared = [(v - m) ** 2 for v in values]
+    return sum(squared) / (len(values) - 1 if sample else len(values))
+
+print(f"First five invoices, population: var {variance(first_five, False):,.0f}, "
+      f"std {math.sqrt(variance(first_five, False)):,.2f}")
+print(f"First five invoices, sample:     var {variance(first_five):,.0f}, "
+      f"std {math.sqrt(variance(first_five)):,.2f}")
+print(f"numpy  np.std(ddof=0): {np.std(first_five, ddof=0):,.2f}   ddof=1: {np.std(first_five, ddof=1):,.2f}")
+print(f"pandas .std() default: {pd.Series(first_five).std():,.2f}")
+```
+
+::: {.callout-warning title="numpy and pandas disagree by default"}
+`np.std(x)` and `np.var(x)` divide by $n$ (population). `Series.std()`
+and `Series.var()` in pandas divide by $n - 1$ (sample). The argument
+`ddof` ("delta degrees of freedom") chooses: `ddof=0` divides by $n$,
+`ddof=1` divides by $n - 1$. Two analysts can argue for an hour
+over a report because one used numpy and the other used pandas. Always
+pass `ddof` yourself.
+:::
+
+### Why divide by n - 1?
+
+Here is the idea in simple words. When we compute a sample variance, we
+measure distances from the *sample's own* mean $\bar{x}$. That mean sits
+right in the middle of the sample, so the sample values are always a
+little closer to it than to the true mean $\mu$. The distances come out
+a bit too small. Dividing by $n - 1$ instead of $n$ makes the result a
+little bigger, which corrects this. The correction matters a lot for
+tiny samples and almost nothing for big ones.
+
+We can see it happen. Treat all 365 days of Denver cafe sales in 2025 as
+the population. Then, 20,000 times, pick 5 random days, compute both
+versions of the variance, and see which one is right on average.
+
+```{python}
+den = lines[(lines.account == "4000") & (lines.location == "DEN")].groupby("date").credit.sum()
+pop = den.to_numpy()
+true_var = np.var(pop, ddof=0)                       # the real population variance
+
+rng = np.random.default_rng(27)
+samples = rng.choice(pop, size=(20_000, 5), replace=True)
+avg_div_n = np.var(samples, axis=1, ddof=0).mean()
+avg_div_n1 = np.var(samples, axis=1, ddof=1).mean()
+print(f"True variance:            {true_var:,.0f}")
+print(f"Average with / n:         {avg_div_n:,.0f}  ({avg_div_n / true_var:.0%} of the truth)")
+print(f"Average with / (n - 1):   {avg_div_n1:,.0f}  ({avg_div_n1 / true_var:.0%} of the truth)")
+```
+
+```{python}
+#| label: fig-ch27-n-minus-1
+#| fig-cap: "Why the sample variance divides by n - 1. Over 20,000 random samples of 5 days of Denver cafe sales, dividing by n is too small on average (about 80% of the truth, which is 4/5). Dividing by n - 1 is right on average (sample data)."
+fig, ax = plt.subplots(figsize=(7, 3.4))
+labels = ["True population\nvariance", "Average of\nsample var / n", "Average of\nsample var / (n - 1)"]
+vals = [true_var, avg_div_n, avg_div_n1]
+bars = ax.bar(labels, vals, color=["grey", "#c8a27c", "#3b7d6e"])
+ax.bar_label(bars, labels=[f"{v:,.0f}" for v in vals])
+ax.set_ylabel("Variance (USD squared)")
+ax.set_title("Samples of 5 days: dividing by n - 1 fixes the bias")
+ax.yaxis.set_major_formatter(lambda v, _: f"{v:,.0f}")
+plt.tight_layout()
+plt.show()
+```
+
+With $n = 5$, dividing by $n$ gives about $4/5 = 80\%$ of the truth, on
+average. With 365 days, the difference between $n$ and $n - 1$ is less
+than 0.3%. Rule of thumb: if your data is a sample and you want to say
+something about the bigger picture, use $n - 1$. If your data *is* the
+whole picture (every invoice of the year, for a report on that year),
+$n$ is fine.
+
+So what is Denver's spread? Its mean daily sales are about $1,820 and
+its standard deviation about $280. A typical day is within $280 of
+$1,820. Weekends and winter push it up; summer weekdays pull it down.
+
+### Mean square
+
+The **mean square** is the average of the squared values themselves,
+without subtracting the mean first:
+
+$$
+\overline{x^2} = \frac{1}{n} \sum_{i=1}^{n} x_i^2
+$$
+
+- $x_i^2$ is each value times itself.
+- $\overline{x^2}$ is their mean.
+
+It looks like a small detail, but it links center and spread in one
+neat identity (with the population variance):
+
+$$
+\overline{x^2} = \sigma^2 + \bar{x}^2
+$$
+
+In words: mean square = variance + mean squared. Its square root is the
+**root mean square (RMS)**. Its most important use is on errors. If
+$e_i$ are the errors of a forecast, the **mean squared error (MSE)**
+$\frac{1}{n}\sum e_i^2$ is the most common score for a model in machine
+learning. We use it at the end of this chapter, and in @sec-ch35 we
+learn how models make it as small as possible.
+
+```{python}
+ms_python = sum(v * v for v in pop) / len(pop)
+ms_numpy = np.mean(pop ** 2)
+print(f"Mean square: plain Python {ms_python:,.0f}, numpy {ms_numpy:,.0f}")
+print(f"Variance + mean^2:        {np.var(pop) + pop.mean() ** 2:,.0f}")
+print(f"Root mean square: ${math.sqrt(ms_python):,.2f}  (mean is ${pop.mean():,.2f})")
+```
+
+## Measures of relationship
+
+So far we described one column at a time. Now we ask whether two columns
+**move together**. When Riverbend's cafes have a good day, does the
+online store have a good day too?
+
+### Covariance
+
+The **covariance** multiplies the distances from the mean of two
+variables, day by day, and averages them:
+
+$$
+\text{cov}(x, y) = \frac{1}{n-1} \sum_{i=1}^{n} (x_i - \bar{x})(y_i - \bar{y})
+$$
+
+- $x_i$ and $y_i$ are the two values on day $i$, for example cafe sales
+  and online sales.
+- If both are above their means on the same days, the products are
+  positive, and the covariance is positive.
+- If one is high when the other is low, the products are negative.
+- If there is no pattern, positives and negatives cancel, and the
+  covariance is near zero.
+
+The covariance has a problem: its size depends on the units. In dollars
+times dollars it can be huge, and you cannot say whether 50,000 is
+"a lot". We need a version without units.
+
+### Correlation
+
+The **Pearson correlation coefficient** $r$ divides the covariance by
+both standard deviations. The units cancel, and $r$ is always between
+$-1$ and $+1$:
+
+$$
+r = \frac{\sum_{i=1}^{n} (x_i - \bar{x})(y_i - \bar{y})}
+{\sqrt{\sum_{i=1}^{n} (x_i - \bar{x})^2} \; \sqrt{\sum_{i=1}^{n} (y_i - \bar{y})^2}}
+= \frac{\text{cov}(x, y)}{s_x \, s_y}
+$$
+
+- The top is the covariance sum from above.
+- The bottom contains the spread of $x$ and the spread of $y$.
+- $r = +1$: the points lie exactly on a rising straight line.
+- $r = -1$: they lie exactly on a falling straight line.
+- $r = 0$: no straight-line relationship at all.
+
+```{python}
+def pearson_r(x, y):
+    mx, my = mean(x), mean(y)
+    top = sum((a - mx) * (b - my) for a, b in zip(x, y))
+    bottom = math.sqrt(sum((a - mx) ** 2 for a in x)) * math.sqrt(sum((b - my) ** 2 for b in y))
+    return top / bottom
+
+daily = pd.DataFrame({
+    "cafe_sales": lines[lines.account == "4000"].groupby("date").credit.sum(),
+    "online_sales": lines[lines.account == "4200"].groupby("date").credit.sum(),
+    "sea_cafe": lines[(lines.account == "4000") & (lines.location == "SEA")].groupby("date").credit.sum(),
+    "pdx_cafe": lines[(lines.account == "4000") & (lines.location == "PDX")].groupby("date").credit.sum(),
+    "cafe_cost": lines[(lines.account == "5000") & (lines.department == "D200")].groupby("date").debit.sum(),
+})
+c, o = daily.cafe_sales.tolist(), daily.online_sales.tolist()
+print(f"Covariance (np.cov):   {np.cov(c, o)[0, 1]:,.0f}  dollars squared")
+print(f"r, plain Python:       {pearson_r(c, o):.4f}")
+print(f"r, numpy corrcoef:     {np.corrcoef(c, o)[0, 1]:.4f}")
+print(f"r, scipy pearsonr:     {stats.pearsonr(c, o)[0]:.4f}")
+```
+
+Cafe sales and online sales are almost **uncorrelated**: $r$ is close
+to zero. That makes sense when you think about the business. Cafe sales
+follow weekends and the weather. Online sales follow a steady growth
+trend and are bought by different customers. A good day in the cafes
+tells you nothing about the online store. pandas computes every pair at
+once with `.corr()`:
+
+```{python}
+daily.corr().round(2)
+```
+
+```{python}
+#| label: fig-ch27-correlation
+#| fig-cap: "Three pairs of daily measures from Riverbend's 2025 ledger (sample data). Left: cafe vs online sales, no relationship. Middle: Seattle vs Portland cafe sales, a clear positive relationship, because both follow weekends and seasons. Right: cafe sales vs cafe cost of sales, almost a straight line, because cost is about 30% of sales."
+names = {"cafe_sales": "All cafe sales", "online_sales": "Online sales", "sea_cafe": "Seattle cafe sales",
+         "pdx_cafe": "Portland cafe sales", "cafe_cost": "Cafe cost of sales"}
+pairs = [("cafe_sales", "online_sales", "Cafe vs online sales"),
+         ("sea_cafe", "pdx_cafe", "Seattle vs Portland cafe"),
+         ("cafe_sales", "cafe_cost", "Cafe sales vs cost of sales")]
+fig, axes = plt.subplots(1, 3, figsize=(11, 3.6))
+for ax, (a, b, title) in zip(axes, pairs):
+    ax.scatter(daily[a], daily[b], s=10, alpha=0.6, color="#6f4e37")
+    ax.set_title(f"{title}\nr = {daily[a].corr(daily[b]):.2f}", fontsize=10)
+    ax.set_xlabel(names[a] + " (USD)")
+    ax.set_ylabel(names[b] + " (USD)")
+    ax.xaxis.set_major_formatter(lambda v, _: f"{v/1000:,.1f}k")
+    ax.yaxis.set_major_formatter(lambda v, _: f"{v/1000:,.1f}k")
+plt.tight_layout()
+plt.show()
+```
+
+::: {.callout-important title="Correlation is not causation"}
+A correlation says two numbers move together. It does not say that one
+*causes* the other. In winter, Riverbend's cafe sales go up and so does
+the Seattle heating bill. Coffee does not heat the building. Cold
+weather drives both. A hidden driver like the weather is called a
+**confounder**.
+
+Trends are another trap. The online store grows every month, and so do
+many other things in a growing company. Any two growing series will
+show a high correlation, even when they have nothing to do with each
+other. Before you act on a correlation, ask: "Is there a reason, in the
+business, why one would change the other?"
+:::
+
+## Residuals: what the line cannot explain
+
+The right panel above looks like a straight line. We can draw the best
+straight line through those points, $\hat{y} = a + b\,x$, and use it as a
+tiny model: "predict today's cafe cost of sales from today's cafe sales".
+For a straight line, the best slope and intercept come straight from
+the statistics in this chapter:
+
+$$
+b = \frac{\text{cov}(x, y)}{s_x^2}, \qquad a = \bar{y} - b\,\bar{x}
+$$
+
+- $b$ is the slope: how many dollars of cost come with each extra dollar
+  of sales.
+- $a$ is the intercept: the cost when sales are zero.
+- $\hat{y}$ ("y hat") is the predicted cost.
+
+The **residual** of day $i$ is what is left over after the prediction:
+
+$$
+e_i = y_i - \hat{y}_i
+$$
+
+- $y_i$ is the actual cost of sales on day $i$.
+- $\hat{y}_i$ is the line's prediction for that day.
+- A positive residual means the cost was higher than the line expected.
+
+```{python}
+x_s, y_s = daily.cafe_sales.to_numpy(), daily.cafe_cost.to_numpy()
+b = np.cov(x_s, y_s, ddof=1)[0, 1] / np.var(x_s, ddof=1)
+a = y_s.mean() - b * x_s.mean()
+b_np, a_np = np.polyfit(x_s, y_s, deg=1)           # numpy's least-squares line
+residuals = y_s - (a + b * x_s)
+print(f"Slope b = {b:.4f} (polyfit {b_np:.4f}), intercept a = {a:,.2f} (polyfit {a_np:,.2f})")
+print(f"Mean of residuals: {abs(residuals.mean()):.6f}")
+print(f"MSE: {np.mean(residuals**2):,.1f}   RMSE: ${np.sqrt(np.mean(residuals**2)):,.2f}")
+```
+
+The slope is about 0.30. The line has found, by itself, the rule inside
+the ledger: cafe cost of sales is about 30% of cafe sales. The mean of
+the residuals is zero, which is always true for this kind of line. The
+**root mean squared error (RMSE)** tells us a typical day misses the
+line by only about $70.
+
+```{python}
+#| label: fig-ch27-residuals
+#| fig-cap: "Residuals of the line 'cafe cost of sales = a + b × cafe sales', day by day in 2025 (sample data). They scatter around zero with no pattern. A day far outside the grey band would be worth a closer look."
+rmse = np.sqrt(np.mean(residuals ** 2))
+fig, ax = plt.subplots(figsize=(9, 3.4))
+ax.axhspan(-2 * rmse, 2 * rmse, color="grey", alpha=0.15, label="± 2 × RMSE")
+ax.scatter(pd.to_datetime(daily.index), residuals, s=10, color="#6f4e37")
+ax.axhline(0, color="black", lw=1)
+ax.set_ylabel("Residual (USD)")
+ax.set_xlabel("Date")
+ax.set_title("Residuals: actual cost minus predicted cost")
+ax.legend(loc="upper right")
+plt.tight_layout()
+plt.show()
+```
+
+Residuals are where the interesting stories hide. If one day a cafe's
+cost of sales was $400 above the line, maybe milk was thrown away, maybe
+a sale was not rung up, maybe someone keyed the wrong amount. In Part 5
+we build anomaly detection (@sec-ch37) on exactly this idea: learn what
+normal looks like, then look at what is left over.
+
+## One summary for any column
+
+pandas has one call that gives most of this chapter at once:
+`describe()`. We add the few numbers it does not show.
+
+```{python}
+def describe_money(s):
+    d = s.describe()
+    return pd.Series({"count": d["count"], "mean": d["mean"], "median": s.median(),
+                      "std (n-1)": d["std"], "min": d["min"], "max": d["max"],
+                      "mean - median": d["mean"] - s.median()})
+
+pd.DataFrame({"wholesale invoice": describe_money(invoices.amount),
+              "Denver daily sales": describe_money(den),
+              "online daily sales": describe_money(daily.online_sales)}).round(0)
+```
+
+Read the last row. When "mean - median" is large compared with the
+standard deviation, the data is skewed, and you should report the
+median as "typical". For Denver's daily sales the two are close: the
+data is nearly symmetric, and either one is fine.
+
+## Summary
+
+- The **mean** $\bar{x} = \frac{1}{n}\sum x_i$ is the fair share. It is
+  sensitive to extreme values.
+- The **median** is the middle value. It is **robust**: one huge invoice
+  barely moves it. For skewed money data, report the median as typical.
+- The **mode** is the most common value, useful for counts such as days
+  to pay. There can be more than one.
+- The **weighted average** $\frac{\sum w_i x_i}{\sum w_i}$ gives big lots
+  and big loans their fair weight. The **expected value**
+  $E[X] = \sum x_i p_i$ is a weighted average with probabilities as
+  weights.
+- **Variance** is the average squared distance from the mean;
+  **standard deviation** is its square root, in dollars. Divide by
+  $n - 1$ for a sample, by $n$ for a whole population. numpy and pandas
+  use different defaults, so pass `ddof`.
+- **Mean square** = variance + mean². Its error version, the MSE, is
+  the standard score for models.
+- **Covariance** and **correlation** say whether two measures move
+  together. $r$ runs from $-1$ to $+1$. Correlation is not causation.
+- **Residuals** $e_i = y_i - \hat{y}_i$ are what a model cannot explain,
+  and they are where anomalies show up.
+
+## Try it yourself
+
+1. Compute the mean and median of daily **online** sales. Is the online
+   data skewed? Draw a histogram with both lines, like
+   @fig-ch27-mean-median.
+2. Add a seventh coffee lot: 15,000 kg from Vietnam at $4.80 per kg.
+   How do the simple and weighted average prices change? Which one moves
+   more, and why?
+3. In the late payment example, Riverbend can buy credit insurance that
+   cuts "never paid" from 2% to 0.5%, for $25 per invoice. Is it worth
+   it, based on expected value?
+4. Compute the correlation between the daily sales of all four cafes
+   (one column per location). Which two cafes move together most? Can
+   you think of a business reason?
+
+## Words to remember
+
+| Word | Meaning |
+|------|---------|
+| Descriptive statistics | Short numbers that describe a large set of data |
+| Mean (average) | Sum of values divided by their count |
+| Median | Middle value after sorting; half below, half above |
+| Mode | The most frequent value |
+| Skewed | Having a long tail on one side |
+| Robust | Not easily moved by a few extreme values |
+| Weighted average | Average where each value counts according to its weight |
+| Expected value | Probability-weighted average of all outcomes |
+| Variance | Average squared distance from the mean |
+| Standard deviation | Square root of the variance; a typical distance from the mean, in the data's units |
+| Population / sample | All the data that exists / a part of it |
+| ddof | numpy/pandas setting: 0 divides by $n$, 1 divides by $n - 1$ |
+| Mean square | Average of the squared values |
+| Covariance | Average product of two variables' distances from their means |
+| Correlation ($r$) | Covariance without units, from $-1$ to $+1$ |
+| Confounder | A hidden driver that moves two variables together |
+| Residual | Actual value minus predicted value |

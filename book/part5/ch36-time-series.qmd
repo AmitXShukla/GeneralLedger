@@ -1,0 +1,1257 @@
+# Time series: forecasting balances, statements and spend {#sec-ch36}
+
+**In this chapter**
+
+- What a time series is, and how to turn ledger lines into a clean "time array" of flows and balances.
+- The four parts of a time series (trend, seasonality, cycle, noise), with a seasonal decomposition of Riverbend's daily cafe sales.
+- Stationarity, differencing and autocorrelation in plain words.
+- Baselines first, then exponential smoothing, Holt-Winters, SARIMA and regression, all judged with walk-forward evaluation and MAE, MAPE and RMSE.
+- Forecasting finance quantities: monthly operating expenses for the budget, the cash balance 90 days ahead, and wholesale customers' weekly spend.
+
+## "How much cash will we have in March?"
+
+It is the first week of January 2026 at Riverbend Coffee Roasters. The
+year is closed. Three people walk into the controller's office with
+three questions.
+
+- The **CFO** is building the 2026 budget. "What will our operating
+  expenses be each month?"
+- The **treasurer** is talking to the bank about a new roaster. "How
+  much cash will we have at the end of March? What is the lowest it can
+  go?"
+- The **operations manager** plans staff and milk orders. "How much
+  will the cafes sell each day for the next four weeks?"
+
+All three questions are about the future. All three answers start in
+the past, in the general ledger. The ledger is a record of what happened,
+day by day. When we look at a number as it moves through time, we are
+looking at a **time series**. Using its past to estimate its future is
+called **forecasting**.
+
+My old Julia book said that time series analysis is the first analysis
+an analyst runs on any financial statement. It took a finance ledger,
+turned it into a clean "time array" with no missing periods, and used it
+for ARIMA predictions of the balance sheet, the income statement and
+cash flow. This chapter keeps that plan. We build the time array, look
+inside it, try simple forecasts first, then smarter ones, and test all of
+them honestly.
+
+```{mermaid}
+%%| label: fig-forecast-workflow
+%%| fig-cap: "The forecasting workflow of this chapter. We always start with a simple baseline, test every model on data it has not seen, and keep checking forecasts against actuals after we go live."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    GL["GL journal lines"] --> TA["Time array<br/>every day, flows or balances"]
+    TA --> EX["Explore<br/>plot, decompose, ACF"]
+    EX --> BL["Baselines<br/>naive, seasonal naive, average"]
+    BL --> MO["Models<br/>smoothing, SARIMA, regression"]
+    MO --> WF["Walk-forward test<br/>MAE, MAPE, RMSE"]
+    WF --> PICK["Pick a model<br/>add prediction intervals"]
+    PICK --> FC["Forecast<br/>budget, cash, staffing"]
+    FC --> MON["Compare with actuals<br/>every week"]
+    MON --> TA
+```
+
+## From ledger lines to a time array
+
+A **time series** is a list of numbers, each with a time stamp, taken at
+equal steps: every day, every week or every month. The equal steps
+matter. Almost every forecasting method assumes that "one step back"
+always means the same amount of time.
+
+The ledger is not in that shape yet. It has one row per journal line, and
+some days have no lines for an account. Before we forecast, we build a
+**time array**: one row for every day on the calendar, with no gaps.
+
+There are two kinds of time arrays in finance, and mixing them up is a
+classic mistake:
+
+| Kind | Statement | Example | A day with no lines means |
+|------|-----------|---------|---------------------------|
+| **Flow** | Income statement, cash flow | Sales on a day, expenses in a month | Zero happened that day |
+| **Balance** | Balance sheet | Cash at the end of a day | Nothing changed, so carry yesterday's balance forward |
+
+A flow is added up over a period. A balance is read at a moment. You can
+add flows across days (January sales plus February sales). You cannot
+add balances across days (cash on Monday plus cash on Tuesday means
+nothing).
+
+::: {.callout-note title="This is sample data"}
+Riverbend Coffee Roasters is not a real company. The `erp_gl` package
+generates its 2025 ledger with numpy and Faker, using a fixed random
+seed. It mimics a real small business: cafe sales are higher on weekends
+and in winter, online sales grow a little each month, payroll runs on
+the 15th and the last day of the month, rent is paid on the 1st,
+wholesale customers pay about 30 days after the invoice, and green coffee
+suppliers are paid 14 days after each Monday purchase. Real ERP data has
+the same shape, so everything in this chapter works on real data too.
+:::
+
+```{python}
+import warnings
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import matplotlib.dates as mdates
+from erp_gl.sample_data import build_sample_ledger
+
+warnings.filterwarnings("ignore")                  # keep statsmodels' fitting notes quiet
+COFFEE, CREMA, TEAL, ORANGE, BLUE = "#6f4e37", "#c8a27c", "#3b7d6e", "#f47230", "#257de0"
+usd = plt.FuncFormatter(lambda v, _: f"${v:,.0f}")
+
+def short_dates(ax):
+    """Readable date labels on the x-axis."""
+    locator = mdates.AutoDateLocator(maxticks=8)
+    ax.xaxis.set_major_locator(locator)
+    ax.xaxis.set_major_formatter(mdates.ConciseDateFormatter(locator))
+
+lines = build_sample_ledger().lines_frame()
+CALENDAR = pd.date_range("2025-01-01", "2025-12-31", freq="D")
+print(f"{len(lines):,} journal lines from {lines.date.min():%Y-%m-%d} to {lines.date.max():%Y-%m-%d}")
+```
+
+Our helper `time_array()` turns journal lines into either kind of
+series. It works in "debit minus credit" and takes a `sign` so that
+credit-normal accounts such as revenue come out positive.
+
+```{python}
+def time_array(lines, accounts, kind="flow", freq="D", sign=1, exclude_sources=()):
+    """One value per period with no gaps. kind='flow' adds up, kind='balance' carries forward."""
+    sel = lines[lines.account.isin(accounts) & ~lines.source.isin(exclude_sources)]
+    daily = (sign * (sel.debit - sel.credit)).groupby(sel.date).sum()
+    daily = daily.reindex(CALENDAR, fill_value=0.0)          # every calendar day, missing = 0
+    if kind == "flow":
+        return daily.resample(freq).sum()
+    return daily.cumsum().resample(freq).last()             # balance: the running total
+
+revenue_m = time_array(lines, ["4000", "4100", "4200"], freq="ME", sign=-1)
+opex_m = time_array(lines, ["6000", "6100", "6200", "6300", "6400", "6500", "6600"], freq="ME")
+cash_m = time_array(lines, ["1000"], kind="balance", freq="ME")
+ar_m = time_array(lines, ["1100"], kind="balance", freq="ME")
+cash_change_m = time_array(lines, ["1000"], freq="ME")
+pd.DataFrame({"revenue": revenue_m, "opex": opex_m, "cash_end": cash_m}).head(3).map("${:,.0f}".format)
+```
+
+@fig-statements-over-time shows the three financial statements as time
+series. This is the view the old Julia book asked for: the income
+statement, the balance sheet and the cash flow, month by month.
+
+```{python}
+#| label: fig-statements-over-time
+#| fig-cap: "Riverbend's 2025 statements as monthly time series (sample data). Left: income statement flows. Middle: balance sheet balances at month end. Right: the net change in operating cash each month. January's cash bar includes the owners' opening deposit."
+fig, axes = plt.subplots(1, 3, figsize=(11, 3.6))
+months = revenue_m.index.strftime("%b")
+axes[0].bar(months, revenue_m, color=TEAL, label="revenue")
+axes[0].bar(months, -opex_m, color=ORANGE, label="operating expenses")
+axes[0].set_title("Income statement (flows)", fontsize=10)
+axes[1].plot(months, cash_m, color=COFFEE, marker="o", label="cash (1000)")
+axes[1].plot(months, ar_m, color=CREMA, marker="o", label="receivables (1100)")
+axes[1].set_title("Balance sheet (balances)", fontsize=10)
+axes[2].bar(months, cash_change_m, color=BLUE)
+axes[2].set_title("Cash flow (net change)", fontsize=10)
+for ax in axes:
+    ax.yaxis.set_major_formatter(usd)
+    ax.tick_params(axis="x", labelsize=7, rotation=90)
+axes[0].set_ylim(-200_000, 520_000)
+axes[0].legend(fontsize=7, loc="upper center", ncol=2); axes[1].legend(fontsize=7)
+plt.tight_layout()
+plt.show()
+```
+
+::: {.callout-warning title="A time array is not a ledger"}
+The old Julia book warned that its time array must never be used for
+finance reports. It filled missing periods with averaged "roll forward"
+entries so that ARIMA had no gaps, and those entries inflated the net
+amounts. The same rule holds here. A time array is a working table for
+forecasting. If you fill a gap with an estimate, mark it, and never post
+it back to the ledger or show it in a statement.
+:::
+
+## The four parts of a time series
+
+The operations manager's question is about daily cafe sales, account
+4000, added across the four cafes. This is the same series we took apart
+with Fourier waves in @sec-ch34.
+
+```{python}
+cafe = time_array(lines, ["4000"], sign=-1)            # daily cafe sales, a flow
+print(f"{len(cafe)} days, average ${cafe.mean():,.0f}, "
+      f"lowest ${cafe.min():,.0f}, highest ${cafe.max():,.0f}")
+```
+
+Most business time series are a mix of four parts:
+
+| Part | Plain words | In cafe sales |
+|------|-------------|---------------|
+| **Trend** | The slow, long-run direction | Not much: the cafes are not growing |
+| **Seasonality** | A pattern that repeats on a fixed calendar | Busy weekends (weekly), busy winters (yearly) |
+| **Cycle** | Rises and falls with no fixed length, such as the economy | Cannot be seen in one year of data |
+| **Noise** | What is left: weather, events, luck | About 8% up or down each day |
+
+A **seasonal decomposition** splits a series into these parts. The
+simplest form is **additive**:
+
+$$
+y_t = T_t + S_t + R_t
+$$
+
+- $y_t$ is the value on day $t$ (cafe sales).
+- $T_t$ is the **trend-cycle**: trend and cycle together, because with
+  short data we cannot tell them apart.
+- $S_t$ is the **seasonal** part. With a weekly period, $S_t$ repeats
+  every 7 days: $S_t = S_{t-7}$.
+- $R_t$ is the **remainder**, the noise.
+
+statsmodels has two tools. `seasonal_decompose` is the classical method:
+a centred moving average for the trend and a plain average per weekday
+for the season. `STL` (Seasonal and Trend decomposition using Loess) is
+newer. It uses local smooth curves and can let the season change slowly.
+With `robust=True` it is not pulled around by odd days.
+
+```{python}
+from statsmodels.tsa.seasonal import STL, seasonal_decompose
+
+stl = STL(cafe, period=7, robust=True).fit()
+classic = seasonal_decompose(cafe, model="additive", period=7)
+weekday_effect = pd.DataFrame({
+    "STL": stl.seasonal.groupby(cafe.index.day_name()).mean(),
+    "classical": classic.seasonal.groupby(cafe.index.day_name()).mean(),
+}).reindex(["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"])
+weekday_effect.map("${:+,.0f}".format)
+```
+
+Both methods agree: a weekday sells about $\$600$ less than the average
+day and a weekend day about $\$1,500$ more. @fig-stl-decomposition shows
+all the parts.
+
+```{python}
+#| label: fig-stl-decomposition
+#| fig-cap: "STL decomposition of Riverbend's 2025 daily cafe sales with a weekly period (sample data). The trend-cycle holds the slow yearly wave, the seasonal part holds the weekend jump, and the remainder is noise."
+parts = [("Daily cafe sales", cafe, COFFEE), ("Trend-cycle", stl.trend, TEAL),
+         ("Weekly seasonal", stl.seasonal, ORANGE), ("Remainder (noise)", stl.resid, "grey")]
+fig, axes = plt.subplots(4, 1, figsize=(8, 7.5), sharex=True)
+for ax, (name, values, col) in zip(axes, parts):
+    ax.plot(values.index, values, color=col, lw=0.9)
+    ax.set_title(name, fontsize=10, loc="left")
+    ax.yaxis.set_major_formatter(usd)
+axes[-1].axhline(0, color="black", lw=0.6)
+short_dates(axes[-1])
+plt.tight_layout()
+plt.show()
+```
+
+Read it from top to bottom. The trend-cycle rises from about $\$7,500$ in
+summer to about $\$10,000$ in winter. That is the yearly wave from
+@sec-ch34. With only one year, a decomposition cannot tell a yearly
+season from a trend or a cycle. We need at least two years to see the
+winter pattern repeat. The weekly part, on the other hand, repeats 52
+times, so we can measure it well. Look closely at the weekly panel: its
+spikes are taller in winter than in summer. The weekend lift is a
+percentage of sales, so it is bigger in dollars when sales are high. STL
+lets the season change slowly, so it can follow this.
+
+## Stationarity, differencing and autocorrelation
+
+### Stationarity in plain words
+
+A series is **stationary** when its behaviour does not depend on the
+date. Its average stays the same, its spread stays the same, and the link
+between today and last week is the same in March as in November. Noise
+is stationary. Cafe sales are not: the winter average is higher than the
+summer average, and every Saturday is high.
+
+Why care? Many classical models, such as ARIMA, are built for stationary
+series. They learn "how today relates to the past". If that relation
+changes with the date, the model learns an average that is right nowhere.
+
+### Differencing
+
+The usual fix is **differencing**: instead of the value, we model the
+change. For a weekly pattern we use the **seasonal difference**:
+
+$$
+y'_t = y_t - y_{t-7}
+$$
+
+- $y'_t$ is "this day minus the same weekday last week".
+- A Saturday is compared with a Saturday, so the weekend jump cancels out.
+- A slow trend mostly cancels too, because a week is short.
+
+A **unit root test** checks whether a series still needs differencing.
+The **augmented Dickey-Fuller (ADF)** test is a hypothesis test like the
+ones in @sec-ch31. Its null hypothesis is "this series is not stationary".
+A small p-value (below 0.05) lets us reject that and treat the series as
+stationary.
+
+```{python}
+from statsmodels.tsa.stattools import adfuller, acf
+
+cafe_diff7 = (cafe - cafe.shift(7)).dropna()
+for name, series in [("cafe sales", cafe), ("weekly difference", cafe_diff7)]:
+    p_value = adfuller(series)[1]
+    print(f"{name:18s} ADF p-value = {p_value:.4f}")
+```
+
+Raw sales have a large p-value: we cannot call them stationary. After the
+weekly difference the p-value is tiny.
+
+### Autocorrelation
+
+**Autocorrelation** is the correlation of a series with a shifted copy of
+itself. It answers: "if today is high, is the day $k$ steps back also
+high?" The shift $k$ is called the **lag**. The autocorrelation at lag $k$
+is:
+
+$$
+r_k = \frac{\sum_{t=k+1}^{N} (y_t - \bar{y})(y_{t-k} - \bar{y})}{\sum_{t=1}^{N} (y_t - \bar{y})^2}
+$$
+
+- $N$ is the number of days, $\bar{y}$ the average.
+- The top multiplies each day's distance from the average by the distance
+  of the day $k$ steps earlier. If both are high together (or low
+  together) the products are positive and pile up.
+- The bottom scales the result so that $r_0 = 1$ and every $r_k$ is
+  between $-1$ and $1$.
+
+A chart of $r_k$ for many lags is the **autocorrelation function (ACF)**
+plot. Here is the formula in numpy, checked against statsmodels:
+
+```{python}
+def autocorr(y, max_lag):
+    y = np.asarray(y, dtype=float)
+    dev = y - y.mean()
+    denom = np.sum(dev ** 2)
+    return np.array([np.sum(dev[k:] * dev[:len(y) - k]) / denom for k in range(max_lag + 1)])
+
+r_plain = autocorr(cafe, 28)
+print("same as statsmodels:", np.allclose(r_plain, acf(cafe, nlags=28)))
+print("lags 1, 6, 7, 14:", np.round(r_plain[[1, 6, 7, 14]], 2))
+```
+
+```{python}
+#| label: fig-acf
+#| fig-cap: "Autocorrelation of daily cafe sales (sample data). Left: raw sales have tall spikes at lags 7, 14, 21 and 28, the weekly cycle that Fourier found in Chapter 34. Right: after the weekly difference the spikes are gone except a negative one at lag 7. The grey band is the 95% range for pure noise."
+r_diff = autocorr(cafe_diff7, 28)
+band = 1.96 / np.sqrt(len(cafe))
+fig, axes = plt.subplots(1, 2, figsize=(10, 3.6), sharey=True)
+for ax, r, title in [(axes[0], r_plain, "Raw cafe sales"), (axes[1], r_diff, "After y(t) - y(t-7)")]:
+    lags = np.arange(len(r))
+    ax.vlines(lags, 0, r, color=COFFEE, lw=2)
+    ax.scatter(lags[7::7], r[7::7], color=ORANGE, zorder=3, label="lags 7, 14, 21, 28")
+    ax.axhspan(-band, band, color="grey", alpha=0.25)
+    ax.axhline(0, color="black", lw=0.6)
+    ax.set_title(title, fontsize=10)
+    ax.set_xlabel("Lag k (days)")
+axes[0].set_ylabel("Autocorrelation r_k")
+axes[0].legend(fontsize=8)
+plt.tight_layout()
+plt.show()
+```
+
+In @sec-ch34 the periodogram found a peak at a period of 7 days. The ACF
+tells the same story from another angle: sales today look like sales 7,
+14, 21 and 28 days ago, and much less like sales 3 days ago. After the
+weekly difference, one negative spike at lag 7 is left. That spike is a
+hint for the SARIMA model later in this chapter.
+
+## Baselines first
+
+Before any clever model, we need **baselines**. A baseline is a forecast
+so simple that any serious model must beat it. If a model cannot beat
+the baseline, we do not use it. Three classic baselines:
+
+| Baseline | Rule | Formula |
+|----------|------|---------|
+| **Naive** | Tomorrow equals today | $\hat{y}_{T+h} = y_T$ |
+| **Seasonal naive** | Next Saturday equals last Saturday | $\hat{y}_{T+h} = y_{T+h-7}$ |
+| **Moving average** | The average of the last $n$ days | $\hat{y}_{T+h} = \frac{1}{n}\sum_{i=0}^{n-1} y_{T-i}$ |
+
+- $T$ is the last day we know, the **forecast origin**.
+- $h$ is the **horizon**: how many days ahead ($h = 1, 2, \ldots$).
+- $\hat{y}$ ("y hat") is a forecast, $y$ an actual.
+
+### Measuring forecast error
+
+To compare forecasts we need error measures. With $n$ forecast days,
+actuals $y_i$ and forecasts $\hat{y}_i$:
+
+$$
+\text{MAE} = \frac{1}{n}\sum_{i=1}^{n} \lvert y_i - \hat{y}_i \rvert
+\qquad
+\text{MAPE} = \frac{100\%}{n}\sum_{i=1}^{n} \frac{\lvert y_i - \hat{y}_i \rvert}{\lvert y_i \rvert}
+\qquad
+\text{RMSE} = \sqrt{\frac{1}{n}\sum_{i=1}^{n} (y_i - \hat{y}_i)^2}
+$$
+
+- **MAE** (mean absolute error) is the average miss in dollars. It is
+  easy to explain: "we are off by $\$300$ a day".
+- **MAPE** (mean absolute percentage error) is the average miss as a
+  percent of the actual. It lets you compare series of different sizes.
+  It breaks when actuals are zero or close to zero.
+- **RMSE** (root mean squared error) squares the misses first, so large
+  misses count much more. It is the square root of the MSE from @sec-ch35.
+
+```{python}
+def mae(y, f):  return np.mean(np.abs(np.asarray(y) - np.asarray(f)))
+def mape(y, f): return 100 * np.mean(np.abs(np.asarray(y) - np.asarray(f)) / np.abs(np.asarray(y)))
+def rmse(y, f): return np.sqrt(np.mean((np.asarray(y) - np.asarray(f)) ** 2))
+
+origin = pd.Timestamp("2025-11-05")               # the last day we "know"
+train, test = cafe[:origin], cafe[origin + pd.Timedelta(days=1):][:7]
+baselines = {
+    "naive": np.repeat(train.iloc[-1], 7),
+    "seasonal naive": train.iloc[-7:].to_numpy(),
+    "moving average 28d": np.repeat(train.iloc[-28:].mean(), 7),
+}
+for name, f in baselines.items():
+    print(f"{name:20s} MAE ${mae(test, f):6,.0f}   MAPE {mape(test, f):5.1f}%   RMSE ${rmse(test, f):6,.0f}")
+```
+
+```{python}
+#| label: fig-baselines
+#| fig-cap: "Three baselines forecast the week of 6 to 12 November 2025 from data up to 5 November (sample data). Only the seasonal naive forecast knows about weekends."
+fig, ax = plt.subplots(figsize=(8, 3.8))
+recent = cafe["2025-10-15":test.index[-1]]
+ax.plot(recent.index, recent, color="grey", marker="o", ms=3, label="actual")
+for (name, f), col in zip(baselines.items(), [CREMA, ORANGE, TEAL]):
+    ax.plot(test.index, f, color=col, lw=2.2, marker="s", ms=4, label=name)
+ax.axvline(origin, color="black", ls=":", lw=1)
+ax.text(origin, ax.get_ylim()[1], " forecast origin", fontsize=8, va="top")
+ax.set_ylabel("Daily cafe sales ($)")
+ax.yaxis.set_major_formatter(usd)
+ax.set_title("Baseline forecasts for one week")
+short_dates(ax)
+ax.legend(fontsize=8, loc="upper center", bbox_to_anchor=(0.5, -0.12), ncol=4)
+plt.show()
+```
+
+The naive and moving-average forecasts are flat lines. They miss every
+weekend. The seasonal naive forecast copies last week, so it gets the
+weekend shape right for free. For cafe sales, **seasonal naive is the
+baseline to beat**.
+
+## Exponential smoothing
+
+### Simple exponential smoothing
+
+A moving average gives the last 28 days equal weight and older days zero
+weight. **Simple exponential smoothing (SES)** is softer. It gives the
+newest day the most weight, and the weight shrinks step by step for
+older days:
+
+$$
+\hat{y}_{t+1} = \alpha\, y_t + (1-\alpha)\,\hat{y}_t
+$$
+
+- $\hat{y}_{t+1}$ is the forecast for tomorrow, made today.
+- $y_t$ is today's actual and $\hat{y}_t$ was yesterday's forecast for today.
+- $\alpha$ (alpha) is the **smoothing parameter**, between 0 and 1. A
+  large $\alpha$ follows the newest data quickly. A small $\alpha$ is calm
+  and slow.
+
+If we put the formula into itself again and again, we see the weights:
+
+$$
+\hat{y}_{t+1} = \alpha\, y_t + \alpha(1-\alpha)\, y_{t-1} + \alpha(1-\alpha)^2\, y_{t-2} + \cdots
+$$
+
+With $\alpha = 0.3$ the weights are $0.30, 0.21, 0.147, \ldots$. They
+shrink like an exponential curve, hence the name. SES forecasts a flat
+line: every future day gets the same value $\hat{y}_{T+1}$.
+
+SES is five lines of plain Python. We choose $\alpha$ the way we chose
+coefficients in @sec-ch35: try values and keep the one with the smallest
+squared error on one-step-ahead forecasts.
+
+```{python}
+def ses(y, alpha):
+    """Return the one-step forecasts and the final forecast for the next day."""
+    y = np.asarray(y, dtype=float)
+    f = np.empty(len(y))
+    f[0] = y[0]                                   # start with the first value
+    for t in range(1, len(y)):
+        f[t] = alpha * y[t - 1] + (1 - alpha) * f[t - 1]
+    return f, alpha * y[-1] + (1 - alpha) * f[-1]
+
+alphas = np.linspace(0.01, 0.99, 99)
+sse = [np.sum((train.to_numpy() - ses(train, a)[0]) ** 2) for a in alphas]
+best_alpha = alphas[int(np.argmin(sse))]
+print(f"best alpha from our grid: {best_alpha:.2f}, next-day forecast ${ses(train, best_alpha)[1]:,.0f}")
+```
+
+statsmodels finds $\alpha$ with a proper optimizer:
+
+```{python}
+from statsmodels.tsa.holtwinters import SimpleExpSmoothing, ExponentialSmoothing
+
+ses_fit = SimpleExpSmoothing(train, initialization_method="estimated").fit()
+print(f"statsmodels alpha: {ses_fit.params['smoothing_level']:.2f}, "
+      f"next-day forecast ${ses_fit.forecast(1).iloc[0]:,.0f}")
+print(f"SES on the test week: MAE ${mae(test, ses_fit.forecast(7)):,.0f}")
+```
+
+The two answers are close. A small $\alpha$ means "the level moves slowly,
+so trust a long history". SES still forecasts a flat line, so it is no
+better than the moving average on a weekly pattern. We need a version
+that knows about seasons.
+
+### Holt-Winters: level, trend and season
+
+**Holt-Winters** smoothing (also called triple exponential smoothing)
+keeps three running estimates and smooths each one the same way as SES.
+The additive form with a season of length $m$ (here $m = 7$):
+
+$$
+\begin{aligned}
+\ell_t &= \alpha\,(y_t - s_{t-m}) + (1-\alpha)\,(\ell_{t-1} + b_{t-1}) \\
+b_t &= \beta\,(\ell_t - \ell_{t-1}) + (1-\beta)\, b_{t-1} \\
+s_t &= \gamma\,(y_t - \ell_{t-1} - b_{t-1}) + (1-\gamma)\, s_{t-m} \\
+\hat{y}_{t+h} &= \ell_t + h\, b_t + s_{t+h-m}
+\end{aligned}
+$$
+
+- $\ell_t$ is the **level**: the typical day with the weekday effect removed.
+- $b_t$ is the **trend**: how much the level grows per day.
+- $s_t$ is the **seasonal** effect of that weekday, for example $+\$1,500$
+  for a Saturday.
+- $\alpha$, $\beta$, $\gamma$ (alpha, beta, gamma) are three smoothing
+  parameters between 0 and 1, one for each estimate.
+- $m = 7$ is the season length. $s_{t+h-m}$ is the effect of the same
+  weekday last week (this simple form holds for $h \le m$).
+
+We also **damp** the trend. A damped trend fades out over the horizon,
+so the model does not draw a straight line to the moon. statsmodels adds
+a fourth parameter $\phi$ (phi) for this.
+
+```{python}
+hw_fit = ExponentialSmoothing(train, trend="add", damped_trend=True, seasonal="add",
+                              seasonal_periods=7, initialization_method="estimated").fit()
+p = hw_fit.params
+print(f"alpha {p['smoothing_level']:.3f}  beta {p['smoothing_trend']:.3f}  "
+      f"gamma {p['smoothing_seasonal']:.3f}  phi {p['damping_trend']:.3f}")
+hw_week = hw_fit.forecast(7)
+print(f"Holt-Winters on the test week: MAE ${mae(test, hw_week):,.0f}, MAPE {mape(test, hw_week):.1f}%")
+```
+
+## ARIMA and SARIMA in plain words
+
+**ARIMA** is the model my old Julia book used for its time arrays. The
+name has three parts, each with a number:
+
+| Part | Number | Plain words |
+|------|--------|-------------|
+| **AR**, autoregressive | $p$ | Today depends on the last $p$ days |
+| **I**, integrated | $d$ | Difference the series $d$ times first, to make it stationary |
+| **MA**, moving average | $q$ | Today corrects for the last $q$ forecast errors (surprises) |
+
+**SARIMA** adds a seasonal copy of the same three parts, written
+$(P, D, Q)_m$, that works on lags of $m$ days. We read our ACF plot to
+choose a small model, $\text{SARIMA}(1,0,0)(0,1,1)_7$:
+
+- $D = 1$: take the weekly difference $y_t - y_{t-7}$ (our ADF test said
+  this makes the series stationary).
+- $p = 1$: today's weekly change depends a little on yesterday's.
+- $Q = 1$: correct by part of the surprise of the same weekday last week
+  (the negative spike at lag 7 in @fig-acf).
+
+In symbols:
+
+$$
+(y_t - y_{t-7}) = \phi_1\,(y_{t-1} - y_{t-8}) + \varepsilon_t + \Theta_1\,\varepsilon_{t-7}
+$$
+
+- $\varepsilon_t$ (epsilon) is the surprise on day $t$: the part no model
+  can predict, assumed to be noise with standard deviation $\sigma$.
+- $\phi_1$ is the AR coefficient and $\Theta_1$ the seasonal MA coefficient.
+
+statsmodels fits it with `SARIMAX` (the X allows extra drivers, which we
+do not use here). It finds $\phi_1$, $\Theta_1$ and $\sigma^2$ by maximum
+likelihood, a cousin of the least squares fit in @sec-ch35.
+
+```{python}
+from statsmodels.tsa.statespace.sarimax import SARIMAX
+
+sarima_fit = SARIMAX(train, order=(1, 0, 0), seasonal_order=(0, 1, 1, 7)).fit(disp=False)
+print(sarima_fit.params.round(3).to_string())
+sarima_week = sarima_fit.forecast(7)
+print(f"SARIMA on the test week: MAE ${mae(test, sarima_week):,.0f}, MAPE {mape(test, sarima_week):.1f}%")
+```
+
+$\Theta_1$ is about $-0.4$. In words: "start from the same weekday last
+week, but if last week was a surprise, assume 40% of that surprise was
+luck that will not repeat". That is a sensible rule a cafe manager might
+use without knowing its name.
+
+## Regression with calendar features
+
+In @sec-ch35 we fitted a linear regression of daily revenue on calendar
+**features**. A regression can be a forecaster too, because we know the
+calendar of the future: we know which days will be Saturdays and where
+each day sits in the year.
+
+$$
+\hat{y}_t = \beta_0 + \sum_{d=1}^{6} \beta_d\, \text{dow}_{d,t}
+          + \beta_c \cos\frac{2\pi\, \text{doy}_t}{365} + \beta_s \sin\frac{2\pi\, \text{doy}_t}{365}
+          + \beta_\tau\, t
+$$
+
+- $\text{dow}_{d,t}$ is 1 if day $t$ is weekday $d$ (Tuesday to Sunday)
+  and 0 otherwise. Monday is the base day, inside $\beta_0$.
+- $\text{doy}_t$ is the day of the year. The cosine and sine pair is the
+  yearly wave from @sec-ch34.
+- $t$ is the day number, for a straight trend.
+- The $\beta$ values are found by least squares.
+
+```{python}
+from sklearn.linear_model import LinearRegression
+
+def calendar_features(index):
+    X = pd.DataFrame(index=index)
+    for d, name in enumerate(["tue", "wed", "thu", "fri", "sat", "sun"], start=1):
+        X[name] = (index.dayofweek == d).astype(float)
+    X["season_cos"] = np.cos(2 * np.pi * index.dayofyear / 365)
+    X["season_sin"] = np.sin(2 * np.pi * index.dayofyear / 365)
+    X["t"] = (index - pd.Timestamp("2025-01-01")).days.astype(float)
+    return X
+
+reg_fit = LinearRegression().fit(calendar_features(train.index), train)
+reg_week = reg_fit.predict(calendar_features(test.index))
+print(f"Regression on the test week: MAE ${mae(test, reg_week):,.0f}, MAPE {mape(test, reg_week):.1f}%")
+```
+
+Look back at the four tests on this one week. Seasonal naive and the
+regression miss by about $\$300$ a day, Holt-Winters and SARIMA by about
+$\$345$. Does that mean the models are no better than copying last week?
+One week of testing is not enough to say. One lucky or unlucky week can
+make any model look good or bad. We need a fairer test.
+
+## Walk-forward evaluation
+
+### The idea
+
+In @sec-ch35 we split data once: train on the past, test on the future.
+For forecasting we can do better with **walk-forward evaluation** (also
+called **rolling origin** evaluation). We pretend to live through the
+last 8 weeks of 2025, one week at a time:
+
+1. On 5 November, fit every model on all data up to that day. Forecast
+   6 to 12 November. Write down the errors.
+2. Move the origin forward one week to 12 November. Refit on all data up
+   to then. Forecast 13 to 19 November.
+3. Repeat until the last week of December.
+
+This is exactly what a finance team does in real life: every Monday it
+forecasts the coming week with everything known so far. Each model is
+tested 8 times, on 56 days it never saw while learning.
+
+```{python}
+def forecast_all(train, horizon):
+    """Every method forecasts `horizon` days after the end of `train`."""
+    future = pd.date_range(train.index[-1] + pd.Timedelta(days=1), periods=horizon, freq="D")
+    sarima = SARIMAX(train, order=(1, 0, 0), seasonal_order=(0, 1, 1, 7)).fit(disp=False)
+    out = {
+        "naive": np.repeat(train.iloc[-1], horizon),
+        "seasonal naive": np.resize(train.iloc[-7:].to_numpy(), horizon),
+        "moving average 28d": np.repeat(train.iloc[-28:].mean(), horizon),
+        "SES": SimpleExpSmoothing(train, initialization_method="estimated").fit().forecast(horizon).to_numpy(),
+        "Holt-Winters": ExponentialSmoothing(train, trend="add", damped_trend=True, seasonal="add",
+                            seasonal_periods=7, initialization_method="estimated").fit().forecast(horizon).to_numpy(),
+        "SARIMA": sarima.forecast(horizon).to_numpy(),
+        "regression": LinearRegression().fit(calendar_features(train.index), train)
+                                        .predict(calendar_features(future)),
+    }
+    return future, out, sarima.get_forecast(horizon)
+```
+
+```{python}
+origins = pd.date_range("2025-11-05", periods=8, freq="7D")
+forecasts, intervals = [], []
+for origin in origins:
+    future, out, sarima_fc = forecast_all(cafe[:origin], 7)
+    forecasts.append(pd.DataFrame(out, index=future))
+    ci80, ci95 = sarima_fc.conf_int(alpha=0.20), sarima_fc.conf_int(alpha=0.05)
+    intervals.append(pd.DataFrame({"lo80": ci80.iloc[:, 0], "hi80": ci80.iloc[:, 1],
+                                   "lo95": ci95.iloc[:, 0], "hi95": ci95.iloc[:, 1]}, index=future))
+wf = pd.concat(forecasts)
+wf_ci = pd.concat(intervals)
+actual = cafe[wf.index]
+print(f"{len(origins)} origins, {len(wf)} forecast days from {wf.index[0]:%d %b} to {wf.index[-1]:%d %b}")
+```
+
+@fig-walk-forward-folds shows the 8 rounds. Each training window
+starts on 1 January and ends one week later than the one before.
+
+```{python}
+#| label: fig-walk-forward-folds
+#| fig-cap: "Walk-forward (rolling origin) evaluation. In each round, the models train on all days up to the origin (brown) and forecast the next 7 days (orange). The origin then moves forward one week. The training bars start on 1 January; the chart shows only the last months."
+fig, ax = plt.subplots(figsize=(8, 3.4))
+for i, origin in enumerate(origins):
+    ax.barh(i, (origin - pd.Timestamp("2025-01-01")).days, left=pd.Timestamp("2025-01-01"),
+            color=COFFEE, height=0.6)
+    ax.barh(i, 7, left=origin + pd.Timedelta(days=1), color=ORANGE, height=0.6)
+ax.set_xlim(pd.Timestamp("2025-09-15"), pd.Timestamp("2026-01-02"))
+ax.set_yticks(range(len(origins)), [f"round {i + 1}" for i in range(len(origins))])
+ax.invert_yaxis()
+short_dates(ax)
+ax.set_title("Train on the past, forecast the next week, move forward")
+plt.show()
+```
+
+### The results
+
+```{python}
+scores = pd.DataFrame({name: {"MAE": mae(actual, wf[name]), "MAPE %": mape(actual, wf[name]),
+                              "RMSE": rmse(actual, wf[name])} for name in wf.columns}).T
+scores["MAE vs seasonal naive"] = 1 - scores["MAE"] / scores.loc["seasonal naive", "MAE"]
+scores = scores.sort_values("MAE")
+scores.style.format({"MAE": "${:,.0f}", "RMSE": "${:,.0f}", "MAPE %": "{:.1f}%",
+                     "MAE vs seasonal naive": "{:+.0%}"})
+```
+
+```{python}
+#| label: fig-walk-forward-results
+#| fig-cap: "Walk-forward results on the last 8 weeks of 2025 (sample data). Left: mean absolute error of each method; the dashed line is the seasonal naive baseline. Right: actual sales and the forecasts of the baseline and two of the best models."
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11, 4), gridspec_kw={"width_ratios": [1, 1.6]})
+colors = [TEAL if s < scores.loc["seasonal naive", "MAE"] else CREMA for s in scores["MAE"]]
+ax1.barh(scores.index, scores["MAE"], color=colors)
+ax1.axvline(scores.loc["seasonal naive", "MAE"], color="black", ls="--", lw=1)
+ax1.invert_yaxis()
+ax1.xaxis.set_major_formatter(usd)
+ax1.set_xlabel("MAE per day ($)")
+ax1.set_title("Lower is better", fontsize=10)
+ax2.plot(actual.index, actual, color="grey", marker="o", ms=3, lw=1, label="actual")
+for name, col in [("seasonal naive", CREMA), ("Holt-Winters", ORANGE), ("regression", TEAL)]:
+    ax2.plot(wf.index, wf[name], color=col, lw=1.8, label=name)
+for origin in origins:
+    ax2.axvline(origin, color="black", ls=":", lw=0.6)
+ax2.yaxis.set_major_formatter(usd)
+ax2.set_title("Forecasts week by week (dotted lines: origins)", fontsize=10)
+ax2.legend(fontsize=8)
+short_dates(ax2)
+plt.tight_layout()
+plt.show()
+```
+
+What the table tells us:
+
+- The three methods that ignore weekdays (naive, moving average, SES)
+  miss by about 8 to 9% a day. They are not usable for cafe sales.
+- Seasonal naive, which needs no fitting at all, cuts the error by more
+  than half.
+- Holt-Winters, SARIMA and the calendar regression beat seasonal naive
+  by roughly a fifth. They miss by about 3% a day.
+- The best three are very close. The daily noise in this sample data is
+  about 8% of sales, so a miss of about 3% is close to the best any
+  model can do. When several models tie, pick the one you can explain
+  and maintain. Here that is probably the regression: "Saturday adds
+  this much, winter adds that much".
+
+### Prediction intervals
+
+A single number is a **point forecast**. Nobody believes it exactly. A
+**prediction interval** gives a range that should hold the actual value
+with a stated probability, for example 80% or 95%:
+
+$$
+\hat{y}_{T+h} \pm z \cdot \hat{\sigma}_h
+$$
+
+- $\hat{\sigma}_h$ is the estimated standard deviation of the forecast
+  error at horizon $h$. It usually grows with $h$, because the future
+  gets less certain the further we look.
+- $z$ comes from the normal distribution of @sec-ch29: $z = 1.28$ for 80%
+  and $z = 1.96$ for 95%.
+
+SARIMA gives intervals directly (`get_forecast().conf_int()`). We stored
+them in the walk-forward loop. An honest check is **coverage**: did 80%
+of actual days fall inside the 80% interval?
+
+```{python}
+inside80 = ((actual >= wf_ci.lo80) & (actual <= wf_ci.hi80)).mean()
+inside95 = ((actual >= wf_ci.lo95) & (actual <= wf_ci.hi95)).mean()
+print(f"80% interval held the actual on {inside80:.0%} of the 56 days")
+print(f"95% interval held the actual on {inside95:.0%} of the 56 days")
+print(f"average width of the 95% interval: ${(wf_ci.hi95 - wf_ci.lo95).mean():,.0f}")
+```
+
+Coverage close to the stated level means the intervals are honest. With
+only 56 test days, a few points above or below is normal.
+
+Now the operations manager's answer. We refit SARIMA and the regression
+on the whole of 2025 and forecast the first four weeks of 2026.
+
+```{python}
+#| label: fig-cafe-forecast-2026
+#| fig-cap: "Forecast of daily cafe sales for the first four weeks of 2026 (sample data). The SARIMA forecast (orange) with its 80% and 95% prediction intervals shaded, and the calendar regression (teal) for comparison."
+horizon = 28
+future, out, sarima_fc = forecast_all(cafe, horizon)
+ci80, ci95 = sarima_fc.conf_int(alpha=0.20), sarima_fc.conf_int(alpha=0.05)
+fig, ax = plt.subplots(figsize=(8, 4))
+hist = cafe["2025-11-01":]
+ax.plot(hist.index, hist, color="grey", lw=1, label="actual 2025")
+ax.fill_between(future, ci95.iloc[:, 0], ci95.iloc[:, 1], color=ORANGE, alpha=0.15, label="95% interval")
+ax.fill_between(future, ci80.iloc[:, 0], ci80.iloc[:, 1], color=ORANGE, alpha=0.30, label="80% interval")
+ax.plot(future, out["SARIMA"], color=ORANGE, lw=2, label="SARIMA forecast")
+ax.plot(future, out["regression"], color=TEAL, lw=1.5, ls="--", label="regression forecast")
+ax.yaxis.set_major_formatter(usd)
+ax.set_ylabel("Daily cafe sales ($)")
+ax.set_title("Cafe sales: four weeks ahead")
+short_dates(ax)
+ax.legend(fontsize=8, loc="upper center", bbox_to_anchor=(0.5, -0.12), ncol=3)
+plt.show()
+print(f"forecast for the 4 weeks: ${out['SARIMA'].sum():,.0f} (SARIMA), ${out['regression'].sum():,.0f} (regression)")
+```
+
+The band is narrow on day 1 and wider by day 28. Staff schedules can use
+the point forecast. Milk orders, where running out is worse than having
+a little extra, can use the top of the 80% band.
+
+::: {.callout-tip title="In the real world"}
+Large ERPs ship forecasting engines that use these same methods. SAP
+Integrated Business Planning and Oracle's demand planning tools offer
+exponential smoothing, ARIMA-type models and regression, and pick the
+best one per item with walk-forward tests. Many finance teams still
+start every forecast in a spreadsheet with seasonal naive ("same week
+last year, plus 3%"). That is a baseline, and a respectable one. A model
+earns its place only when it beats it.
+:::
+
+## Forecasting finance quantities
+
+Cafe sales were a warm-up with a strong pattern. Now the questions from
+the CFO and the treasurer: expenses, cash and wholesale spend. Each one
+teaches a different lesson.
+
+::: {.callout-note title="This is sample data"}
+The expenses, cash and wholesale numbers below come from the same
+generated 2025 ledger. Payroll is two runs a month with about 2% random
+change, rent is a fixed contract per location, utilities cost about 15%
+more in the heating and cooling months, marketing is a random amount
+between $\$2,000$ and $\$6,000$ a month, and wholesale invoices follow a
+skewed (lognormal) distribution, so a few large orders stand out. These
+are the shapes real finance data has.
+:::
+
+### Monthly operating expenses for the budget
+
+The CFO wants a monthly expense line for 2026. We have only 12 monthly
+points, far too few for SARIMA. The smart move is not a smarter model.
+It is to **forecast each account by its nature**:
+
+- **Contracted** costs are known, not forecast: rent (6100), software
+  (6600), depreciation (6400) and loan interest (6500) come from the
+  lease, the subscription, the asset register and the loan schedule.
+- **Variable** costs are forecast: salaries (6000) and marketing (6300)
+  with their average level, utilities (6200) with "same month last year".
+
+Account 6500 holds bank fees and interest. Strictly, interest belongs
+below operating profit, but budgets list it, so we keep it.
+
+```{python}
+opex_accounts = {"6000": "payroll", "6100": "rent", "6200": "utilities", "6300": "marketing",
+                 "6400": "depreciation", "6500": "interest", "6600": "software"}
+opex = pd.DataFrame({name: time_array(lines, [acct], freq="ME") for acct, name in opex_accounts.items()})
+opex["total"] = opex.sum(axis=1)
+print(opex.describe().loc[["mean", "std", "min", "max"]].round(0).to_string())
+```
+
+Payroll is about two thirds of the total and moves only about 1% from
+month to month. The contracted lines do not move at all. Before we
+trust the per-account method, we test it: train on January to September,
+forecast October to December, and compare with two baselines on the
+total.
+
+```{python}
+CONTRACTS = ["rent", "depreciation", "interest", "software"]
+
+def opex_by_account(history, months):
+    """Contracts copy the last month; variable accounts use their average."""
+    fc = pd.DataFrame(index=months)
+    for col in CONTRACTS:
+        fc[col] = history[col].iloc[-1]
+    for col in ["payroll", "utilities", "marketing"]:
+        fc[col] = history[col].mean()
+    return fc.sum(axis=1)
+
+hist9, test3 = opex.iloc[:9], opex.iloc[9:]
+candidates = {"naive (last month)": np.repeat(hist9.total.iloc[-1], 3),
+              "average of 9 months": np.repeat(hist9.total.mean(), 3),
+              "by account": opex_by_account(hist9, test3.index).to_numpy()}
+for name, f in candidates.items():
+    print(f"{name:20s} MAE ${mae(test3.total, f):6,.0f}   MAPE {mape(test3.total, f):.2f}%")
+```
+
+All three are within about 2.5% of the actual. Stable expenses are easy
+to forecast. The average and the per-account method give exactly the
+same number here, because no contract changed during the year: the sum
+of the averages is the average of the sums. The value of the per-account
+method shows when something does change. A new lease or a pay rise
+changes one line, and every number has a reason the CFO can check:
+"rent is the lease", "payroll is the run rate".
+
+For the 2026 budget we use the per-account method, with utilities taken
+from the same month of 2025 because heating and cooling follow the
+calendar. A forecast is also where known plans go in. Imagine the CFO
+tells us that wages rise 3% from 1 April 2026. That is a planning
+assumption, not something the data can learn, so we add it by hand. We
+add an 80% range from the month-to-month spread of the
+variable accounts:
+
+$$
+\sigma_{\text{total}} = \sqrt{\sigma^2_{\text{payroll}} + \sigma^2_{\text{utilities}} + \sigma^2_{\text{marketing}}}
+$$
+
+- Each $\sigma$ is the standard deviation of that account's monthly
+  amount in 2025.
+- We add variances (squares), not standard deviations, because the three
+  accounts move independently. Contracted lines add zero spread.
+
+```{python}
+months_2026 = pd.date_range("2026-01-31", periods=12, freq="ME")
+budget = pd.DataFrame(index=months_2026)
+for col in CONTRACTS:
+    budget[col] = opex[col].iloc[-1]
+budget["payroll"] = opex.payroll.mean() * np.where(budget.index.month >= 4, 1.03, 1.0)   # raise from April
+budget["marketing"] = opex.marketing.mean()
+budget["utilities"] = opex.utilities.to_numpy()          # same month last year
+budget["total"] = budget.sum(axis=1)
+sigma = np.sqrt(opex[["payroll", "utilities", "marketing"]].var().sum())
+budget["low_80"], budget["high_80"] = budget.total - 1.28 * sigma, budget.total + 1.28 * sigma
+print(f"2026 operating expense budget: ${budget.total.sum():,.0f} (2025 actual ${opex.total.sum():,.0f})")
+budget[["payroll", "rent", "utilities", "total", "low_80", "high_80"]].iloc[2:5].map("${:,.0f}".format)
+```
+
+```{python}
+#| label: fig-opex-forecast
+#| fig-cap: "Monthly operating expenses (accounts 6000 to 6600): 2025 actuals and the 2026 budget forecast with an 80% range (sample data). The forecast is built account by account: contracts are copied, variable costs are averaged, and the planned April pay rise is added by hand."
+fig, ax = plt.subplots(figsize=(8, 3.8))
+ax.plot(opex.index, opex.total, color=COFFEE, marker="o", label="2025 actual")
+ax.plot(budget.index, budget.total, color=ORANGE, marker="o", label="2026 forecast")
+ax.fill_between(budget.index, budget.low_80, budget.high_80, color=ORANGE, alpha=0.2, label="80% range")
+ax.set_ylim(0, opex.total.max() * 1.15)
+ax.yaxis.set_major_formatter(usd)
+ax.set_ylabel("Operating expenses per month ($)")
+ax.set_title("Operating expense budget for 2026")
+ax.legend(fontsize=8, loc="lower right")
+plt.show()
+```
+
+The step in April is the pay rise, about $\$3,000$ a month. The chart
+starts its y-axis at zero on purpose. A chart that starts at
+$\$140,000$ would make a 2% wobble look like a crisis. The budget can go
+straight into the budget ledger and the budget-versus-actual report from
+@sec-ch16.
+
+### Cash balance 90 days ahead
+
+The treasurer's question is harder. Cash (account 1000) is a balance,
+not a flow. A balance forecast is built by forecasting the daily **flows**
+and adding them to today's balance:
+
+$$
+\hat{B}_{T+h} = B_T + \sum_{i=1}^{h} \hat{f}_{T+i}
+$$
+
+- $B_T$ is the known cash balance on the forecast origin day $T$.
+- $\hat{f}_{T+i}$ is the forecast net cash flow (money in minus money
+  out) on day $T + i$.
+- $\hat{B}_{T+h}$ is the forecast balance $h$ days ahead.
+
+Two traps hide in the first weeks of the year. On 1 January the
+**opening entry** puts $\$250,000$ into the bank. That is not a business
+flow and must not be learned. And in January, suppliers and wholesale
+customers are not yet paying: the first supplier payment comes 14 days
+after the first purchase, and customers pay about 30 days after their
+first invoice. The cash flows only reach their normal rhythm by
+mid-February. So we drop the opening entry (source `GL`) and train from
+15 February.
+
+```{python}
+cash_flow = time_array(lines, ["1000"], exclude_sources=("GL",))     # daily net flow, no opening entry
+cash_bal = time_array(lines, ["1000"], kind="balance")               # true balance, with opening
+print(f"opening deposit ${cash_bal.iloc[0] - cash_flow.iloc[0]:,.0f}; "
+      f"balance 31 Dec ${cash_bal.iloc[-1]:,.0f}")
+
+def cash_features(index):
+    X = calendar_features(index).drop(columns="t")          # weekdays and the yearly wave
+    X["day_1"] = (index.day == 1).astype(float)             # rent and monthly bills
+    X["day_15"] = (index.day == 15).astype(float)           # mid-month payroll
+    X["month_end"] = index.is_month_end.astype(float)       # payroll, interest, sales tax
+    return X
+```
+
+The cash flow model is a regression on the calendar: weekdays (supplier
+payments fall on Mondays), the yearly wave (more cafe cash in winter),
+and three pay dates. We test it on the last 90 days of 2025 against two
+simple methods for balances:
+
+- **Drift**: the balance keeps growing by its average daily change.
+- **Holt's linear trend**: exponential smoothing with a level and a
+  trend, fitted on the balance itself.
+
+```{python}
+origin = pd.Timestamp("2025-10-02")
+train_flow = cash_flow["2025-02-15":origin]
+test_days = cash_flow[origin + pd.Timedelta(days=1):].index           # 90 days
+start = cash_bal[origin]
+cash_reg = LinearRegression().fit(cash_features(train_flow.index), train_flow)
+paths = {
+    "drift": start + train_flow.mean() * np.arange(1, len(test_days) + 1),
+    "Holt trend": ExponentialSmoothing(cash_bal["2025-02-15":origin], trend="add")
+                  .fit().forecast(len(test_days)).to_numpy(),
+    "calendar regression": start + np.cumsum(cash_reg.predict(cash_features(test_days))),
+}
+truth = cash_bal[test_days]
+for name, path in paths.items():
+    print(f"{name:20s} MAE ${mae(truth, path):9,.0f}   error on 31 Dec ${path[-1] - truth.iloc[-1]:+11,.0f}")
+```
+
+```{python}
+#| label: fig-cash-backtest
+#| fig-cap: "Back-test of the cash balance forecast over the last 90 days of 2025 (sample data). Drift and Holt's trend learn only the average growth of spring and summer. The calendar regression knows pay dates and the busier winter, and follows the actual balance closely."
+fig, ax = plt.subplots(figsize=(8, 4))
+ax.plot(cash_bal["2025-07-01":].index, cash_bal["2025-07-01":], color="grey", lw=1.2, label="actual balance")
+for (name, path), col in zip(paths.items(), [CREMA, BLUE, TEAL]):
+    ax.plot(test_days, path, color=col, lw=2, label=name)
+ax.axvline(origin, color="black", ls=":", lw=1)
+ax.yaxis.set_major_formatter(usd)
+ax.set_ylabel("Cash, account 1000 ($)")
+ax.set_title("Which cash forecast survives 90 days?")
+short_dates(ax)
+ax.legend(fontsize=8)
+plt.show()
+```
+
+Drift and Holt both fall behind. They learned the slower growth of
+spring and summer and know nothing about winter. The regression wins
+because it knows **why** cash moves: the 1st, the 15th, the month end and
+the season. That is a general lesson for finance forecasting. A model of
+the drivers beats a model of the total.
+
+Now the 90-day forecast for 2026. We refit on 15 February to 31 December.
+For the interval we use the spread of the daily flow errors. If each
+day's error is independent with standard deviation $\sigma$, the error of
+a sum of $h$ days has standard deviation $\sigma\sqrt{h}$:
+
+$$
+\hat{B}_{T+h} \pm z\,\sigma\sqrt{h}
+$$
+
+- $\sigma$ is the standard deviation of the model's daily flow errors in
+  the training data.
+- $\sqrt{h}$ makes the band wider the further ahead we look, but more
+  slowly than a straight line.
+
+```{python}
+train_flow = cash_flow["2025-02-15":]
+cash_reg = LinearRegression().fit(cash_features(train_flow.index), train_flow)
+sigma_day = np.std(train_flow - cash_reg.predict(cash_features(train_flow.index)), ddof=1)
+days_2026 = pd.date_range("2026-01-01", periods=90, freq="D")
+h = np.arange(1, 91)
+cash_2026 = cash_bal.iloc[-1] + np.cumsum(cash_reg.predict(cash_features(days_2026)))
+low80, high80 = cash_2026 - 1.28 * sigma_day * np.sqrt(h), cash_2026 + 1.28 * sigma_day * np.sqrt(h)
+low_day = int(np.argmin(low80))
+print(f"forecast cash on {days_2026[-1]:%d %b %Y}: ${cash_2026[-1]:,.0f} "
+      f"(80% range ${low80[-1]:,.0f} to ${high80[-1]:,.0f})")
+print(f"lowest point of the 80% band: ${low80[low_day]:,.0f} on {days_2026[low_day]:%d %b}")
+```
+
+```{python}
+#| label: fig-cash-forecast
+#| fig-cap: "Cash balance forecast for the first 90 days of 2026 with a widening 80% band (sample data). The saw-tooth comes from pay dates: rent on the 1st, payroll on the 15th and payroll, interest and sales tax at month end."
+fig, ax = plt.subplots(figsize=(8, 4))
+recent = cash_bal["2025-10-01":]
+ax.plot(recent.index, recent, color="grey", lw=1.2, label="actual 2025")
+ax.plot(days_2026, cash_2026, color=TEAL, lw=2, label="forecast")
+ax.fill_between(days_2026, low80, high80, color=TEAL, alpha=0.2, label="80% band")
+ax.yaxis.set_major_formatter(usd)
+ax.set_ylabel("Cash, account 1000 ($)")
+ax.set_title("Cash balance: 90 days ahead")
+short_dates(ax)
+ax.legend(fontsize=8, loc="upper left")
+plt.show()
+```
+
+The treasurer now has three numbers for the bank: the expected balance
+at the end of March, a range around it, and the lowest the balance is
+likely to go. The sample company has no big one-off payments. A real
+cash forecast adds known items by hand on their dates: tax payments,
+loan repayments, the new roaster, and the April pay rise from the budget. Forecast the routine, schedule the
+known.
+
+### Wholesale customers' weekly spend
+
+The last quantity is what wholesale customers spend with Riverbend each
+week: invoices on account 4100. Grocery stores and offices order twice a
+week, and order sizes vary a lot.
+
+```{python}
+wholesale_daily = time_array(lines, ["4100"], sign=-1)
+weekly = wholesale_daily.resample("7D", origin="start").sum().iloc[:52]   # 52 full weeks from 1 Jan
+print(f"weekly spend: average ${weekly.mean():,.0f}, std ${weekly.std():,.0f}, "
+      f"lag-1 autocorrelation {autocorr(weekly, 1)[1]:+.2f}")
+```
+
+The lag-1 autocorrelation is close to zero: a big week tells us nothing
+about the next week. When there is no pattern, the best forecast is a
+flat line, and the real work is an honest range. We test four methods
+with walk-forward, one week ahead, over the last 8 weeks.
+
+```{python}
+wk_rows = []
+for i in range(44, 52):                                    # forecast week i from weeks 0..i-1
+    past = weekly.iloc[:i]
+    wk_rows.append({"week": weekly.index[i], "actual": weekly.iloc[i],
+                    "naive": past.iloc[-1], "average": past.mean(),
+                    "moving average 4w": past.iloc[-4:].mean(),
+                    "SES": SimpleExpSmoothing(past, initialization_method="estimated")
+                           .fit().forecast(1).iloc[0]})
+wk = pd.DataFrame(wk_rows).set_index("week")
+for name in ["naive", "average", "moving average 4w", "SES"]:
+    print(f"{name:18s} MAE ${mae(wk.actual, wk[name]):6,.0f}   MAPE {mape(wk.actual, wk[name]):5.1f}%")
+```
+
+The naive forecast is the worst: it chases last week's noise. The
+long-run average and SES, which settles on a small $\alpha$, do best.
+Order sizes are skewed, so a symmetric "plus or minus $z\sigma$" band
+would be wrong. We use the **empirical** 10th and 90th percentiles of
+past weeks instead (quantiles from @sec-ch28).
+
+```{python}
+#| label: fig-wholesale-forecast
+#| fig-cap: "Wholesale customers' weekly spend in 2025 (sample data) and a flat forecast for the next 8 weeks. The band holds the middle 80% of past weeks; it is lopsided because a few large orders pull the top up."
+lo, hi = weekly.quantile([0.10, 0.90])
+future_weeks = pd.date_range(weekly.index[-1] + pd.Timedelta(days=7), periods=8, freq="7D")
+fig, ax = plt.subplots(figsize=(8, 3.8))
+ax.bar(weekly.index, weekly, width=5, color=CREMA, label="actual weekly spend")
+ax.plot(future_weeks, np.repeat(weekly.mean(), 8), color=ORANGE, lw=2.5, label="forecast (average)")
+ax.fill_between(future_weeks, lo, hi, color=ORANGE, alpha=0.2, label="80% range (empirical)")
+ax.yaxis.set_major_formatter(usd)
+ax.set_ylabel("Wholesale invoices per week ($)")
+ax.set_title("Wholesale spend: no pattern, so forecast the level and the range")
+short_dates(ax)
+ax.legend(fontsize=8, loc="upper left")
+plt.show()
+print(f"next 8 weeks: ${8 * weekly.mean():,.0f} expected; one week: ${lo:,.0f} to ${hi:,.0f} (80%)")
+```
+
+This forecast also feeds the cash forecast. Wholesale invoices turn into
+cash about 30 days later, when customers pay. In a full planning model,
+the sales forecast drives receivables, and receivables drive cash. The
+sub-ledgers from @sec-ch11 hold exactly the dates we would need.
+
+## The limits of our forecasts
+
+Every forecast in this chapter rests on assumptions. Say them out loud
+when you present the numbers.
+
+- **One year of data.** We saw the weekly pattern 52 times but the winter
+  pattern only once. The yearly wave in the regression is an assumption
+  ("a smooth cosine, low in summer"), not something the data has proven.
+  A "same week last year" baseline needs at least two years. With one
+  year, we cannot test a yearly seasonal model at all.
+- **The opening entry.** The $\$250,000$ owners' deposit on 1 January is
+  a one-time event. A model that learns it will forecast another one every
+  year. Remove one-time entries (openings, acquisitions, legal settlements)
+  before you train, or model them as known events.
+- **Start-up effects.** In January, supplier and customer payment cycles
+  had not started yet. Data from a ramp-up period does not look like
+  normal operations. We trained cash from mid-February for this reason.
+- **Structural breaks.** A **structural break** is a change that moves the
+  whole pattern: a new cafe opens, prices go up 10%, a big wholesale
+  customer leaves, a pandemic closes the doors. A model trained before
+  the break is wrong after it, and no method can see a break coming in
+  the data. Watch the forecast errors every week. The streaming z-score
+  alerts of @sec-ch32 and the anomaly detection of @sec-ch37 can flag
+  when errors stop looking like noise.
+- **Calendar events.** Our sample data has no holidays. Real cafes close
+  or slow down on 1 January and 25 December, and a regression needs a
+  holiday feature for them.
+
+::: {.callout-warning title="Common mistakes"}
+- **Testing on the training data.** A model always looks good on the data
+  it learned from. Use walk-forward tests on later data.
+- **Shuffling time.** A random train and test split mixes future days
+  into training. For time series, the test must always come after the
+  training data.
+- **Skipping the baseline.** A complex model with 3% MAPE sounds great
+  until you learn that seasonal naive scores 3.8%.
+- **Adding balances.** Monthly cash balances cannot be summed into a
+  "yearly cash". Forecast flows, then add them to a starting balance.
+- **MAPE near zero.** On a series with zero days (weekend wholesale
+  invoices, for example) MAPE divides by zero. Use MAE or forecast weekly
+  totals instead.
+- **A point forecast with no range.** Always show an interval, and check
+  its coverage.
+:::
+
+## Summary
+
+- A **time series** is a list of values at equal time steps. From the
+  ledger we build a **time array** with no gaps: **flows** (income
+  statement, cash flow) fill missing days with zero, **balances**
+  (balance sheet) carry forward.
+- A series has **trend**, **seasonality**, **cycle** and **noise**. STL
+  split Riverbend's cafe sales into a slow yearly wave, a weekly weekend
+  jump of about $\$1,500$, and noise.
+- A **stationary** series behaves the same on every date. The weekly
+  **difference** $y_t - y_{t-7}$ made cafe sales stationary. The **ACF**
+  showed spikes at lags 7, 14, 21 and 28, the weekly cycle Fourier found.
+- **Baselines first**: naive, seasonal naive, moving average. Judge every
+  model with **MAE**, **MAPE** and **RMSE** in **walk-forward** tests.
+- **Exponential smoothing** weights recent days more. **Holt-Winters**
+  adds a trend and a weekly season. **SARIMA** models weekly changes and
+  past surprises. A **regression on calendar features** forecasts from the
+  known calendar. The three tied at about 3% daily error, beating seasonal
+  naive by about a fifth.
+- **Prediction intervals** give a range, and coverage checks keep them
+  honest. Intervals widen with the horizon.
+- For finance quantities, model the **drivers**: forecast expenses by
+  account (contracts are known), cash from daily flows and pay dates, and
+  patternless wholesale spend as a level with an empirical range.
+
+## Try it yourself
+
+1. Add a "same weekday, average of the last four weeks" forecast as a new
+   baseline to `forecast_all()`. Does it beat plain seasonal naive in the
+   walk-forward table?
+2. Change the walk-forward horizon from 7 to 14 days (and the origins to
+   every 14 days). Which model loses the most accuracy as the horizon
+   grows?
+3. Forecast daily **online** sales (account 4200), which grow through the
+   year. Compare Holt-Winters with and without `damped_trend`, and the
+   regression with and without the `t` feature.
+4. Forecast the weekly green coffee spend (debits to account 1200 from
+   source `AP`). Is it closer to cafe sales (a pattern) or to wholesale
+   spend (no pattern)? Check the ACF first.
+
+## Words to remember
+
+| Word | Meaning |
+|------|---------|
+| Time series | Values recorded at equal time steps |
+| Time array | A gap-free table of one value per period, built for forecasting |
+| Flow | An amount over a period (sales, expenses); missing days are zero |
+| Balance | An amount at a moment (cash, receivables); missing days carry forward |
+| Trend | The slow, long-run direction of a series |
+| Seasonality | A pattern that repeats on a fixed calendar, such as weekly |
+| Cycle | Rises and falls with no fixed length |
+| Noise (remainder) | What is left after trend and season; cannot be predicted |
+| Seasonal decomposition | Splitting a series into trend, season and remainder (STL, classical) |
+| Stationary | Average, spread and links to the past do not depend on the date |
+| Differencing | Modelling the change, such as $y_t - y_{t-7}$, instead of the value |
+| ADF test | A hypothesis test for whether a series needs differencing |
+| Autocorrelation (ACF) | Correlation of a series with itself shifted by a lag |
+| Lag | The number of steps between two values in a series |
+| Baseline | A very simple forecast every model must beat |
+| Seasonal naive | Forecast equals the same season last time, such as last Saturday |
+| Forecast origin | The last day of known data when a forecast is made |
+| Horizon | How many steps ahead a forecast looks |
+| MAE, MAPE, RMSE | Average miss in dollars, in percent, and with big misses weighted more |
+| Exponential smoothing | A forecast that weights recent values more, with weights shrinking step by step |
+| Holt-Winters | Exponential smoothing with a level, a trend and a season |
+| ARIMA, SARIMA | Models built from past values (AR), differencing (I) and past surprises (MA), with a seasonal copy |
+| Walk-forward evaluation | Testing a model again and again, moving the forecast origin forward each time |
+| Prediction interval | A range that should hold the actual value with a stated probability |
+| Coverage | The share of actuals that fell inside a prediction interval |
+| Structural break | A change that moves the whole pattern, such as a new cafe or a price rise |

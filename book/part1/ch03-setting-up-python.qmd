@@ -1,0 +1,475 @@
+# Setting up Python {#sec-ch03}
+
+**In this chapter**
+
+- How to install Python on Windows, macOS or Linux.
+- Why every project needs its own virtual environment, and how to make one.
+- How to get this book's code from GitHub and install it with one command.
+- How to work in Jupyter and VS Code.
+- How to run everything on a cloud machine and reach it from a laptop or a tablet.
+
+## A laptop that works on Monday
+
+Many ERP projects have the same first week. New people join the
+team. Each of them spends two or three days getting the
+software to run on their laptop. One has the wrong version of a library.
+One has two copies of Python and does not know which one is running.
+One cannot reach the database from home.
+
+None of this is hard. It is just a lot of small steps, and one wrong step
+can waste a day. This chapter gives you those steps in order, so you can
+run every example in this book in less than an hour.
+
+You have three choices. Pick one, or use more than one.
+
+| Option | Good for | You need |
+|--------|----------|----------|
+| Your own computer | Most readers | Windows, macOS or Linux, about 2 GB of free disk |
+| A cloud virtual machine | Big data later in the book, or a weak laptop | A cloud account (Google Cloud or any other) |
+| A tablet plus a cloud machine | Working from anywhere | An iPad or Android tablet with an SSH app |
+
+## Step 1: Install Python
+
+This book needs **Python 3.10 or newer**. Python is the language. The
+program that runs Python code is called the **interpreter**. First, check
+if you already have a recent version. Open a **terminal** (on Windows,
+open "Terminal" or "PowerShell"; on macOS, open "Terminal") and type:
+
+```bash
+python3 --version        # macOS and Linux
+py --version             # Windows
+```
+
+If you see `Python 3.10` or a higher number, you can skip to step 2.
+
+### Windows
+
+Download the installer from python.org, or use the Windows package
+manager **winget**. A **package manager** is a program that installs and
+updates other programs for you.
+
+```bash
+winget install Python.Python.3.12
+```
+
+If you use the python.org installer, tick the box **"Add python.exe to
+PATH"** on the first screen. **PATH** is the list of folders where your
+terminal looks for programs. If Python is not on the PATH, the terminal
+says "command not found".
+
+### macOS
+
+macOS may come with an old Python for its own use. Do not use that one.
+Install a new one from python.org, or with the Homebrew package manager:
+
+```bash
+brew install python@3.12
+```
+
+### Linux
+
+Most Linux systems already have Python 3. On Debian or Ubuntu, add the
+parts for virtual environments and pip:
+
+```bash
+sudo apt update
+sudo apt install python3 python3-venv python3-pip git
+```
+
+## Step 2: Get the code from GitHub
+
+All the code and all the chapters of this book live in one **repository**
+on GitHub. A repository (or "repo") is a folder whose full history is
+saved by **Git**, a version control tool. Git remembers every change, so
+you can go back to any earlier version.
+
+The book's repository holds everything: the chapters, the Python code
+and the tests. It is at <https://github.com/AmitXShukla/GeneralLedger>,
+and the link is also in the description of every video. **Clone** the
+repository, which means you download it together with its full history:
+
+```bash
+git clone https://github.com/AmitXShukla/GeneralLedger.git general-ledger
+cd general-ledger
+```
+
+The latest version is on the **main branch**. A branch is a separate
+line of work inside one repository. Here is what you will find inside
+the folder.
+
+```{mermaid}
+%%| label: fig-repo-layout
+%%| fig-cap: "The folders of the book's repository."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart TB
+    P["general-ledger/"] --> B["book/<br/>one .qmd file per chapter"]
+    P --> S["src/erp_gl/<br/>accounts.py, journal.py,<br/>ledger.py, sample_data.py, store.py"]
+    P --> T["tests/<br/>automatic checks for erp_gl"]
+    P --> Y["pyproject.toml<br/>package name and dependencies"]
+    P --> G[".github/workflows/<br/>builds the book website"]
+```
+
+- `book/` holds the chapters you are reading. Each chapter is a Quarto
+  file (`.qmd`): text and Python code in one file.
+- `src/erp_gl/` is the Python package we build in this book. In
+  @sec-ch01 you already used `build_sample_ledger()` from it.
+- `tests/` holds automatic checks. They prove the ledger still works
+  after a change.
+- `pyproject.toml` tells pip the package name and which other packages
+  it needs.
+
+### Tags: one for each chapter
+
+Each chapter has a YouTube video. The code changes as the book goes on,
+so the repository has a **tag** for each chapter: `ch01`, `ch02`, `ch03`
+and so on. A tag is a name for one exact moment in the history of the
+repo. If you watch the video for chapter 4, switch to the tag `ch04`, and
+your code is the same as the code in the video.
+
+```bash
+git tag                          # list all tags
+git switch --detach ch04         # look at the code as it was at chapter 4
+git switch -c my-ch04 ch04       # or start your own branch from that point
+git switch main                  # go back to the latest version
+```
+
+Make your own branch when you want to change code and keep your changes.
+You can always come back to `main` for the latest version.
+
+## Step 3: Create a virtual environment
+
+A **virtual environment** is a private folder of Python packages for one
+project. Without it, every project on your computer shares the same
+packages. Then one project needs pandas 2 and another needs pandas 1,
+and one of them breaks.
+
+In practice, many "it works on my machine" problems come from
+missing virtual environments. Make one for every project. It takes ten
+seconds.
+
+Python has a tool for this built in, called **venv**. Run these commands
+inside the `general-ledger` folder:
+
+```bash
+python3 -m venv .venv               # create the environment (Windows: py -m venv .venv)
+source .venv/bin/activate           # turn it on, macOS and Linux
+.venv\Scripts\activate              # turn it on, Windows
+```
+
+After you **activate** the environment, your terminal prompt starts with
+`(.venv)`. Now `python` and `pip` point to the copies inside `.venv`, not
+to the system ones. To turn it off, type `deactivate`.
+
+You must activate the environment each time you open a new terminal.
+
+## Step 4: Install the book's code
+
+**pip** is Python's package installer. It downloads packages from the
+Python Package Index (PyPI) and installs them into the active
+environment. One command installs our `erp_gl` package and everything it
+needs (pandas, numpy, matplotlib, Faker, SQLAlchemy and openpyxl):
+
+```bash
+pip install --upgrade pip
+pip install -e .
+```
+
+The dot means "the package in this folder". The `-e` flag means
+**editable**. pip does not copy the code. It links to the `src/erp_gl`
+folder instead. When you change a file in `src/erp_gl`, Python uses your
+change at once. You do not need to install again. This is how we will
+grow the package chapter by chapter.
+
+Then install Jupyter, which we use to run code interactively:
+
+```bash
+pip install jupyterlab ipykernel
+```
+
+Later chapters also read web pages and talk to a Postgres database.
+The file `requirements.txt` lists every extra tool the whole book uses,
+so you can install them all at once:
+
+```bash
+pip install -r requirements.txt
+```
+
+## Step 5: Jupyter
+
+**Jupyter** is a tool that runs Python in your web browser. You write
+code in small boxes called **cells**, run one cell at a time and see the
+result right under it: a number, a table or a chart. A file of cells is
+called a **notebook** (`.ipynb`). This is how most data work in finance
+is done today.
+
+There are two versions:
+
+- **Jupyter Notebook**: the classic, simple one.
+- **JupyterLab**: the newer one, with a file browser, tabs and a terminal.
+
+Start JupyterLab from the `general-ledger` folder, with the environment
+active:
+
+```bash
+jupyter lab
+```
+
+Your browser opens at an address like `http://localhost:8888/lab`.
+**localhost** means "this same computer". The number 8888 is the **port**,
+a numbered door on a computer that one program listens on. Make a new
+notebook and type:
+
+```python
+from erp_gl.sample_data import build_sample_ledger
+gl = build_sample_ledger()
+gl.trial_balance()
+```
+
+If you see a table of accounts, your setup works.
+
+## Step 6: VS Code
+
+Notebooks are good for exploring. For writing a package, you want a code
+editor. **VS Code** (Visual Studio Code) is a free editor from Microsoft
+that runs on Windows, macOS and Linux. Install two **extensions** (add-ons)
+from the Extensions panel:
+
+| Extension | What it adds |
+|-----------|--------------|
+| Python (Microsoft) | Running, debugging and checking Python code |
+| Jupyter (Microsoft) | Opening and running `.ipynb` notebooks inside VS Code |
+
+Then open the `general-ledger` folder with **File > Open Folder**. Press
+`Ctrl+Shift+P` (or `Cmd+Shift+P` on a Mac), type "Python: Select
+Interpreter" and pick the one inside `.venv`. Now VS Code runs your code
+with the same packages as your terminal.
+
+You can also open the chapter files in `book/` and run their code cells
+one by one, if you install the Quarto extension.
+
+## Option: a cloud virtual machine
+
+Later in the book we work with millions of journal lines, and in books 3
+and 4 we train machine learning models. A small laptop can be slow for
+this. A **virtual machine (VM)** in the cloud is a computer that you rent
+by the hour from a company such as Google Cloud, AWS or Azure. You can
+make it as big as you need, and switch it off when you are done.
+
+The old version of this book had a section called "iPad is my next
+computer". The idea still holds. The heavy work runs on the VM. Your own
+device, even a tablet, only shows the screen. You can open a
+notebook on a tablet late at night, with the real work running on a
+machine in a data center.
+
+### How it connects
+
+You should never open Jupyter directly to the internet. Anyone who finds
+the address could run code on your machine. Instead we use an **SSH
+tunnel**. **SSH** (Secure Shell) is a safe, encrypted way to log in to
+another computer. A tunnel sends one port on your device, through that
+safe connection, to a port on the VM.
+
+```{mermaid}
+%%| label: fig-ssh-tunnel
+%%| fig-cap: "Your browser talks to localhost:8888. The SSH tunnel carries that traffic safely to Jupyter running on the cloud VM."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    subgraph Device["Your laptop or tablet"]
+        BR["Web browser<br/>localhost:8888"]
+        SC["SSH client"]
+    end
+    subgraph Cloud["Cloud VM"]
+        SD["SSH server<br/>port 22"]
+        JL["JupyterLab<br/>port 8888"]
+        PK["general-ledger<br/>+ .venv + erp_gl"]
+    end
+    BR --> SC
+    SC == "encrypted SSH tunnel" ==> SD
+    SD --> JL
+    JL --> PK
+```
+
+### Create the VM
+
+Here are the steps on Google Cloud. Other clouds have the same steps with
+different names. First install the `gcloud` command-line tool and log in.
+Then create a small Debian Linux VM:
+
+```bash
+gcloud compute instances create gl-book \
+    --zone=us-west1-b \
+    --machine-type=e2-standard-2 \
+    --image-family=debian-12 \
+    --image-project=debian-cloud
+```
+
+`e2-standard-2` has 2 CPUs and 8 GB of memory. It is enough for this
+book. You can resize it later.
+
+### Log in and set up
+
+Log in to the VM with SSH. Google Cloud creates the SSH keys for you:
+
+```bash
+gcloud compute ssh gl-book --zone=us-west1-b
+```
+
+You are now in a terminal on the VM. Repeat steps 1 to 4 there: install
+Python and Git with `apt`, clone the repo, create `.venv` and run
+`pip install -e .`. Then start Jupyter without a browser, because the VM
+has no screen:
+
+```bash
+jupyter lab --no-browser --port 8888
+```
+
+Jupyter prints an address with a **token**, a long secret code, like
+`http://localhost:8888/lab?token=3f9a...`. Copy it.
+
+### Open the tunnel
+
+Open a second terminal on your own device and start the tunnel:
+
+```bash
+gcloud compute ssh gl-book --zone=us-west1-b -- -N -L 8888:localhost:8888
+```
+
+If you use plain SSH instead of `gcloud`, the same tunnel looks like this:
+
+```bash
+ssh -N -L 8888:localhost:8888 your_user@VM_EXTERNAL_IP
+```
+
+`-L 8888:localhost:8888` means: "send my port 8888 to port 8888 on the
+VM". `-N` means "do not open a shell, just keep the tunnel open". Now
+paste the address with the token into your browser. You see JupyterLab,
+but the code runs on the VM.
+
+### From a tablet
+
+On an iPad or Android tablet, install an SSH app that supports **port
+forwarding** (the same thing as an SSH tunnel). Blink Shell and Termius
+are two common ones. Add the VM, add a forward from local port 8888 to
+`localhost:8888`, connect, and open the token address in the tablet's
+browser.
+
+If you want a full editor on the tablet, VS Code can help too. Install
+the VS Code command-line tool on the VM and run `code tunnel`. It prints a
+link to `vscode.dev`. Open that link in the tablet's browser and you get
+VS Code in the browser, working on the VM's files.
+
+::: {.callout-warning title="Stop the VM when you finish"}
+A running VM costs money every hour, even when you are asleep. When you
+finish, stop it:
+
+```bash
+gcloud compute instances stop gl-book --zone=us-west1-b
+```
+
+A stopped VM keeps its disk and your files. Start it again with
+`gcloud compute instances start`. A forgotten test server can
+cost a team more than a month of a developer's coffee budget.
+:::
+
+## Keep your work in sync with GitHub
+
+If you work on more than one device, let Git move your work between them.
+Make your own copy of the repository on GitHub (a **fork**), clone your
+fork on each device, and push your changes:
+
+```bash
+git switch -c my-work             # your own branch
+git add src/erp_gl/ledger.py
+git commit -m "Try a new trial balance format"
+git push -u origin my-work
+```
+
+On the other device, run `git pull` and you have the same code. Never
+commit the `.venv` folder. It is big, and each machine builds its own.
+
+## Check your environment
+
+Here is the last step. Run this cell in Jupyter, in VS Code or as a
+script. It prints your Python version and checks that every package this
+book needs can be imported.
+
+```{python}
+import sys
+import platform
+from importlib import import_module
+from importlib.metadata import version, PackageNotFoundError
+
+print(f"Python {platform.python_version()} on {platform.system()}")
+print("Python 3.10 or newer:", sys.version_info >= (3, 10))
+
+for name, dist in [("pandas", "pandas"), ("numpy", "numpy"),
+                   ("matplotlib", "matplotlib"), ("faker", "faker"),
+                   ("erp_gl", "erp-gl")]:
+    try:
+        import_module(name)
+        print(f"  {name:<11} OK   version {version(dist)}")
+    except (ImportError, PackageNotFoundError) as err:
+        print(f"  {name:<11} MISSING  ({err})")
+```
+
+If every line says `OK`, you are ready. If a line says `MISSING`, check
+that the virtual environment is active (`which python` on macOS and Linux,
+`where python` on Windows, should point inside `.venv`), then run
+`pip install -e .` again.
+
+::: {.callout-tip title="Common mistakes"}
+- **Two Pythons.** You installed packages with one Python and run Jupyter
+  with another. Always activate `.venv` first.
+- **Forgot to activate.** The prompt does not start with `(.venv)`.
+- **Wrong folder.** `pip install -e .` must run in the folder that holds
+  `pyproject.toml`.
+- **Jupyter kernel.** In Jupyter or VS Code, the selected **kernel** (the
+  Python that runs the notebook) must be the one inside `.venv`.
+:::
+
+## Summary
+
+- This book needs Python 3.10 or newer. Install it from python.org or a
+  package manager such as winget, Homebrew or apt.
+- The code and chapters live in one repository. The `main` branch has the
+  latest version, and tags `ch01`, `ch02` and so on match the videos.
+- Make one virtual environment per project with `python -m venv .venv`,
+  and activate it in every new terminal.
+- `pip install -e .` installs `erp_gl` in editable mode, so your changes
+  work at once.
+- Use Jupyter to explore and VS Code to write the package.
+- A cloud VM plus an SSH tunnel lets you work from any device, even a
+  tablet. Stop the VM when you finish.
+
+## Try it yourself
+
+1. Run the environment check above. Then deactivate the environment and
+   run it again with the system Python. What changes?
+2. Switch to the tag `ch01`, open `book/part1/ch01-what-is-erp.qmd` and
+   run its code cells in VS Code. Switch back to `main`.
+3. Open `src/erp_gl/accounts.py` and change the name of account 6300 from
+   "Marketing" to "Marketing and Events". Restart your notebook kernel and
+   print `gl.chart["6300"].name`. Did you need to install again? Undo the
+   change afterwards.
+4. If you have a cloud account, create the smallest VM you can, open a
+   tunnel and run one notebook cell on it. Then stop the VM.
+
+## Words to remember
+
+| Word | Meaning |
+|------|---------|
+| Interpreter | The program that runs Python code |
+| Terminal | A window where you type commands |
+| Package manager | A program that installs and updates other programs |
+| PATH | The list of folders where the terminal looks for programs |
+| Repository (repo) | A folder whose full history is saved by Git |
+| Branch | A separate line of work inside a repository |
+| Tag | A fixed name for one moment in a repository's history |
+| Virtual environment | A private folder of packages for one project |
+| pip | Python's package installer |
+| Editable install | An install that links to your source folder instead of copying it |
+| Jupyter | A tool to run Python in the browser, one cell at a time |
+| Kernel | The Python process that runs a notebook's code |
+| Virtual machine (VM) | A computer you rent in the cloud |
+| SSH tunnel | A safe connection that forwards a port from your device to another computer |
+| Port | A numbered door on a computer that one program listens on |

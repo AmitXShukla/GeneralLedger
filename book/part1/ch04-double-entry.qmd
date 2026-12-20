@@ -1,0 +1,612 @@
+# Double-entry bookkeeping in plain Python {#sec-ch04}
+
+**In this chapter**
+
+- What debits and credits really are, starting from zero.
+- The five types of accounts, and which side makes each one grow.
+- Why every balanced entry keeps the accounting equation true, with a proof in code.
+- Why we never store money as a float, and use `Decimal` instead.
+- How to build a tiny ledger with plain dicts and lists, then the same ledger with `erp_gl`.
+
+## Riverbend's first week
+
+It is the first week of December 2024. Riverbend Coffee Roasters is not
+open yet. The two owners have a plan, a bank account and a lot of
+paperwork. During this week, five things happen:
+
+1. The owners put $330,000 of their own money into the company's bank account.
+2. The company buys a coffee roaster for $180,000. The bank lends $100,000
+   of it. The company pays the other $80,000 from its bank account.
+3. A supplier delivers green (unroasted) coffee beans worth $12,000. The
+   supplier sends a bill, to be paid later.
+4. The flagship cafe opens for a test day and sells $2,450.35 of coffee,
+   paid in cash.
+5. At the end of the week, the company pays the supplier's bill.
+
+Each of these is a **business event**: something that changes the
+company's money. In this chapter we record these five events the way
+every accountant in the world has recorded events for more than 500
+years. Then we write the same thing in Python.
+
+## Every event has two sides
+
+Look at event 1. The bank account grows by $330,000. But that is only
+half of the story. The money came from somewhere: the owners. The company
+now owes this money to its owners, in a way. So two things changed:
+
+- The company has more **cash** (something it owns).
+- The owners have a bigger **claim** on the company (their equity).
+
+This is true for every event. Money always comes from somewhere and goes
+somewhere. **Double-entry bookkeeping** is the method of recording both
+sides of every event. An Italian monk and mathematician, Luca Pacioli,
+described it in a book in 1494. Every ERP system still works this way
+today.
+
+In double-entry bookkeeping, the two sides are called **debit** and
+**credit**.
+
+- **Debit** (short: Dr) means the **left** side.
+- **Credit** (short: Cr) means the **right** side.
+
+That is all. Debit does not mean "bad" or "minus". Credit does not mean
+"good" or "plus". They are just the names of two columns. Whether a debit
+makes an account go up or down depends on the type of account.
+
+::: {.callout-tip title="Why your bank says the opposite"}
+When you put money into your bank account, the bank says it "credited"
+your account. That sounds like the opposite of this chapter. It is not.
+The bank looks at the account from its own side. For the bank, your money
+is a debt: it owes you that money. So in the bank's books your account is
+a liability, and liabilities grow with a credit. In the company's own
+books, the same cash is an asset, and it grows with a debit.
+:::
+
+The diagram below shows how one event travels through the books. We
+will build each of these boxes in this chapter.
+
+```{mermaid}
+%%| label: fig-double-entry-flow
+%%| fig-cap: "One business event becomes a balanced journal entry, which updates the accounts and, in the end, the trial balance."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    EV["Business event<br/>buy a roaster"] --> JE["Journal entry<br/>Dr Roasting Equipment 180,000<br/>Cr Bank Loan 100,000<br/>Cr Cash 80,000"]
+    JE --> CHK{"Debits =<br/>credits?"}
+    CHK -- yes --> TA["T-accounts<br/>1500, 2500, 1000"]
+    CHK -- no --> REJ["Reject the entry"]
+    TA --> TB["Trial balance"]
+```
+
+## The five types of accounts
+
+An **account** is a named bucket that collects all the amounts of one
+kind, such as "Cash" or "Bank Loan". Every account has one of five types.
+For each type, one side makes the balance grow. That side is called the
+**normal balance** of the account.
+
+| Account type | What it means | Riverbend example | Increases with | Normal balance |
+|--------------|---------------|-------------------|----------------|----------------|
+| Asset | What the company owns | 1000 Cash - Operating Bank | Debit | Debit |
+| Expense | Money used up to run the business | 5000 Cost of Goods Sold | Debit | Debit |
+| Liability | What the company owes to others | 2500 Bank Loan | Credit | Credit |
+| Equity | What belongs to the owners | 3000 Owner Capital | Credit | Credit |
+| Revenue | Money earned from customers | 4000 Cafe Sales | Credit | Credit |
+
+So there are two groups:
+
+- **Debit-normal** accounts: assets and expenses.
+- **Credit-normal** accounts: liabilities, equity and revenue.
+
+To make an account smaller, you post to the other side. To reduce cash,
+you credit it. To reduce a loan, you debit it.
+
+## The accounting equation, expanded
+
+In @sec-ch01 we met the accounting equation, $A = L + E$. Revenue and
+expenses were hidden inside equity. Profit belongs to the owners, so it
+is part of equity. Let's take them out and show them on their own:
+
+$$
+A = L + E + (R - X)
+$$
+
+- $A$ is total assets.
+- $L$ is total liabilities.
+- $E$ is the owners' equity: the money they put in, plus profit kept from
+  earlier years.
+- $R$ is total revenue in the current period.
+- $X$ is total expenses in the current period.
+- $R - X$ is the profit of the current period.
+
+Now move $X$ to the left side:
+
+$$
+A + X = L + E + R
+$$
+
+Look at this carefully. On the left are the two debit-normal types. On
+the right are the three credit-normal types. This is why the table above
+looks the way it does. Debits grow the left side of the equation.
+Credits grow the right side.
+
+### The balance rule
+
+The rule that keeps the equation true is very short. In every journal
+entry, the debits must equal the credits:
+
+$$
+\sum \text{debits} = \sum \text{credits}
+$$
+
+- $\sum$ (the Greek capital letter "sigma") means "add up all of them".
+- "debits" are the amounts on the left side of the entry's lines.
+- "credits" are the amounts on the right side of the entry's lines.
+
+An entry can have two lines or twenty. The rule is always the same.
+
+Why does this rule protect the equation? Give each line $j$ a signed
+amount $a_j = d_j - c_j$, where $d_j$ is its debit and $c_j$ is its
+credit. A balanced entry means $\sum_j a_j = 0$. Every line lands on one
+account. Debit-normal accounts add $a_j$ to the left side of
+$A + X = L + E + R$. Credit-normal accounts add $-a_j$ to the right side.
+So the entry changes the left side minus the right side by exactly
+$\sum_j a_j$, which is zero. If the equation was true before the entry,
+it is still true after it. We will check this with code below.
+
+## Never use floats for money
+
+Before we write a ledger, we must choose how to store amounts. Python's
+normal number with a decimal point is the **float**. Floats are fast, but
+they cannot store most decimal fractions exactly. They store the nearest
+binary number instead.
+
+```{python}
+print(0.1 + 0.2)
+print(0.1 + 0.2 == 0.3)
+
+running_total = 0.0
+for _ in range(10):                 # add up ten coins of 10 cents
+    running_total += 0.10
+print(running_total, running_total == 1.00)
+```
+
+The error is tiny, but in accounting tiny is not acceptable. A ledger
+with a million lines adds up a million tiny errors. Worse, a check like
+"debits equal credits" can fail for a correct entry, or pass for a wrong
+one. A month-end close can stop for a day because of a one-cent
+difference that came from floats in a spreadsheet export.
+
+Python's standard library has the answer: the **`Decimal`** type. It
+stores decimal numbers exactly, the way we write them on paper.
+
+```{python}
+from decimal import Decimal
+from erp_gl import money
+
+print(Decimal(0.1))                                   # built from a float: already wrong
+print(Decimal("0.1") + Decimal("0.2") == Decimal("0.3"))  # built from text: exact
+print(money(0.1), money("2.675"), round(2.675, 2))
+```
+
+Two lessons from this cell:
+
+- Always build a `Decimal` from a string, `Decimal("0.1")`, never from a
+  float. The float is already wrong before `Decimal` sees it.
+- Our package has a small helper, `erp_gl.money()`. It turns any value
+  into a `Decimal` with exactly two decimal places (cents). It passes the
+  value through `str()` first, and rounds half up, the way people expect.
+  Python's `round(2.675, 2)` gives `2.67` because of the float problem.
+  `money("2.675")` gives `2.68`.
+
+## A tiny ledger with dicts and lists
+
+Now we build a ledger with nothing but Python dicts, lists and `Decimal`.
+No classes, no packages. This is the whole idea of double entry in about
+40 lines.
+
+::: {.callout-note title="This is sample data"}
+Riverbend Coffee Roasters is not a real company, and these five events
+are made up. They follow the usual first week of a small business: the
+owners fund it, it buys equipment with a bank loan, it buys stock from a
+supplier on 14-day terms, it sells for cash, and it pays the supplier.
+The supplier name, Jones PLC, comes from the same Faker list that
+`erp_gl` uses for Riverbend's vendors.
+Later in this chapter we also generate random entries with numpy and a
+fixed seed, to test our ledger. Real ledgers are made of exactly these
+kinds of entries.
+:::
+
+First, a small chart of accounts. We use the same account numbers as
+`erp_gl`'s chart. @sec-ch05 explains the numbering in detail.
+
+```{python}
+ACCOUNTS = {
+    "1000": ("Cash - Operating Bank", "asset"),
+    "1200": ("Inventory - Green Coffee", "asset"),
+    "1500": ("Roasting Equipment", "asset"),
+    "2000": ("Accounts Payable", "liability"),
+    "2500": ("Bank Loan", "liability"),
+    "3000": ("Owner Capital", "equity"),
+    "4000": ("Cafe Sales", "revenue"),
+    "5000": ("Cost of Goods Sold", "expense"),
+}
+NORMAL = {"asset": "debit", "expense": "debit",
+          "liability": "credit", "equity": "credit", "revenue": "credit"}
+```
+
+Next, the journal. The **journal** is the list of all entries, in the
+order they happened. Each entry is a dict with a header (date and
+description) and a list of lines. The function `post()` checks the
+balance rule before it accepts an entry.
+
+```{python}
+journal = []      # every posted entry, in order
+
+def line(account, debit="0.00", credit="0.00"):
+    return {"account": account, "debit": Decimal(debit), "credit": Decimal(credit)}
+
+def post(entry_date, description, *lines):
+    debits = sum(l["debit"] for l in lines)
+    credits = sum(l["credit"] for l in lines)
+    if debits != credits:
+        raise ValueError(f"'{description}' is not balanced: "
+                         f"debits {debits}, credits {credits}")
+    entry = {"entry_id": len(journal) + 1, "date": entry_date,
+             "description": description, "lines": list(lines)}
+    journal.append(entry)
+    return entry
+```
+
+### Event 1: the owners invest cash
+
+Cash is an asset and goes up, so we debit it. Owner Capital is equity and
+goes up, so we credit it.
+
+```{python}
+post("2024-12-02", "Owners invest cash",
+     line("1000", debit="330000.00"),
+     line("3000", credit="330000.00"));
+```
+
+### Event 2: buy the roaster with a loan
+
+The roaster is a new asset, so we debit Roasting Equipment for the full
+price. Two things pay for it. The bank loan is a liability that goes up,
+so we credit it. Cash goes down, so we credit it too. This entry has three
+lines. Two credits together equal one debit.
+
+```{python}
+post("2024-12-02", "Buy coffee roaster, part financed by bank loan",
+     line("1500", debit="180000.00"),
+     line("2500", credit="100000.00"),
+     line("1000", credit="80000.00"));
+```
+
+### Event 3: buy green coffee on credit
+
+We receive beans, an asset, so we debit inventory. We have not paid yet.
+We owe the supplier, so we credit **Accounts Payable**, the liability
+account for unpaid supplier bills.
+
+```{python}
+post("2024-12-03", "Green coffee, bill BILL-5001 from Jones PLC",
+     line("1200", debit="12000.00"),
+     line("2000", credit="12000.00"));
+```
+
+### Event 4: sell coffee for cash
+
+A sale is really two events. First, the customer pays us: cash goes up
+(debit) and we earn revenue (credit). Second, the coffee we sold is gone
+from inventory. Its cost becomes an expense, **Cost of Goods Sold**
+(debit), and inventory goes down (credit). To keep this week simple, we
+ignore sales tax and the roasting step.
+
+```{python}
+post("2024-12-05", "Test day sales, flagship cafe",
+     line("1000", debit="2450.35"),
+     line("4000", credit="2450.35"))
+post("2024-12-05", "Cost of coffee sold on test day",
+     line("5000", debit="735.10"),
+     line("1200", credit="735.10"));
+```
+
+### Event 5: pay the supplier
+
+We pay the bill. The debt to the supplier goes away, so we debit Accounts
+Payable. Cash goes down, so we credit it.
+
+```{python}
+post("2024-12-06", "Pay Jones PLC, BILL-5001",
+     line("2000", debit="12000.00"),
+     line("1000", credit="12000.00"));
+```
+
+Here is the whole journal as a table. Each row is one line.
+
+```{python}
+import pandas as pd
+
+rows = [{"entry_id": e["entry_id"], "date": e["date"], "description": e["description"],
+         "account": l["account"], "account_name": ACCOUNTS[l["account"]][0],
+         "debit": l["debit"], "credit": l["credit"]}
+        for e in journal for l in e["lines"]]
+pd.DataFrame(rows)
+```
+
+### What happens with a mistake
+
+Suppose a clerk types the wrong amount on one side.
+
+```{python}
+try:
+    post("2024-12-06", "Electricity bill",
+         line("5000", debit="420.00"),
+         line("2000", credit="402.00"))
+except ValueError as err:
+    print("Rejected:", err)
+print("Entries in journal:", len(journal))
+```
+
+`post()` refuses the entry. The journal still has six entries. A real
+ERP does the same: it will not post an entry that does not balance.
+@sec-ch08 looks at entry checks in much more depth.
+
+## T-accounts
+
+Accountants like to draw each account as a big letter T. The account
+name goes on top. Debits go on the left, credits on the right. This is
+called a **T-account**. It is a quick way to see everything that touched
+one account. Let's print T-accounts from our journal.
+
+```{python}
+def t_account(account):
+    name = ACCOUNTS[account][0]
+    left = [(e["entry_id"], l["debit"]) for e in journal for l in e["lines"]
+            if l["account"] == account and l["debit"]]
+    right = [(e["entry_id"], l["credit"]) for e in journal for l in e["lines"]
+             if l["account"] == account and l["credit"]]
+    print(f"{account} {name}".center(45))
+    print("-" * 45)
+    for i in range(max(len(left), len(right))):
+        d = f"#{left[i][0]} {left[i][1]:>13,.2f}" if i < len(left) else ""
+        c = f"#{right[i][0]} {right[i][1]:>13,.2f}" if i < len(right) else ""
+        print(f"{d:>21} | {c:<21}")
+    print("-" * 45)
+    net = sum(a for _, a in left) - sum(a for _, a in right)
+    side = "debit" if net >= 0 else "credit"
+    print(f"Balance: {abs(net):,.2f} {side}\n")
+
+t_account("1000")
+t_account("2000")
+```
+
+Read the Cash T-account. Money came in from the owners (#1) and from
+sales (#4). Money went out for the roaster (#2) and for the supplier
+(#6). The balance is a debit, which is normal for an asset.
+
+Accounts Payable went up by $12,000 when the bill arrived and down by
+the same amount when we paid. Its balance is zero. That is exactly what
+we want: we owe the supplier nothing.
+
+## Balances and the proof
+
+The **balance** of an account is its total debits minus its total
+credits. We show it on the account's normal side, so it is usually a
+positive number.
+
+```{python}
+def balances(journal):
+    net = {}                                   # debit minus credit, per account
+    for e in journal:
+        for l in e["lines"]:
+            net[l["account"]] = net.get(l["account"], Decimal("0")) + l["debit"] - l["credit"]
+    return net
+
+def normal_balance(account, net):
+    return net if NORMAL[ACCOUNTS[account][1]] == "debit" else -net
+
+for acct, net in sorted(balances(journal).items()):
+    print(f"{acct} {ACCOUNTS[acct][0]:<26} {normal_balance(acct, net):>12,.2f}")
+```
+
+Now we prove that the accounting equation held after **every** entry. We
+replay the journal one entry at a time and calculate $A$, $L$, $E$, $R$
+and $X$ each time.
+
+```{python}
+def equation_parts(entries):
+    totals = {t: Decimal("0") for t in NORMAL}
+    for acct, net in balances(entries).items():
+        totals[ACCOUNTS[acct][1]] += normal_balance(acct, net)
+    return totals
+
+proof = []
+for n in range(1, len(journal) + 1):
+    p = equation_parts(journal[:n])
+    right = p["liability"] + p["equity"] + (p["revenue"] - p["expense"])
+    proof.append({"after entry": n, "A": p["asset"], "L": p["liability"],
+                  "E": p["equity"], "R": p["revenue"], "X": p["expense"],
+                  "L + E + (R - X)": right, "holds": p["asset"] == right})
+pd.DataFrame(proof)
+```
+
+The last column says `True` every time. Assets after the first week are
+\$431,715.25. That is cash of \$240,450.35, beans of \$11,264.90 and
+the roaster of \$180,000. On the other side: a loan of \$100,000,
+owners' capital of \$330,000, and a small profit of \$1,715.25 from the
+test day.
+
+Five entries are not much of a test. Let's generate 1,000 random entries.
+Each one has two to five lines on random accounts, with random amounts in
+cents. Each one is balanced. After every single entry, we check the
+equation again.
+
+```{python}
+import numpy as np
+
+rng = np.random.default_rng(42)          # fixed seed: same test every run
+test_journal = []
+for i in range(1_000):
+    accts = rng.choice(list(ACCOUNTS), size=rng.integers(2, 6), replace=False)
+    cents = rng.integers(1, 500_000, size=len(accts) - 1)       # debit lines
+    lines = [line(a, debit=str(Decimal(int(c)) / 100)) for a, c in zip(accts, cents)]
+    lines.append(line(accts[-1], credit=str(Decimal(int(cents.sum())) / 100)))
+    test_journal.append({"entry_id": i, "lines": lines})
+
+ok = 0
+for n in range(1, len(test_journal) + 1):
+    p = equation_parts(test_journal[:n])
+    ok += p["asset"] == p["liability"] + p["equity"] + p["revenue"] - p["expense"]
+print(f"Equation held after {ok} of {len(test_journal)} random entries")
+```
+
+It held 1,000 times out of 1,000. Our ledger does not trust each entry.
+It trusts the rule. As long as every entry balances, the books balance.
+
+## The version we will grow through the book
+
+Dicts and lists show the idea clearly. But a real ledger needs more:
+departments, locations, sources, posting status, closed periods and much
+better checks. That is why we wrote the `erp_gl` package. Here are the
+same six entries, written with its `JournalEntry` and `Ledger` classes.
+
+```{python}
+from datetime import date
+from erp_gl import JournalEntry, Ledger
+
+gl = Ledger()
+gl.post(JournalEntry(date(2024, 12, 2), "Owners invest cash", reference="CAP-001")
+        .debit("1000", "330000.00").credit("3000", "330000.00"))
+gl.post(JournalEntry(date(2024, 12, 2), "Buy coffee roaster", reference="FA-001")
+        .debit("1500", "180000.00").credit("2500", "100000.00").credit("1000", "80000.00"))
+gl.post(JournalEntry(date(2024, 12, 3), "Green coffee", source="AP", reference="BILL-5001")
+        .debit("1200", "12000.00").credit("2000", "12000.00"))
+gl.post(JournalEntry(date(2024, 12, 5), "Test day sales", source="POS")
+        .debit("1000", "2450.35", location="SEA").credit("4000", "2450.35", location="SEA"))
+gl.post(JournalEntry(date(2024, 12, 5), "Cost of coffee sold", source="INV")
+        .debit("5000", "735.10").credit("1200", "735.10"))
+gl.post(JournalEntry(date(2024, 12, 6), "Pay supplier", source="AP", reference="BILL-5001")
+        .debit("2000", "12000.00").credit("1000", "12000.00"))
+
+print("Cash balance:", gl.balance("1000"))
+```
+
+The ideas are the same. `debit()` and `credit()` add lines. `gl.post()`
+checks the entry and adds it to the ledger. `gl.balance()` returns the
+balance on the normal side, as a `Decimal`. The **trial balance** lists
+every account with its debit or credit balance. If the books are right,
+the two columns have the same total.
+
+```{python}
+tb = gl.trial_balance()
+print(tb.to_string(index=False))
+print(f"\nTotal debits:  {tb.debit.sum():>12,.2f}")
+print(f"Total credits: {tb.credit.sum():>12,.2f}")
+```
+
+Let's check that both ledgers agree, account by account.
+
+```{python}
+plain = {a: normal_balance(a, n) for a, n in balances(journal).items()}
+same = all(gl.balance(a) == amount for a, amount in plain.items())
+print("Plain Python ledger and erp_gl agree:", same)
+```
+
+Finally, a picture of Riverbend after its first week. Each bar is one
+account, on its normal side, coloured by account type.
+
+```{python}
+#| label: fig-first-week-balances
+#| fig-cap: "Riverbend's account balances after its first week, shown on each account's normal side and coloured by account type (sample data)."
+import matplotlib.pyplot as plt
+
+colors = {"asset": "#6f4e37", "liability": "#c0504d", "equity": "#3b7d6e",
+          "revenue": "#c8a27c", "expense": "#7f7f7f"}
+chart = gl.chart
+accts = [a for a in sorted(plain) if gl.balance(a) != 0]
+values = [float(gl.balance(a)) for a in accts]
+
+fig, ax = plt.subplots(figsize=(8, 4))
+ax.barh([f"{a} {chart[a].name}" for a in accts], values,
+        color=[colors[chart[a].type.value] for a in accts])
+ax.invert_yaxis()
+ax.set_xscale("log")                      # amounts range from $735 to $330,000
+ax.set_xlim(100, 1_000_000)
+ax.set_xlabel("Balance on the normal side (USD, log scale)")
+ax.set_title("Riverbend after week one")
+ax.xaxis.set_major_formatter(lambda v, _: f"${v:,.0f}")
+for t, c in colors.items():
+    ax.bar(0, 0, color=c, label=t.capitalize())
+ax.legend(loc="center left", bbox_to_anchor=(1.01, 0.5))
+plt.tight_layout()
+plt.show()
+```
+
+We used a **log scale** on the x-axis. On a log scale, each step is ten
+times bigger than the last. Without it, the $735 expense bar would be too
+small to see next to $330,000 of capital.
+
+::: {.callout-note title="From this week to the full year"}
+Before opening day, the owners put in another $60,000 and the roastery
+built up $60,000 of roasted coffee. So the full-year sample ledger,
+`build_sample_ledger()`, starts on 1 January 2025 with one opening entry:
+$390,000 of owner capital, the $100,000 loan, the roaster and the coffee
+stock. From the next chapter on, we use that full year.
+:::
+
+::: {.callout-warning title="Common mistakes"}
+- **Thinking debit means "minus".** A debit makes assets and expenses go
+  up. It only makes liabilities, equity and revenue go down.
+- **Recording only one side.** "We got $2,450 in cash" is half an entry.
+  Always ask: where did it come from, or where did it go?
+- **Storing money as float.** Use `Decimal`, built from strings, or whole
+  cents as integers.
+- **Mixing up the bank's view and yours.** Your bank statement's
+  "credit" is a debit to Cash in your own books.
+:::
+
+## Summary
+
+- Every business event has two sides. **Double-entry bookkeeping**
+  records both.
+- **Debit** is the left side and **credit** is the right side. Nothing more.
+- Assets and expenses are debit-normal. Liabilities, equity and revenue
+  are credit-normal.
+- The expanded accounting equation is $A = L + E + (R - X)$, or
+  $A + X = L + E + R$.
+- If $\sum \text{debits} = \sum \text{credits}$ in every entry, the
+  accounting equation is always true. We proved it with 1,000 random
+  entries.
+- Never store money as a float. Use `Decimal`, and `erp_gl.money()`.
+- `erp_gl`'s `JournalEntry` and `Ledger` do the same work as our dicts
+  and lists. We will grow them through the rest of the book.
+
+## Try it yourself
+
+1. Add a seventh event to the plain journal: Riverbend pays $1,200 of
+   rent for the cafe in cash. You need a new account, 6100 Rent, of type
+   expense. Does the equation still hold?
+2. Riverbend pays back $5,000 of the bank loan. Write the entry. Which
+   account do you debit, and which do you credit?
+3. Change `post()` so it also rejects a line with a negative amount, and
+   a line that has both a debit and a credit.
+4. In the random test, remove the last credit line from one entry before
+   you add it. How many times does the equation hold now?
+
+## Words to remember
+
+| Word | Meaning |
+|------|---------|
+| Double-entry bookkeeping | Recording both sides of every business event |
+| Debit (Dr) | The left side of an entry or account |
+| Credit (Cr) | The right side of an entry or account |
+| Account | A named bucket for amounts of one kind |
+| Normal balance | The side (debit or credit) that makes an account grow |
+| Journal | The list of all entries, in date order |
+| Accounts Payable | The liability for supplier bills not yet paid |
+| Cost of Goods Sold | The expense for the cost of the goods that were sold |
+| T-account | An account drawn as a T: debits left, credits right |
+| Balance | Total debits minus total credits of one account |
+| Trial balance | A list of every account's balance; debits and credits must match |
+| Decimal | A Python type that stores decimal numbers exactly |

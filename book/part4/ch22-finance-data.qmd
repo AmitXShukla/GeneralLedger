@@ -1,0 +1,762 @@
+# Finance data {#sec-ch22}
+
+**In this chapter**
+
+- The main kinds of data: numerical and categorical, quantitative and qualitative, discrete and continuous, finite and infinite, random.
+- The four measurement scales (nominal, ordinal, interval, ratio) and what you may calculate on each one.
+- How to classify every column of Riverbend's journal lines.
+- Why machine learning models need numbers, and how one-hot encoding turns categories into numbers.
+- Univariate and multivariate analysis: histograms, box plots, scatter plots and a correlation heatmap.
+
+## "The average account is 2,664"
+
+A new analyst joins Riverbend's finance team. On day one, they load the
+journal lines into pandas. They turn the `account` column into integers
+"so it sorts nicely" and run `lines.describe()`. Then they send a proud
+message to the team: "The average account number is 2,664, and the
+average entry ID is 1,938."
+
+Both numbers are correct. Python calculated them without any error. And
+both numbers are completely meaningless. An account number is a *name*
+written with digits. Account `4000` (Cafe Sales) is not "twice" account
+`2000` (Accounts Payable). Adding account numbers makes as much sense as
+adding phone numbers.
+
+This mistake is common in real projects, in Excel and in big BI
+tools. It is also the most common mistake when people feed ERP data
+into machine learning models. The model does not know that `4000` is a
+name. It sees a big number and treats it like money.
+
+So before we learn any statistics, we must answer one question for
+every column: **what kind of data is this?** The answer decides which
+calculations make sense, which charts to draw and how to give the
+column to a model.
+
+My old Julia book started this topic with a sentence I still like:
+there is no such thing as finance math or finance data. Math is math,
+and data is data. We only look at it from a finance point of view.
+
+## A map of data types
+
+**Data** is useful information that a computer can read, write and
+understand (@sec-ch21). @fig-data-kinds shows the main families of
+data we meet in a ledger. Do not try to remember it all now. We go
+through each box in this chapter.
+
+```{mermaid}
+%%| label: fig-data-kinds
+%%| fig-cap: "The main kinds of data in a general ledger. Quantitative data is measured or counted; qualitative data describes or names things."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart TB
+    D[Data in the ledger] --> QN[Quantitative<br/>numbers you measure or count]
+    D --> QL[Qualitative<br/>names, labels, words]
+    QN --> DC[Discrete<br/>entries per day]
+    QN --> CO[Continuous<br/>amount in dollars]
+    QL --> NO[Categorical, nominal<br/>account, location]
+    QL --> OR[Categorical, ordinal<br/>period, aging bucket]
+    QL --> TX[Free text<br/>description]
+```
+
+::: {.callout-note title="This is sample data"}
+Riverbend Coffee Roasters is not a real company. The `erp_gl` package
+generates its 2025 ledger with numpy and Faker, using a fixed random
+seed, so you get the same numbers as this book. The data mimics a real
+small business: four cafes that sell more on weekends and in winter, an
+online store that grows each month, wholesale invoices twice a week and
+bills on the 1st (see @sec-ch15). Real ERP data has the same columns and
+the same shape, so everything in this chapter works on real data too.
+:::
+
+```{python}
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from erp_gl.sample_data import build_sample_ledger
+
+COFFEE, CREMA, TEAL, RED = "#6f4e37", "#c8a27c", "#3b7d6e", "#b4432f"
+
+gl = build_sample_ledger()
+lines = gl.lines_frame()
+lines.dtypes
+```
+
+pandas gives every column a **dtype**: `int64`, `float64`, `str`,
+`datetime64`. A dtype says how the computer *stores* a column. It does
+not say what the column *means*. `entry_id` is stored as `int64`, but it
+is a name, not an amount. Keep this difference in mind for the whole
+chapter.
+
+## Numerical data
+
+**Numerical data** is data written as numbers. In the ledger, `debit`
+and `credit` are numerical. So is a count, like the number of journal
+entries on a day.
+
+In fact, almost all data becomes numbers inside a computer. My old book
+gave the example of colours. Riverbend's brand colour, the coffee brown
+used in this book's charts, is written `#6f4e37`. Those are three
+numbers in base 16: red, green and blue.
+
+```{python}
+brand_colour = "#6f4e37"
+red, green, blue = (int(brand_colour[i:i + 2], 16) for i in (1, 3, 5))
+print(red, green, blue)
+```
+
+Once data is numbers, we can do numerical analysis on it: averages,
+spreads, trends, patterns. This is why every model in Part 5 starts by
+turning data into numbers.
+
+### The treasury's fund groups
+
+Here is a finance example from my old book, rewritten for Riverbend. In
+@sec-ch15 Riverbend's treasury put spare cash into deposits and funds.
+Now the owners want to compare three **investment groups** offered by
+their bank:
+
+- Group A, *growth*: funds that buy shares in fast-growing companies.
+- Group B, *balanced*: a mix of shares and bonds.
+- Group C, *income*: mostly bonds, slower but steadier.
+
+A fund can sit in more than one group. The bank reports one **return on
+investment (ROI)** for each group over the last year.
+
+The idea of ROI: how much did the money grow, as a percent of what we
+put in?
+
+$$
+\text{ROI} = \frac{V_{\text{end}} - V_{\text{start}}}{V_{\text{start}}} \times 100
+$$
+
+- $V_{\text{start}}$ is the value of the investment at the start of the year.
+- $V_{\text{end}}$ is the value at the end of the year.
+- The top, $V_{\text{end}} - V_{\text{start}}$, is the gain (or loss).
+- Dividing by $V_{\text{start}}$ and multiplying by 100 gives a percent.
+
+```{python}
+def roi_percent(v_start, v_end):
+    return (v_end - v_start) / v_start * 100
+
+starts = [50_000, 50_000, 50_000]          # $50k placed in each group
+ends = [52_800, 52_150, 51_650]            # values one year later
+plain = [roi_percent(s, e) for s, e in zip(starts, ends)]
+vector = (np.array(ends) - np.array(starts)) / np.array(starts) * 100
+print([round(r, 2) for r in plain], "same:", np.allclose(plain, vector))
+```
+
+::: {.callout-note title="This is sample data"}
+The fund names and returns below are made up. The names sound like
+funds from the Pacific Northwest, where Riverbend is based, but no such
+funds exist. The returns (3% to 6% a year) are typical for growth,
+balanced and bond funds in a normal year.
+:::
+
+```{python}
+funds = pd.DataFrame({
+    "group": ["A", "A", "B", "B", "B", "C", "C"],
+    "fund": ["Cascade Growth", "Rainier Tech", "Puget Balanced", "Rainier Tech",
+             "Olympic Index", "Columbia Bond", "Olympic Index"],
+    "roi_pct": [5.6, 5.6, 4.3, 4.3, 4.3, 3.3, 3.3],
+})
+funds
+```
+
+```{python}
+#| label: fig-fund-roi
+#| fig-cap: "One-year return of Riverbend's three investment groups, shown for each fund in the group (sample data). The same fund can appear in more than one group."
+group_colour = {"A": COFFEE, "B": TEAL, "C": CREMA}
+labels = funds.group + " | " + funds.fund
+fig, ax = plt.subplots(figsize=(8, 3.6))
+ax.barh(labels, funds.roi_pct, color=[group_colour[g] for g in funds.group])
+for y, v in enumerate(funds.roi_pct):
+    ax.text(v + 0.05, y, f"{v:.1f}%", va="center")
+ax.invert_yaxis()
+ax.set(xlabel="ROI (%)", title="Return on investment by group and fund", xlim=(0, 6.5))
+plt.tight_layout()
+plt.show()
+```
+
+This small table already holds four different kinds of data. Let's
+name them one by one.
+
+## Categorical data
+
+**Categorical data** takes its value from a fixed list of possible
+values, called **categories** or **levels**. `group` is categorical: its
+only values are A, B and C. In the ledger, `account`, `location`,
+`department`, `source` and `account_type` are categorical.
+
+There are two kinds of categorical data:
+
+- **Nominal**: the categories are only names. There is no order.
+  Location `SEA` is not "more" than `PDX`. Account `4000` is not "more"
+  than `2000`.
+- **Ordinal**: the categories have a natural order. Accounting period
+  `2025-03` comes after `2025-02`. An accounts receivable **aging
+  bucket** ("0-30 days", "31-60 days", "61-90 days", "over 90 days")
+  goes from "fine" to "worrying".
+
+For ordinal data, pandas can remember the order. This helps sorting and
+charts, and it lets you ask "is this period after March?":
+
+```{python}
+period_type = pd.CategoricalDtype(sorted(lines.period.unique()), ordered=True)
+periods = lines.period.astype(period_type)
+print(periods.min(), periods.max())
+print((periods > "2025-09").mean().round(3), "of lines are in Q4")
+```
+
+## Qualitative and quantitative data
+
+**Quantitative data** is anything you can count or measure: amounts,
+counts, days, percents. You can say "how much" or "how many".
+
+**Qualitative data** describes qualities. It names, labels or
+characterises things. Categories are qualitative. So is free text, like
+an entry's `description`. So is a judgement like "Group A funds are the
+leaders this year". That sentence does not measure anything. It
+describes a pattern we saw in the numbers.
+
+| | Quantitative | Qualitative |
+|---|---|---|
+| Question it answers | How much? How many? | What kind? Which one? |
+| Riverbend examples | `debit`, `credit`, entries per day, ROI | `account`, `location`, `description` |
+| Typical summary | Average, total, spread | Count per category, most common value |
+| Typical chart | Histogram, line, scatter | Bar chart of counts |
+
+## Discrete and continuous data
+
+In @sec-ch21 we met discrete and continuous *functions*. Data has the
+same two kinds.
+
+**Discrete data** has separate values with gaps between them, usually
+counts. The number of journal entries Riverbend posts in a day is
+discrete. It can be 9 or 10, never 9.5. @fig-entries-count shows how
+many days of 2025 had each count.
+
+```{python}
+#| label: fig-entries-count
+#| fig-cap: "Discrete data: how many days in 2025 had 9, 10, 11 and more journal entries (sample data). The bars stand apart because nothing exists between two whole counts."
+entries_per_day = lines.drop_duplicates("entry_id").groupby("date").size()
+counts = entries_per_day.value_counts().sort_index()
+
+fig, ax = plt.subplots(figsize=(8, 3.6))
+ax.bar(counts.index, counts.values, width=0.6, color=COFFEE)
+ax.set(xlabel="Journal entries in one day", ylabel="Number of days",
+       title="How busy is a normal day in the ledger?")
+ax.set_xticks(counts.index)
+plt.tight_layout()
+plt.show()
+```
+
+Most days have 9 entries (four cafe sales, four cost-of-sales entries,
+one online batch). Wholesale days and bill days add more.
+
+**Continuous data** can take any value in a range. An amount of money
+is continuous. The ROI of a fund over the next year is continuous. It
+could be 4.3%, 4.31% or 4.3127%.
+
+To see this, we simulate many possible one-year returns for Group B. We
+cannot know the real one, as @sec-ch15 said: for a fund, "nobody knows".
+We can only look at what is *possible*.
+
+::: {.callout-note title="This is sample data"}
+We draw 100,000 possible one-year returns for the balanced group from a
+normal distribution with numpy (`seed=22`). We centre it on 4.3%, the
+group's return last year, with a spread of 2 percentage points. Real
+balanced funds move about this much from year to year. @sec-ch29
+explains the normal distribution.
+:::
+
+```{python}
+#| label: fig-roi-simulated
+#| fig-cap: "Continuous data: 100,000 simulated one-year returns for the balanced fund group (sample data). The return can be any value, so we group values into narrow bins to draw them."
+rng = np.random.default_rng(22)
+possible_roi = rng.normal(loc=4.3, scale=2.0, size=100_000)
+
+fig, ax = plt.subplots(figsize=(8, 3.6))
+ax.hist(possible_roi, bins=60, color=TEAL, edgecolor="white")
+ax.axvline(4.3, color=COFFEE, ls="--", label="Last year: 4.3%")
+ax.set(xlabel="One-year ROI (%)", ylabel="Number of simulations",
+       title="Possible returns for Group B next year")
+ax.legend()
+plt.tight_layout()
+plt.show()
+```
+
+For discrete data we draw separate bars, one per value. For continuous
+data there are too many possible values, so we cut the range into
+small **bins** and count how many values fall in each. That chart is a
+**histogram**.
+
+## Finite and infinite data
+
+**Finite data** has a number of possible values that you can count to
+the end. Riverbend has 3 investment groups, 5 funds, 4 cafes and 22
+accounts in use. You can list every possible value.
+
+**Infinite data** has more possible values than you can ever list. The
+ROI of a group can be any number between, say, 3.3% and 5.6%. Between
+any two values there is always another one. You can never finish
+counting them.
+
+::: {.callout-tip title="In the real world"}
+Inside a computer, nothing is truly infinite. Money in an ERP is usually
+stored with exactly two decimal places, so $10.00 to $10.01 has no value
+in between. Strictly speaking, that makes money finite and discrete. In
+practice there are so many possible values that we treat amounts as
+continuous, and all the math for continuous data works well on them.
+:::
+
+## Random data
+
+**Random data** is data whose value we do not know before an event
+happens, because chance plays a part. In math, we give a name, often a
+capital letter like $X$, to "the number we will get". This name is
+called a **random variable**:
+
+- $X$ = Riverbend's total cafe sales tomorrow.
+- $Y$ = the number of wholesale customers who pay late next month.
+- $R$ = the ROI of Group B next year, like the 100,000 values above.
+
+Today $X$ is unknown. Tomorrow evening the cafes close, the sales are
+posted, and $X$ becomes one known number in the ledger. Every number in
+the ledger was random data before it happened. Probability, from
+@sec-ch23 on, is the math of random variables.
+
+## Measurement scales: what you may calculate
+
+Statisticians sort data into four **measurement scales**. Each scale
+allows a few more calculations than the one before. This is the
+practical answer to the analyst's problem at the start of the chapter.
+
+```{mermaid}
+%%| label: fig-measurement-scales
+%%| fig-cap: "The four measurement scales. Each step up allows one more kind of calculation."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    N["Nominal<br/>equal or not equal<br/>account, location"] --> O["Ordinal<br/>+ before and after<br/>period, aging bucket"]
+    O --> I["Interval<br/>+ differences<br/>posting date"]
+    I --> R["Ratio<br/>+ times and divided by<br/>amount, entries per day"]
+```
+
+| Scale | In plain words | You may use | Riverbend example |
+|-------|----------------|-------------|-------------------|
+| Nominal | Names only | $=$, $\ne$, count per name | `account`, `location`, `source` |
+| Ordinal | Names with an order | $<$, $>$, sort, median | `period`, aging bucket |
+| Interval | Equal steps, no true zero | $+$, $-$ (differences) | `date`, temperature in °F |
+| Ratio | Equal steps and a true zero | $\times$, $\div$, percent change | `debit`, `credit`, entries per day |
+
+The difference between interval and ratio is the **true zero**. On a
+ratio scale, zero means "none at all". $0 means no money, so $2,000 is
+truly twice $1,000. On an interval scale, zero is just a point someone
+picked. A posting date is interval data. "Paid 30 days after the
+invoice" is a meaningful difference. But "1 June is twice 1 March" means
+nothing, because the calendar's zero is not "no time".
+
+```{python}
+invoice_date = pd.Timestamp("2025-03-04")
+paid_date = pd.Timestamp("2025-04-02")
+print("Days to pay:", (paid_date - invoice_date).days)      # interval: fine
+
+amounts = lines.debit[lines.debit > 0]
+print(f"Largest debit is {amounts.max() / amounts.median():,.0f} times the median")  # ratio: fine
+```
+
+## Classifying every column of the journal lines
+
+Now we can answer the analyst's question properly. The table below
+classifies every column of `lines_frame()`. We put the pandas dtype
+next to our classification, so you can see that they often disagree.
+
+```{python}
+kind = {
+    "business_unit": ("Categorical", "Nominal"), "entry_id": ("Identifier", "Nominal"),
+    "line_no": ("Discrete", "Ordinal"), "date": ("Continuous (time)", "Interval"),
+    "period": ("Categorical", "Ordinal"), "source": ("Categorical", "Nominal"),
+    "reference": ("Identifier", "Nominal"), "description": ("Text", "Nominal"),
+    "account": ("Categorical", "Nominal"), "account_name": ("Categorical", "Nominal"),
+    "account_type": ("Categorical", "Nominal"), "department": ("Categorical", "Nominal"),
+    "location": ("Categorical", "Nominal"), "debit": ("Numerical, continuous", "Ratio"),
+    "credit": ("Numerical, continuous", "Ratio"),
+}
+columns = pd.DataFrame({
+    "pandas dtype": lines.dtypes.astype(str),
+    "distinct values": lines.nunique(),
+    "kind": [kind[c][0] for c in lines.columns],
+    "scale": [kind[c][1] for c in lines.columns],
+})
+columns
+```
+
+A few things to notice:
+
+- `entry_id` and `account` *look* like numbers, but they are names. An
+  **identifier** is a nominal value that is unique, or nearly unique, for
+  each record. Never average an identifier.
+- `description` is text with only 31 distinct values here, because
+  Riverbend's descriptions are generated from a template. In a real ERP,
+  people type descriptions, and they become messy free text. @sec-ch40
+  in Part 5 reads them with NLP.
+- `debit` and `credit` are the only true measurements in the table.
+  Most of a ledger's columns are qualitative. This surprises many
+  developers.
+- The **number of entries per day** is not a column at all. We *made* it
+  by counting rows. Many useful numbers in finance are made this way.
+
+## Encoding categories for machine learning
+
+Most machine learning models only understand numbers. A model that
+forecasts daily cafe sales should know *which* cafe a row belongs to.
+But `location` is text. How do we give it to the model?
+
+### The wrong way: label encoding
+
+The first idea most people have is to number the categories:
+`SEA = 1`, `PDX = 2`, `DEN = 3`, `AUS = 4`. This is called **label
+encoding**. It is quick, and for nominal data it is usually wrong. The
+model now believes Austin is "four times" Seattle, and that Denver sits
+"between" Portland and Austin. None of that is true. It is the analyst's
+"average account" mistake again.
+
+### The right way: one-hot encoding
+
+**One-hot encoding** gives each category its own column. A row gets a 1
+in the column of its own category and a 0 in all the others. Exactly one
+column is "hot", hence the name.
+
+For a column with $K$ possible categories, the value $c$ becomes a list
+of $K$ numbers:
+
+$$
+\text{onehot}(c)_k =
+\begin{cases}
+1 & \text{if } k = c \\
+0 & \text{otherwise}
+\end{cases}
+\qquad k = 1, \dots, K
+$$
+
+- $K$ is the number of categories. For Riverbend's cafes, $K = 4$.
+- $c$ is the category of one row, for example `PDX`.
+- $k$ runs over all the categories, one new column each.
+- The result has a 1 in exactly one place and 0 everywhere else.
+
+First in plain Python, then with pandas, which does it in one call with
+`pd.get_dummies`:
+
+```{python}
+cafes = ["SEA", "PDX", "DEN", "AUS"]
+
+def one_hot(value, categories):
+    return [1 if value == k else 0 for k in categories]
+
+rows = ["PDX", "SEA", "AUS"]
+plain = [one_hot(v, cafes) for v in rows]
+with_pandas = pd.get_dummies(pd.Categorical(rows, categories=cafes), dtype=int)
+print(plain)
+print("same:", plain == with_pandas.values.tolist())
+```
+
+Here it is on real ledger data: one row per cafe per day, with the
+day's sales and the cafe as one-hot columns.
+
+```{python}
+cafe_days = (lines[lines.account == "4000"]
+             .groupby(["date", "location"], as_index=False).credit.sum()
+             .rename(columns={"credit": "sales"}))
+encoded = pd.get_dummies(cafe_days, columns=["location"], prefix="loc", dtype=int)
+encoded.head(5)
+```
+
+Now the model can learn one effect per cafe. When it sees `loc_SEA = 1`
+it can add "Seattle's extra" to the forecast, and nothing else.
+
+::: {.callout-warning title="Common mistakes with one-hot encoding"}
+- **Too many categories.** One-hot encoding `reference` would create
+  over 1,600 columns, almost one per row. Identifiers should not go into
+  a model at all.
+- **Different columns in training and in use.** If a new cafe opens in
+  2026, the one-hot columns change. Fix the list of categories, as we
+  did with `pd.Categorical(..., categories=cafes)`.
+- **Forgetting order.** For ordinal data such as aging buckets, simple
+  numbers 1, 2, 3, 4 can be fine, because the order is real.
+:::
+
+## Univariate and multivariate analysis
+
+**Univariate analysis** looks at one variable at a time. "Uni" means
+one. We ask: what values does it take? Where is the middle? How spread
+out is it? Are there strange values?
+
+**Multivariate analysis** looks at two or more variables together.
+"Multi" means many. We ask: do they move together? Does one help to
+predict the other?
+
+My old book used the deposits of @sec-ch15 to explain this. If a friend
+lends you money with no interest, what you pay back depends only on one
+thing: how much you borrowed. That is univariate. A certificate of
+deposit pays back an amount that depends on the principal, the rate,
+the time and how often interest is added. That is multivariate. Most
+questions in finance are multivariate.
+
+```{mermaid}
+%%| label: fig-uni-multi
+%%| fig-cap: "Univariate analysis studies one variable alone. Multivariate analysis studies how several variables relate to each other."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    subgraph U["Univariate"]
+        C1[Daily cafe sales] --> H[Histogram<br/>box plot]
+    end
+    subgraph M["Multivariate"]
+        C2[Daily cafe sales] --> S[Scatter plot<br/>correlation]
+        O2[Daily online sales] --> S
+        W2[Weekend or not] --> S
+    end
+```
+
+First we build one row per day, with several daily numbers from the
+ledger.
+
+```{python}
+days = pd.date_range("2025-01-01", "2025-12-31", name="date")
+
+def daily(account, side="credit"):
+    rows = lines[lines.account == account]
+    return rows.groupby("date")[side].sum().reindex(days, fill_value=0)
+
+daily_gl = pd.DataFrame({
+    "cafe_sales": daily("4000"), "online_sales": daily("4200"),
+    "wholesale_sales": daily("4100"), "cost_of_sales": daily("5000", "debit"),
+    "sales_tax": daily("2200"),
+})
+daily_gl["weekend"] = (daily_gl.index.dayofweek >= 5).astype(int)
+daily_gl.head(3)
+```
+
+### Univariate: daily cafe sales
+
+@fig-cafe-univariate shows one variable, the total cafe sales of each
+day, in two ways. The **histogram** on the left shows how often each
+range of sales happened. The **box plot** on the right is a short
+summary of the same data:
+
+- The line inside the box is the **median**, the middle day.
+- The box holds the middle half of all days. Its bottom edge is the 25th
+  **percentile** (a quarter of days are lower) and its top edge is the
+  75th percentile.
+- The thin lines, called **whiskers**, reach out to the normal range.
+  Dots beyond them are unusually high or low days.
+
+We study the median and percentiles properly in @sec-ch27 and @sec-ch28.
+
+```{python}
+#| label: fig-cafe-univariate
+#| fig-cap: "Univariate analysis of Riverbend's daily cafe sales in 2025 (sample data): a histogram (left) and a box plot (right) of the same 365 values."
+sales = daily_gl.cafe_sales
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10, 3.8),
+                               gridspec_kw={"width_ratios": [3, 1]})
+ax1.hist(sales, bins=30, color=COFFEE, edgecolor="white")
+ax1.axvline(sales.median(), color=CREMA, lw=2.5, label=f"Median ${sales.median():,.0f}")
+ax1.set(xlabel="Cafe sales in one day (USD)", ylabel="Number of days",
+        title="Histogram")
+ax1.legend()
+ax2.boxplot(sales, widths=0.5, patch_artist=True,
+            boxprops={"facecolor": CREMA}, medianprops={"color": COFFEE, "lw": 2})
+ax2.set(title="Box plot", ylabel="Cafe sales in one day (USD)", xticks=[])
+for ax in (ax2,):
+    ax.yaxis.set_major_formatter(lambda v, _: f"${v/1000:,.0f}k")
+ax1.xaxis.set_major_formatter(lambda v, _: f"${v/1000:,.0f}k")
+plt.tight_layout()
+plt.show()
+```
+
+Most days sell between about $7,800 and $9,500. But the histogram has a
+long tail to the right, with a small second hump above $10,000. One
+variable alone cannot tell us why. To find out, we need a second
+variable.
+
+### Multivariate: two variables together
+
+A **scatter plot** draws one dot per day, with one variable on each
+axis. @fig-cafe-vs-online puts cafe sales against online sales, and
+colours each dot by a third variable: weekend or weekday.
+
+```{python}
+#| label: fig-cafe-vs-online
+#| fig-cap: "Multivariate analysis: daily cafe sales against daily online sales in 2025, coloured by weekday or weekend (sample data). The weekend days form the high group of cafe sales; online sales do not follow the cafes."
+fig, ax = plt.subplots(figsize=(8, 4.2))
+for flag, colour, name in [(0, COFFEE, "Weekday"), (1, TEAL, "Weekend")]:
+    part = daily_gl[daily_gl.weekend == flag]
+    ax.scatter(part.cafe_sales, part.online_sales, s=18, alpha=0.7,
+               color=colour, label=f"{name} ({len(part)} days)")
+ax.set(xlabel="Cafe sales in one day (USD)", ylabel="Online sales in one day (USD)",
+       title="Do cafe sales and online sales move together?")
+ax.xaxis.set_major_formatter(lambda v, _: f"${v/1000:,.0f}k")
+ax.yaxis.set_major_formatter(lambda v, _: f"${v:,.0f}")
+ax.legend()
+plt.tight_layout()
+plt.show()
+```
+
+Now the second hump has an explanation: it is the weekends. The
+weekend dots sit on the right, the weekday dots on the left. This is
+the weekend rule we built in @sec-ch15, found again from the data.
+
+The other direction tells a story too. The dots do not slope up or
+down. A busy cafe day is not a busy online day. Cafe customers and
+online customers behave on their own.
+
+### Measuring "move together": the correlation
+
+We can put a number on "do they move together". The **correlation**
+(Pearson's $r$) is a number between $-1$ and $+1$:
+
+- $+1$: when one goes up, the other always goes up, on a straight line.
+- $0$: no straight-line relationship.
+- $-1$: when one goes up, the other always goes down.
+
+$$
+r = \frac{\sum_{i=1}^{n} (x_i - \bar{x})(y_i - \bar{y})}
+         {\sqrt{\sum_{i=1}^{n} (x_i - \bar{x})^2}\;\sqrt{\sum_{i=1}^{n} (y_i - \bar{y})^2}}
+$$
+
+- $x_i$ and $y_i$ are the two values on day $i$, for example cafe sales
+  and online sales.
+- $\bar{x}$ and $\bar{y}$ are their averages over all $n$ days.
+- The top adds up "both above average" and "both below average" days as
+  positive, and mixed days as negative. You saw it in the least squares
+  formula in @sec-ch21.
+- The bottom scales the result so it always lands between $-1$ and $+1$,
+  whatever the units.
+
+```{python}
+def correlation(xs, ys):
+    x_bar, y_bar = sum(xs) / len(xs), sum(ys) / len(ys)
+    top = sum((x - x_bar) * (y - y_bar) for x, y in zip(xs, ys))
+    sx = sum((x - x_bar) ** 2 for x in xs) ** 0.5
+    sy = sum((y - y_bar) ** 2 for y in ys) ** 0.5
+    return top / (sx * sy)
+
+pairs = [("cafe_sales", "online_sales"), ("cafe_sales", "weekend")]
+for a, b in pairs:
+    plain = correlation(list(daily_gl[a]), list(daily_gl[b]))
+    lib = np.corrcoef(daily_gl[a], daily_gl[b])[0, 1]
+    print(f"{a} vs {b}: plain {plain:.3f}  numpy {lib:.3f}  same: {np.isclose(plain, lib)}")
+```
+
+Cafe sales and online sales have a correlation close to zero. Cafe
+sales and the weekend flag have a strong positive correlation. This
+matches what we saw in the scatter plot.
+
+### A correlation heatmap
+
+With many variables, we calculate the correlation of every pair at once
+with pandas `.corr()`, and draw it as a **heatmap**: a grid of coloured
+squares, one per pair.
+
+```{python}
+#| label: fig-corr-heatmap
+#| fig-cap: "Correlation heatmap of six daily series from Riverbend's 2025 ledger (sample data). Dark brown means strong positive correlation, teal means negative."
+corr = daily_gl.corr()
+names = ["Cafe sales", "Online sales", "Wholesale sales", "Cost of sales",
+         "Sales tax", "Weekend"]
+
+fig, ax = plt.subplots(figsize=(7, 5.6))
+from matplotlib.colors import LinearSegmentedColormap
+cmap = LinearSegmentedColormap.from_list("coffee", [TEAL, "#f6efe7", COFFEE])
+im = ax.imshow(corr, cmap=cmap, vmin=-1, vmax=1)
+ax.set_xticks(range(6), names, rotation=40, ha="right")
+ax.set_yticks(range(6), names)
+for i in range(6):
+    for j in range(6):
+        ax.text(j, i, f"{corr.iloc[i, j]:.2f}", ha="center", va="center",
+                color="white" if abs(corr.iloc[i, j]) > 0.6 else "black")
+fig.colorbar(im, ax=ax, label="Correlation r")
+ax.set_title("Which daily numbers move together?")
+plt.tight_layout()
+plt.show()
+```
+
+Read the heatmap one square at a time. Each one tells a small
+accounting story:
+
+- **Cafe sales and sales tax: 1.00.** Tax is always 8% of cafe sales.
+  The two columns carry the same information. A model needs only one of
+  them. Giving it both can confuse some models.
+- **Wholesale sales and cost of sales: about 0.89.** On a wholesale day,
+  the inventory module also posts the cost of the beans that left the
+  roastery (@sec-ch15). The two travel together.
+- **Cafe sales and weekend: about 0.75.** The weekend rule again.
+- **Online sales and everything else: close to 0.** The online store
+  lives its own life. To forecast it, we need other inputs, such as its
+  growth trend.
+- **Wholesale sales and weekend: negative.** Wholesale invoices go out
+  on Tuesdays and Thursdays, never on weekends.
+
+::: {.callout-important title="Correlation is not cause"}
+A correlation says two numbers move together. It does not say that one
+*causes* the other. Sales tax does not cause cafe sales. Both come from
+the same sale. In the ledger, many strong correlations come from
+accounting rules, not from customer behaviour. Always ask "which
+journal entry made these two numbers?" before you trust a pattern.
+@sec-ch31 shows how to test if a pattern is real or just chance.
+:::
+
+## Summary
+
+- A pandas **dtype** says how data is stored. It does not say what the
+  data means. Never average an identifier such as an account number.
+- **Quantitative** data is measured or counted. **Qualitative** data
+  names or describes. Most ledger columns are qualitative.
+- **Categorical** data comes from a fixed list: **nominal** (no order,
+  like `location`) or **ordinal** (with order, like `period`).
+- **Discrete** data has gaps (entries per day). **Continuous** data can
+  be any value in a range (amounts, ROI). **Finite** data can be counted
+  to the end; **infinite** data cannot.
+- **Random** data is unknown until an event happens. We call it a
+  random variable, such as $X$ = tomorrow's cafe sales.
+- The four **measurement scales** (nominal, ordinal, interval, ratio)
+  say which calculations make sense.
+- Models need numbers. Use **one-hot encoding** (`pd.get_dummies`) for
+  nominal categories, not label encoding.
+- **Univariate** analysis studies one variable (histogram, box plot).
+  **Multivariate** analysis studies several together (scatter plot,
+  correlation, heatmap).
+
+## Try it yourself
+
+1. Run `lines.describe()` and find every number in the output that is
+   meaningless because the column is an identifier or a code.
+2. Build an aging bucket column for Riverbend's wholesale invoices
+   ("0-30", "31-60", "over 60" days to pay) as an ordered categorical
+   with `pd.CategoricalDtype(..., ordered=True)`. Which scale is it?
+3. One-hot encode `source` for all journal lines. How many new columns
+   do you get? Would you give `reference` the same treatment? Why not?
+4. Add a `days_since_start` column (0 to 364) to `daily_gl` and look at
+   its correlation with `online_sales`. What does it tell you about the
+   online store?
+
+## Words to remember
+
+| Word | Meaning |
+|------|---------|
+| dtype | How pandas stores a column (int, float, text, date) |
+| Numerical data | Data written as numbers |
+| Categorical data | Data that takes values from a fixed list of categories |
+| Nominal | Categories with no order (location, account) |
+| Ordinal | Categories with a natural order (period, aging bucket) |
+| Quantitative | Measured or counted: how much, how many |
+| Qualitative | Names, labels or descriptions: what kind |
+| Discrete | Separate values with gaps, such as counts |
+| Continuous | Any value in a range, such as money |
+| Finite / infinite | Possible values can / cannot be counted to the end |
+| Random variable | A name for a number we will only know after an event |
+| Interval scale | Equal steps but no true zero, such as dates |
+| Ratio scale | Equal steps and a true zero, such as amounts |
+| Identifier | A unique name for a record, such as `entry_id` |
+| One-hot encoding | One 0/1 column per category, so a model can use it |
+| Univariate analysis | Studying one variable alone |
+| Multivariate analysis | Studying how several variables relate |
+| Correlation ($r$) | A number from $-1$ to $+1$ for how two variables move together |
+| ROI | Return on investment: gain as a percent of the money put in |

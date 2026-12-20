@@ -1,0 +1,911 @@
+# Multiple currencies and business units {#sec-ch17}
+
+**In this chapter**
+
+- What a business unit is, and how SAP, Oracle and PeopleSoft name it.
+- The three currencies every multinational ledger deals with: transaction, functional and reporting.
+- How to record a foreign-currency invoice, and where a realized exchange gain or loss comes from.
+- How to translate a Canadian trial balance into US dollars, and why we need a translation adjustment (CTA).
+- How to consolidate two business units into one group report, and why intercompany sales must be eliminated.
+
+## A cafe in Vancouver
+
+Riverbend Coffee Roasters is doing well. The owners open their first
+cafe outside the United States, in Vancouver, Canada. Canadian law asks
+for a Canadian company, so they create **Riverbend Coffee Canada**. It
+has its own bank account in Canadian dollars, its own staff, its own
+tax number and its own books.
+
+At the end of the year, the bank that gave Riverbend its loan asks a
+simple question: "How much money did the whole group make?"
+
+The answer is not simple. The Seattle books are in US dollars (USD).
+The Vancouver books are in Canadian dollars (CAD). One Canadian dollar
+was worth about 70 US cents in January and about 73 US cents in
+December. Every number in the Canadian books must be converted before
+we can add it to a US number. And the Canadian cafe buys its coffee
+from the Seattle roastery, so part of the money just moved from one
+pocket of the group to another.
+
+This is usually the point where a small company's
+spreadsheet stops working. A group close can take two extra
+weeks only because nobody agrees on which exchange rate to use. In this
+chapter we build the logic step by step, with real numbers, so that
+you know exactly what the ERP does at each step.
+
+## What is a business unit?
+
+A **business unit** is a separate set of books inside one company or
+group. Each unit has its own ledger, its own trial balance and its own
+financial statements. Very often a business unit is a legal company in
+one country, like Riverbend Coffee Canada. Some groups also create
+units for divisions that are not separate companies.
+
+Every large ERP has this idea, but each one gives it a different name:
+
+| ERP | Name for a separate set of books |
+|-----|----------------------------------|
+| PeopleSoft | Business unit |
+| SAP | Company code |
+| Oracle Cloud ERP | Ledger and legal entity |
+| Microsoft Dynamics | Legal entity (company) |
+| NetSuite | Subsidiary |
+
+The **group** is the whole family of business units that the same
+owners control. The group's report is called a **consolidated** report.
+It shows all units together, as if they were one company.
+
+In our package, each `Ledger` object is one business unit. It now has
+two new attributes: `business_unit` (a short code) and `currency`.
+Riverbend has two units:
+
+```{mermaid}
+%%| label: fig-group-structure
+%%| fig-cap: "The Riverbend group. Each business unit keeps its own books in its own currency. The group reports in US dollars."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart TD
+    G["Riverbend Group<br/>reports in USD"] --> US["US01<br/>Riverbend Coffee Roasters<br/>Seattle roastery + 4 cafes<br/>books in USD"]
+    G --> CA["CA01<br/>Riverbend Coffee Canada<br/>1 cafe in Vancouver (YVR)<br/>books in CAD"]
+    US -. "sells roasted coffee to" .-> CA
+```
+
+Let's build both ledgers. `build_sample_ledger()` gives us the US unit,
+and `build_canada_ledger()` gives us the Canadian unit.
+
+::: {.callout-note title="This is sample data"}
+Riverbend Coffee Roasters and Riverbend Coffee Canada are not real
+companies. We generate both ledgers with numpy and a fixed seed, so
+your numbers match the book. The US unit has daily sales in four cafes,
+wholesale, online orders, payroll and monthly bills. The Canadian unit
+has one Vancouver cafe that sells coffee every day (more on weekends
+and in winter), adds 5% GST (the Canadian sales tax in British
+Columbia), pays rent on the 1st and wages twice a month, and buys
+roasted coffee every Monday. Real business units look the same in
+shape, so everything here works on real ledgers too.
+:::
+
+```{python}
+from datetime import date
+import pandas as pd
+from erp_gl.sample_data import build_sample_ledger, build_canada_ledger
+
+us = build_sample_ledger()
+ca = build_canada_ledger()
+
+for gl in (us, ca):
+    print(f"{gl.business_unit}  {gl.company:<28} currency={gl.currency}  "
+          f"entries={len(gl.entries):,}")
+```
+
+`lines_frame()` now has a `business_unit` column as its first column.
+This is important. When we put the lines of both units into one table,
+we still know where each line came from.
+
+```{python}
+lines = pd.concat([us.lines_frame(), ca.lines_frame()], ignore_index=True)
+
+(lines[lines.account == "4000"]
+    .groupby("business_unit")[["credit"]].sum()
+    .rename(columns={"credit": "cafe_sales_local"})
+    .style.format("{:,.2f}"))
+```
+
+This table is not wrong, but it is dangerous. The US number is in US
+dollars and the Canadian number is in Canadian dollars. If you add
+them, you get a number that means nothing. The rest of the chapter is
+about doing the addition correctly.
+
+## Three kinds of currency
+
+A ledger with more than one currency deals with three kinds of
+currency. The names sound alike, so let's define them carefully.
+
+| Word | Meaning | Riverbend example |
+|------|---------|-------------------|
+| **Transaction currency** | The currency written on one document: an invoice, a receipt, a bank transfer | A grinder bought from a US supplier, invoiced in USD |
+| **Functional currency** | The main currency of the place where a unit does business. Its books are kept in it | US01: USD. CA01: CAD |
+| **Reporting currency** | The currency of the group's consolidated report | USD for the whole group |
+
+Most transactions use the functional currency, and nothing special
+happens. When a document uses another currency, the unit must convert
+it before it can post the entry. That is our first job. The second job
+comes at the end of the period: convert the whole unit's books into the
+reporting currency. That is called **translation**.
+
+## Exchange rate tables
+
+An **exchange rate** tells us how much one unit of one currency is
+worth in another currency. Every ERP keeps an **exchange rate table**
+with one row per date and currency pair. Finance teams load it every
+day from a bank or a data provider.
+
+The function `sample_rates()` in `erp_gl.fx` gives us one year of daily
+rates for CAD, MXN (Mexican peso) and EUR (euro). Each row says how
+many US dollars one unit of the foreign currency is worth.
+
+```{python}
+from erp_gl import fx
+
+rates = fx.sample_rates()
+print(rates.head(3))
+print()
+print(rates.groupby("currency").usd_per_unit.agg(["min", "max", "mean"]).round(4))
+```
+
+::: {.callout-note title="This is sample data"}
+These are not real market rates. `sample_rates()` starts each currency
+near its real level at the start of 2025 (1 CAD is about 0.70 USD,
+1 EUR about 1.04 USD, 1 MXN about 0.049 USD). Then it moves the rate a
+tiny random step every day, with a fixed seed. This is called a
+**random walk**. Real exchange rates behave very much like this over
+weeks and months: nobody can predict tomorrow's change, small changes
+are common, big changes are rare, and the changes add up over time into
+trends that look real.
+:::
+
+The math of the random walk is short. We work with the logarithm of the
+rate, because a 1% move should mean the same thing for a rate of 0.70
+and for a rate of 1.04:
+
+$$
+\ln r_t = \ln r_{t-1} + \varepsilon_t, \qquad \varepsilon_t \sim \mathcal{N}(0, \sigma^2)
+$$
+
+- $r_t$ is the rate on day $t$, and $r_{t-1}$ is the rate the day before.
+- $\varepsilon_t$ is a small random change for day $t$. It comes from a
+  normal distribution with mean 0.
+- $\sigma$ is the size of a typical daily change: 0.3% for CAD, 0.6%
+  for MXN and 0.4% for EUR in our sample.
+
+If we take $e$ to the power of both sides, we get
+$r_t = r_{t-1} \times e^{\varepsilon_t}$. So each day the rate is
+multiplied by a number very close to 1. In Python, we add up all the
+daily steps with `cumsum()` and then use `exp()`:
+
+```{python}
+import numpy as np
+
+rng = np.random.default_rng(1)
+steps = rng.normal(0, 0.003, 5)          # five daily changes for CAD
+walk = 0.70 * np.exp(np.cumsum(steps))   # ln r_t = ln r_(t-1) + e_t
+print(np.round(walk, 4))
+```
+
+Now let's plot the three currencies. They have very different levels,
+so we show each one in its own panel.
+
+```{python}
+#| label: fig-fx-rates
+#| fig-cap: "Sample daily exchange rates for 2025, in US dollars per unit of foreign currency. Each line is a random walk that starts near the real 2025 level (sample data)."
+import matplotlib.pyplot as plt
+
+fig, axes = plt.subplots(3, 1, figsize=(8, 7), sharex=True)
+colors = {"CAD": "#6f4e37", "MXN": "#3b7d6e", "EUR": "#c8a165"}
+for ax, ccy in zip(axes, ["CAD", "MXN", "EUR"]):
+    r = rates[rates.currency == ccy]
+    ax.plot(r.date, r.usd_per_unit, color=colors[ccy])
+    ax.set_title(f"1 {ccy} in USD")
+    ax.set_ylabel("USD")
+    ax.grid(alpha=0.3)
+axes[-1].set_xlabel("Date (2025)")
+plt.tight_layout()
+plt.show()
+```
+
+The Canadian dollar starts the year near 0.70 USD, dips in February
+and climbs to about 0.73 USD in December. That is a move of about 5%.
+On a million dollars of sales, 5% is fifty thousand dollars. That is
+why the choice of rate matters.
+
+Two helper functions read the table for us:
+
+- `rate_on(rates, "CAD", day)` gives the rate on one day. If there is
+  no rate for that day, it uses the last rate before it.
+- `average_rate(rates, "CAD", start, end)` gives the average of the
+  daily rates in a period.
+
+```{python}
+start, end = date(2025, 1, 1), date(2025, 12, 31)
+print(f"CAD rate on 1 Jan 2025 : {fx.rate_on(rates, 'CAD', start):.6f}")
+print(f"CAD rate on 31 Dec 2025: {fx.rate_on(rates, 'CAD', end):.6f}")
+print(f"CAD average for 2025   : {fx.average_rate(rates, 'CAD', start, end):.6f}")
+```
+
+Keep these three numbers in mind. We will meet them again as the
+**historical rate**, the **closing rate** and the **average rate**.
+
+## A US dollar invoice in the Canadian books
+
+Our sample data is clean: the Canadian unit buys and sells only in
+CAD. Real life is not so clean. Let's add one realistic transaction.
+
+On 16 February 2025 the Vancouver cafe buys a new coffee grinder from a
+supplier in Oregon. The supplier sends invoice `INV-77310` for
+**USD 8,500**, due in 60 days. The Canadian books are in CAD, so the
+accountant must convert the invoice before posting it.
+
+The rule is simple. Record the invoice at the **spot rate** on the
+invoice date. The spot rate is the exchange rate on that day. Our
+table gives US dollars per Canadian dollar, so we turn it upside down
+to get Canadian dollars per US dollar.
+
+```{python}
+invoice_date, pay_date = date(2025, 2, 16), date(2025, 4, 17)
+amount_usd = 8_500.00
+
+r_inv = 1 / fx.rate_on(rates, "CAD", invoice_date)   # CAD per 1 USD
+r_pay = 1 / fx.rate_on(rates, "CAD", pay_date)
+cad_at_invoice = round(amount_usd * r_inv, 2)
+cad_at_payment = round(amount_usd * r_pay, 2)
+
+print(f"Rate on invoice date: 1 USD = {r_inv:.4f} CAD -> {cad_at_invoice:>10,.2f} CAD")
+print(f"Rate on payment date: 1 USD = {r_pay:.4f} CAD -> {cad_at_payment:>10,.2f} CAD")
+```
+
+The cafe owes USD 8,500. That number does not change. But on the day of
+the invoice, USD 8,500 was worth about 12,367 CAD. Two months later,
+when the cafe pays, the Canadian dollar is stronger. Buying USD 8,500
+now costs only about 12,130 CAD. The cafe pays fewer Canadian dollars
+than it recorded. The difference is a **realized exchange gain**.
+"Realized" means the money has really moved: the invoice is paid and
+the gain is final.
+
+### The math
+
+For an amount that you will **receive** in a foreign currency (a
+customer invoice), the gain is:
+
+$$
+\text{gain} = A_{fc} \times (r_{pay} - r_{inv})
+$$
+
+- $A_{fc}$ is the amount in the foreign currency (here USD 8,500).
+- $r_{inv}$ is the rate on the invoice date, in functional currency per
+  one unit of foreign currency (CAD per USD).
+- $r_{pay}$ is the rate on the payment date, in the same units.
+
+If the foreign currency gets more valuable before you are paid, you
+receive more of your own currency, so the gain is positive.
+
+For an amount that you **owe** (a supplier invoice, like our grinder),
+the sign flips. If the foreign currency gets cheaper, you pay less:
+
+$$
+\text{gain} = A_{fc} \times (r_{inv} - r_{pay})
+$$
+
+A negative gain is a **loss**. In Python:
+
+```{python}
+gain = round(amount_usd * (r_inv - r_pay), 2)    # we OWE this money, so r_inv - r_pay
+print(f"Realized FX gain: {gain:,.2f} CAD")
+print(f"Check:            {cad_at_invoice - cad_at_payment:,.2f} CAD")
+```
+
+### The two journal entries
+
+Our chart of accounts has no account for exchange differences yet. We
+add one, together with three accounts we need later in this chapter.
+Each `Ledger` has its own chart, so we add them to both units.
+
+```{python}
+from erp_gl import Account, AccountType, JournalEntry
+
+new_accounts = [
+    Account("1150", "Intercompany Receivable", AccountType.ASSET),
+    Account("2050", "Intercompany Payable", AccountType.LIABILITY),
+    Account("4300", "Intercompany Sales", AccountType.REVENUE),
+    Account("6700", "Foreign Exchange (Gain) Loss", AccountType.EXPENSE),
+]
+for gl in (us, ca):
+    for acct in new_accounts:
+        gl.chart[acct.number] = acct
+```
+
+Account 6700 is an expense account. A loss is a debit, which increases
+the expense. A gain is a credit, which reduces it. Many companies use
+one account for both, so that the net effect of exchange rates is easy
+to see.
+
+Now we post the invoice and the payment. Notice the memo: it keeps the
+original USD amount, so an auditor can check the conversion later.
+
+```{python}
+grinder = JournalEntry(invoice_date, "Coffee grinder, US supplier", source="AP",
+                       reference="INV-77310")
+grinder.debit("1500", cad_at_invoice, department="D200", location="YVR",
+              memo=f"USD {amount_usd:,.2f} at {r_inv:.4f}")
+grinder.credit("2000", cad_at_invoice, memo=f"USD {amount_usd:,.2f} at {r_inv:.4f}")
+ca.post(grinder)
+
+payment = JournalEntry(pay_date, "Pay INV-77310 in USD", source="AP", reference="INV-77310")
+payment.debit("2000", cad_at_invoice)                  # clear the full payable
+payment.credit("1000", cad_at_payment, memo=f"USD {amount_usd:,.2f} at {r_pay:.4f}")
+payment.credit("6700", gain, memo="Realized FX gain")  # the difference
+ca.post(payment)
+
+print(f"Accounts payable after payment: {ca.balance('2000'):,.2f} CAD")
+```
+
+The payable goes back to exactly zero, the bank shows what really left
+the account, and the difference sits in account 6700. The grinder stays
+at its invoice-date value, because machines and inventory are not
+revalued when exchange rates move.
+
+::: {.callout-tip title="In the real world: unrealized gains and losses"}
+What if the invoice is still unpaid at month end? The ERP then
+**revalues** it: it converts the open USD amount again at the month-end
+rate and posts the difference as an **unrealized** gain or loss.
+"Unrealized" means the final amount is not known yet, because the
+invoice is not paid. SAP calls this job "foreign currency valuation".
+Oracle and PeopleSoft call it "revaluation". Only money items are
+revalued: cash, receivables and payables. We use revaluation later in
+this chapter.
+:::
+
+## Translating a trial balance
+
+Now the second job. At year end, the group must report in USD. We need
+the Canadian unit's whole trial balance in USD. This conversion is
+called **translation**.
+
+Why not multiply every balance by one rate? Because a balance sheet
+shows values on one day, but an income statement shows a whole year of
+activity. So the accounting rules
+(IAS 21 internationally and ASC 830 in the US) use three rates:
+
+| Account type | Rate | Why |
+|--------------|------|-----|
+| Assets and liabilities | **Closing rate**, the rate on the last day | They are what the unit owns and owes *on that day* |
+| Revenue and expenses | **Average rate** of the period | They happened a little every day, all year |
+| Owner capital | **Historical rate**, the rate when the money came in | The owners put in a fixed amount at that time |
+
+For each account, the translated balance is:
+
+$$
+\text{net}_{USD} = \text{net}_{CAD} \times r
+$$
+
+- $\text{net}_{CAD}$ is the account's balance in CAD, with debits positive
+  and credits negative.
+- $r$ is the closing, average or historical rate, chosen by the
+  account type, in USD per CAD.
+
+The function `translate_trial_balance()` does exactly this. It also
+adds one extra line at the bottom. Let's run it and then look at that
+line.
+
+```{python}
+tb_ca = fx.translate_trial_balance(ca, rates, start, end)
+
+show = tb_ca[["account", "name", "net_local", "rate_type", "rate", "net_usd"]]
+show.style.format({"net_local": "{:,.2f}", "rate": "{:.6f}", "net_usd": "{:,.2f}"},
+                  na_rep="").hide(axis="index")
+```
+
+Read the table from top to bottom. Cash, inventory and equipment
+(including the new grinder) use the closing rate. Owner capital uses
+the rate of 1 January, when the owners put the money in. Sales and
+expenses use the average rate. The exchange gain from the grinder
+(account 6700) is an expense line like the others.
+
+### Why the table needs a CTA
+
+In CAD, debits and credits are equal, because the Canadian books
+balance. But we multiplied different lines by different rates. After
+that, the USD column no longer adds up to zero. The function adds one
+line, account 3900, with the amount that makes it balance again. This
+line is called the **cumulative translation adjustment**, or **CTA**.
+
+$$
+\text{CTA} = -\sum_{i} \text{net}_{USD,i}
+$$
+
+- The sum runs over every translated account $i$.
+- The minus sign gives the amount that brings the total back to zero.
+
+```{python}
+before_cta = tb_ca[tb_ca.account != "3900"].net_usd.sum()
+cta = tb_ca.loc[tb_ca.account == "3900", "net_usd"].item()
+print(f"USD total before CTA: {before_cta:>12,.2f}")
+print(f"CTA (account 3900):   {cta:>12,.2f}")
+print(f"USD total after CTA:  {round(tb_ca.net_usd.sum(), 2) + 0:>12,.2f}")
+```
+
+The CTA is a credit (a negative number in our sign rule), so it adds to
+equity. In plain words:
+
+> At year end, the Canadian unit's net assets are worth more US dollars
+> than we can explain with capital and profit. The reason is that the
+> Canadian dollar got stronger during the year. The CTA holds that
+> extra value.
+
+We can see this as a bridge. The owners put in capital at the
+historical rate. The cafe earned its profit a little every day, so we
+value the profit at the average rate. At year end, the net assets
+(assets minus liabilities) are valued at the closing rate. The gap is
+the CTA:
+
+$$
+\text{CTA} = NA_{end} \times r_{close} - \left(C \times r_{hist} + NI \times r_{avg}\right)
+$$
+
+- $NA_{end}$ is net assets at year end in CAD, and $r_{close}$ is the closing rate.
+- $C$ is owner capital in CAD, and $r_{hist}$ is the historical rate.
+- $NI$ is net income for the year in CAD, and $r_{avg}$ is the average rate.
+
+Here the CTA is written as a positive number when it is a gain. In
+Python:
+
+```{python}
+usd = tb_ca.set_index("account").net_usd
+types = tb_ca.set_index("account").type
+capital_usd = -usd[types == "equity"].drop("3900").sum()
+profit_usd = -usd[types.isin(["revenue", "expense"])].sum()
+net_assets_usd = usd[types.isin(["asset", "liability"])].sum()
+cta_gain = net_assets_usd - (capital_usd + profit_usd)
+
+print(f"Capital at historical rate:   {capital_usd:>12,.2f}")
+print(f"+ Net income at average rate: {profit_usd:>12,.2f}")
+print(f"+ CTA (translation gain):     {cta_gain:>12,.2f}")
+print(f"= Net assets at closing rate: {net_assets_usd:>12,.2f}")
+```
+
+```{python}
+#| label: fig-cta-bridge
+#| fig-cap: "Where the Canadian unit's year-end net assets come from, in USD. Capital and profit explain most of it. The CTA is the extra value from a stronger Canadian dollar (sample data)."
+labels = ["Capital\n(historical)", "Net income\n(average)", "CTA", "Net assets\n(closing)"]
+values = [capital_usd, profit_usd, cta_gain, net_assets_usd]
+bottoms = [0, capital_usd, capital_usd + profit_usd, 0]
+
+fig, ax = plt.subplots(figsize=(8, 4))
+ax.bar(labels, values, bottom=bottoms,
+       color=["#6f4e37", "#3b7d6e", "#c8a165", "#555555"])
+for x, (v, b) in enumerate(zip(values, bottoms)):
+    ax.text(x, b + v + 5_000, f"${v:,.0f}", ha="center")
+ax.set_ylim(0, net_assets_usd * 1.12)
+ax.set_ylabel("USD")
+ax.set_title("CA01 net assets bridge, 2025")
+ax.yaxis.set_major_formatter(lambda v, _: f"${v/1000:,.0f}k")
+plt.tight_layout()
+plt.show()
+```
+
+Three things to remember about the CTA:
+
+1. It is **not** profit. It does not go into the income statement. It
+   sits in equity, in a part called "other comprehensive income".
+2. It is **cumulative**. Each year adds to it. It moves into profit
+   only if the group sells or closes the foreign unit.
+3. If the Canadian dollar had become weaker, the CTA would be a debit,
+   a translation loss.
+
+::: {.callout-warning title="Common mistakes"}
+- **One rate for everything.** Then the CTA is zero, but revenue and
+  expenses are wrong, because the whole year is valued at the
+  December rate.
+- **Putting the CTA into profit.** The CTA is a valuation difference,
+  not a result of selling coffee. It belongs in equity.
+- **Translating retained earnings again every year.** Past profits stay
+  at the rates of past years. Real systems store translated retained
+  earnings year by year, and never recompute them with today's rate.
+:::
+
+## Consolidation: one report for the group
+
+Translation gives us the Canadian books in USD. Now we can add the two
+units together. This step is called **consolidation**. The flow looks
+like this:
+
+```{mermaid}
+%%| label: fig-consolidation-flow
+%%| fig-cap: "From two ledgers in two currencies to one group report in USD."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    A["US01 ledger<br/>(USD)"] --> TA["US01 trial balance<br/>already in USD"]
+    B["CA01 ledger<br/>(CAD)"] --> TB["CA01 trial balance<br/>(CAD)"]
+    R[("Exchange rate<br/>table")] --> T
+    TB --> T["Translate<br/>closing / average /<br/>historical + CTA"]
+    TA --> C["Add account<br/>by account"]
+    T --> C
+    C --> E["Eliminate<br/>intercompany"]
+    E --> G["Group trial balance<br/>and statements (USD)"]
+```
+
+We call `translate_trial_balance()` for the US unit as well. Its
+currency is USD, so every rate is 1.0 and its CTA is zero. That keeps
+the code the same for every unit. If the group opens a cafe in Mexico
+next year, we only add one more ledger to the list.
+
+```{python}
+tb_us = fx.translate_trial_balance(us, rates, start, end)
+print(f"US01 CTA: {tb_us.loc[tb_us.account == '3900', 'net_usd'].item():,.2f}")
+
+group_tb = fx.consolidate([tb_us, tb_ca])
+print(f"Group trial balance total: {round(group_tb.net_usd.sum(), 2) + 0:,.2f}")
+group_tb.head(8).style.format({"net_usd": "{:,.2f}"}).hide(axis="index")
+```
+
+`consolidate()` adds the USD balances account by account. The group
+trial balance still adds up to zero, because each unit's translated
+trial balance adds up to zero.
+
+Now the report the bank asked for. We keep the income statement simple:
+revenue, expenses and net income, by business unit and for the group.
+
+```{python}
+def income_statement_by_unit(translated):
+    allb = pd.concat(translated, ignore_index=True)
+    pl = allb[allb.type.isin(["revenue", "expense"])]
+    table = pl.pivot_table(index="type", columns="business_unit",
+                           values="net_usd", aggfunc="sum", fill_value=0.0)
+    table.loc["revenue"] *= -1                     # credits shown as positive revenue
+    table.loc["net income"] = table.loc["revenue"] - table.loc["expense"]
+    table["Group"] = table.sum(axis=1)
+    return table.loc[["revenue", "expense", "net income"]]
+
+income_statement_by_unit([tb_us, tb_ca]).style.format("{:,.2f}")
+```
+
+The Vancouver cafe adds about 730,000 USD of revenue and about 183,000
+USD of net income to the group. Now both units are in the same
+currency, so we can compare them and add them.
+
+## Intercompany: money that never left the group
+
+The Canadian cafe buys its roasted coffee from the Seattle roastery.
+For the two units, this is a real sale and a real purchase. Seattle
+sends an invoice, and Vancouver owes money. Each unit records it in its
+own books.
+
+For the group, nothing happened. The coffee moved from one part of the
+group to another. No outside customer paid anything. If we simply add
+the two units, the group shows a sale to itself. Group revenue looks
+bigger than it is, and the group shows money it owes to itself.
+
+A sale between two units of the same group is an **intercompany**
+transaction. At consolidation, we remove it with an **elimination
+entry**: a journal entry that exists only in the group's books, never
+in a unit's books, and cancels the intercompany amounts.
+
+::: {.callout-note title="This is sample data"}
+In our generated ledgers, the Canadian cafe pays for its weekly coffee
+in cash, and the US ledger does not record these sales. This keeps the
+earlier chapters simple. Here we add one intercompany invoice by hand
+to both ledgers, the way a real ERP would record it. The invoice
+number, amount and cost are made up, but they are the size of a real
+weekly coffee order for one busy cafe.
+:::
+
+On 15 December, Seattle ships roasted coffee to Vancouver with invoice
+`IC-2025-0412` for **USD 6,400**. Group policy says intercompany
+invoices are in USD. Seattle's own cost for this coffee was USD 2,880.
+
+```{python}
+ic_date, ic_amount, ic_cost = date(2025, 12, 15), 6_400.00, 2_880.00
+
+us.post(JournalEntry(ic_date, "Roasted coffee to CA01", source="AR", reference="IC-2025-0412")
+        .debit("1150", ic_amount, department="D300", location="SEA")
+        .credit("4300", ic_amount, department="D300", location="SEA"))
+us.post(JournalEntry(ic_date, "Cost of coffee to CA01", source="INV", reference="IC-2025-0412")
+        .debit("5000", ic_cost, department="D300", location="SEA")
+        .credit("1210", ic_cost, department="D100", location="SEA"))
+
+r_ic = 1 / fx.rate_on(rates, "CAD", ic_date)          # CAD per USD on the invoice date
+ic_cad = round(ic_amount * r_ic, 2)
+ca.post(JournalEntry(ic_date, "Roasted coffee from US01", source="AP", reference="IC-2025-0412")
+        .debit("5000", ic_cad, department="D200", location="YVR",
+               memo=f"USD {ic_amount:,.2f} at {r_ic:.4f}")
+        .credit("2050", ic_cad, memo=f"USD {ic_amount:,.2f} at {r_ic:.4f}"))
+print(f"CA01 records the USD invoice as {ic_cad:,.2f} CAD")
+```
+
+The Vancouver cafe used the coffee in December, so it goes straight to
+cost of goods sold. At 31 December the invoice is still unpaid. It is a
+USD payable in CAD books, so the Canadian unit revalues it at the
+closing rate, as the callout earlier described. The result is an
+unrealized exchange difference.
+
+```{python}
+r_close = 1 / fx.rate_on(rates, "CAD", end)
+payable_at_close = round(ic_amount * r_close, 2)
+reval = round(ic_cad - payable_at_close, 2)      # positive: we owe fewer CAD now
+
+ca.post(JournalEntry(end, "Revalue USD payable IC-2025-0412", source="GL",
+                     reference="IC-2025-0412")
+        .debit("2050", reval, memo="Unrealized FX gain")
+        .credit("6700", reval, memo="Unrealized FX gain"))
+print(f"Payable at closing rate: {payable_at_close:,.2f} CAD  (unrealized gain {reval:,.2f})")
+```
+
+Now we translate both units again and look only at the intercompany
+lines.
+
+```{python}
+tb_us = fx.translate_trial_balance(us, rates, start, end)
+tb_ca = fx.translate_trial_balance(ca, rates, start, end)
+both = pd.concat([tb_us, tb_ca], ignore_index=True)
+
+ic_lines = both[both.account.isin(["1150", "2050", "4300"])]
+ic_lines[["business_unit", "account", "name", "net_local", "net_usd"]].style.format(
+    {"net_local": "{:,.2f}", "net_usd": "{:,.2f}"}).hide(axis="index")
+```
+
+Seattle has a receivable of USD 6,400. Vancouver has a payable of USD
+6,400 after translation. Vancouver revalued the payable at the closing
+rate, and translation also uses the closing rate, so the two numbers
+match to the cent. They are two sides of the same invoice.
+
+### The elimination entry
+
+The elimination entry has two parts:
+
+| Part | Debit | Credit | Why |
+|------|-------|--------|-----|
+| Balances | 2050 Intercompany Payable 6,400 | 1150 Intercompany Receivable 6,400 | The group does not owe money to itself |
+| Sales and cost | 4300 Intercompany Sales 6,400 | 5000 Cost of Goods Sold 6,400 | The group did not sell to itself. Vancouver's cost was Seattle's price |
+
+After the elimination, the group shows only the real cost of the
+coffee (Seattle's USD 2,880) and only the sales to outside customers.
+The elimination entry is balanced, so the group trial balance still
+adds up to zero. Group net income does not change, because the same
+amount comes out of revenue and out of cost.
+
+```{python}
+elimination = pd.DataFrame([
+    ("ELIM", "2050", "Intercompany Payable",    "liability",  ic_amount),
+    ("ELIM", "1150", "Intercompany Receivable", "asset",     -ic_amount),
+    ("ELIM", "4300", "Intercompany Sales",      "revenue",    ic_amount),
+    ("ELIM", "5000", "Cost of Goods Sold",      "expense",   -ic_amount),
+], columns=["business_unit", "account", "name", "type", "net_usd"])
+print(f"Elimination entry balances: {elimination.net_usd.sum() == 0}")
+
+group_tb = fx.consolidate([tb_us, tb_ca, elimination])
+(group_tb[group_tb.account.isin(["1150", "2050", "4300"])]
+    .style.format({"net_usd": "{:,.2f}"}).hide(axis="index"))
+```
+
+The intercompany accounts are now zero in the group. We treated the
+elimination like a third, very small "business unit" called `ELIM`.
+Real consolidation tools do something similar. They keep eliminations
+in a separate column or a separate ledger, so that the units' own
+books never change.
+
+```{python}
+is_before = income_statement_by_unit([tb_us, tb_ca])
+is_after = income_statement_by_unit([tb_us, tb_ca, elimination])
+pd.DataFrame({"before elimination": is_before["Group"],
+              "eliminations": is_after["ELIM"],
+              "after elimination": is_after["Group"]}).style.format("{:,.2f}")
+```
+
+Group revenue and group expenses both go down by USD 6,400. Group net
+income stays the same.
+
+::: {.callout-tip title="In the real world"}
+In real groups, the two sides of an intercompany invoice often do not
+match. One unit posts in December, the other in January. One unit uses
+a different rate. Someone types the wrong amount. Even in our small
+example, Vancouver's cost was translated at the average rate, so in USD
+it is a little less than 6,400. Group accountants call these
+differences **intercompany mismatches**. Before every group close, they
+run a report that pairs each receivable with its payable and lists the
+differences. In practice, this report is one of the main reasons
+a group close takes longer than a unit close. Good ERPs help by
+creating both sides of an intercompany invoice at the same time, from
+one document.
+:::
+
+## Revenue by business unit, month by month
+
+A group report is easier to understand with a chart. Let's show each
+unit's outside revenue in USD for every month. For a monthly view, we
+translate each month at that month's own average rate. Most groups do
+this for their monthly reports.
+
+```{python}
+lines = pd.concat([us.lines_frame(), ca.lines_frame()], ignore_index=True)
+revenue = lines[(lines.account_type == "revenue") & (lines.account != "4300")]
+monthly = (revenue.assign(local=revenue.credit - revenue.debit)
+                  .groupby(["period", "business_unit"]).local.sum().reset_index())
+
+rates["period"] = rates.date.dt.strftime("%Y-%m")
+avg = rates.groupby(["period", "currency"]).usd_per_unit.mean().reset_index()
+unit_ccy = {us.business_unit: us.currency, ca.business_unit: ca.currency}
+monthly["currency"] = monthly.business_unit.map(unit_ccy)
+monthly = monthly.merge(avg, on=["period", "currency"])
+monthly["usd"] = monthly.local * monthly.usd_per_unit
+chart = monthly.pivot(index="period", columns="business_unit", values="usd")
+chart.head(3).style.format("{:,.2f}")
+```
+
+```{python}
+#| label: fig-revenue-by-bu
+#| fig-cap: "Outside revenue of the Riverbend group by business unit, translated into USD at each month's average rate. Intercompany sales are left out (sample data)."
+fig, ax = plt.subplots(figsize=(8, 4.5))
+ax.bar(chart.index, chart["US01"], color="#6f4e37", label="US01 (USD)")
+ax.bar(chart.index, chart["CA01"], bottom=chart["US01"], color="#c8a165",
+       label="CA01 (CAD, translated)")
+ax.set_title("Group revenue by business unit, in USD")
+ax.set_xlabel("Fiscal period")
+ax.set_ylabel("Revenue (USD)")
+ax.yaxis.set_major_formatter(lambda v, _: f"${v/1000:,.0f}k")
+ax.set_ylim(0, chart.sum(axis=1).max() * 1.18)
+ax.legend(loc="upper center", ncol=2)
+plt.xticks(rotation=45)
+plt.tight_layout()
+plt.show()
+```
+
+Both units follow the coffee season: busier in winter, quieter in
+summer. The Canadian part is about one sixth of the group. If the
+Canadian dollar falls next year, its bars get shorter, even if the cafe
+sells the same number of lattes. When you show this chart to managers,
+say how much of a change comes from the business and how much from the
+exchange rate.
+
+## Both business units in one database
+
+In @sec-ch12 we stored the ledger in a database with SQLAlchemy. The
+`journal_header` table has a `business_unit` column, and the
+`business_unit` table stores the currency of each unit. So one database
+can hold the books of the whole group. The database also has an
+`exchange_rate` table.
+
+As in the other Part 2 chapters, the database URL comes from the
+environment variable `GL_DATABASE_URL`. If it is not set, we use a
+SQLite file in a temporary folder.
+
+```{python}
+import os, tempfile
+from sqlalchemy import insert
+from sqlalchemy.orm import Session
+from erp_gl import db
+
+workdir = tempfile.mkdtemp()
+url = os.environ.get("GL_DATABASE_URL", f"sqlite:///{workdir}/riverbend.db")
+engine = db.get_engine(url)
+db.create_schema(engine, drop_first=True)
+print("Database:", engine.dialect.name)
+
+with Session(engine) as session:
+    for gl in (us, ca):
+        print(gl.business_unit, "entries saved:", db.save_ledger(gl, session))
+```
+
+Now we save the daily CAD and USD rates into `exchange_rate`. Each row
+says: on this date, one unit of `from_currency` is worth `rate` units
+of `to_currency`.
+
+```{python}
+fx_rows = [{"rate_date": d.date(), "from_currency": c, "to_currency": "USD",
+            "rate": round(r, 6)}
+           for d, c, r in rates[rates.currency.isin(["CAD", "USD"])]
+                          [["date", "currency", "usd_per_unit"]].itertuples(index=False)]
+with Session(engine) as session:
+    session.execute(insert(db.ExchangeRate), fx_rows)
+    session.commit()
+print(f"{len(fx_rows):,} exchange rates saved")
+```
+
+The SQL query below answers the bank's question for revenue. It joins
+each revenue line to its unit's currency and to the rate of the posting
+date. So every day's sales are translated at that day's rate.
+
+```{python}
+from sqlalchemy import text
+
+sql = text("""
+    SELECT h.business_unit, b.currency,
+           SUM(l.credit - l.debit)            AS revenue_local,
+           SUM((l.credit - l.debit) * x.rate) AS revenue_usd
+    FROM journal_line l
+    JOIN journal_header h ON h.id = l.header_id
+    JOIN account a        ON a.number = l.account
+    JOIN business_unit b  ON b.code = h.business_unit
+    JOIN exchange_rate x  ON x.rate_date = h.entry_date
+                         AND x.from_currency = b.currency AND x.to_currency = 'USD'
+    WHERE a.type = 'revenue' AND a.number <> '4300'
+    GROUP BY h.business_unit, b.currency
+    ORDER BY h.business_unit DESC
+""")
+with engine.connect() as conn:
+    by_unit = pd.read_sql(sql, conn)
+money_cols = ["revenue_local", "revenue_usd"]
+by_unit[money_cols] = by_unit[money_cols].astype(float)
+by_unit.style.format({c: "{:,.2f}" for c in money_cols}).hide(axis="index")
+```
+
+The Canadian revenue in USD is very close to the yearly average-rate
+number, but not the same. With daily rates, a busy day's rate counts
+more. The average rate gives every day the same weight. The accounting
+rules accept an average rate when it is close to the daily rates. The
+important thing is to pick one method, write it down and use it every
+month.
+
+## Summary
+
+- A **business unit** is a separate set of books inside a group:
+  "business unit" in PeopleSoft, "company code" in SAP, "ledger" and
+  "legal entity" in Oracle. In `erp_gl`, each `Ledger` has a
+  `business_unit` and a `currency`.
+- The **transaction currency** is on the document, the **functional
+  currency** is the unit's own currency, and the **reporting currency**
+  is the group's currency.
+- Record a foreign-currency invoice at the **spot rate** of the invoice
+  date. When it is paid at another rate, book a **realized** gain or
+  loss: $\text{gain} = A_{fc} \times (r_{pay} - r_{inv})$ for money you
+  receive, with the opposite sign for money you owe. Open items are
+  **revalued** at month end, which gives an **unrealized** gain or loss.
+- Our sample exchange rates are a **random walk**,
+  $\ln r_t = \ln r_{t-1} + \varepsilon_t$, which mimics how real rates
+  move over short periods.
+- **Translation** uses the closing rate for assets and liabilities, the
+  average rate for revenue and expenses, and the historical rate for
+  capital. The **CTA** makes the translated trial balance balance. It
+  sits in equity, not in profit.
+- **Consolidation** adds the translated trial balances account by
+  account. **Elimination entries** remove intercompany receivables,
+  payables, sales and costs, so the group shows only business with the
+  outside world.
+
+## Try it yourself
+
+1. Change the grinder's invoice date to 7 April 2025 and keep the
+   payment date of 17 April. Is the exchange difference now a gain or a
+   loss? Use @fig-fx-rates and the formula to guess before you run the
+   code.
+2. Translate the Canadian trial balance with the closing rate for
+   *every* line. What is the CTA now? How much does Canadian revenue in
+   USD change compared with the average rate?
+3. Riverbend opens a cafe in Mexico City. Build a third ledger with
+   `Ledger(company="Riverbend Coffee Mexico", business_unit="MX01",
+   currency="MXN")`, post an opening entry and a few days of sales in
+   pesos, translate it with the `MXN` rates and add it to the
+   consolidation.
+4. Write a SQL query that lists revenue by business unit **and month**
+   in USD. Compare the result with @fig-revenue-by-bu.
+
+## Words to remember
+
+| Word | Meaning |
+|------|---------|
+| Business unit | A separate set of books inside a company or group (SAP: company code; Oracle: ledger or legal entity) |
+| Group | All business units controlled by the same owners |
+| Consolidation | Adding the business units together into one group report |
+| Transaction currency | The currency written on one document |
+| Functional currency | The main currency of a unit; its books are kept in it |
+| Reporting currency | The currency of the group's consolidated report |
+| Exchange rate | How much one unit of a currency is worth in another currency |
+| Spot rate | The exchange rate on one given day |
+| Realized gain or loss | The exchange difference when a foreign-currency invoice is paid |
+| Unrealized gain or loss | The exchange difference on an open invoice, when it is revalued at period end |
+| Revaluation | Converting open foreign-currency items again at the period-end rate |
+| Random walk | A series where each value is the last value plus a small random change |
+| Translation | Converting a whole unit's trial balance into the reporting currency |
+| Closing rate | The rate on the last day of the period; used for assets and liabilities |
+| Average rate | The average of the daily rates in a period; used for revenue and expenses |
+| Historical rate | The rate when an amount first came in; used for capital |
+| CTA | Cumulative translation adjustment: the equity line that makes a translated trial balance balance |
+| Intercompany | A transaction between two units of the same group |
+| Elimination entry | A group-only entry that cancels intercompany amounts |

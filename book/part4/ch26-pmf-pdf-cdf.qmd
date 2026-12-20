@@ -1,0 +1,916 @@
+# Probability distribution functions: PMF, PDF and CDF {#sec-ch26}
+
+**In this chapter**
+
+- What a random variable is, and the difference between discrete and continuous ones.
+- The probability mass function (PMF) for things we count, like orders per week.
+- The probability density function (PDF) for things we measure, like the size of an invoice, and why probability is an *area*.
+- The cumulative distribution function (CDF), and how it links to the PDF with an integral and a derivative.
+- How to build an empirical PMF and CDF from Riverbend's ledger, compare them with a model, and read answers such as "how likely is an invoice above $5,000?"
+
+## Two questions on a Monday morning
+
+It is Monday at Riverbend Coffee Roasters. Two people walk into the
+finance office with two questions.
+
+The wholesale sales manager asks: "How many new wholesale orders will we
+get this week? If it is more than eight, the roastery needs an extra
+shift." The credit manager asks: "How likely is it that the next
+wholesale invoice is above $5,000? Above that amount, I must check the
+customer's credit limit before we ship."
+
+Both questions are about the future, so nobody can give an exact
+answer. But both can get a good answer in the form of a probability.
+In @sec-ch23 we learned what a probability is, and in @sec-ch24 how
+probabilities combine. In this chapter we learn the tools that describe
+*all* the possible answers at once. They are called **probability
+distribution functions**.
+
+There are three of them, and you will meet them in every statistics
+book, every machine learning library and every risk report:
+
+| Short name | Full name | Used for | Answers |
+|-----------|-----------|----------|---------|
+| PMF | Probability mass function | Things we count | $P(X = k)$, "exactly $k$" |
+| PDF | Probability density function | Things we measure | $P(a \le X \le b)$ as an area |
+| CDF | Cumulative distribution function | Both | $P(X \le x)$, "at most $x$" |
+
+My old Julia book put the whole idea in one line. We keep that line,
+because it is the map for this chapter:
+
+$$
+\text{distribution} \;\Rightarrow\;
+\begin{cases}
+\text{discrete} \;\Rightarrow\; \text{PMF} \\
+\text{continuous} \;\Rightarrow\; \text{PDF}
+\end{cases}
+\;\Rightarrow\; \text{CDF}
+$$
+
+```{mermaid}
+%%| label: fig-ch26-map
+%%| fig-cap: "The concept map for this chapter. A random variable is discrete or continuous. Discrete variables get a PMF, continuous ones a PDF. Both get a CDF. Adding up (or integrating) goes from left to right; taking differences (or the derivative) goes back."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    RV[Random variable X] --> D[Discrete<br/>we count it]
+    RV --> C[Continuous<br/>we measure it]
+    D --> PMF[PMF<br/>P of X = k]
+    C --> PDF[PDF<br/>density f of x]
+    PMF -- add up --> CDF1[CDF<br/>step function]
+    PDF -- integrate --> CDF2[CDF<br/>smooth S curve]
+    CDF1 -- differences --> PMF
+    CDF2 -- derivative --> PDF
+```
+
+## Random variables: discrete and continuous
+
+A **random variable** is a number whose value depends on chance. We
+write it with a capital letter, usually $X$. When we see one actual
+value, we write it with a small letter, $x$ or $k$.
+
+"Random" here does not mean "chaotic". It means "we do not know the
+value before it happens". The number of orders next week is a random
+variable. The amount of the next invoice is a random variable. Once the
+week is over, we get one value, and that value is just data.
+
+There are two kinds:
+
+- A **discrete random variable** takes values we can list and count,
+  usually whole numbers: 0, 1, 2, 3 orders. There is a gap between
+  values. You cannot get 2.7 orders.
+- A **continuous random variable** can take any value in a range,
+  including all the values between two others. An invoice can be
+  $3,000, $3,000.50 or $3,000.507 if we keep enough decimals.
+
+| In the ledger | Kind | Why |
+|---------------|------|-----|
+| Wholesale orders per week | Discrete | We count orders |
+| Journal lines in one entry | Discrete | We count lines |
+| Days until a customer pays | Discrete | We count days |
+| Size of a wholesale invoice | Continuous | We measure money |
+| Daily cafe sales | Continuous | We measure money |
+| Time between two online orders | Continuous | We measure time |
+
+::: {.callout-tip title="Money is a little bit of both"}
+Strictly speaking, money is discrete: it stops at the cent. But there
+are so many possible cent values between $1,000 and $10,000 (900,000 of
+them) that it behaves like a continuous variable. In practice we treat
+amounts as continuous and counts as discrete.
+:::
+
+## The PMF: probabilities for things we count
+
+### A small start: four investment groups
+
+Let's begin with the example from my old book. An advisor manages funds
+in four **investment groups**. Over the last year, each group earned a
+different **return on investment (ROI)**, the profit as a percentage of
+the money put in:
+
+| Group | ROI |
+|-------|-----|
+| A | 5.6% |
+| B | 4.3% |
+| C | 3.3% |
+| D | 0.3% |
+
+Riverbend's owners want to park some spare cash with this advisor, and
+the advisor will put it in one group, picked at random. Let $X$ be the
+ROI they get. $X$ can only be one of four values, so it is discrete.
+Each group is equally likely, so each value has probability
+$1/4 = 0.25$.
+
+The list of all possible values with their probabilities is the
+**probability mass function (PMF)**:
+
+$$
+p(x) = P(X = x)
+$$
+
+- $X$ is the random variable, here the ROI we will get.
+- $x$ is one possible value, for example 4.3.
+- $P(X = x)$ is the probability that $X$ takes exactly that value.
+- $p(x)$ is a short name for the same thing.
+
+The word "mass" is a picture: think of each value as a small weight,
+and the PMF says how much of the total weight sits on it.
+
+A PMF always has two properties. You met them as the probability
+axioms in @sec-ch23:
+
+$$
+0 \le p(x) \le 1 \quad \text{for every } x,
+\qquad\qquad
+\sum_{x} p(x) = 1
+$$
+
+- The first rule says no probability is negative or above 1.
+- The second rule says the probabilities of all possible values add up
+  to 1. Something must happen.
+- $\sum_x$ means "add up over every possible value $x$".
+
+In Python, a PMF is just a dictionary from value to probability.
+
+```{python}
+import math
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from scipy import stats
+
+roi_pmf = {5.6: 0.25, 4.3: 0.25, 3.3: 0.25, 0.3: 0.25}   # ROI % -> probability
+
+def is_valid_pmf(pmf, tol=1e-9):
+    """Check the two PMF rules."""
+    in_range = all(0 <= p <= 1 for p in pmf.values())
+    sums_to_one = abs(sum(pmf.values()) - 1) < tol
+    return in_range and sums_to_one
+
+print("Valid PMF:", is_valid_pmf(roi_pmf))
+print("P(X = 4.3) =", roi_pmf[4.3])
+```
+
+### Wholesale orders per week
+
+Now a real business question. Riverbend's wholesale customers (grocery
+stores, offices and restaurants) send orders by email and through a web
+form. The billing team collects them and posts invoices in two batches
+a week, on Tuesday and Thursday. That is why the ledger shows exactly
+two wholesale invoices every week (see @sec-ch15). The *orders* behind
+them arrive at random. The sales team logs them in the order system,
+and the sales manager wants to know how many to expect.
+
+::: {.callout-note title="This is sample data"}
+Riverbend Coffee Roasters is not a real company, and neither is its
+order log. We generate 52 weeks of order counts with numpy's Poisson
+generator and a fixed seed. This mimics a real order inbox: an average week
+brings about five orders, some quiet weeks bring one or two, and once
+in a while a busy week brings nine or ten. Real order counts from any
+ERP order table look the same in shape, so everything here works on
+real data too.
+:::
+
+```{python}
+rng = np.random.default_rng(26)
+weeks = pd.date_range("2025-01-06", periods=52, freq="W-MON")
+orders = pd.DataFrame({"week_start": weeks,
+                       "wholesale_orders": rng.poisson(4.5, size=52)})
+orders.head()
+```
+
+The **empirical PMF** is the PMF we read from data: for each value $k$,
+the share of weeks that had exactly $k$ orders.
+
+$$
+\hat p(k) = \frac{\text{number of weeks with } k \text{ orders}}{n}
+$$
+
+- $k$ is a possible count of orders: 0, 1, 2, ...
+- $n$ is the number of weeks we observed, here 52.
+- The small hat on $\hat p$ means "estimated from data", not the true
+  probability.
+
+In plain Python we count with a dictionary. In pandas, one call does it.
+
+```{python}
+def empirical_pmf(values):
+    counts = {}
+    for v in values:
+        counts[v] = counts.get(v, 0) + 1
+    n = len(values)
+    return {k: counts[k] / n for k in sorted(counts)}
+
+pmf_python = empirical_pmf(orders.wholesale_orders.tolist())
+pmf_pandas = orders.wholesale_orders.value_counts(normalize=True).sort_index()
+
+print({int(k): round(p, 3) for k, p in pmf_python.items()})
+print("Same as pandas:", np.allclose(list(pmf_python.values()), pmf_pandas.values))
+print("Valid PMF:", is_valid_pmf(pmf_python))
+```
+
+### A model PMF to compare with
+
+Data from 52 weeks is a little bumpy. A **model** is a formula that
+gives a smooth PMF for all values, even ones we have not seen yet. For
+counts of events that arrive independently at a steady average rate,
+the usual model is the **Poisson distribution**. @sec-ch29 covers it in
+detail. For now we only need its PMF:
+
+$$
+p(k) = \frac{\lambda^{k} e^{-\lambda}}{k!}
+$$
+
+- $k$ is the number of orders, a whole number 0, 1, 2, ...
+- $\lambda$ (the Greek letter "lambda") is the average number of orders
+  per week. We estimate it with the mean of our 52 weeks.
+- $e \approx 2.718$ is Euler's number, the base of natural logarithms.
+- $k!$ ("$k$ factorial") is $1 \times 2 \times \dots \times k$, with
+  $0! = 1$. We met it in @sec-ch25.
+
+```{python}
+lam = orders.wholesale_orders.mean()
+
+def poisson_pmf(k, lam):
+    return lam**k * math.exp(-lam) / math.factorial(k)
+
+k_values = np.arange(0, 13)
+model_python = [poisson_pmf(int(k), lam) for k in k_values]
+model_scipy = stats.poisson.pmf(k_values, lam)
+
+print(f"lambda (average orders per week): {lam:.2f}")
+print("P(X = 5) by hand:", round(model_python[5], 4), " scipy:", round(model_scipy[5], 4))
+print("Same for every k:", np.allclose(model_python, model_scipy))
+```
+
+Now we draw both. A PMF is drawn as **bars**, one bar per possible
+value, because there is nothing between the values.
+
+```{python}
+#| label: fig-ch26-pmf
+#| fig-cap: "PMF of wholesale orders per week. Brown bars are the empirical PMF from 52 weeks of sample data; the green dots are the Poisson model with the same average. The bars add up to 1, and so do the dots."
+emp = pmf_pandas.reindex(k_values, fill_value=0)
+
+fig, ax = plt.subplots(figsize=(8, 3.8))
+ax.bar(k_values, emp.values, width=0.7, color="#6f4e37", alpha=0.85, label="Empirical (52 weeks)")
+ax.plot(k_values, model_scipy, "o-", color="#3b7d6e", label=f"Poisson model, $\\lambda$ = {lam:.2f}")
+ax.set_xticks(k_values)
+ax.set_xlabel("Wholesale orders in one week (k)")
+ax.set_ylabel("Probability P(X = k)")
+ax.set_title("PMF: how many wholesale orders in a week?")
+ax.legend()
+plt.tight_layout()
+plt.show()
+```
+
+With only 52 weeks the bars are bumpy: week counts of 5 happen often,
+and 7 happens rarely, just by chance. The model smooths these bumps and
+follows the general shape. With the model, the sales manager can answer
+the shift question. More than eight orders means 9, 10, 11
+and so on. We add up those bars, or, more simply, take everything and
+subtract the bars from 0 to 8:
+
+```{python}
+p_more_than_8 = 1 - sum(poisson_pmf(k, lam) for k in range(0, 9))
+print(f"P(more than 8 orders) = {p_more_than_8:.3f}")
+print("scipy check:", round(stats.poisson.sf(8, lam), 3))
+print(f"Weeks per year with an extra shift: about {52 * p_more_than_8:.1f}")
+```
+
+Only a few weeks a year need the extra shift. That is an answer a
+roastery manager can plan with. The `sf` in scipy stands for **survival
+function**, which is $P(X > k)$. We meet it again with the CDF below.
+
+## The PDF: probability as an area
+
+### Why "exactly" does not work for amounts
+
+Now the credit manager's question. Let $X$ be the amount of the next
+wholesale invoice. What is $P(X = 3{,}000.00)$?
+
+Think about it with cents. Between $1,000 and $10,000 there are 900,000
+possible cent values. If you go to fractions of a cent, there are
+infinitely many. The chance of hitting one exact value is so small that
+we call it zero. For a continuous variable:
+
+$$
+P(X = x) = 0 \quad \text{for every single value } x
+$$
+
+So for amounts we never ask "exactly". We ask about a **range**: "What
+is the probability that the invoice is between $2,000 and $4,000?"
+
+### Density, and area under the curve
+
+A **probability density function (PDF)** is a curve $f(x)$ drawn over
+all possible values. The probability of a range is the **area under the
+curve** over that range:
+
+$$
+P(a \le X \le b) = \int_{a}^{b} f(x)\,dx
+$$
+
+- $f(x)$ is the density at value $x$: how crowded the values are near $x$.
+- $a$ and $b$ are the two ends of the range, for example 2,000 and 4,000.
+- $\int_a^b \dots dx$ is an **integral**. In plain words: cut the range
+  into very thin slices of width $dx$, compute the area $f(x)\,dx$ of
+  each thin rectangle, and add them all up. We study integrals and their
+  partner, derivatives, in @sec-ch33.
+
+A PDF has two rules, the continuous twins of the PMF rules:
+
+$$
+f(x) \ge 0 \quad \text{for every } x,
+\qquad\qquad
+\int_{-\infty}^{\infty} f(x)\,dx = 1
+$$
+
+- The curve is never below zero.
+- The total area under the whole curve is 1.
+
+Notice what is missing: there is **no rule that $f(x) \le 1$**. A density
+is not a probability. It is probability *per unit* of $x$, like
+"probability per dollar" or "probability per hour". Only the area is a
+probability.
+
+Here is a tiny example. Riverbend's delivery van takes between 2.0 and
+2.5 hours to drive the Portland route, and every time in that range is
+equally likely. The range is 0.5 hours wide. For the total area to be 1,
+the height must be $1 / 0.5 = 2$. The density is 2 per hour, which is
+bigger than 1, and that is fine. The probability that the trip takes
+between 2.0 and 2.1 hours is the area of a thin rectangle:
+$2 \times 0.1 = 0.2$.
+
+```{python}
+van = stats.uniform(loc=2.0, scale=0.5)                  # 2.0 to 2.5 hours
+print("Density at 2.2 hours:", van.pdf(2.2))             # 2.0, bigger than 1
+print("P(2.0 <= trip <= 2.1):", round(van.cdf(2.1) - van.cdf(2.0), 3))
+```
+
+::: {.callout-warning title="Density is not probability"}
+A PDF value like 2.0 or 0.0003 is not a probability. Never read the
+height of the curve as "the chance of this value". The height only
+tells you where values are crowded. To get a probability, take an area:
+`dist.cdf(b) - dist.cdf(a)`.
+:::
+
+### Invoice sizes in Riverbend's ledger
+
+Now we use the ledger itself. Every wholesale invoice is a credit to
+account 4100 Wholesale Sales.
+
+::: {.callout-note title="This is sample data"}
+Riverbend Coffee Roasters is not a real company. The `erp_gl` package
+generates its 2025 ledger with numpy and a fixed seed. Wholesale
+invoices are drawn so that they look like real ones: most are between
+$2,000 and $4,500, none are below about $1,000, and a few big orders
+from hotel and office customers stretch far to the right. Real invoice
+tables have this same long right tail, so the methods here work on real
+data too.
+:::
+
+```{python}
+from erp_gl.sample_data import build_sample_ledger
+
+gl = build_sample_ledger()
+lines = gl.lines_frame()
+invoices = (lines[lines.account == "4100"]
+            [["date", "reference", "credit"]]
+            .rename(columns={"credit": "amount"})
+            .reset_index(drop=True))
+print(f"Wholesale invoices in 2025: {len(invoices)}")
+invoices.amount.describe().round(0)
+```
+
+We have 104 invoices. We want a smooth density curve that fits them.
+Money amounts that cannot go below zero and have a long right tail are
+often described well by a **lognormal distribution**: a curve whose
+logarithm is the familiar bell curve. @sec-ch29 explains it properly.
+Here we let scipy find the curve that fits our invoices best, and treat
+it as a ready-made $f(x)$.
+
+```{python}
+amounts = invoices.amount.to_numpy()
+shape, loc, scale = stats.lognorm.fit(amounts, floc=0)   # floc=0: amounts start at zero
+model = stats.lognorm(shape, loc=loc, scale=scale)
+print(f"Fitted lognormal: shape = {shape:.3f}, median = {scale:,.0f} USD")
+print(f"Density at 3,000 USD: {model.pdf(3000):.6f} per dollar")
+```
+
+The density at $3,000 is about 0.0003 per dollar. That tiny number is
+not a probability either. It means "about 0.03% of invoices fall in
+each one-dollar slice near $3,000".
+
+Let's compute the probability that an invoice is between $2,000 and
+$4,000. In plain Python we add up thin rectangles. This is called a
+**Riemann sum**, and it is exactly what the integral sign means.
+Then we ask scipy for the exact area with the CDF, which we explain in
+the next section.
+
+```{python}
+def area_under(f, a, b, slices=10_000):
+    """Add up thin rectangles under f between a and b (midpoint rule)."""
+    width = (b - a) / slices
+    return sum(f(a + (i + 0.5) * width) * width for i in range(slices))
+
+p_python = area_under(model.pdf, 2_000, 4_000)
+p_scipy = model.cdf(4_000) - model.cdf(2_000)
+p_data = ((amounts >= 2_000) & (amounts <= 4_000)).mean()
+print(f"P(2,000 <= X <= 4,000): rectangles {p_python:.4f}, scipy {p_scipy:.4f}")
+print(f"Share of actual invoices in that range: {p_data:.4f}")
+```
+
+The rectangles and scipy agree to four decimals. The data agrees too:
+about half of all invoices fall between $2,000 and $4,000.
+
+```{python}
+#| label: fig-ch26-pdf
+#| fig-cap: "Wholesale invoice sizes in 2025 (sample data). The bars are a density histogram of the 104 invoices; the curve is the fitted lognormal PDF. The shaded area between $2,000 and $4,000 is the probability that an invoice falls in that range."
+x = np.linspace(0, 12_000, 601)
+fig, ax = plt.subplots(figsize=(8, 4))
+ax.hist(amounts, bins=20, density=True, color="#c8a27c", alpha=0.6, label="Invoices (density histogram)")
+ax.plot(x, model.pdf(x), color="#6f4e37", lw=2, label="Fitted PDF f(x)")
+band = (x >= 2_000) & (x <= 4_000)
+ax.fill_between(x[band], model.pdf(x[band]), color="#3b7d6e", alpha=0.45,
+                label=f"Area = P(2,000 to 4,000) = {p_scipy:.2f}")
+ax.set_xlabel("Invoice amount (USD)")
+ax.set_ylabel("Density (probability per dollar)")
+ax.xaxis.set_major_formatter(lambda v, _: f"${v:,.0f}")
+ax.set_title("PDF: probability is the area under the curve")
+ax.legend()
+plt.tight_layout()
+plt.show()
+```
+
+Look at the y-axis. The numbers are tiny, like 0.0003, because the
+x-axis is in dollars. If we measured invoices in thousands of dollars,
+the same curve would have heights near 0.3. The shape and the areas
+would not change at all. This is one more reason never to read the
+height as a probability.
+
+## The CDF: "at most x"
+
+The **cumulative distribution function (CDF)** answers one question for
+every value $x$: what is the probability that $X$ is at most $x$?
+
+$$
+F(x) = P(X \le x)
+$$
+
+- $F$ (capital) is the CDF. The PMF and PDF use small $p$ and $f$.
+- $x$ is any threshold we choose, for example $5,000.
+- $P(X \le x)$ is the probability that the random variable is at or
+  below that threshold.
+
+"Cumulative" means "adding up as you go". You walk along the x-axis
+from left to right, and $F(x)$ is all the probability you have collected
+so far. Every CDF has the same shape rules:
+
+- It starts at 0 far on the left and ends at 1 far on the right.
+- It never goes down. Walking right, you can only collect more.
+- The probability of a range is a difference: $P(a < X \le b) = F(b) - F(a)$.
+- The probability of "more than" is what is left: $P(X > x) = 1 - F(x)$.
+  This is the survival function `sf` we met above.
+
+### CDF for discrete variables
+
+For a discrete variable we add up the PMF bars up to $x$:
+
+$$
+F(x) = \sum_{k \le x} p(k)
+$$
+
+- The sum runs over every possible value $k$ that is less than or equal
+  to $x$.
+
+Back to the investment groups. What is the chance that the owners get
+at most 4.3% ROI? Three groups (D, C and B) have 4.3% or less, so
+$F(4.3) = 0.25 + 0.25 + 0.25 = 0.75$. And the chance of *at least* 4%?
+Only A and B, so $1 - F(3.3) = 0.5$. My old book called this the
+**cumulative probability**.
+
+```{python}
+def discrete_cdf(pmf, x):
+    return sum(p for value, p in pmf.items() if value <= x)
+
+print("P(ROI <= 4.3%) =", discrete_cdf(roi_pmf, 4.3))
+print("P(ROI >= 4%)   =", 1 - discrete_cdf(roi_pmf, 3.3))
+
+orders_cdf = np.cumsum(model_scipy)                 # numpy: running total of the PMF
+print("P(orders <= 6) by hand:", round(sum(model_python[:7]), 4),
+      " numpy:", round(orders_cdf[6], 4), " scipy:", round(stats.poisson.cdf(6, lam), 4))
+```
+
+Because the PMF is bars, the discrete CDF is a **step function**. It
+stays flat between whole numbers and jumps up at each one. The size of
+each jump is the height of that bar in the PMF.
+
+### CDF for continuous variables
+
+For a continuous variable we add up area instead of bars, so the sum
+becomes an integral:
+
+$$
+F(x) = \int_{-\infty}^{x} f(t)\,dt
+$$
+
+- $f(t)$ is the PDF. We call its variable $t$ only so that it does not
+  get mixed up with the upper limit $x$.
+- $-\infty$ ("minus infinity") means "start from the far left". For
+  invoices, nothing is below 0, so in practice we start at 0.
+- $F(x)$ is the area under the PDF to the left of $x$.
+
+The result is a smooth **S-shaped curve**. It rises fastest where the
+PDF is highest, because that is where most probability is collected.
+
+```{python}
+#| label: fig-ch26-cdf-shapes
+#| fig-cap: "Left: the CDF of weekly wholesale orders is a step function, because orders are counted. Right: the CDF of invoice size is a smooth S curve, because amounts are measured. Both start at 0 and end at 1 (sample data)."
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10, 3.8))
+ax1.step(k_values, orders_cdf, where="post", color="#6f4e37", lw=2)
+ax1.plot(k_values, orders_cdf, "o", color="#6f4e37")
+ax1.set_xticks(k_values)
+ax1.set_xlabel("Orders in a week (k)")
+ax1.set_ylabel("F(k) = P(X ≤ k)")
+ax1.set_title("Discrete CDF: steps")
+
+ax2.plot(x, model.cdf(x), color="#3b7d6e", lw=2)
+ax2.set_xlabel("Invoice amount (USD)")
+ax2.set_ylabel("F(x) = P(X ≤ x)")
+ax2.xaxis.set_major_formatter(lambda v, _: f"${v/1000:,.0f}k")
+ax2.set_title("Continuous CDF: smooth S curve")
+for ax in (ax1, ax2):
+    ax.set_ylim(0, 1.05)
+    ax.grid(alpha=0.3)
+plt.tight_layout()
+plt.show()
+```
+
+## The PDF and the CDF are two views of one thing
+
+The formula above says the CDF is the running area under the PDF. The
+opposite is also true. The PDF is the **slope** of the CDF:
+
+$$
+f(x) = F'(x) = \frac{dF(x)}{dx}
+$$
+
+- $F'(x)$ is the **derivative** of $F$: how fast the CDF climbs at $x$.
+- Where the CDF is steep, many values are crowded together, so the
+  density is high.
+- Where the CDF is flat, almost no values live there, so the density is
+  near zero.
+
+My old book called this pair the most important lesson of the whole
+probability chapter, and I still think so. Integration takes you from
+PDF to CDF. Differentiation takes you back. Much of machine learning
+uses exactly this pair: models are trained by following slopes, as we
+will see in @sec-ch33 and @sec-ch35.
+
+### A worked example: days to settle a dispute
+
+Sometimes a wholesale customer disputes an invoice: a bag was damaged,
+or the price was wrong. Riverbend's credit team finds that disputes are
+settled after about 10 days on average, and that short disputes are
+much more common than long ones. A simple model for "waiting time until
+something happens" is the **exponential distribution**, with this PDF
+and CDF:
+
+$$
+f(x) = \lambda e^{-\lambda x}, \qquad F(x) = 1 - e^{-\lambda x}, \qquad x \ge 0
+$$
+
+- $x$ is the number of days until the dispute is settled.
+- $\lambda$ is the settle rate per day. An average of 10 days means
+  $\lambda = 1/10 = 0.1$.
+- $e^{-\lambda x}$ is the share of disputes still open after $x$ days.
+
+We can check the relation in three ways: with symbols in sympy, with
+plain Python slices, and with numpy.
+
+```{python}
+import sympy as sp
+
+t, xs, rate = sp.symbols("t x lambda", positive=True)
+f_sym = rate * sp.exp(-rate * t)
+F_sym = sp.integrate(f_sym, (t, 0, xs))         # area from 0 to x
+print("Integral of f gives F:  ", sp.simplify(F_sym))
+print("Derivative of F gives f:", sp.simplify(sp.diff(F_sym, xs)))
+```
+
+sympy confirms the pair exactly. Now the numeric way, which works for
+any curve, even one with no neat formula. We integrate by adding up
+slices, and differentiate by taking the rise over a small run.
+
+```{python}
+lam_d = 0.1
+pdf = lambda d: lam_d * math.exp(-lam_d * d)
+cdf = lambda d: 1 - math.exp(-lam_d * d)
+
+F_at_14 = area_under(pdf, 0, 14)                  # integrate: PDF -> CDF
+h = 1e-5
+f_at_14 = (cdf(14 + h) - cdf(14 - h)) / (2 * h)   # differentiate: CDF -> PDF
+print(f"F(14) from slices: {F_at_14:.5f}   exact: {cdf(14):.5f}")
+print(f"f(14) from slope:  {f_at_14:.5f}   exact: {pdf(14):.5f}")
+
+grid = np.linspace(0, 60, 6001)
+mid = (grid[:-1] + grid[1:]) / 2
+F_np = np.concatenate([[0], np.cumsum(lam_d * np.exp(-lam_d * mid) * np.diff(grid))])
+f_np = np.gradient(1 - np.exp(-lam_d * grid), grid)
+print("numpy running area matches the CDF:", np.allclose(F_np, 1 - np.exp(-lam_d * grid), atol=1e-6))
+print("numpy slope matches the PDF:       ", np.allclose(f_np, lam_d * np.exp(-lam_d * grid), atol=1e-4))
+```
+
+So about 75% of disputes are settled within two weeks. The credit
+manager can also use $1 - F(30) = e^{-3} \approx 0.05$ to say: "about 5%
+of disputes are still open after a month, so we should escalate those."
+
+```{python}
+#| label: fig-ch26-pdf-cdf-link
+#| fig-cap: "The PDF-CDF relation for days to settle a dispute (exponential model, average 10 days). Left: the shaded area under the PDF up to 14 days. Right: that same area is the height of the CDF at 14 days. The slope of the CDF at any point equals the height of the PDF there."
+d = np.linspace(0, 50, 500)
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10, 3.8))
+ax1.plot(d, lam_d * np.exp(-lam_d * d), color="#6f4e37", lw=2)
+ax1.fill_between(d[d <= 14], lam_d * np.exp(-lam_d * d[d <= 14]), color="#3b7d6e", alpha=0.45)
+ax1.text(3, 0.03, f"area = {cdf(14):.2f}", fontsize=11)
+ax1.set_title(r"PDF  $f(x) = F'(x)$")
+ax1.set_xlabel("Days until dispute is settled")
+ax1.set_ylabel("Density per day")
+
+ax2.plot(d, 1 - np.exp(-lam_d * d), color="#3b7d6e", lw=2)
+ax2.plot([14, 14], [0, cdf(14)], "--", color="grey")
+ax2.plot([0, 14], [cdf(14), cdf(14)], "--", color="grey")
+ax2.plot(14, cdf(14), "o", color="#6f4e37")
+ax2.set_title(r"CDF  $F(x) = \int_0^x f(t)\,dt$")
+ax2.set_xlabel("Days until dispute is settled")
+ax2.set_ylabel("P(settled within x days)")
+ax2.set_ylim(0, 1.05)
+plt.tight_layout()
+plt.show()
+```
+
+## Empirical CDF: letting the data speak
+
+We built an empirical PMF by counting. We can build an **empirical
+CDF (ECDF)** the same way, directly from the invoices, with no model at
+all:
+
+$$
+\hat F_n(x) = \frac{1}{n} \sum_{i=1}^{n} \mathbf{1}[x_i \le x]
+$$
+
+- $x_1, x_2, \dots, x_n$ are the $n$ observed invoice amounts.
+- $\mathbf{1}[x_i \le x]$ is an **indicator**: it is 1 when the
+  condition is true and 0 when it is false.
+- So the sum counts how many invoices are at or below $x$, and we divide
+  by $n$ to get a share.
+
+In words: the ECDF at $5,000 is "the share of invoices that were $5,000
+or less". It is a step function that climbs by $1/n$ at each invoice.
+
+```{python}
+def ecdf_python(values, x):
+    return sum(1 for v in values if v <= x) / len(values)
+
+sorted_amounts = np.sort(amounts)
+def ecdf_numpy(x):
+    return np.searchsorted(sorted_amounts, x, side="right") / len(sorted_amounts)
+
+for limit in (2_000, 3_000, 5_000):
+    print(f"F_hat({limit:,}): python {ecdf_python(amounts, limit):.3f}, "
+          f"numpy {ecdf_numpy(limit):.3f}, model {model.cdf(limit):.3f}")
+```
+
+```{python}
+#| label: fig-ch26-ecdf
+#| fig-cap: "Empirical CDF of the 104 wholesale invoices (brown steps) and the fitted lognormal CDF (green curve). Each step is one invoice. The model follows the data closely, so we can trust it for questions about amounts we have not seen yet (sample data)."
+fig, ax = plt.subplots(figsize=(8, 4))
+ax.step(sorted_amounts, np.arange(1, len(sorted_amounts) + 1) / len(sorted_amounts),
+        where="post", color="#6f4e37", lw=1.5, label="Empirical CDF (data)")
+ax.plot(x, model.cdf(x), color="#3b7d6e", lw=2, label="Lognormal model CDF")
+ax.axvline(5_000, color="grey", ls="--", lw=1)
+ax.text(5_150, 0.35, "credit check\nthreshold $5,000", fontsize=9, color="grey")
+ax.set_xlabel("Invoice amount (USD)")
+ax.set_ylabel("P(invoice ≤ x)")
+ax.xaxis.set_major_formatter(lambda v, _: f"${v:,.0f}")
+ax.set_title("Empirical CDF vs fitted model")
+ax.legend(loc="lower right")
+ax.grid(alpha=0.3)
+plt.tight_layout()
+plt.show()
+```
+
+The steps and the curve stay close everywhere. When they do, we say the
+model **fits** the data. If they split apart, for example if the data
+had many more big invoices than the curve expects, the model would give
+wrong answers in the tail, and the tail is exactly where risk lives.
+@sec-ch31 shows how to test a fit with numbers instead of eyes.
+
+::: {.callout-tip title="In the real world"}
+I like the ECDF more than the histogram for quick checks on real ERP
+data. A histogram changes its look when you change the number of bins.
+An ECDF has no bins, shows every single row, and lets you read
+percentages straight off the y-axis. When an auditor asks "what share
+of our invoices are under the approval limit?", the ECDF answers it in
+one look.
+:::
+
+## Reading probabilities from a CDF
+
+Now we can answer the credit manager. The question is "how likely is an
+invoice above $5,000?" That is a "more than" question, so:
+
+$$
+P(X > 5{,}000) = 1 - F(5{,}000)
+$$
+
+We answer it twice: from the data (the ECDF) and from the model.
+
+```{python}
+limit = 5_000
+p_data = 1 - ecdf_numpy(limit)
+p_model = 1 - model.cdf(limit)
+print(f"P(invoice > $5,000) from data:  {p_data:.3f}  ({(amounts > limit).sum()} of {len(amounts)} invoices)")
+print(f"P(invoice > $5,000) from model: {p_model:.3f}   scipy sf: {model.sf(limit):.3f}")
+print(f"Expected credit checks per year at 104 invoices: {104 * p_model:.0f}")
+```
+
+The data says 18 of 104 invoices (17%) were above $5,000. The model
+says about 14%, or 15 invoices a year. The two answers differ a little
+because 104 invoices is a small sample, and the model smooths out the
+luck of one year. Either way, the credit team should plan for 15 to 18
+checks a year, roughly one every three weeks. That is useful for
+planning their time.
+
+The model can also answer questions the data cannot. In 2025 the
+biggest invoice was about $11,000. What is the chance of an invoice
+above $15,000? The data says 0, because it never happened. The model
+gives a small but real number, which is more honest. Here is a small
+table of answers that a credit manager might pin on the wall:
+
+```{python}
+limits = [2_000, 3_000, 4_000, 5_000, 7_500, 10_000, 15_000]
+answer = pd.DataFrame({
+    "limit_usd": limits,
+    "P(X <= limit) data": [ecdf_numpy(v) for v in limits],
+    "P(X > limit) data": [1 - ecdf_numpy(v) for v in limits],
+    "P(X > limit) model": [model.sf(v) for v in limits],
+})
+answer.style.format({"limit_usd": "${:,.0f}", "P(X <= limit) data": "{:.1%}",
+                     "P(X > limit) data": "{:.1%}", "P(X > limit) model": "{:.2%}"}).hide(axis="index")
+```
+
+The CDF can also be read backwards. Instead of "what share is below
+$5,000?", we ask "below which amount are 90% of invoices?" That reverse
+reading is called a **quantile**, and it is a main topic of @sec-ch28.
+
+```{python}
+print(f"90% of invoices are below about ${model.ppf(0.90):,.0f} (model)")
+print(f"From the data:                  ${np.quantile(amounts, 0.90):,.0f}")
+```
+
+### Move the threshold yourself
+
+In the web version of this book, the slider below moves the threshold
+$x$. The shaded area under the PDF is $P(X \le x)$, and the number on
+the chart is its value from the CDF. Watch how the area grows quickly
+in the middle, where the curve is high, and slowly in the tail.
+
+```{python}
+curve = pd.DataFrame({"x": x, "pdf": model.pdf(x) * 1000, "cdf": model.cdf(x)})  # density per $1,000
+ojs_define(inv_curve=curve.round(5).to_dict(orient="list"))
+```
+
+```{ojs}
+inv_rows = transpose(inv_curve)
+viewof threshold_x = Inputs.range([500, 11000], {step: 100, value: 5000, label: "Threshold x (USD)"})
+```
+
+```{ojs}
+shaded = inv_rows.filter(d => d.x <= threshold_x)
+p_below = shaded.length ? shaded[shaded.length - 1].cdf : 0
+```
+
+```{ojs}
+//| label: fig-ch26-ojs-threshold
+//| fig-cap: "Interactive: move the threshold x. The shaded area under the fitted invoice PDF is P(X ≤ x); the text shows its value read from the CDF (sample data)."
+Plot.plot({
+  height: 300, marginLeft: 55,
+  x: {label: "Invoice amount (USD)", grid: true},
+  y: {label: "Density per $1,000"},
+  marks: [
+    Plot.areaY(shaded, {x: "x", y: "pdf", fill: "#3b7d6e", fillOpacity: 0.45}),
+    Plot.line(inv_rows, {x: "x", y: "pdf", stroke: "#6f4e37", strokeWidth: 2}),
+    Plot.ruleX([threshold_x], {stroke: "grey", strokeDasharray: "4,4"}),
+    Plot.text([{x: 8500, y: 0.25}], {x: "x", y: "y", fontSize: 14,
+      text: d => `P(X ≤ ${threshold_x}) = ${(100 * p_below).toFixed(1)}%`}),
+    Plot.ruleY([0])
+  ]
+})
+```
+
+Here is the static twin, with the slider at three positions.
+
+```{python}
+#| label: fig-ch26-static-threshold
+#| fig-cap: "Static twin of the slider: the area under the fitted invoice PDF up to $2,500, $5,000 and $8,000. The area is P(X ≤ x), the CDF at that point (sample data)."
+fig, axes = plt.subplots(1, 3, figsize=(11, 3.2), sharey=True)
+for ax, cut in zip(axes, [2_500, 5_000, 8_000]):
+    ax.plot(x, model.pdf(x) * 1000, color="#6f4e37", lw=2)
+    ax.fill_between(x[x <= cut], model.pdf(x[x <= cut]) * 1000, color="#3b7d6e", alpha=0.45)
+    ax.axvline(cut, color="grey", ls="--", lw=1)
+    ax.set_title(f"x = ${cut:,}:  P(X ≤ x) = {model.cdf(cut):.1%}", fontsize=10)
+    ax.set_xlabel("Invoice amount (USD)")
+    ax.xaxis.set_major_formatter(lambda v, _: f"${v/1000:,.0f}k")
+axes[0].set_ylabel("Density per $1,000")
+plt.tight_layout()
+plt.show()
+```
+
+::: {.callout-important title="Common mistakes"}
+- **Reading the PDF height as a probability.** Only areas are
+  probabilities. Heights can be bigger than 1.
+- **Mixing up $<$ and $\le$ for counts.** For orders, $P(X < 5)$ and
+  $P(X \le 5)$ are different numbers, because the bar at 5 has mass. For
+  amounts they are the same, because $P(X = 5{,}000) = 0$.
+- **Trusting the data alone in the tail.** With 104 invoices, the ECDF
+  says the chance of an invoice above the biggest one is zero. A fitted
+  model gives a more honest small number.
+- **Trusting the model alone.** Always draw the ECDF next to the model
+  CDF before you use the model. A bad fit gives confident wrong answers.
+:::
+
+## Summary
+
+- A **random variable** is a number that depends on chance. **Discrete**
+  ones are counted (orders per week); **continuous** ones are measured
+  (invoice size).
+- The **PMF** $p(k) = P(X = k)$ gives a probability to each countable
+  value. All values are between 0 and 1, and they add up to 1. We draw it
+  as bars.
+- The **PDF** $f(x)$ is a density curve. Probability is the **area**
+  under it: $P(a \le X \le b) = \int_a^b f(x)\,dx$. A density is not a
+  probability and can be bigger than 1. For a continuous variable,
+  $P(X = x) = 0$.
+- The **CDF** $F(x) = P(X \le x)$ works for both kinds. It is a step
+  function for counts and a smooth S curve for amounts. Use
+  $F(b) - F(a)$ for ranges and $1 - F(x)$ for "more than".
+- The PDF and CDF are linked: $F(x) = \int_{-\infty}^{x} f(t)\,dt$ and
+  $f(x) = F'(x)$.
+- The **empirical PMF** and **ECDF** come straight from data. A fitted
+  model smooths them and answers questions about values we have not seen.
+- For Riverbend, 14% to 17% of wholesale invoices are above $5,000, so
+  the credit team should plan for 15 to 18 credit checks a year.
+
+## Try it yourself
+
+1. Change the threshold in the credit question to $4,000 and to $6,000.
+   How many credit checks a year would each limit create? Which limit
+   gives the credit team about one check a month?
+2. Build the empirical PMF of "days until a wholesale customer pays".
+   Match each `Customer payment` line to its invoice with the
+   `reference` column in `lines`, subtract the dates, and count. Is this
+   variable discrete or continuous? Draw its PMF and its step CDF.
+3. Take the daily cafe sales of the Denver cafe (account 4000, location
+   `DEN`). Draw its ECDF. Read from it the share of days with sales above
+   $2,000.
+4. In the dispute example, change the average to 15 days
+   ($\lambda = 1/15$). What share of disputes is still open after 30
+   days? Check your answer with `stats.expon(scale=15).sf(30)`.
+
+## Words to remember
+
+| Word | Meaning |
+|------|---------|
+| Random variable | A number whose value depends on chance, like next week's orders |
+| Discrete | Takes values we can count, with gaps between them |
+| Continuous | Takes any value in a range; we measure it |
+| PMF | Probability mass function: $P(X = k)$ for each countable value |
+| PDF | Probability density function: a curve whose area gives probability |
+| Density | Probability per unit of $x$; not a probability itself |
+| CDF | Cumulative distribution function: $F(x) = P(X \le x)$ |
+| Survival function | $1 - F(x) = P(X > x)$, the chance of "more than" |
+| Empirical | Read directly from data, with no model |
+| ECDF | Empirical CDF: the share of observations at or below $x$ |
+| Integral | Adding up thin slices of area under a curve |
+| Derivative | The slope of a curve: how fast it climbs |
+| Model fit | How closely a model's curve follows the data |

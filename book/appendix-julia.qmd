@@ -1,0 +1,815 @@
+# The same ledger in Julia {#sec-appendix-julia}
+
+**In this appendix**
+
+- Why Julia is a good fit for numerical work on ledger data.
+- How to install Julia with juliaup and start a Julia project.
+- How to rebuild the core of `erp_gl` in Julia: accounts, journal
+  entries, the ledger, the trial balance.
+- How to keep money exact, save the ledger to SQLite and draw a chart.
+- A table that maps the Python tools in this book to their Julia twins.
+
+## Why this appendix exists
+
+The old Julia book and its package `GeneralLedger.jl` used **Julia**, a
+language made for fast numerical work. This book uses Python because
+more developers know it. The ideas are the same in both languages.
+
+This appendix rebuilds the heart of `erp_gl` in Julia, following
+Part 1: accounts (@sec-ch05), journal entries (@sec-ch08), the ledger
+and SQLite (@sec-ch09). Read it side by side with the Python version.
+
+::: {.callout-note title="Run this on your own machine"}
+Julia is not installed on the machine that builds this book, so the
+Julia code here does not run during the build and shows no output.
+Every listing is complete. Run it on your own computer after you
+install Julia.
+:::
+
+## Why Julia
+
+Julia was first released in 2012 by a team at MIT. It tries to solve
+the "two-language problem". In Python, you write easy code, but the
+fast parts of numpy and pandas are written in C. In Julia, the easy
+code and the fast code are the same language.
+
+| Feature | What it means for a ledger |
+|---------|----------------------------|
+| **Just-in-time compiler** | Your function becomes machine code on its first call. A plain loop over a million journal lines runs about as fast as C. |
+| **Multiple dispatch** | One function name has many versions. Julia picks one from the types of *all* the arguments. |
+| **Built for math** | Vectors, matrices and random numbers are in the base language. Code looks like the formula. |
+| **Pluto notebooks** | A **reactive** notebook: change one cell and the cells that depend on it update. Good for what-if reports. |
+| **Packages** | DataFrames.jl, Plots.jl, Makie, SQLite.jl, Flux and many more. |
+
+**Multiple dispatch** needs a short explanation. In Python, a method
+belongs to one class. In Julia, a function is a family of **methods**,
+and the types of the arguments choose the method. We will use this for
+`cents`, which treats whole dollars and dollars with decimals
+differently, and for `normal_balance`, which works on an account type
+and on an account.
+
+There is one cost. Because Julia compiles each function on its first
+call, that call is slow. People call this the "time to first plot".
+Later calls are fast.
+
+@fig-julia-layers shows the plan. Each layer in Python has a twin in
+Julia.
+
+```{mermaid}
+%%| label: fig-julia-layers
+%%| fig-cap: "The same ledger in two languages. Each layer of erp_gl in Python has a matching layer in Julia, built on the same ideas."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart TB
+    subgraph PY["Python: erp_gl"]
+        P1["accounts.py<br/>Enum and dataclass"] --> P2["journal.py<br/>JournalLine, JournalEntry"]
+        P2 --> P3["ledger.py<br/>post, balance, trial_balance"]
+        P3 --> P4["pandas DataFrame"]
+        P4 --> P5["sqlite3 and matplotlib"]
+    end
+    subgraph JL["Julia: RiverbendGL"]
+        J1["accounts.jl<br/>@enum and struct"] --> J2["journal.jl<br/>JournalLine, JournalEntry"]
+        J2 --> J3["ledger.jl<br/>post!, balance, trial_balance"]
+        J3 --> J4["DataFrames.jl"]
+        J4 --> J5["SQLite.jl and Plots.jl"]
+    end
+    P1 -.->|same idea| J1
+    P3 -.->|same idea| J3
+    P5 -.->|same idea| J5
+```
+
+## Installing Julia with juliaup
+
+The old Julia book told you to download a zip file and set the `PATH`
+by hand. Today there is a better way. **juliaup** is the official
+installer and version manager for Julia. It is like `pyenv` for Python:
+it installs Julia, keeps it up to date, and lets you switch versions.
+
+On macOS and Linux, open a terminal and run:
+
+```bash
+curl -fsSL https://install.julialang.org | sh
+```
+
+On Windows, use the Microsoft Store or `winget`:
+
+```bash
+winget install --name Julia --id 9NJNWW8PVKMN -e -s msstore
+```
+
+Close the terminal, open a new one, and check the install:
+
+```bash
+julia --version          # prints the version, like julia version 1.11.x
+juliaup status           # lists the versions you have
+juliaup update           # gets the newest release
+juliaup add lts          # adds the long-term support version
+juliaup default release  # chooses which version runs when you type julia
+```
+
+Type `julia` to start the **REPL**. The REPL is an interactive prompt,
+like the Python shell. It has special modes. Press `]` to enter the
+**package mode** (the prompt changes to `pkg>`). Press backspace to go
+back. Press `?` for help on any function.
+
+To use Pluto notebooks, add the package once and start it:
+
+```julia
+using Pkg
+Pkg.add("Pluto")
+
+using Pluto
+Pluto.run()    # opens Pluto in your web browser
+```
+
+The cloud setup from @sec-ch03 also works for Pluto, through an SSH
+tunnel on port 1234.
+
+## A Julia project
+
+In Python, we used a virtual environment and `pyproject.toml`. Julia has
+the same idea built in. A Julia **environment** is a folder with two
+files:
+
+- `Project.toml` lists the packages your project uses directly.
+- `Manifest.toml` records the exact version of every package, including
+  the packages they use. With it, anyone can rebuild your exact setup.
+
+Let's create a project called `RiverbendGL`:
+
+```bash
+julia -e 'using Pkg; Pkg.generate("RiverbendGL")'
+cd RiverbendGL
+julia --project=.
+```
+
+`Pkg.generate` creates `Project.toml` and `src/RiverbendGL.jl`. The
+flag `--project=.` tells Julia to use the environment in this folder.
+Now add the packages. You can type `add DataFrames SQLite ...` in
+package mode, or run the same thing as code:
+
+```julia
+using Pkg
+Pkg.add(["DataFrames", "SQLite", "DBInterface", "Plots", "Dates", "Random", "Test"])
+```
+
+Julia writes the file for you. It looks like this (your project
+`uuid` will be different):
+
+```toml
+name = "RiverbendGL"
+uuid = "a1b2c3d4-0000-4000-8000-000000000000"
+authors = ["Your Name"]
+version = "0.1.0"
+
+[deps]
+DBInterface = "a10d1c49-ce27-4219-8d33-6db1a4562965"
+DataFrames = "a93c6f00-e57d-5684-b7b6-d8193f3e46c0"
+Dates = "ade2ca70-3891-5945-98fb-dc099432e06a"
+Plots = "91a5bcdd-55d7-5caf-9e0b-520d859cae80"
+Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
+SQLite = "0aa819cd-b072-5ff4-a722-6bc24af294d9"
+Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
+
+[compat]
+julia = "1.10"
+```
+
+Each package has a **UUID**, a long unique id. Never type these ids by
+hand. The main module file includes the other source files:
+
+```julia
+# src/RiverbendGL.jl
+module RiverbendGL
+
+using Dates, DataFrames, Random
+
+include("money.jl")
+include("accounts.jl")
+include("journal.jl")
+include("ledger.jl")
+include("sample_data.jl")
+
+export AccountType, ASSET, LIABILITY, EQUITY, REVENUE, EXPENSE
+export Account, default_chart, normal_balance, cents, fmt
+export JournalLine, JournalEntry, UnbalancedEntryError, debit!, credit!
+export Ledger, PeriodClosedError, post!, balance, lines_frame, trial_balance
+export build_sample_ledger
+
+end # module
+```
+
+## Money: integer cents
+
+In Python we used `Decimal` so that money is exact. Julia has the same
+problem with floating-point numbers:
+
+```julia
+0.1 + 0.2 == 0.3     # false
+0.1 + 0.2            # 0.30000000000000004
+```
+
+We have two good choices in Julia:
+
+1. **Integer cents.** Store 4,310.00 dollars as the integer `431000`.
+   Integers add up exactly, and they are very fast. Our SQLite schema in
+   @sec-ch09 already stores `debit_cents` and `credit_cents` this way.
+2. **A decimal package.** `FixedPointDecimals.jl` gives a fixed number
+   of decimal places with integer speed. `Decimals.jl` is closer to
+   Python's `Decimal`.
+
+We use integer cents. They need no extra package. Dollars come in,
+cents live inside, and dollars go out in reports.
+
+```julia
+# src/money.jl
+# Two methods of one function: Julia picks one from the argument type.
+cents(x::Integer) = 100 * Int64(x)                                  # 250_000 -> 25000000
+cents(x::AbstractFloat) = round(Int64, 100 * x, RoundNearestTiesAway)  # 4310.5 -> 431050
+
+"Show cents as dollars with two decimals, for example 431050 becomes 4310.50."
+function fmt(c::Integer)
+    sign = c < 0 ? "-" : ""
+    a = abs(c)
+    return "$(sign)$(div(a, 100)).$(lpad(rem(a, 100), 2, '0'))"
+end
+```
+
+Three details hide here. First, `cents` has two methods: whole dollars
+are multiplied, decimals are rounded. That is multiple dispatch.
+Second, Julia's normal `round` sends a tie to the even number, so
+`round(2.5)` is `2.0`. `RoundNearestTiesAway` makes a half cent go up,
+like `ROUND_HALF_UP` in our Python `money()`. Third, the dollar sign in
+a string does **string interpolation**, like an f-string in Python.
+
+## Accounts and account types
+
+```julia
+# src/accounts.jl
+@enum AccountType ASSET LIABILITY EQUITY REVENUE EXPENSE
+
+struct Account
+    number::String
+    name::String
+    kind::AccountType
+    active::Bool
+end
+
+# A second constructor: active is true unless we say otherwise.
+Account(number, name, kind) = Account(number, name, kind, true)
+
+normal_balance(k::AccountType) = k in (ASSET, EXPENSE) ? :debit : :credit
+normal_balance(a::Account) = normal_balance(a.kind)
+```
+
+`@enum` makes a type with a fixed list of values, like Python's `Enum`.
+A `struct` is like a frozen dataclass. Its fields cannot change after
+it is created. We call the field `kind` because Python's name `type`
+reads badly next to Julia's own word `type`.
+
+The two `normal_balance` methods take an `AccountType` and an
+`Account`. The answer is a **Symbol**, a short fixed name written with
+a colon, like `:debit`.
+
+The chart of accounts is a `Dict`, just like the Python version:
+
+```julia
+function default_chart()
+    rows = [
+        ("1000", "Cash - Operating Bank", ASSET),
+        ("1010", "Cash - Payroll Bank", ASSET),
+        ("1100", "Accounts Receivable", ASSET),
+        ("1200", "Inventory - Green Coffee", ASSET),
+        ("1210", "Inventory - Roasted Coffee", ASSET),
+        ("1300", "Prepaid Expenses", ASSET),
+        ("1500", "Roasting Equipment", ASSET),
+        ("1510", "Accumulated Depreciation", ASSET),
+        ("2000", "Accounts Payable", LIABILITY),
+        ("2100", "Accrued Payroll", LIABILITY),
+        ("2200", "Sales Tax Payable", LIABILITY),
+        ("2500", "Bank Loan", LIABILITY),
+        ("3000", "Owner Capital", EQUITY),
+        ("3100", "Retained Earnings", EQUITY),
+        ("4000", "Cafe Sales", REVENUE),
+        ("4100", "Wholesale Sales", REVENUE),
+        ("4200", "Online Sales", REVENUE),
+        ("5000", "Cost of Goods Sold", EXPENSE),
+        ("6000", "Salaries and Wages", EXPENSE),
+        ("6100", "Rent", EXPENSE),
+        ("6200", "Utilities", EXPENSE),
+        ("6300", "Marketing", EXPENSE),
+        ("6400", "Depreciation Expense", EXPENSE),
+        ("6500", "Bank Fees and Interest", EXPENSE),
+        ("6600", "Office and Software", EXPENSE),
+    ]
+    return Dict(num => Account(num, name, kind) for (num, name, kind) in rows)
+end
+```
+
+## Journal lines and journal entries
+
+A journal line is either a debit or a credit, never both, never
+negative and never empty. In Python, `__post_init__` checked this. In
+Julia, we write an **inner constructor**. It is a function inside the
+`struct` that every new line must pass through. It ends with `new(...)`,
+which builds the object.
+
+```julia
+# src/journal.jl
+struct UnbalancedEntryError <: Exception
+    msg::String
+end
+Base.showerror(io::IO, e::UnbalancedEntryError) = print(io, "UnbalancedEntryError: ", e.msg)
+
+struct JournalLine
+    account::String
+    debit::Int64                       # cents
+    credit::Int64                      # cents
+    department::Union{String,Nothing}
+    location::Union{String,Nothing}
+    memo::String
+
+    function JournalLine(account::AbstractString, debit::Integer, credit::Integer;
+                         department = nothing, location = nothing, memo = "")
+        if debit < 0 || credit < 0
+            throw(ArgumentError("Debit and credit amounts cannot be negative."))
+        elseif debit > 0 && credit > 0
+            throw(ArgumentError("A line is either a debit or a credit, not both."))
+        elseif debit == 0 && credit == 0
+            throw(ArgumentError("A line needs an amount."))
+        end
+        return new(String(account), debit, credit, department, location, memo)
+    end
+end
+
+"Signed amount in cents: debit is positive, credit is negative."
+amount(l::JournalLine) = l.debit - l.credit
+```
+
+`Union{String,Nothing}` means "a string, or nothing". It is Julia's way
+of writing Python's `str | None`. The `<: Exception` part says that our
+error is a kind of exception.
+
+The entry itself must change after we create it: we add lines, and the
+status moves from draft to posted. So it is a `mutable struct`.
+
+```julia
+const NEXT_ID = Ref(0)
+next_id!() = (NEXT_ID[] += 1)
+
+mutable struct JournalEntry
+    entry_id::Int
+    entry_date::Date
+    description::String
+    lines::Vector{JournalLine}
+    source::String          # GL, AP, AR, POS, PAYROLL...
+    reference::String       # source document, like INV-1042
+    status::Symbol          # :draft -> :posted
+end
+
+JournalEntry(entry_date::Date, description::AbstractString; source = "GL", reference = "") =
+    JournalEntry(next_id!(), entry_date, String(description), JournalLine[],
+                 source, reference, :draft)
+
+function debit!(e::JournalEntry, account, dollars; kwargs...)
+    push!(e.lines, JournalLine(account, cents(dollars), 0; kwargs...))
+    return e
+end
+
+function credit!(e::JournalEntry, account, dollars; kwargs...)
+    push!(e.lines, JournalLine(account, 0, cents(dollars); kwargs...))
+    return e
+end
+```
+
+The `!` in `debit!` is a Julia habit. It warns that the function
+changes one of its arguments, like `push!` and `sort!`. `Ref(0)` is a
+small box holding the entry counter, like `itertools.count` in Python.
+
+Now the totals and the golden rule from @sec-ch08:
+
+```julia
+total_debits(e::JournalEntry)  = sum(l -> l.debit, e.lines; init = 0)
+total_credits(e::JournalEntry) = sum(l -> l.credit, e.lines; init = 0)
+
+isbalanced(e::JournalEntry) =
+    length(e.lines) >= 2 && total_debits(e) == total_credits(e)
+
+function validate(e::JournalEntry, chart::Dict{String,Account})
+    length(e.lines) < 2 && throw(UnbalancedEntryError("An entry needs at least two lines."))
+    d, c = total_debits(e), total_credits(e)
+    if d != c
+        throw(UnbalancedEntryError(
+            "Entry '$(e.description)' is out of balance by $(fmt(d - c)): " *
+            "debits $(fmt(d)), credits $(fmt(c))"))
+    end
+    for line in e.lines
+        haskey(chart, line.account) || throw(ArgumentError("Unknown account $(line.account)"))
+        chart[line.account].active || throw(ArgumentError("Account $(line.account) is not active"))
+    end
+    return nothing
+end
+```
+
+`cond && action` runs the action only if the condition is true, and
+`cond || action` only if it is false. Julia joins strings with `*`.
+
+## The ledger: post!, balance and trial_balance
+
+```julia
+# src/ledger.jl
+struct PeriodClosedError <: Exception
+    msg::String
+end
+
+struct Ledger
+    company::String
+    business_unit::String
+    currency::String
+    chart::Dict{String,Account}
+    entries::Vector{JournalEntry}
+    closed_periods::Set{String}
+end
+
+Ledger(; chart = default_chart(), company = "Riverbend Coffee Roasters",
+       business_unit = "US01", currency = "USD") =
+    Ledger(company, business_unit, currency, chart, JournalEntry[], Set{String}())
+
+period_of(d::Date) = Dates.format(d, "yyyy-mm")
+
+function post!(gl::Ledger, e::JournalEntry)
+    p = period_of(e.entry_date)
+    p in gl.closed_periods && throw(PeriodClosedError("Period $p is closed."))
+    validate(e, gl.chart)
+    e.status = :posted
+    push!(gl.entries, e)
+    return e
+end
+```
+
+`Ledger` is an immutable `struct`, yet `post!` adds entries to it. The
+struct cannot point to a different vector, but the vector can grow,
+like a list inside a Python tuple.
+
+The balance follows the Python code line by line. We add the signed
+amounts, then flip the sign for accounts whose normal side is credit:
+
+```julia
+function balance(gl::Ledger, account::AbstractString; as_of = nothing)
+    total = 0
+    for e in gl.entries
+        as_of !== nothing && e.entry_date > as_of && continue
+        for l in e.lines
+            l.account == account && (total += amount(l))
+        end
+    end
+    return normal_balance(gl.chart[account]) == :credit ? -total : total
+end
+```
+
+For reports, we flatten the ledger into a table with **DataFrames.jl**,
+Julia's answer to pandas. One row is one journal line, as in
+`lines_frame()` in Python:
+
+```julia
+function lines_frame(gl::Ledger)
+    rows = [(entry_id = e.entry_id, line_no = i, date = e.entry_date,
+             period = period_of(e.entry_date), source = e.source,
+             description = e.description, account = l.account,
+             account_name = gl.chart[l.account].name,
+             kind = string(gl.chart[l.account].kind),
+             department = something(l.department, missing),
+             location = something(l.location, missing),
+             amount_cents = amount(l),
+             debit = l.debit / 100, credit = l.credit / 100)
+            for e in gl.entries for (i, l) in enumerate(e.lines)]
+    return DataFrame(rows)
+end
+```
+
+The two `for` parts walk every line of every entry. Each row is a
+**named tuple**. `something(x, missing)` turns `nothing` into
+`missing`, the empty cell of DataFrames.jl.
+
+The trial balance groups by account and adds up the cents:
+
+```julia
+function trial_balance(gl::Ledger)
+    df = lines_frame(gl)
+    tb = combine(groupby(df, [:account, :account_name, :kind]),
+                 :amount_cents => sum => :net_cents)
+    tb = filter(:net_cents => !=(0), tb)
+    tb.debit  = max.(tb.net_cents, 0) ./ 100
+    tb.credit = max.(-tb.net_cents, 0) ./ 100
+    sort!(tb, :account)
+    return select(tb, :account, :account_name, :kind, :debit, :credit)
+end
+```
+
+`groupby` then `combine` is pandas' `groupby().agg()`. The dots in
+`max.` and `./` are **broadcasting**: apply the function to every
+element. numpy does this silently; Julia asks for a dot, so you see it.
+We add integer cents before dividing by 100, so the columns match
+exactly.
+
+A quick test drive in the REPL, with the utilities bill from
+@sec-ch08:
+
+```julia
+using RiverbendGL, Dates
+
+gl = Ledger()
+bill = JournalEntry(Date(2025, 1, 31), "Utilities bill"; source = "AP", reference = "INV-1042")
+debit!(bill, "6200", 4310.00; department = "D900")
+credit!(bill, "1000", 4301.00)    # typo: 4301 instead of 4310
+post!(gl, bill)
+# ERROR: UnbalancedEntryError: Entry 'Utilities bill' is out of balance
+#        by 9.00: debits 4310.00, credits 4301.00
+```
+
+The ledger refuses the entry, just like the Python version.
+
+## Sample data with a seeded random generator
+
+We need a ledger with a year of entries. This generator is a small copy
+of `build_sample_ledger()`. It has daily cafe sales, rent on the 1st and
+payroll twice a month.
+
+::: {.callout-note title="This is sample data"}
+Riverbend Coffee Roasters is not a real company. This Julia generator
+makes up its numbers with a seeded random generator, so you get the same
+numbers every time you run it on the same Julia version. It mimics a
+real small business in the same way as the Python version: Seattle is
+the biggest cafe, cafes sell 25 percent more on weekends and more in
+winter, rent is paid on the 1st, and payroll runs on the 15th and the
+last day of the month. Julia's random numbers are not numpy's random
+numbers, so the totals will not match the Python chapters, but the
+shape of the data is the same.
+:::
+
+```julia
+# src/sample_data.jl
+const CAFES = ["SEA", "PDX", "DEN", "AUS"]
+const CAFE_SIZE = Dict("SEA" => 1.4, "PDX" => 1.0, "DEN" => 0.85, "AUS" => 0.9)
+
+function daily_cafe_sales(rng, d::Date, loc::String)
+    base = 2_000 * CAFE_SIZE[loc]
+    weekend = dayofweek(d) >= 6 ? 1.25 : 1.0          # 6 = Saturday, 7 = Sunday
+    season = 1 + 0.12 * cos(2π * (dayofyear(d) - 15) / 365)
+    noise = 1 + 0.08 * randn(rng)
+    return round(base * weekend * season * noise; digits = 2)
+end
+```
+
+`2π` means "2 times pi". The season term is the same yearly wave as in
+Python:
+
+$$
+s(t) = 1 + 0.12 \cos\left(\frac{2\pi (t - 15)}{365}\right)
+$$
+
+- $s(t)$ is the season factor on day $t$.
+- $t$ is the day of the year, from 1 to 365.
+- $0.12$ is the size of the wave: up to 12 percent more or less sales.
+- $15$ moves the peak to the middle of January, the coldest weeks.
+
+```julia
+function build_sample_ledger(; start = Date(2025, 1, 1), months = 12, seed = 42)
+    rng = Xoshiro(seed)
+    gl = Ledger()
+    opening = JournalEntry(start, "Owner investment")
+    debit!(opening, "1000", 250_000)
+    credit!(opening, "3000", 250_000)
+    post!(gl, opening)
+
+    stop = start + Month(months) - Day(1)
+    for d in start:Day(1):stop
+        for loc in CAFES
+            sales = daily_cafe_sales(rng, d, loc)
+            e = JournalEntry(d, "Daily cafe sales $loc"; source = "POS",
+                             reference = "Z-$loc-$(Dates.format(d, "yyyymmdd"))")
+            debit!(e, "1000", sales; department = "D200", location = loc)
+            credit!(e, "4000", sales; department = "D200", location = loc)
+            post!(gl, e)
+        end
+        if Dates.day(d) == 1
+            rent = JournalEntry(d, "Monthly rent"; source = "AP")
+            debit!(rent, "6100", 18_500; department = "D900")
+            credit!(rent, "1000", 18_500)
+            post!(gl, rent)
+        end
+        if Dates.day(d) == 15 || d == lastdayofmonth(d)
+            gross = round(21_000 + 1_200 * randn(rng); digits = 2)
+            payroll = JournalEntry(d, "Payroll"; source = "PAYROLL")
+            debit!(payroll, "6000", gross; department = "D200")
+            credit!(payroll, "1000", gross)
+            post!(gl, payroll)
+        end
+    end
+    return gl
+end
+```
+
+`Xoshiro(seed)` is Julia's default generator with a fixed seed, like
+`np.random.default_rng(42)`. The loop variable is `d`, because `day` is
+already a function in `Dates`.
+
+Now we can use it:
+
+```julia
+using RiverbendGL, Dates
+
+gl = build_sample_ledger()
+balance(gl, "4000")             # cafe sales for the year, in cents
+fmt(balance(gl, "1000"))        # operating cash as text, with two decimals
+tb = trial_balance(gl)
+sum(tb.debit) ≈ sum(tb.credit)  # true: the books balance
+```
+
+The `≈` sign means "approximately equal". Type `\approx` and press Tab.
+
+## Saving to SQLite
+
+**SQLite.jl** talks to the same kind of database file as Python's
+`sqlite3`. We store cents as integers, like the schema in @sec-ch09.
+To keep the listing short, this table holds the header fields on every
+line. @sec-ch09 shows the full design with separate header and line
+tables.
+
+```julia
+using SQLite, DBInterface, DataFrames
+
+function save_ledger(gl::Ledger, path::AbstractString)
+    db = SQLite.DB(path)
+    DBInterface.execute(db, """
+        CREATE TABLE IF NOT EXISTS journal_line (
+            entry_id     INTEGER NOT NULL,
+            line_no      INTEGER NOT NULL,
+            entry_date   TEXT NOT NULL,
+            source       TEXT NOT NULL,
+            account      TEXT NOT NULL,
+            department   TEXT,
+            location     TEXT,
+            debit_cents  INTEGER NOT NULL CHECK (debit_cents >= 0),
+            credit_cents INTEGER NOT NULL CHECK (credit_cents >= 0),
+            PRIMARY KEY (entry_id, line_no))""")
+    stmt = SQLite.Stmt(db, "INSERT INTO journal_line VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
+    SQLite.transaction(db) do
+        for e in gl.entries, (i, l) in enumerate(e.lines)
+            DBInterface.execute(stmt, (e.entry_id, i, string(e.entry_date), e.source,
+                                       l.account, something(l.department, missing),
+                                       something(l.location, missing), l.debit, l.credit))
+        end
+    end
+    return db
+end
+```
+
+The date is stored as text and `missing` becomes `NULL`. The
+`do ... end` block is a function passed to `SQLite.transaction`, so all
+inserts share one fast transaction.
+
+Reading back is one SQL query, and the result goes straight into a
+DataFrame:
+
+```julia
+db = save_ledger(build_sample_ledger(), "riverbend.sqlite")
+tb_sql = DataFrame(DBInterface.execute(db, """
+    SELECT account,
+           SUM(debit_cents) / 100.0  AS debit,
+           SUM(credit_cents) / 100.0 AS credit
+    FROM journal_line
+    GROUP BY account
+    ORDER BY account"""))
+```
+
+## A chart with Plots.jl
+
+**Plots.jl** plays the role of matplotlib. It draws monthly cafe sales,
+one line per city:
+
+```julia
+using Plots, DataFrames, Dates
+
+df = lines_frame(build_sample_ledger())
+sales = filter(:account => ==("4000"), df)
+sales.month = firstdayofmonth.(sales.date)
+monthly = combine(groupby(sales, [:month, :location]), :credit => sum => :sales)
+
+p = plot(title = "Riverbend cafe sales by month (sample data)",
+         xlabel = "Month", ylabel = "Sales (USD)", legend = :topright,
+         yformatter = y -> "$(round(Int, y / 1000))k", size = (800, 400))
+for loc in ["SEA", "PDX", "DEN", "AUS"]
+    m = sort(filter(:location => ==(loc), monthly), :month)
+    plot!(p, m.month, m.sales; label = loc, marker = :circle)
+end
+savefig(p, "cafe_sales_by_month.png")
+```
+
+`plot` creates the figure and `plot!` adds a line. Expect four lines,
+high in winter and low in summer, with Seattle on top. **Makie** (for
+example `CairoMakie`, used in the old Julia book) is a good alternative.
+
+## Testing with Test
+
+Julia's built-in `Test` package plays the role of pytest:
+
+```julia
+# test/runtests.jl
+using Test, Dates, RiverbendGL
+
+@testset "journal entries" begin
+    gl = Ledger()
+    e = JournalEntry(Date(2025, 1, 31), "Utilities bill")
+    debit!(e, "6200", 4310)
+    credit!(e, "1000", 4301)
+    @test_throws UnbalancedEntryError post!(gl, e)
+    @test isempty(gl.entries)
+    @test_throws ArgumentError JournalLine("6200", -100, 0)
+    @test cents(0.1) + cents(0.2) == cents(0.3)
+end
+
+@testset "sample ledger balances" begin
+    tb = trial_balance(build_sample_ledger())
+    @test sum(tb.debit) ≈ sum(tb.credit)
+end
+```
+
+```bash
+julia --project=. test/runtests.jl
+```
+
+## Python to Julia, side by side
+
+| Python | Julia | Note |
+|--------|-------|------|
+| `list` | `Vector` | `push!(v, x)` |
+| `dict` | `Dict` | `Dict("SEA" => 1.4)`, `haskey(d, k)` |
+| `set` | `Set` | `x in s` works the same |
+| `tuple` / named tuple | `Tuple` / `NamedTuple` | `(a = 1, b = 2)` |
+| `Enum` | `@enum` | values are plain names like `ASSET` |
+| `@dataclass(frozen=True)` | `struct` | fields cannot change |
+| `@dataclass` | `mutable struct` | fields can change |
+| `__post_init__` checks | inner constructor with `new` | |
+| methods on a class | functions with multiple dispatch | `balance(gl, "1000")`, not `gl.balance("1000")` |
+| `Decimal` | integer cents, FixedPointDecimals.jl | |
+| `None` | `nothing` (`missing` in tables) | |
+| f-string `f"{x}"` | `"$(x)"` | string interpolation |
+| `"a" + "b"` | `"a" * "b"` | |
+| numpy arrays | built-in arrays | add dots: `x .* 2` |
+| `pandas` | DataFrames.jl | `groupby` then `combine` |
+| `sqlite3` | SQLite.jl and DBInterface | |
+| `matplotlib` | Plots.jl or Makie | |
+| `pytest` | `Test` | `@test`, `@testset`, `@test_throws` |
+| Jupyter | Pluto (or Jupyter with IJulia) | Pluto is reactive |
+| `venv` and `pyproject.toml` | `Project.toml` and `Manifest.toml` | |
+
+::: {.callout-warning title="Common mistakes"}
+- **Counting from zero.** Julia counts from 1. The first element is
+  `v[1]` and the last is `v[end]`.
+- **Forgetting the dot.** `max(v, 0)` fails on a vector. Write
+  `max.(v, 0)`.
+- **Single quotes.** `'A'` is one character. Strings always use double
+  quotes.
+- **Code in global scope.** Top-level loops run slow. Put work in
+  functions and mark fixed values `const`.
+:::
+
+## Summary
+
+- Julia compiles to fast machine code and uses multiple dispatch.
+- juliaup installs Julia. `Project.toml` and `Manifest.toml` describe a
+  project.
+- `AccountType` is an `@enum`, `Account` and `JournalLine` are
+  `struct`s, and `JournalEntry` is a `mutable struct`.
+- `post!` throws `UnbalancedEntryError` when debits and credits differ.
+- Money lives in integer cents and becomes dollars only in reports.
+- DataFrames.jl, SQLite.jl, Plots.jl and Test replace pandas, sqlite3,
+  matplotlib and pytest.
+
+## Try it yourself
+
+1. Add a `reverse!(gl, entry, on_date)` function that posts the mirror
+   image of an entry, like `Ledger.reverse()` in Python. Write a test
+   that checks the account balances return to their old values.
+2. Add a `close_period!(gl, "2025-01")` function. It should move
+   revenue and expenses into account 3100 and add the period to
+   `gl.closed_periods` (see @sec-ch10). Check that `post!` then refuses
+   a January entry.
+3. Add wholesale sales on account 4100 to the sample generator, two or
+   three times a week, and plot them next to cafe sales.
+4. Open the project in a Pluto notebook. Make a slider for the weekend
+   factor (1.0 to 1.5) and watch the yearly sales total update.
+
+## Words to remember
+
+| Word | Meaning |
+|------|---------|
+| Julia | A programming language made for fast numerical work |
+| juliaup | The official tool to install, update and switch Julia versions |
+| REPL | The interactive prompt where you type Julia code |
+| Environment | A folder with `Project.toml` and `Manifest.toml` that fixes package versions |
+| Multiple dispatch | Choosing which method of a function runs from the types of all its arguments |
+| Inner constructor | A function inside a `struct` that checks data before `new` builds the object |
+| Broadcasting | Applying a function to every element, written with a dot: `f.(v)` |
+| String interpolation | Putting a value into text with the dollar sign, like `"$(x)"` |
+| Pluto | A reactive Julia notebook: changing one cell updates the cells that depend on it |

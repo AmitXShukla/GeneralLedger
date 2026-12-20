@@ -1,0 +1,755 @@
+# Sub-ledgers and source documents {#sec-ch11}
+
+**In this chapter**
+
+- What a sub-ledger is, and why the general ledger keeps only a summary.
+- Source documents: invoices, vouchers, receipts and payments.
+- Control accounts, and how to drill down from a GL entry to the document behind it.
+- Open items, payment terms, due dates and the aging report.
+- How to reconcile a sub-ledger to the GL, and what breaks when someone posts straight to a control account.
+
+## "Who owes us the money?"
+
+It is the last day of March. Riverbend's owner looks at the balance
+sheet and sees **Accounts Receivable: $77,398**. That is money that
+wholesale customers owe the company for coffee they already received.
+
+The owner asks three simple questions:
+
+1. Which customers owe us this money?
+2. Which invoices are still unpaid?
+3. Who is late, and by how many days?
+
+The general ledger cannot answer any of them. Account 1100 knows the
+total. It knows that money went in and out. It does not know that
+one grocery chain always pays half of each invoice on time and the
+other half weeks later.
+
+That detail lives somewhere else: in a **sub-ledger**. In this chapter
+we build sub-ledgers for receivables and payables, connect them to our
+general ledger, and learn how to prove that the two always agree.
+
+## What is a sub-ledger?
+
+A **sub-ledger** is a detailed book for one area of the business. It
+keeps one row for every document, with all the facts a person needs to
+do their daily job: customer, invoice number, due date, what was paid.
+
+The general ledger keeps only the accounting result of each document:
+which account went up, which went down, and by how much.
+
+| Sub-ledger | Detail it keeps | Control account at Riverbend |
+|------------|-----------------|------------------------------|
+| Accounts Receivable (AR) | Customers, invoices, receipts, due dates | 1100 Accounts Receivable |
+| Accounts Payable (AP) | Suppliers, bills, payments, due dates | 2000 Accounts Payable |
+| Fixed Assets (FA) | Each machine, its cost, its life, its depreciation | 1500 Roasting Equipment, 1510 Accumulated Depreciation |
+| Inventory (INV) | Each item, quantity, warehouse, unit cost | 1200 Green Coffee, 1210 Roasted Coffee |
+
+The last column is the link. A **control account** is a GL account
+whose balance is the total of one sub-ledger. Account 1100 is the
+control account for receivables. Its balance must always equal the sum
+of every unpaid customer invoice in the AR sub-ledger. Nobody should
+post to it directly. Only the sub-ledger posts there.
+
+### The devil is in the details
+
+My old Julia book had a short note that I still repeat in every
+project: **the devil is in the details**. The GL tells you *that*
+receivables went up. The sub-ledger tells you *why*.
+
+Think of the data in layers, from summary to detail:
+
+```{mermaid}
+%%| label: fig-detail-layers
+%%| fig-cap: "From summary to detail. The GL balance is the top. Accounting lines are the lowest level of the ledger. Sub-ledger documents explain each line."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart TB
+    B["GL balance<br/>1100 Accounts Receivable"] --> E["Journal entries<br/>one per invoice or receipt"]
+    E --> L["Journal lines<br/>debit 1100, credit 4100, credit 2200"]
+    L --> D["Sub-ledger documents<br/>INV-2027 to a grocery chain, net 30"]
+    D --> X["Document detail<br/>40 kg espresso beans, 12 kg decaf, delivery address"]
+```
+
+Accounting lines are the lowest level of the general ledger itself.
+Each line is one amount on one account. Below the lines, the
+sub-ledger holds the business story: the customer, the products, the
+terms. When an auditor or a manager asks "why?", you follow the arrows
+down. When a report asks "how much?", you stay at the top.
+
+Why not keep everything in the GL? Three reasons:
+
+- **Size.** A big company sends millions of invoices a year. Putting
+  every customer, product and address in the GL would make it huge and
+  slow. The GL needs only accounts and amounts.
+- **Different users.** The collections team works with customers and
+  due dates every day. The accountant works with accounts and periods.
+  Each team gets the screen it needs.
+- **Control.** Each sub-ledger has its own rules: credit limits for
+  customers, approval of supplier bills, depreciation methods for
+  machines. The GL does not have to know these rules.
+
+## Source documents
+
+A **source document** is the business paper (or screen, or file) that
+proves something happened. Every entry from a sub-ledger starts with
+one. Here are the four we build in this chapter.
+
+| Document | Who creates it | GL entry it makes |
+|----------|----------------|-------------------|
+| **Customer invoice** | We send it to a customer | Debit 1100 AR, credit 4100 Wholesale Sales (and 2200 Sales Tax) |
+| **Cash receipt** | We record money from a customer | Debit 1000 Cash, credit 1100 AR |
+| **Supplier invoice (voucher)** | A supplier sends it to us | Debit 1200 Inventory (or an expense), credit 2000 AP |
+| **Supplier payment** | We pay a supplier | Debit 2000 AP, credit 1000 Cash |
+
+In payables, people often call a supplier invoice a **voucher**. The
+word comes from the days when a clerk stapled the bill, the purchase
+order and the receiving slip together and "vouched" that they matched.
+PeopleSoft and Oracle still use the word.
+
+Notice the pattern. Invoices put money *into* the control account.
+Receipts and payments take it *out*. Whatever is left in the control
+account is the total of the invoices nobody has paid yet.
+
+```{mermaid}
+%%| label: fig-document-flow
+%%| fig-cap: "Each source document creates one journal entry. The entry lands on the control account in the general ledger, and the document stays in the sub-ledger with a link to the entry."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    subgraph AR["AR sub-ledger"]
+        INV["Customer invoice<br/>INV-2027"]
+        RCT["Cash receipt<br/>RCT-2027-1"]
+    end
+    INV -- "to_journal()" --> J1["Journal entry<br/>Dr 1100 / Cr 4100"]
+    RCT -- "to_journal()" --> J2["Journal entry<br/>Dr 1000 / Cr 1100"]
+    J1 --> GL1100[("GL control account<br/>1100 Accounts Receivable")]
+    J2 --> GL1100
+    J2 --> GL1000[("GL 1000 Cash")]
+    J1 -. "entry_id" .-> INV
+    J2 -. "entry_id" .-> RCT
+```
+
+The dotted arrows are as important as the solid ones. After posting,
+each document remembers the `entry_id` of its journal entry. Each
+journal entry keeps the document number in its `reference` field. So we
+can travel both ways: from the GL down to the document, and from the
+document up to the GL.
+
+## Documents in Python
+
+Our package has a module `erp_gl.subledger` with one class for each
+document. They all share a few fields: a document number, a date, a
+**party** (the customer or supplier) and an amount. Each class knows
+how to turn itself into a journal entry with `to_journal()`.
+
+First, a party. A party has an id, a name, a kind, and **payment
+terms**: the number of days the customer has to pay. "Net 30" means the
+customer must pay within 30 days of the invoice date.
+
+```{python}
+from datetime import date
+from decimal import Decimal
+from erp_gl.subledger import Party, CustomerInvoice
+
+grocer = Party("C900", "Pine Street Grocers", "customer", payment_terms_days=30)
+inv = CustomerInvoice("INV-1999", date(2025, 3, 4), grocer, Decimal("1840.00"))
+
+print("Invoice:", inv.doc_no, "for", inv.party.name)
+print("Amount: ", inv.total, "| due on", inv.due_date)
+for line in inv.to_journal().lines:
+    print(f"  {line.account}  debit {line.debit:>9}  credit {line.credit:>9}")
+```
+
+The invoice did not post anything yet. It only *described* the entry
+it would make. Posting happens when we hand the document to a
+sub-ledger, as we see below.
+
+### Payment terms and due dates
+
+The due date is simple date math:
+
+$$
+d_{\text{due}} = d_{\text{invoice}} + t
+$$
+
+- $d_{\text{due}}$ is the due date.
+- $d_{\text{invoice}}$ is the invoice date.
+- $t$ is the payment terms in days, like 30 for "net 30".
+
+On any date, we can ask how late an unpaid invoice is:
+
+$$
+\text{days overdue} = \max\left(0,\; d_{\text{as of}} - d_{\text{due}}\right)
+$$
+
+- $d_{\text{as of}}$ is the date of the report, for example 31 March.
+- The $\max(0, \dots)$ part means an invoice that is not due yet has
+  zero days overdue, not a negative number.
+
+In Python, the same two formulas:
+
+```{python}
+from datetime import timedelta
+
+as_of = date(2025, 4, 20)
+due = inv.doc_date + timedelta(days=inv.party.payment_terms_days)
+days_overdue = max(0, (as_of - due).days)
+print(f"Due {due}, on {as_of} it is {days_overdue} days overdue")
+```
+
+## A month of wholesale business
+
+Now let's build something closer to real life. Riverbend sells
+roasted beans to grocery chains, restaurants, hotels and offices. We
+create eight wholesale customers. Each one has its own payment terms
+and its own payment habit.
+
+::: {.callout-note title="This is sample data"}
+Riverbend Coffee Roasters and its customers are not real. Faker makes
+up the company names (with a fixed seed, so you get the same names),
+and numpy picks invoice amounts and payment dates. The data mimics a
+real wholesale business: invoices go out on Tuesdays and Thursdays
+(delivery days), amounts follow a lognormal curve (many small orders,
+a few big ones), offices pay sales tax but grocery stores and
+restaurants buy for resale and do not, most customers pay close to
+the due date, some pay slowly, one pays in two halves, and two are
+always late. Most collections teams know customers
+exactly like these.
+:::
+
+```{python}
+import numpy as np
+import pandas as pd
+from faker import Faker
+
+fake = Faker("en_US")
+Faker.seed(2025)
+rng = np.random.default_rng(11)
+
+plan = [("Grocery", 30, "on time"), ("Grocery", 30, "slow"), ("Restaurant", 15, "on time"),
+        ("Hotel", 45, "slow"), ("Office", 30, "on time"), ("Grocery", 30, "partial"),
+        ("Office", 30, "late"), ("Restaurant", 15, "late")]
+
+customers = pd.DataFrame([
+    {"party": Party(f"C{i:03d}", fake.company(), "customer", terms),
+     "segment": segment, "habit": habit}
+    for i, (segment, terms, habit) in enumerate(plan, start=1)])
+customers["name"] = [p.name for p in customers.party]
+customers["terms"] = [p.payment_terms_days for p in customers.party]
+customers[["name", "segment", "terms", "habit"]]
+```
+
+The `habit` column is our secret. A real ERP does not know it. The
+collections team learns it from experience, and the aging report shows
+it, as we will see. We use it here only to generate payment dates.
+
+Next, a helper that decides when a customer pays an invoice. It
+returns a list of `(date, amount)` pairs, because the partial payer
+pays in two parts. One in five invoices of a late customer is
+**disputed**: the customer says the delivery was wrong and does not pay
+at all.
+
+```{python}
+def payment_plan(inv, habit):
+    due = inv.due_date
+    if habit == "on time":
+        return [(due + timedelta(days=int(rng.integers(-5, 4))), inv.total)]
+    if habit == "slow":
+        return [(due + timedelta(days=int(rng.integers(10, 30))), inv.total)]
+    if habit == "partial":
+        half = (inv.total / 2).quantize(Decimal("0.01"))
+        return [(due + timedelta(days=int(rng.integers(0, 6))), half),
+                (due + timedelta(days=int(rng.integers(35, 60))), inv.total - half)]
+    if rng.random() < 0.2:          # late payer, and this invoice is disputed
+        return []
+    return [(due + timedelta(days=int(rng.integers(45, 100))), inv.total)]
+```
+
+Now we write invoices from early December 2024 to the end of March
+2025. March is the month we are closing. The earlier months matter
+because some customers still owe money from December.
+
+```{python}
+from erp_gl.subledger import CashReceipt
+
+start, month_end = date(2024, 12, 2), date(2025, 3, 31)
+documents, inv_no, day = [], 2000, start
+while day <= month_end:
+    if day.weekday() in (1, 3):                       # Tuesday and Thursday deliveries
+        for _ in range(int(rng.integers(1, 4))):
+            c = customers.iloc[int(rng.integers(0, len(customers)))]
+            inv_no += 1
+            amount = Decimal(str(round(rng.lognormal(np.log(2_400), 0.5), 2)))
+            tax = Decimal("0.08") if c.segment == "Office" else Decimal("0")
+            inv = CustomerInvoice(f"INV-{inv_no}", day, c.party, amount, tax_rate=tax)
+            documents.append(inv)
+            for k, (paid_on, amt) in enumerate(payment_plan(inv, c.habit), start=1):
+                if paid_on <= month_end:              # only what happened by 31 March
+                    documents.append(CashReceipt(f"RCT-{inv_no}-{k}", paid_on, c.party,
+                                                 amt, applies_to=inv.doc_no))
+    day += timedelta(days=1)
+
+kinds = pd.Series([type(d).__name__ for d in documents]).value_counts()
+print(kinds.to_string())
+```
+
+## Posting through the sub-ledger
+
+A `SubLedger` has a name and a control account. Its `post()` method
+does three things:
+
+1. Asks the document for its journal entry (`to_journal()`).
+2. Posts that entry into the GL with `gl.post()`, our `post_journal()`
+   from @sec-ch08. All the usual checks run: balance, valid accounts,
+   open period.
+3. Saves the new `entry_id` on the document, and keeps the document.
+
+```{mermaid}
+%%| label: fig-post-sequence
+%%| fig-cap: "What happens when the AR sub-ledger posts one customer invoice."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+sequenceDiagram
+    participant U as Billing clerk
+    participant AR as AR sub-ledger
+    participant D as CustomerInvoice
+    participant GL as General ledger
+    U->>AR: post(INV-2027)
+    AR->>D: to_journal()
+    D-->>AR: entry: Dr 1100, Cr 4100
+    AR->>GL: post(entry)
+    GL->>GL: check balance, accounts, period
+    GL-->>AR: posted, entry_id = 31
+    AR->>D: remember entry_id 31
+    AR-->>U: INV-2027 is posted
+```
+
+We start a small, fresh ledger that holds only the wholesale business,
+so the numbers are easy to follow. The opening entry puts some cash in
+the bank. Then we post every document in date order.
+
+```{python}
+from erp_gl import Ledger, JournalEntry
+from erp_gl.subledger import SubLedger
+
+gl = Ledger()
+gl.post(JournalEntry(start, "Opening balances", source="GL", reference="OPEN-001")
+        .debit("1000", 250_000).credit("3000", 250_000))
+
+ar = SubLedger("Receivables", control_account="1100")
+for doc in sorted(documents, key=lambda d: (d.doc_date, d.doc_no)):
+    ar.post(doc, gl)
+
+print(f"Documents in AR sub-ledger: {len(ar.documents)}")
+print(f"Journal entries in the GL:  {len(gl.entries)}")
+print(f"GL balance of 1100 on {month_end}: ${gl.balance('1100', as_of=month_end):,}")
+```
+
+Every document became exactly one journal entry. The GL knows the
+total. The sub-ledger knows the story.
+
+## Drill-down: from the GL to the document
+
+**Drill-down** means starting from a number in a report and clicking
+your way to the details behind it. Every ERP has it. In Oracle you
+click a journal line and see the invoice. In SAP you double-click a
+line in a balance report. Here it is two small lookups.
+
+Let's say an auditor picks one large debit on account 1100 and asks
+"what is this?".
+
+```{python}
+lines = gl.lines_frame()
+ar_lines = lines[lines.account == "1100"]
+picked = ar_lines.sort_values("debit", ascending=False).iloc[0]
+print("GL line:", picked.entry_id, picked.date.date(), picked.description,
+      f"debit {picked.debit:,.2f}")
+
+by_entry = {d.entry_id: d for d in ar.documents}     # the drill-down index
+doc = by_entry[picked.entry_id]
+print("Document:", doc.doc_no, "|", doc.party.name, "| net", doc.amount,
+      "+ tax", doc.tax, "| due", doc.due_date)
+```
+
+And the other way. A customer calls about invoice INV-2027. Which GL
+entries touched it? We use the `reference` field.
+
+```{python}
+ref = "INV-2027"
+lines[lines.reference == ref][["entry_id", "date", "description",
+                               "account", "debit", "credit"]]
+```
+
+The invoice created one entry. The two receipts created two more. The
+grocery chain paid half, then the second half weeks later. This is the
+full life of one invoice, read straight from the ledger.
+
+## Open items
+
+An **open item** is a document that is not finished yet: an invoice
+that is not fully paid. Once the customer pays everything, the item is
+**closed** (or "cleared", in SAP words).
+
+`ar.open_items(as_of)` takes every invoice up to a date, subtracts every
+receipt that applies to it, and keeps the ones with money left.
+
+```{python}
+open_ar = ar.open_items(month_end)
+print(f"Open invoices on {month_end}: {len(open_ar)}")
+open_ar.sort_values("days_overdue", ascending=False).head(8)
+```
+
+The top of this list is exactly what the collections team needs on
+Monday morning. The late customers have invoices that are two or three
+months past due, and the partial payer shows up with half amounts.
+
+## The aging report
+
+An **aging report** groups open items by how late they are. Every
+finance team in the world reads it at month end. The usual groups, or
+**buckets**, are:
+
+| Bucket | Meaning |
+|--------|---------|
+| Current | Not due yet |
+| 1-30 | 1 to 30 days past the due date |
+| 31-60 | 31 to 60 days late |
+| 61-90 | 61 to 90 days late |
+| 90+ | More than 90 days late; often a problem |
+
+The function `aging_buckets()` does this with `pandas.cut`.
+
+```{python}
+#| label: fig-ar-aging
+#| fig-cap: "Riverbend's receivables aging on 31 March 2025 (sample data). Most money is current, but a real amount is more than a month late."
+import matplotlib.pyplot as plt
+from erp_gl.subledger import aging_buckets
+
+aging = aging_buckets(open_ar)
+colors = ["#3b7d6e", "#c8a27c", "#d08c3a", "#b5562f", "#7a1f1f"]
+
+fig, ax = plt.subplots()
+bars = ax.bar(aging.index.astype(str), aging.values, color=colors)
+ax.bar_label(bars, labels=[f"${v:,.0f}" for v in aging.values], padding=3)
+ax.margins(y=0.12)                                  # room for the labels on top
+ax.set_xlabel("Days past due date")
+ax.set_ylabel("Open amount (USD)")
+ax.set_title("Accounts receivable aging, 31 March 2025")
+ax.yaxis.set_major_formatter(lambda v, _: f"${v/1000:,.0f}k")
+plt.tight_layout()
+plt.show()
+```
+
+The total of all buckets is the total of the open items. The shape
+tells a story. A healthy business has most of its money in "Current"
+and very little in "90+". Money in the 90+ bucket is often money you
+will never get. Accountants may have to record it as a **bad debt**,
+an expense for money that customers will not pay.
+
+The same report by customer shows *who* is behind.
+
+```{python}
+#| label: fig-ar-aging-customer
+#| fig-cap: "Open receivables per customer, split into aging buckets (sample data). Two customers hold most of the late money."
+open_ar["bucket"] = pd.cut(open_ar.days_overdue, bins=[-1, 0, 30, 60, 90, 10_000],
+                           labels=aging.index)
+by_customer = open_ar.pivot_table(index="party", columns="bucket", values="open_amount",
+                                  aggfunc="sum", observed=False).fillna(0)
+by_customer = by_customer.loc[by_customer.sum(axis=1).sort_values().index]
+
+ax = by_customer.plot(kind="barh", stacked=True, color=colors, figsize=(8, 4))
+ax.set_xlabel("Open amount (USD)")
+ax.set_ylabel("")
+ax.set_title("Who owes Riverbend money on 31 March 2025?")
+ax.xaxis.set_major_formatter(lambda v, _: f"${v/1000:,.0f}k")
+ax.legend(title="Days late", loc="lower right")
+plt.tight_layout()
+plt.show()
+```
+
+Look at the colors. The customers with the darker bars are the "late"
+ones from our hidden `habit` column. The aging report found them
+without knowing the secret. This is why collectors trust it.
+
+## The payables side
+
+Accounts payable is the mirror image. Riverbend is now the customer.
+Suppliers send bills, and Riverbend pays them. The control account is
+2000 Accounts Payable, a liability.
+
+::: {.callout-note title="This is sample data"}
+These suppliers are made up with Faker, and the bills come from numpy
+with a fixed seed. They mimic a small roastery: a green coffee importer
+billed every Monday on 14-day terms, a packaging supplier on the 1st
+and 15th on 30-day terms, and a dairy for the cafes every Friday on
+15-day terms. Riverbend pays most bills on the due date, as careful
+companies do. It holds one dairy bill from 7 March, because part of
+that delivery arrived spoiled.
+:::
+
+```{python}
+from erp_gl.subledger import SupplierInvoice, SupplierPayment
+
+Faker.seed(7)
+suppliers = [  # (party, when billed, typical bill, GL account, department)
+    (Party("V001", fake.company(), "supplier", 14), "Mon", 21_000, "1200", "D100"),
+    (Party("V002", fake.company(), "supplier", 30), "1st/15th", 3_800, "5000", "D100"),
+    (Party("V003", fake.company(), "supplier", 15), "Fri", 1_600, "5000", "D200"),
+]
+bills, bill_no, day = [], 500, date(2025, 2, 1)
+while day <= month_end:
+    for party, when, typical, account, dept in suppliers:
+        if (when == "Mon" and day.weekday() == 0) or (when == "Fri" and day.weekday() == 4) \
+                or (when == "1st/15th" and day.day in (1, 15)):
+            bill_no += 1
+            amt = Decimal(str(round(rng.normal(typical, typical * 0.1), 2)))
+            bill = SupplierInvoice(f"BILL-{bill_no}", day, party, amt,
+                                   expense_account=account, department=dept)
+            bills.append(bill)
+            on_hold = party.party_id == "V003" and day == date(2025, 3, 7)
+            if not on_hold and bill.due_date <= month_end:   # we pay on the due date
+                bills.append(SupplierPayment(f"PAY-{bill_no}", bill.due_date, party, amt,
+                                             applies_to=bill.doc_no))
+    day += timedelta(days=1)
+```
+
+Posting works exactly as for receivables, with a second sub-ledger
+whose control account is 2000.
+
+```{python}
+ap = SubLedger("Payables", control_account="2000")
+for doc in sorted(bills, key=lambda d: (d.doc_date, d.doc_no)):
+    ap.post(doc, gl)
+
+open_ap = ap.open_items(month_end)
+open_ap.groupby("party").open_amount.agg(["count", "sum"])
+```
+
+The open payables are the bills Riverbend still has to pay. Most are
+not due yet, because Riverbend pays on time. The only late one is the
+dairy bill on hold. The treasury team uses this
+list to plan how much cash it needs next month.
+
+```{python}
+#| label: fig-ar-ap-aging
+#| fig-cap: "Receivables and payables aging side by side on 31 March 2025 (sample data). Riverbend pays its suppliers faster than its customers pay Riverbend."
+both = pd.DataFrame({"Receivables (we are owed)": aging_buckets(open_ar),
+                     "Payables (we owe)": aging_buckets(open_ap)})
+ax = both.plot(kind="bar", color=["#3b7d6e", "#6f4e37"], figsize=(8, 4), rot=0)
+ax.set_xlabel("Days past due date")
+ax.set_ylabel("Open amount (USD)")
+ax.set_title("Aging of receivables and payables, 31 March 2025")
+ax.yaxis.set_major_formatter(lambda v, _: f"${v/1000:,.0f}k")
+plt.tight_layout()
+plt.show()
+```
+
+## Reconciling the sub-ledger to the GL
+
+Now the most important check of the chapter. The sub-ledger and the GL
+are two separate books. They must tell the same story. The rule is:
+
+$$
+\sum_{i=1}^{n} \text{open item}_i = \text{control account balance}
+$$
+
+- $n$ is the number of open items in the sub-ledger on a given date.
+- $\text{open item}_i$ is the unpaid amount of item number $i$.
+- The **control account balance** is the GL balance of 1100 (for AR)
+  or 2000 (for AP) on the same date.
+
+Checking this rule is called **sub-ledger to GL reconciliation**. In
+@sec-ch10 we listed it as one step of the month-end close. Here is the
+same rule in Python:
+
+```{python}
+sum_open = open_ar.open_amount.sum()
+control = gl.balance("1100", as_of=month_end)
+print(f"Sum of open AR items: ${sum_open:,.2f}")
+print(f"GL control account:   ${control:,.2f}")
+print("AR:", ar.reconcile(gl, month_end))
+print("AP:", ap.reconcile(gl, month_end))
+```
+
+Both differences are zero. This is no surprise. Every entry on 1100
+and 2000 came from a sub-ledger document, so the two books cannot
+disagree. The trouble starts when someone skips the sub-ledger.
+
+### A manual journal breaks the reconciliation
+
+Here is a story that happens in many companies. On 20 March, the sales manager
+calls the accounting team. Last week a restaurant got an extra
+delivery of espresso beans, but nobody sent an invoice. The month is
+almost over and revenue is too low. A busy accountant fixes it in the
+quickest way: a **manual journal** in the GL. Debit 1100, credit 4100,
+$1,500.
+
+```{python}
+restaurant = customers.party.iloc[2]          # the customer that got the beans
+manual = gl.post(JournalEntry(date(2025, 3, 20), "Extra espresso delivery, not invoiced",
+                              source="GL", reference="ADJ-0320")
+                 .debit("1100", 1_500, department="D300")
+                 .credit("4100", 1_500, department="D300"))
+print("Manual journal posted, entry_id", manual.entry_id)
+print("AR:", ar.reconcile(gl, month_end))
+```
+
+Revenue in the GL is now right. The GL balance of 1100 is also right.
+But the sub-ledger has no invoice for this $1,500. No customer owes it
+in the AR detail, so:
+
+- The customer never gets an invoice, and never pays.
+- The collections team will never chase it, because it is not on the
+  aging report.
+- The two books disagree by $1,500, and at month end someone must
+  explain the difference.
+
+The chart below shows the two books day by day in March. They follow
+each other perfectly until the 20th. Then a gap opens and stays open.
+
+```{python}
+#| label: fig-recon-break
+#| fig-cap: "The AR control account in the GL and the sum of open AR items, day by day in March 2025 (sample data). The manual journal on 20 March opens a gap of $1,500."
+import matplotlib.dates as mdates
+
+days = pd.date_range("2025-03-01", month_end)
+gl_side = [float(gl.balance("1100", as_of=d.date())) for d in days]
+sub_side = [ar.open_items(d.date()).open_amount.sum() for d in days]
+
+fig, ax = plt.subplots()
+ax.plot(days, gl_side, color="#6f4e37", linewidth=3, label="GL control account 1100")
+ax.plot(days, sub_side, color="#3b7d6e", linestyle="--", label="Sum of open AR items")
+ax.axvline(pd.Timestamp("2025-03-20"), color="grey", linestyle=":")
+ax.annotate("manual journal\n+$1,500", (pd.Timestamp("2025-03-20"), max(gl_side)),
+            xytext=(8, -10), textcoords="offset points", fontsize=9)
+ax.set_title("Two books, one story? AR in March 2025")
+ax.set_ylabel("Balance (USD)")
+ax.yaxis.set_major_formatter(lambda v, _: f"${v/1000:,.0f}k")
+ax.legend(loc="lower right")
+ax.xaxis.set_major_formatter(mdates.DateFormatter("%d %b"))
+plt.tight_layout()
+plt.show()
+```
+
+### Finding the culprit
+
+In a real company, the difference is rarely one clean round number. So
+we need a method, not luck. The method: list every GL line on the
+control account whose entry did **not** come from a sub-ledger
+document. Those are the suspects.
+
+```{python}
+from_subledger = {d.entry_id for d in ar.documents}
+lines = gl.lines_frame()
+suspects = lines[(lines.account == "1100") & ~lines.entry_id.isin(from_subledger)]
+suspects[["entry_id", "date", "source", "reference", "description", "debit", "credit"]]
+```
+
+One line, with source `GL`. We found it.
+
+### The fix
+
+We never delete a posted entry. @sec-ch08 taught us to **reverse** it
+instead. Then we do what should have happened in the first place:
+create a real invoice in the AR sub-ledger.
+
+```{python}
+gl.reverse(manual, month_end, reason="moved to AR invoice")
+ar.post(CustomerInvoice("INV-2999", month_end, restaurant, Decimal("1500.00")), gl)
+print("AR:", ar.reconcile(gl, month_end))
+
+lines = gl.lines_frame()
+march_sales = lines[(lines.account == "4100") & (lines.period == "2025-03")]
+print(f"Wholesale sales in March: ${march_sales.credit.sum() - march_sales.debit.sum():,.2f}")
+```
+
+The difference is zero again. Revenue is still right, because the
+reversal took $1,500 out and the invoice put it back in. And now the
+restaurant gets an invoice, with a due date, on the aging report.
+
+::: {.callout-tip title="In the real world"}
+Real ERPs stop this mistake before it happens. In SAP, the AR and AP
+control accounts are set up as **reconciliation accounts**, and the
+system refuses a direct posting to them. Oracle has a "control account"
+setting on the account that does the same. Many companies also run a
+daily report of manual journals on control accounts. In Riverbend's
+small ledger you could add the same rule with a few lines of Python. Try
+it in the exercises.
+:::
+
+::: {.callout-warning title="Common mistakes"}
+- **Posting straight to a control account.** Always go through the
+  sub-ledger, even for a "quick fix".
+- **Reconciling on different dates.** The open items and the GL balance
+  must be "as of" the same day. A receipt on 1 April does not belong in
+  the March reconciliation.
+- **Applying a receipt to the wrong invoice.** The totals still
+  reconcile, but the aging report lies. The customer gets a reminder
+  for an invoice they already paid.
+- **Deleting a wrong document.** Reverse or credit it. Deleting breaks
+  the drill-down and the audit trail.
+:::
+
+## Where this goes next
+
+What we built here is small: four document types, two sub-ledgers and
+one link (`entry_id` and `reference`). But it is the same idea that the
+largest ERPs use. Every module keeps its own detail and sends one
+summarized entry to the GL.
+
+Books 2 and 3 of this series grow these few classes into full business
+processes. Book 2 builds **procure-to-pay**: purchase requests, orders,
+goods receipts, three-way matching and supplier payments. Book 3 builds
+**order-to-cash**: online orders, shipments, invoices and cash
+collection. Both books post into this same general ledger, through this
+same pattern of source documents and control accounts.
+
+In the next chapter, @sec-ch12, we move our ledger out of memory and
+into Postgres, a real database server that many users can share.
+
+## Summary
+
+- A **sub-ledger** keeps the detail of one business area. The GL keeps
+  only the accounting summary. The devil is in the details.
+- **Source documents** (invoices, vouchers, receipts, payments) create
+  journal entries through the sub-ledger.
+- A **control account** (1100 AR, 2000 AP) holds the total of one
+  sub-ledger. Only the sub-ledger should post to it.
+- `entry_id` and `reference` link documents and GL entries, so we can
+  **drill down** in both directions.
+- **Open items** are unpaid documents. The due date is
+  $d_{\text{invoice}} + t$. The **aging report** groups open items by
+  days overdue.
+- Reconciliation proves $\sum \text{open items} = \text{control account
+  balance}$. A manual journal on a control account breaks it. Reverse
+  the journal and post a real document to fix it.
+
+## Try it yourself
+
+1. Write a function `post_manual_journal(gl, entry)` that raises an
+   error if any line uses account 1100 or 2000. Try to post the
+   $1,500 manual journal with it.
+2. Change the "late" habit so that 50% of invoices are disputed instead
+   of 20%. How do the aging buckets in @fig-ar-aging change?
+3. **Days sales outstanding** (DSO) measures how fast customers pay:
+   $\text{DSO} = \frac{\text{AR balance}}{\text{credit sales in the period}}
+   \times \text{days in the period}$. Compute it for the 90 days that
+   end on 31 March.
+4. Run the AP aging as of 15 March instead of 31 March. Then reconcile
+   AP on that date. Is the difference still zero? Why?
+
+## Words to remember
+
+| Word | Meaning |
+|------|---------|
+| Sub-ledger | A detailed book for one business area, such as receivables or payables |
+| Source document | The business paper or record that proves something happened, such as an invoice |
+| Voucher | Another name for a supplier invoice in payables |
+| Control account | A GL account whose balance is the total of one sub-ledger |
+| Party | A customer or a supplier |
+| Payment terms | The number of days a customer has to pay, like "net 30" |
+| Due date | The last day to pay: invoice date plus payment terms |
+| Drill-down | Going from a number in a report to the details behind it |
+| Open item | A document that is not fully paid yet |
+| Aging report | Open items grouped by how many days they are late |
+| Bad debt | An expense for money that a customer will not pay |
+| Reconciliation | Checking that two books, here the sub-ledger and the GL, give the same total |
+| Manual journal | A journal entry typed directly into the GL, not created by a sub-ledger |

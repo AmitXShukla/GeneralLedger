@@ -1,0 +1,691 @@
+# GL processes: journals, templates, uploads and allocations {#sec-ch06}
+
+**In this chapter**
+
+- The five ways an entry reaches the general ledger.
+- How manual journals are prepared, approved and posted.
+- How journal templates create the same entry every month.
+- How to load journals from a spreadsheet, and reject the bad rows.
+- How allocations split shared costs across departments, to the cent.
+
+## Month end at Riverbend
+
+It is the last working day of December at Riverbend Coffee Roasters.
+The accounting team has a checklist on the wall:
+
+1. Check that every cafe register sent its daily sales.
+2. Move half of the March marketing bill to the Denver cafe. It was
+   booked to the wrong department.
+3. Book the monthly share of the yearly software license.
+4. Load the spreadsheet of small December bills from the four cafe
+   managers.
+5. Share the Head Office costs among the other departments.
+6. Run the trial balance and send it to the owner.
+
+Each line on this list is a different **GL process**. A GL process is a
+standard way of getting entries into the ledger. Every company has the
+same few processes, whether it runs SAP or a spreadsheet. In this
+chapter we build each of them in Python, on top of the `erp_gl` ledger.
+
+## Five ways into the ledger
+
+In @sec-ch01 we saw that most entries come from other modules. That is
+the first way in. There are four more.
+
+| Way in | Who creates it | Example at Riverbend |
+|--------|----------------|----------------------|
+| Sub-ledger entries | Other modules, automatically | Daily cafe sales from the registers |
+| Manual journals | An accountant, by hand | Fixing a department code |
+| Journal templates | The system, from a saved pattern | Monthly software license expense |
+| Spreadsheet uploads | Many people, from Excel or CSV | Small bills from cafe managers |
+| Allocations | The system, from a rule and a driver | Head Office costs shared by headcount |
+
+The diagram shows how they all meet in one place: posting.
+
+```{mermaid}
+%%| label: fig-gl-process
+%%| fig-cap: "The GL process. Five sources create journals. Manual and uploaded journals need approval. Everything passes through one posting step before it reaches the ledger and the reports."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    SL[Sub-ledgers<br/>POS, AP, AR, Payroll] --> J[Journals]
+    MJ[Manual journals] --> APR{Approval}
+    UP[Spreadsheet upload] --> VAL[Validate rows] --> APR
+    APR --> J
+    TP[Journal templates] --> J
+    AL[Allocations] --> J
+    J --> POST[Post<br/>post_journal]
+    POST --> L[(General<br/>ledger)]
+    L --> R[Reports and<br/>statements]
+    L -. balances to share .-> AL
+```
+
+Notice the single **post** step. In `erp_gl` this is `Ledger.post()`.
+It checks that the entry balances, that every account exists and is
+active, and that the period is open. No matter where an entry comes
+from, it passes the same gate. This is what keeps a ledger correct.
+
+Let's load the sample ledger and count entries by where they came from.
+
+::: {.callout-note title="This is sample data"}
+Riverbend Coffee Roasters is not a real company. `build_sample_ledger()`
+generates one year of entries with numpy and a fixed seed. It mimics a
+real business: cafe registers send one sales entry per cafe per day,
+supplier bills arrive weekly, payroll runs twice a month and fixed
+costs go out on the 1st. Later in this chapter we also generate a small
+spreadsheet upload and a headcount table, in the same way. Real ERP data
+has the same shape, so this code works on real data too.
+:::
+
+```{python}
+from datetime import date
+import pandas as pd
+from erp_gl import JournalEntry, money
+from erp_gl.sample_data import build_sample_ledger
+
+gl = build_sample_ledger()
+headers = pd.DataFrame([{"entry_id": e.entry_id, "source": e.source} for e in gl.entries])
+headers["way_in"] = headers["source"].map(lambda s: "Manual journal" if s == "GL" else "Sub-ledger")
+headers.groupby(["way_in", "source"]).size().rename("entries")
+```
+
+Only one entry, the opening balances, was typed by hand. Everything
+else came from a module. That is normal. But the few manual entries
+matter a lot, because they are the ones a person can get wrong.
+
+## Sub-ledger entries
+
+A **sub-ledger** is the detailed record kept by a module. Accounts
+Payable keeps every supplier bill. The cafe registers keep every
+receipt. When the module has done its own work, it sends a summary to
+the GL as a journal entry.
+
+```{python}
+first_bill = next(e for e in gl.entries if e.description.startswith("Green coffee"))
+print(first_bill.entry_date, first_bill.source, first_bill.reference, first_bill.description)
+for line in first_bill.lines:
+    print(f"  {line.account}  debit {line.debit:>10,}  credit {line.credit:>10,}")
+```
+
+The GL sees two lines. It does not see the bags of coffee, the price
+per kilogram or the due date. Those stay in the sub-ledger. We look at
+that detail in @sec-ch07. For now, remember that sub-ledger entries are
+**automatic**. Nobody types them, and nobody approves them one by one.
+The rules that create them were approved once, when the module was set
+up.
+
+## Manual journals
+
+A **manual journal** is an entry that an accountant types directly into
+the GL. Common reasons are:
+
+- **Corrections**: something was booked to the wrong account or
+  department.
+- **Accruals**: a cost belongs to this month, but the bill has not
+  arrived yet.
+- **Reclassifications**: moving an amount from one account or
+  dimension to another. People often say **reclass**.
+
+Item 2 on Riverbend's checklist is a reclass. The March marketing bill
+was booked to the Online Store (D400). The invoice shows that half of it
+paid for the opening promotion of the Denver cafe. The accountant moves
+that half to the Cafes department (D200) in Denver.
+
+```{python}
+march_mkt = next(e for e in gl.entries
+                 if e.description == "Marketing campaign" and e.entry_date.month == 3)
+half = money(march_mkt.total_debits / 2)
+
+reclass = (JournalEntry(date(2025, 12, 31), "Reclass March marketing to Denver cafe",
+                        source="GL", reference="JRN-2025-0412")
+           .debit("6300", half, department="D200", location="DEN")
+           .credit("6300", half, department="D400", location="SEA"))
+print(f"March campaign: {march_mkt.total_debits:,}   moved to Denver: {half:,}")
+print("Status:", reclass.status)
+```
+
+Both lines use the same account, 6300 Marketing. The total marketing
+cost does not change. Only the department and location change. This is
+why dimensions from @sec-ch05 are so useful: a reclass between
+departments is a two-line entry, not a new account.
+
+The entry has status `draft`. It is not in the ledger yet.
+
+## Approvals: draft, approved, posted
+
+A manual journal can move money between any accounts. A mistake, or
+worse, fraud, goes straight into the financial statements. So companies
+add an **approval** step. A second person checks the entry before it
+posts. Auditors call this **segregation of duties**: the person who
+prepares an entry must not be the person who approves it.
+
+```{mermaid}
+%%| label: fig-journal-states
+%%| fig-cap: "The life of a manual journal. Only approved journals can be posted. A posted journal is never edited; it is corrected with a new entry."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+stateDiagram-v2
+    [*] --> Draft: accountant creates
+    Draft --> Draft: edit
+    Draft --> Approved: approver signs off
+    Approved --> Draft: sent back with a question
+    Approved --> Posted: post_journal()
+    Posted --> [*]
+```
+
+`erp_gl` knows only two states, `draft` and `posted`. We add the
+approval step around it. Each approver also has a **limit**: a senior
+accountant may approve up to $10,000, the controller up to any amount.
+
+```{python}
+APPROVAL_LIMITS = {"senior.accountant": 10_000, "controller": 10_000_000}
+approval_log = {}
+
+class ApprovalError(ValueError):
+    """Raised when a journal is not allowed to be approved or posted."""
+
+def approve(entry, prepared_by, approved_by, chart):
+    if entry.status != "draft":
+        raise ApprovalError(f"Only draft journals can be approved, not {entry.status}")
+    if approved_by == prepared_by:
+        raise ApprovalError("You cannot approve your own journal")
+    if entry.total_debits > APPROVAL_LIMITS.get(approved_by, 0):
+        raise ApprovalError(f"{approved_by} cannot approve {entry.total_debits:,}")
+    entry.validate(chart)               # never approve what cannot post
+    entry.status = "approved"
+    approval_log[entry.entry_id] = {"prepared_by": prepared_by, "approved_by": approved_by}
+
+def post_approved(gl, entry):
+    if entry.status != "approved":
+        raise ApprovalError(f"Journal {entry.entry_id} is {entry.status}, not approved")
+    return gl.post(entry)               # erp_gl sets status to "posted"
+```
+
+Now let's walk the reclass through the process, including two mistakes
+that the rules should catch.
+
+```{python}
+steps = [
+    ("Post before approval", lambda: post_approved(gl, reclass)),
+    ("Preparer approves own journal",
+     lambda: approve(reclass, "staff.accountant", "staff.accountant", gl.chart)),
+    ("Senior accountant approves",
+     lambda: approve(reclass, "staff.accountant", "senior.accountant", gl.chart)),
+    ("Post", lambda: post_approved(gl, reclass)),
+]
+for name, step in steps:
+    try:
+        step()
+        print(f"OK       {name:32} -> status {reclass.status}")
+    except ApprovalError as err:
+        print(f"Blocked  {name:32} -> {err}")
+```
+
+The first two steps are blocked. Only after a second person approves
+does the journal reach the ledger. The `approval_log` keeps who did
+what. Auditors will ask for exactly this table.
+
+::: {.callout-warning title="Common mistake: editing a posted journal"}
+Once a journal is posted, never change it, even if it was wrong. Other
+reports and people may already have used it. Instead, post a new entry
+that reverses it, and then post the correct one. The ledger then shows
+the full story: the mistake, the fix and who approved each one.
+:::
+
+## Journal templates
+
+Some entries are the same every month. Riverbend pays for its cafe
+register software once a year, $12,000 in January. In accounting, a
+yearly payment is first recorded as a **prepaid expense**, an asset.
+It becomes an expense one month at a time, as the company uses the
+software.
+
+That monthly step is a perfect job for a **journal template**. A
+template is a saved journal with fixed accounts, dimensions and
+amounts. Each month, the system copies it with a new date. Big ERPs call
+these standard journals or recurring journals.
+
+First, the yearly payment, posted as a normal entry:
+
+```{python}
+license_paid = gl.post(
+    JournalEntry(date(2025, 1, 2), "Cafe register software, annual license",
+                 source="AP", reference="INV-POS-2025")
+    .debit("1300", 12_000).credit("1000", 12_000))
+print(f"Prepaid balance after payment: {gl.balance('1300'):,}")
+```
+
+Now the template. The cost is shared equally by the four cafes, so the
+template has four debit lines and one credit line.
+
+```{python}
+from dataclasses import dataclass
+
+@dataclass
+class JournalTemplate:
+    name: str
+    lines: list               # (side, account, amount, department, location)
+    source: str = "TEMPLATE"
+
+    def create(self, entry_date):
+        entry = JournalEntry(entry_date, self.name, source=self.source,
+                             reference=f"{self.source}-{entry_date:%Y%m}")
+        for side, account, amount, dept, loc in self.lines:
+            getattr(entry, side)(account, amount, department=dept, location=loc)
+        return entry
+
+software = JournalTemplate("Monthly register software expense", [
+    ("debit", "6600", 250, "D200", "SEA"), ("debit", "6600", 250, "D200", "PDX"),
+    ("debit", "6600", 250, "D200", "DEN"), ("debit", "6600", 250, "D200", "AUS"),
+    ("credit", "1300", 1_000, None, None),
+])
+```
+
+The template is plain data. A finance user could keep it in a table or
+a spreadsheet. Now we run it for every month end of 2025.
+
+```{python}
+month_ends = pd.date_range("2025-01-31", "2025-12-31", freq="ME")
+for d in month_ends:
+    gl.post(software.create(d.date()))
+
+print(f"Template entries posted: {len(month_ends)}")
+print(f"Prepaid balance at year end: {gl.balance('1300'):,}")
+now = gl.lines_frame()
+cafe_sw = now[(now["account"] == "6600") & (now["department"] == "D200")]
+print(f"Software expense in the cafes: {cafe_sw['debit'].sum():,.2f}")
+```
+
+Twelve entries of $1,000 each. At year end the prepaid asset is back to
+zero, and the full $12,000 has moved to expense, spread evenly over the
+year. The sample ledger already uses the same idea: the monthly
+depreciation entry from the fixed assets module is a template too.
+
+A template is approved once, when it is created. After that, each copy
+can post without a new approval, because the accounts and amounts
+cannot change. Some templates hold percentages instead of fixed
+amounts, or reverse themselves on the first day of the next month. The
+idea stays the same: a saved pattern, run on a schedule.
+
+## Spreadsheet uploads
+
+Riverbend's four cafe managers each collected a few small December
+bills: an espresso machine repair, cleaning supplies, milk jugs. The
+bills have not been entered in Accounts Payable yet. Each manager fills
+one tab of a shared spreadsheet, and the accountant uploads the whole
+file at once.
+
+**Spreadsheet uploads** are popular because everybody knows Excel. They
+are also risky, because a spreadsheet accepts any text in any cell. So
+an upload process always has three steps:
+
+1. **Read** the file.
+2. **Validate** every row, and then every journal as a whole.
+3. **Post** the good journals and **reject** the bad ones with a
+   reason, so the sender can fix them.
+
+Let's create a sample upload file. Four journals are correct. We add
+four more with the kind of mistakes that are common in real uploads.
+
+```{python}
+import numpy as np, tempfile
+from pathlib import Path
+
+rng = np.random.default_rng(1231)
+rows = []
+for n, loc in enumerate(["SEA", "PDX", "DEN", "AUS"], start=1):
+    ref, repair, supplies = f"UPL-{n:03d}", round(rng.uniform(150, 900), 2), round(rng.uniform(80, 400), 2)
+    rows += [(ref, "2025-12-31", "6200", "D200", loc, f"{repair:.2f}", "", "Equipment repair"),
+             (ref, "2025-12-31", "6600", "D200", loc, f"{supplies:.2f}", "", "Cafe supplies"),
+             (ref, "2025-12-31", "2000", "", "", "", f"{repair + supplies:.2f}", "Bills to pay")]
+rows += [  # the usual mistakes
+    ("UPL-005", "2025-12-31", "6200", "D200", "SFO", "310.00", "", "Repair, new cafe"),
+    ("UPL-005", "2025-12-31", "2000", "", "", "", "310.00", "Bills to pay"),
+    ("UPL-006", "2025-12-31", "6150", "D200", "PDX", "95.50", "", "Window cleaning"),
+    ("UPL-006", "2025-12-31", "2000", "", "", "", "95.50", "Bills to pay"),
+    ("UPL-007", "2025-12-31", "6200", "D200", "DEN", "1250.00", "", "Grinder service"),
+    ("UPL-007", "2025-12-31", "2000", "", "", "", "1205.00", "Bills to pay"),
+    ("UPL-008", "2025-12-32", "6600", "D200", "AUS", "64.20", "64.20", "Milk jugs"),
+    ("UPL-008", "2025-12-32", "2000", "", "", "", "64.20", "Bills to pay"),
+]
+cols = ["upload_ref", "date", "account", "department", "location", "debit", "credit", "memo"]
+upload_path = Path(tempfile.mkdtemp()) / "cafe_bills_2025_12.csv"
+pd.DataFrame(rows, columns=cols).to_csv(upload_path, index=False)
+```
+
+::: {.callout-note title="This is sample data"}
+These bills are made up. We draw repair amounts between $150 and $900
+and supply amounts between $80 and $400 with numpy and a fixed seed,
+which is about what a small cafe spends in a month. The mistakes are
+four of the most common ones in real uploads: a location that does not
+exist, an old account number, a typo that breaks the balance, and an
+impossible date.
+:::
+
+Now we read the file back, as the accountant would. We read every
+column as text (`dtype=str`). This stops pandas from guessing, for
+example from turning account `0100` into the number 100.
+
+```{python}
+upload = pd.read_csv(upload_path, dtype=str, keep_default_na=False)
+print(f"{len(upload)} rows in {upload['upload_ref'].nunique()} journals")
+upload.head(6)
+```
+
+### Validating rows
+
+The first check looks at one row at a time. It returns an empty text
+when the row is fine, or a list of problems.
+
+```{python}
+from erp_gl.sample_data import DEPARTMENTS, LOCATIONS
+
+def check_row(row, chart):
+    problems = []
+    try:
+        date.fromisoformat(row.date)
+    except ValueError:
+        problems.append(f"bad date {row.date}")
+    if row.account not in chart:
+        problems.append(f"unknown account {row.account}")
+    if row.department and row.department not in set(DEPARTMENTS["department"]):
+        problems.append(f"unknown department {row.department}")
+    if row.location and row.location not in set(LOCATIONS["location"]):
+        problems.append(f"unknown location {row.location}")
+    if bool(row.debit) == bool(row.credit):
+        problems.append("fill either debit or credit")
+    return "; ".join(problems)
+
+upload["error"] = [check_row(r, gl.chart) for r in upload.itertuples()]
+```
+
+### From rows to journals
+
+The second check looks at each journal as a whole. A journal is posted
+completely or not at all. If one row is bad, we reject all rows of that
+journal. Otherwise we build a `JournalEntry` and let `erp_gl` check the
+balance.
+
+```{python}
+from erp_gl import UnbalancedEntryError
+
+def rows_to_entry(ref, rows):
+    entry = JournalEntry(date.fromisoformat(rows["date"].iloc[0]),
+                         f"Cafe bills upload {ref}", source="UPLOAD", reference=ref)
+    for r in rows.itertuples():
+        dims = {"department": r.department or None, "location": r.location or None, "memo": r.memo}
+        if r.debit:
+            entry.debit(r.account, r.debit, **dims)
+        else:
+            entry.credit(r.account, r.credit, **dims)
+    return entry
+
+posted, rejected = [], []
+for ref, rows in upload.groupby("upload_ref"):
+    if (rows["error"] != "").any():
+        rejected.append(rows.assign(error=rows["error"].replace("", "other row in journal failed")))
+        continue
+    entry = rows_to_entry(ref, rows)
+    try:
+        posted.append(gl.post(entry))
+    except UnbalancedEntryError:
+        rejected.append(rows.assign(error=f"out of balance: debits {entry.total_debits}, "
+                                          f"credits {entry.total_credits}"))
+
+rejected = pd.concat(rejected)
+print(f"Posted {len(posted)} journals, rejected {rejected['upload_ref'].nunique()}")
+```
+
+Four journals posted. Four were rejected. Here is the list we send back
+to the cafe managers:
+
+```{python}
+rejected[["upload_ref", "date", "account", "location", "debit", "credit", "error"]]
+```
+
+Every rejected row says why. Journal UPL-007 had good rows, but the
+debit was 1,250.00 and the credit 1,205.00, two digits swapped. The
+row checks could not see that. Only the journal-level balance check
+could. This is why we need both levels.
+
+::: {.callout-tip title="In the real world"}
+PeopleSoft has Spreadsheet Journal Import. Oracle uses Web ADI, an
+Excel add-in. SAP S/4HANA has an upload app for G/L journal entries.
+All of them follow our three steps: read, validate rows and journals,
+then post or reject. Most also send uploaded journals through the
+approval step from @fig-journal-states.
+:::
+
+## Allocations
+
+Head Office (D900) does not sell coffee. It runs payroll for the
+office staff and pays for company software. Those costs exist to
+support the roastery, the cafes, wholesale and the online store. So at
+month end or year end, many companies share Head Office costs among the
+departments that use them. This is an **allocation**.
+
+An allocation needs three things:
+
+- A **pool**: the cost to share. Here, all D900 expenses.
+- **Targets**: the departments that receive a share.
+- A **driver**: a number per target that decides each share. Common
+  drivers are headcount, sales, floor space or hours.
+
+### The formula
+
+Each target $d$ receives a share of the pool in proportion to its
+driver:
+
+$$
+\text{share}_d = \frac{w_d}{\sum_k w_k} \times C
+$$
+
+- $C$ is the total cost in the pool.
+- $w_d$ is the driver of target $d$, for example its headcount.
+- $\sum_k w_k$ is the sum of the drivers of all targets.
+- $\text{share}_d$ is the amount department $d$ receives.
+
+The fractions $\frac{w_d}{\sum_k w_k}$ add up to 1, so the shares add up
+to $C$. At least on paper.
+
+### The rounding problem
+
+Money has cents. Shares usually do not come out in whole cents. Watch
+what happens when we split $1,000.00 equally among three departments
+and round each share:
+
+```{python}
+shares = [round(1_000 / 3, 2)] * 3
+print(shares, "sum:", round(sum(shares), 2))
+```
+
+One cent is missing. The allocation entry would not balance, and
+`Ledger.post()` would reject it. With many targets and many accounts,
+these cents add up to real differences.
+
+The fix is the **largest remainder method**. We work in whole cents.
+First, every target gets its share rounded *down*:
+
+$$
+p_d = \left\lfloor 100 \cdot \text{share}_d \right\rfloor
+$$
+
+Then we count the cents that are still missing:
+
+$$
+r = 100\,C - \sum_d p_d
+$$
+
+- $p_d$ is the share of target $d$ in whole cents, rounded down.
+- $\lfloor x \rfloor$ means "round $x$ down to a whole number".
+- $r$ is the number of leftover cents. It is always smaller than the
+  number of targets.
+
+Finally, we give one extra cent to each of the $r$ targets that lost
+the most in the rounding down. Now the pieces add up exactly to $C$.
+
+```{python}
+from decimal import Decimal
+
+def allocate(total, weights):
+    """Split total by weights. The pieces add up exactly to total, to the cent."""
+    cents = int(money(total) * 100)
+    w_sum = Decimal(str(sum(weights.values())))
+    exact = {k: Decimal(cents) * Decimal(str(w)) / w_sum for k, w in weights.items()}
+    pieces = {k: int(v) for k, v in exact.items()}       # round down to whole cents
+    leftover = cents - sum(pieces.values())
+    by_loss = sorted(exact, key=lambda k: exact[k] - pieces[k], reverse=True)
+    for k in by_loss[:leftover]:
+        pieces[k] += 1                                   # hand out the missing cents
+    return {k: Decimal(p) / 100 for k, p in pieces.items()}
+
+split = allocate(1_000, {"D100": 1, "D200": 1, "D300": 1})
+print(split, "sum:", sum(split.values()))
+```
+
+The pieces are 333.34, 333.33 and 333.33. They add up to exactly
+1,000.00.
+
+### Choosing a driver
+
+Riverbend's HR system gives us headcount per department. We can also
+use sales, read straight from the ledger.
+
+::: {.callout-note title="This is sample data"}
+The headcount numbers are made up but realistic for a business of this
+size: most staff work in the cafes, a dozen in the roastery and a few in
+sales. A real company would read them from its HR or payroll system at
+the end of each month.
+:::
+
+```{python}
+HEADCOUNT = {"D100": 14, "D200": 46, "D300": 7, "D400": 5}
+
+lines = gl.lines_frame()
+revenue = lines[lines["account_type"] == "revenue"]
+SALES = (revenue["credit"] - revenue["debit"]).groupby(revenue["department"]).sum().round(2).to_dict()
+
+drivers = pd.DataFrame({"headcount": HEADCOUNT, "sales": SALES}).fillna(0)
+drivers["headcount_share"] = drivers["headcount"] / drivers["headcount"].sum()
+drivers["sales_share"] = drivers["sales"] / drivers["sales"].sum()
+drivers.round(3)
+```
+
+The two drivers give very different answers. By sales, the Roastery
+gets nothing, because it does not sell to customers directly. By
+headcount, it carries almost a fifth. Neither is "right". The driver
+should match what causes the cost. Head Office mostly runs payroll and
+HR, so headcount is a fair driver. For a marketing department, sales
+would fit better. Choose the driver with the business, write it down,
+and keep it stable from month to month.
+
+### Posting the allocation
+
+The pool is every Head Office expense, by account. For each account we
+credit D900 with the full amount and debit each target with its share.
+The account stays the same, so total salaries and total software do not
+change. Only the department changes, just like the reclass earlier.
+
+```{python}
+before = lines.copy()
+pool = (before[(before["department"] == "D900") & (before["account_type"] == "expense")]
+        .assign(amount=lambda df: df["debit"] - df["credit"])
+        .groupby("account")["amount"].sum().round(2))
+
+alloc = JournalEntry(date(2025, 12, 31), "Allocate Head Office costs by headcount",
+                     source="ALLOC", reference="ALLOC-HO-2025")
+for account, cost in pool.items():
+    alloc.credit(account, cost, department="D900")
+    for dept, amount in allocate(cost, HEADCOUNT).items():
+        alloc.debit(account, amount, department=dept)
+
+gl.post(alloc)
+print(pool.map("{:,.2f}".format).to_string())
+print(f"Allocation entry {alloc.entry_id}: {len(alloc.lines)} lines, "
+      f"debits {alloc.total_debits:,} = credits {alloc.total_credits:,}")
+```
+
+The entry balances to the cent and posts on the first try. Let's
+compare each department's expenses before and after.
+
+```{python}
+#| label: fig-allocation
+#| fig-cap: "Riverbend's 2025 expenses by department before and after allocating Head Office costs by headcount (sample data). Head Office drops to zero; the total stays the same."
+import matplotlib.pyplot as plt
+
+def expense_by_dept(frame):
+    exp = frame[frame["account_type"] == "expense"]
+    return (exp["debit"] - exp["credit"]).groupby(exp["department"]).sum()
+
+compare = pd.DataFrame({"Before": expense_by_dept(before),
+                        "After": expense_by_dept(gl.lines_frame())}).fillna(0)
+ax = compare.plot(kind="bar", color=["#c8a27c", "#6f4e37"])
+ax.set_xlabel("Department")
+ax.set_ylabel("Expenses in 2025 (USD)")
+ax.set_title("Head Office allocation by headcount")
+ax.yaxis.set_major_formatter(lambda v, _: f"${v/1000:,.0f}k")
+plt.xticks(rotation=0)
+plt.tight_layout()
+plt.show()
+print(f"Total before {compare['Before'].sum():,.2f}   after {compare['After'].sum():,.2f}")
+```
+
+Head Office falls to zero and the Cafes department carries the largest
+share, because most people work there. The total is the same before and
+after. An allocation never creates or removes cost. It only moves it.
+
+::: {.callout-tip title="In the real world"}
+Large companies run dozens of allocation rules every month end, often in
+a fixed order: IT costs go to all departments first, then facilities,
+then Head Office. PeopleSoft calls this the Allocation process, SAP uses
+assessment and distribution cycles, and Oracle has allocation rules in
+its GL. The drivers usually come from **statistical accounts**: accounts
+that hold numbers such as headcount or square feet instead of money.
+:::
+
+## Summary
+
+- Entries reach the GL in five ways: sub-ledgers, manual journals,
+  templates, spreadsheet uploads and allocations.
+- Every entry passes one posting step (`Ledger.post()`, our
+  `post_journal()`), which checks balance, accounts and periods.
+- Manual journals move through **draft, approved, posted**. The
+  preparer cannot approve their own journal, and approvers have limits.
+- Templates create the same entry on a schedule, such as the monthly
+  expense of a prepaid license.
+- Uploads must be checked row by row *and* journal by journal. Bad
+  journals are rejected with a reason.
+- Allocations split a pool by a driver:
+  $\text{share}_d = \frac{w_d}{\sum_k w_k} \times C$. The largest
+  remainder method makes the pieces add up exactly.
+
+## Try it yourself
+
+1. Fix the four rejected rows in `upload` (for example, change `SFO` to
+   `PDX` and `6150` to `6200`) and run the loop again. Do all eight
+   journals post now? Make sure the first four are not posted twice.
+2. Run the Head Office allocation by `SALES` instead of `HEADCOUNT`.
+   How much does each department get? Why does the Roastery get nothing?
+3. Call `allocate(-100, {"A": 1, "B": 1, "C": 1})`. Does it still add
+   up? Change the function so it also works for negative amounts, for
+   example a refund that must be shared.
+4. Add a `reverse_on` date to `JournalTemplate`. When it is set,
+   `create()` should return two entries: the normal one, and one with
+   debits and credits swapped on the reverse date.
+
+## Words to remember
+
+| Word | Meaning |
+|------|---------|
+| GL process | A standard way of getting entries into the ledger |
+| Sub-ledger | The detailed record of a module, such as all supplier bills in AP |
+| Manual journal | An entry an accountant types directly into the GL |
+| Reclass | An entry that moves an amount to another account or dimension |
+| Accrual | Recording a cost in the month it belongs to, before the bill arrives |
+| Prepaid expense | A payment made in advance, kept as an asset until it is used |
+| Journal template | A saved journal that the system copies on a schedule |
+| Spreadsheet upload | Loading many journals at once from a CSV or Excel file |
+| Approval | A second person checking a journal before it posts |
+| Segregation of duties | The rule that the preparer of an entry cannot approve it |
+| Allocation | Splitting a shared cost among departments by a driver |
+| Driver | The number that decides each share, such as headcount or sales |
+| Largest remainder method | A rounding method that makes rounded pieces add up to the total |
+| Statistical account | An account that holds a non-money number, such as headcount |

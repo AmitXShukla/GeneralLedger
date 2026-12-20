@@ -1,0 +1,1190 @@
+# Loading data: CSV, Excel, web pages and ERP extracts {#sec-ch13}
+
+**In this chapter**
+
+- Why most data work in finance is about getting files *into* the ledger.
+- A simple load pipeline: read, clean, validate, load, and a reject file.
+- How to read a messy bank statement CSV, a budget workbook with merged
+  headers, a table on a web page and a pipe-delimited ERP extract.
+- How row counts, control totals and hash totals prove that a file is complete.
+- A first bank reconciliation view: the bank's balance next to the GL cash account.
+
+## The first working day of the month
+
+On the first working day of every month, files start to arrive in the
+finance team's inbox. At Riverbend Coffee Roasters it looks like this:
+
+- The bank sends a **bank statement** for the operating account, as a CSV file.
+- The head of cafes sends this year's **budget**, as an Excel workbook
+  with merged cells and a "Total" row.
+- The buyer who orders green coffee checks the **market price** of
+  coffee on a web page, and wants it saved next to our purchases.
+- The company card program, which runs on another ERP system, sends a
+  **journal extract**: a text file full of pipe characters (`|`).
+
+None of these files is in the shape our ledger wants. Each one comes
+from a different system, written by different people, with different
+habits. Before anybody can read, analyse or report, somebody has to
+load this data correctly.
+
+In practice, this is where most of the hours go. On ERP projects,
+teams often spend months on data loading and a few weeks on the
+reports. The reports are the visible part. Loading is the part that
+decides whether the reports are right.
+
+In @sec-ch09 and @sec-ch12 we built the database. In this chapter we
+learn to fill it with data from outside, safely.
+
+## The load pipeline
+
+Every load, small or large, follows the same five steps. We call this a
+**load pipeline**: a fixed series of steps that every file goes through.
+
+```{mermaid}
+%%| label: fig-load-pipeline
+%%| fig-cap: "The load pipeline. Every file is read, cleaned and validated. Good rows go to the database. Bad rows go to a reject file with a reason, so a person can fix them."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    F[/Incoming file/] --> R[Read<br/>everything as text]
+    R --> C[Clean<br/>names, dates, money]
+    C --> V{Validate<br/>counts and totals}
+    V -- pass --> L[(Load into<br/>the database)]
+    V -- fail --> J[/Reject file<br/>with a reason/]
+    L --> G[Load log]
+    J --> P[A person fixes<br/>the data]
+    P --> F
+```
+
+1. **Read.** Open the file. Read every column as text first. Do not let
+   the library guess the types yet.
+2. **Clean.** Fix column names. Turn text into real dates, whole cents
+   and account numbers. Remove spaces and junk rows.
+3. **Validate.** Prove that the file is complete and makes sense. Count
+   the rows. Add up the amounts. Compare with the totals the sender gave us.
+4. **Load.** Write the good rows into the database.
+5. **Reject.** Write the bad rows to a **reject file**, with the reason
+   for each one. A person fixes them and sends them again.
+
+We also keep a **load log**: one row per file, with how many rows we
+read, loaded and rejected. When an auditor asks "where did this number
+come from?", the load log answers.
+
+### Why read everything as text first?
+
+Libraries such as pandas try to be helpful. They look at a column and
+guess its type. With finance files, the guess is often wrong:
+
+| What the file has | What a guess can turn it into |
+|-------------------|-------------------------------|
+| Account `0100` | The number `100`. The leading zero is gone. |
+| Date `04/03/2025` (4 March) | 3 April, if pandas thinks the month comes first |
+| Amount `1,234.56` | Text, because of the comma, or a float with rounding errors |
+| Department `D100` next to `100` | A column of mixed types |
+
+So we read text, look at it, and then convert each column on purpose.
+This takes a few more lines of code, but nothing changes without us knowing.
+
+## Control totals: proving a file is complete
+
+How do we know that a file is complete? A network error can cut a file
+in half. Someone can delete a row in Excel by mistake. A program can
+skip a line it cannot read.
+
+The answer is old, and it still works. The sender tells us, inside the
+file or next to it, how many rows and how much money they sent. These
+numbers are called **control totals**. After we read the file, we
+compute the same numbers ourselves and compare.
+
+$$
+\sum_{i=1}^{n} a_i = T
+\qquad \text{and} \qquad
+n = N
+$$
+
+- $n$ is the number of rows we read.
+- $N$ is the number of rows the sender says they sent.
+- $a_i$ is the amount on row $i$.
+- $\sum_{i=1}^{n} a_i$ means "add up $a_1, a_2, \ldots, a_n$".
+- $T$ is the control total the sender gave us.
+
+If both sides match, the file is very likely complete. If they do not
+match, we stop. We never load half a file.
+
+In Python, with amounts in whole cents, the check is one line:
+
+```{python}
+amounts_cents = [125_000, 89_950, 310_025]       # three rows from a file
+control_total_cents, control_count = 524_975, 3  # what the sender says
+print(sum(amounts_cents) == control_total_cents and len(amounts_cents) == control_count)
+```
+
+We use whole cents (integers) for the same reason as in @sec-ch09:
+integers are always exact. A float sum can be off by a tiny amount, and
+then `==` fails even when the file is fine.
+
+## Setting up: a temp folder and the database
+
+We create all sample files in a temporary folder, so this chapter
+leaves nothing behind. The database follows the rule from @sec-ch12:
+if the environment variable `GL_DATABASE_URL` is set, we use it
+(Postgres on the book's website). If not, we use a SQLite file.
+
+```{python}
+import os, tempfile
+from decimal import Decimal
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from sqlalchemy.orm import Session
+from erp_gl.sample_data import build_sample_ledger
+from erp_gl.db import get_engine, create_schema, save_ledger
+
+workdir = tempfile.mkdtemp()
+inbox = Path(workdir) / "inbox"          # where the files "arrive"
+inbox.mkdir()
+url = os.environ.get("GL_DATABASE_URL", f"sqlite:///{workdir}/riverbend.db")
+engine = get_engine(url)
+create_schema(engine, drop_first=True)   # start clean, so reruns work
+
+gl = build_sample_ledger()
+with Session(engine) as session:
+    save_ledger(gl, session)
+print("Database used:", engine.dialect.name)
+```
+
+We need two small helpers in every section. The first turns money text
+into whole cents. The second writes a row to our load log.
+
+```{python}
+def text_to_cents(text) -> int:
+    """'1,234.56' -> 123456. Empty text -> 0. Never goes through a float."""
+    clean = str(text).replace(",", "").replace("$", "").strip()
+    if clean in ("", "nan"):
+        return 0
+    return int((Decimal(clean) * 100).to_integral_value())
+
+load_log = []          # one dict per file we load
+
+def log_load(file_name, rows_read, rows_loaded, rows_rejected, checks_ok):
+    load_log.append(dict(file_name=file_name, rows_read=rows_read,
+                         rows_loaded=rows_loaded, rows_rejected=rows_rejected,
+                         checks_ok=checks_ok, loaded_at=pd.Timestamp.now().floor("s")))
+
+print(text_to_cents("1,234.56"), text_to_cents(" 89.9 "), text_to_cents(""))
+```
+
+Notice that `text_to_cents` never uses `float`. It goes from text to
+`Decimal` to an integer. `Decimal("89.9") * 100` is exactly `8990`.
+
+## File 1: the bank statement (CSV)
+
+A **CSV file** (comma-separated values) is plain text. Each line is a
+row, and commas separate the columns. It is the most common file format
+in finance, because every system can write it and every tool can read it.
+
+It is also the format with the most surprises. Our bank's export has
+four of them:
+
+- The header row has extra spaces: `"Transaction Date "` and `" Balance"`.
+- Amounts have thousands separators, inside quotes: `"12,345.67"`.
+- Dates are day first: `05/03/2025` means 5 March, not 3 May. The bank's
+  export tool was set up with European settings, which happens more
+  often than you would think.
+- The last line is a **totals row**: the word `TOTAL`, the number of
+  transactions, and the total money out and money in.
+
+### Making the sample file
+
+We build the statement from Riverbend's own GL cash account, account
+1000. A real bank does not see our ledger, but the money is the same
+money. The difference is the **timing**. Card sales from the cafes reach
+the bank one business day later. Online store payouts take two days.
+Payments to suppliers clear one to three days after we record them.
+The bank also charges a monthly fee that is not in our ledger yet.
+
+::: {.callout-note title="This is sample data"}
+Riverbend Coffee Roasters and its bank are not real. We build this
+statement with pandas and numpy (fixed seed) from the sample ledger's
+cash account. It mimics a real bank file: card settlements arrive one
+business day after the sale, online payouts two days after, supplier
+payments clear a few days after we send them, nothing posts on
+weekends, and the bank adds a service fee at month end. The file format
+copies real bank exports, including the spaces, quotes and the totals
+row. Real statements have the same shape, so this code works on them too.
+:::
+
+```{python}
+rng = np.random.default_rng(13)
+lines = gl.lines_frame()
+cash = lines[lines.account == "1000"].copy()
+cash["cents"] = ((cash.debit - cash.credit) * 100).round().astype(int)  # + in, - out
+
+lag = cash.source.map({"POS": 1, "WEB": 2, "AR": 1, "AP": 1, "TAX": 2}).fillna(0)
+lag += np.where(cash.source.isin(["AP", "TAX"]), rng.integers(0, 3, len(cash)), 0)
+cash["bank_date"] = [d + pd.offsets.BDay(int(n)) for d, n in zip(cash.date, lag)]
+
+def bank_text(r):
+    if r.source == "POS": return f"CARD SETTLEMENT MID 4471 {r.location}"
+    if r.source == "WEB": return "ONLINE STORE PAYOUT"
+    if r.source == "AR":  return f"ACH CREDIT REF {r.reference}"
+    if r.source == "TAX": return "WA DEPT OF REVENUE TAX PMT"
+    return f"ACH DEBIT {r.description.upper()[:28]}"
+
+cash["bank_text"] = cash.apply(bank_text, axis=1)
+```
+
+`pd.offsets.BDay(n)` moves a date forward by `n` business days, and
+moves a weekend date to the next Monday. Now we cut out March, add the
+bank fee and write the file the way the bank does.
+
+```{python}
+march = (cash.bank_date >= "2025-03-01") & (cash.bank_date <= "2025-03-31")
+opening_cents = int(cash.loc[cash.bank_date < "2025-03-01", "cents"].sum())
+stmt = cash.loc[march, ["bank_date", "bank_text", "cents"]].sort_values(
+    ["bank_date", "cents"], ascending=[True, False])
+fee = pd.DataFrame({"bank_date": [pd.Timestamp("2025-03-31")],
+                    "bank_text": ["MONTHLY SERVICE FEE"], "cents": [-4_500]})
+stmt = pd.concat([stmt, fee], ignore_index=True)
+stmt["balance"] = opening_cents + stmt.cents.cumsum()
+
+def fmt(c):
+    return f'"{c / 100:,.2f}"' if c else ""
+
+bank_file = inbox / "operating_account_2025-03.csv"
+with open(bank_file, "w") as f:
+    f.write("Transaction Date , Description ,Debit Amount,Credit Amount, Balance\n")
+    for r in stmt.itertuples():
+        f.write(f'{r.bank_date:%d/%m/%Y},"{r.bank_text}",{fmt(max(-r.cents, 0))},'
+                f"{fmt(max(r.cents, 0))},{fmt(r.balance)}\n")
+    f.write(f"TOTAL,{len(stmt)} transactions,{fmt(-stmt.cents[stmt.cents < 0].sum())},"
+            f"{fmt(stmt.cents[stmt.cents > 0].sum())},\n")
+print(open(bank_file).read()[:420])
+```
+
+The descriptions are in quotes, because some supplier names contain a
+comma. Notice also that Monday 3 March has three card settlements for
+Seattle: the sales of Friday, Saturday and Sunday all arrive on Monday.
+
+Look at the columns. The bank calls money *out* a "Debit" and money
+*in* a "Credit". This is the bank's own point of view, as we saw in
+@sec-ch04. In our ledger, money in is a debit to cash.
+
+### Read
+
+We read the file with every column as text. `keep_default_na=False`
+tells pandas to keep empty cells as empty text, instead of turning them
+into `NaN` (not a number).
+
+```{python}
+raw = pd.read_csv(bank_file, dtype=str, keep_default_na=False)
+print(list(raw.columns))
+raw.tail(3)
+```
+
+The column names have spaces at the start and the end, and the last
+row is the totals row. If we did nothing, `raw["Balance"]` would fail,
+because the real name is `" Balance"`.
+
+### Clean
+
+First the column names: no spaces at the ends, lower case, and an
+underscore instead of a space inside. Then we split off the totals row,
+parse the dates with an exact format, and turn money into cents.
+
+```{python}
+raw.columns = [c.strip().lower().replace(" ", "_") for c in raw.columns]
+is_total = raw.transaction_date.str.strip().str.upper() == "TOTAL"
+total_row = raw[is_total].iloc[0]
+body = raw[~is_total].copy()
+
+body["txn_date"] = pd.to_datetime(body.transaction_date.str.strip(), format="%d/%m/%Y")
+body["description"] = body.description.str.strip()
+body["debit_cents"] = body.debit_amount.map(text_to_cents)     # money out
+body["credit_cents"] = body.credit_amount.map(text_to_cents)   # money in
+body["balance_cents"] = body.balance.map(text_to_cents)
+body[["txn_date", "description", "debit_cents", "credit_cents", "balance_cents"]].head(4)
+```
+
+The `format="%d/%m/%Y"` part is important. `%d` is the day, `%m` the
+month and `%Y` the four-digit year. Without it, pandas may guess the
+month first. Here is what that guess does to one date:
+
+```{python}
+print("Guessed:", pd.to_datetime("04/03/2025").date())                    # wrong
+print("Exact:  ", pd.to_datetime("04/03/2025", format="%d/%m/%Y").date())  # right
+```
+
+The guess gives 3 April. The bank meant 4 March. No error, no warning,
+just a wrong date. This is the most dangerous kind of bug: the code
+runs, and the numbers are wrong.
+
+### Validate
+
+Now we prove that the file is complete. We have four checks, plus one
+that the dates are all in March:
+
+1. The number of rows matches the count in the totals row.
+2. Total money out matches the bank's total.
+3. Total money in matches the bank's total.
+4. Every running balance is correct. For each row $i$:
+
+$$
+b_i = b_{i-1} + c_i - d_i
+$$
+
+- $b_i$ is the balance after row $i$, and $b_0$ is the opening balance.
+- $c_i$ is the money in on row $i$ (the bank's credit).
+- $d_i$ is the money out on row $i$ (the bank's debit).
+
+```{python}
+opening = body.balance_cents.iloc[0] - body.credit_cents.iloc[0] + body.debit_cents.iloc[0]
+running = opening + (body.credit_cents - body.debit_cents).cumsum()
+checks = {
+    "row count":       len(body) == int(total_row.description.split()[0]),
+    "total money out": body.debit_cents.sum() == text_to_cents(total_row.debit_amount),
+    "total money in":  body.credit_cents.sum() == text_to_cents(total_row.credit_amount),
+    "running balance": bool((running == body.balance_cents).all()),
+    "all in March":    bool(body.txn_date.dt.month.eq(3).all()),
+}
+for name, ok in checks.items():
+    print(f"{name:<16} {'OK' if ok else 'FAILED'}")
+print(f"Opening {opening / 100:,.2f}  Closing {body.balance_cents.iloc[-1] / 100:,.2f}")
+```
+
+All checks pass, so the file is complete. If one had failed, we would
+stop here and ask the bank for a new file.
+
+### Load
+
+We give every row a statement id and a line number, and write the rows
+into a table called `bank_statement_line`. `pandas.to_sql()` creates the
+table and inserts the rows for us. `if_exists="replace"` means: if the
+table is already there, drop it and write it again. That makes a rerun
+safe, because a rerun gives the same table, not two copies.
+
+```{python}
+bank_rows = pd.DataFrame({
+    "statement_id": "OPS-2025-03",
+    "line_no": range(1, len(body) + 1),
+    "txn_date": body.txn_date.dt.date.values,
+    "description": body.description.values,
+    "debit_cents": body.debit_cents.values,
+    "credit_cents": body.credit_cents.values,
+    "balance_cents": body.balance_cents.values,
+})
+bank_rows.to_sql("bank_statement_line", engine, if_exists="replace", index=False)
+log_load(bank_file.name, len(body), len(bank_rows), 0, all(checks.values()))
+
+pd.read_sql("SELECT COUNT(*) AS rows_in_db, SUM(credit_cents) AS money_in_cents "
+            "FROM bank_statement_line", engine)
+```
+
+We read the count back from the database. The database agrees with the
+file. This last check sounds unnecessary, but a load can
+"succeed" while a database trigger quietly throws away half the rows.
+
+### A first bank reconciliation view
+
+The bank statement is loaded. Now we can put it next to the GL. A
+**bank reconciliation** is the monthly check that explains every
+difference between the bank's balance and the GL cash balance. It is
+one step of the month-end close from @sec-ch10. Here we start by
+looking at the two balances, day by day.
+
+```{python}
+#| label: fig-bank-vs-gl
+#| fig-cap: "Daily balance of the operating account in March 2025: the bank statement we loaded versus GL account 1000 (sample data). The lower panel shows the difference, which comes from timing."
+days = pd.date_range("2025-03-01", "2025-03-31")
+gl_daily = (cash.groupby("date").cents.sum().cumsum()
+                .reindex(pd.date_range("2025-01-01", "2025-03-31")).ffill().loc[days] / 100)
+bank_daily = (body.groupby("txn_date").balance_cents.last()
+                  .reindex(days).ffill().fillna(opening) / 100)
+
+import matplotlib.dates as mdates
+
+fig, (top, bottom) = plt.subplots(2, 1, figsize=(8, 5.5), sharex=True,
+                                  gridspec_kw={"height_ratios": [3, 1.3]})
+top.plot(days, gl_daily, drawstyle="steps-mid", color="#6f4e37", label="GL account 1000")
+top.plot(days, bank_daily, drawstyle="steps-mid", color="#3b7d6e", label="Bank statement")
+top.set_title("Operating account: bank versus general ledger, March 2025")
+top.set_ylabel("Balance (USD)")
+top.yaxis.set_major_formatter(lambda v, _: f"${v / 1000:,.0f}k")
+top.legend()
+bottom.bar(days, gl_daily - bank_daily, color="#c8a27c")
+bottom.set_ylabel("GL minus bank")
+bottom.yaxis.set_major_formatter(lambda v, _: f"${v / 1000:,.0f}k")
+bottom.xaxis.set_major_formatter(mdates.DateFormatter("%d %b"))
+plt.tight_layout()
+plt.show()
+```
+
+The two lines move together, but they are almost never the same. The
+GL moves first, because we record a sale on the day it happens. The
+bank follows one or two business days later. Large jumps in the
+difference show supplier payments that we already recorded but the bank
+has not paid out yet.
+
+At the end of the month, an accountant explains the difference with
+this formula:
+
+$$
+B_{\text{bank}} = B_{\text{GL}} - D_{\text{transit}} + P_{\text{outstanding}} - F
+$$
+
+- $B_{\text{bank}}$ is the closing balance on the bank statement.
+- $B_{\text{GL}}$ is the balance of GL account 1000 on the same day.
+- $D_{\text{transit}}$ are **deposits in transit**: money in the GL that
+  has not reached the bank yet.
+- $P_{\text{outstanding}}$ are **outstanding payments**: money out in
+  the GL that the bank has not paid yet.
+- $F$ is bank fees that are in the bank but not yet in the GL.
+
+```{python}
+end = pd.Timestamp("2025-03-31")
+in_gl_not_bank = cash[(cash.date <= end) & (cash.bank_date > end)]
+b_gl = int(cash.loc[cash.date <= end, "cents"].sum())
+d_transit = int(in_gl_not_bank.cents[in_gl_not_bank.cents > 0].sum())
+p_outstanding = int(-in_gl_not_bank.cents[in_gl_not_bank.cents < 0].sum())
+fees = 4_500
+explained = b_gl - d_transit + p_outstanding - fees
+print(f"GL balance              {b_gl / 100:>14,.2f}")
+print(f"- deposits in transit   {d_transit / 100:>14,.2f}")
+print(f"+ outstanding payments  {p_outstanding / 100:>14,.2f}")
+print(f"- bank fee              {fees / 100:>14,.2f}")
+print(f"= bank balance          {explained / 100:>14,.2f}   matches: "
+      f"{explained == body.balance_cents.iloc[-1]}")
+```
+
+Here we know which items are in transit because we made the file
+ourselves. In real life, you find them by matching each bank line to a
+GL line, by amount, date and reference. The fee also needs a small
+journal entry (debit 6500 Bank Fees and Interest, credit 1000 Cash), so
+that the GL includes it from now on.
+
+## File 2: the budget workbook (Excel)
+
+The head of cafes sends the 2025 budget in Excel. Excel is the most
+used finance tool in the world, and budget owners like their sheets to
+look nice. That is good for people and bad for programs.
+
+Our workbook has two sheets, "Cafes" and "Head Office". Each sheet has a
+title in merged cells, a two-level header (quarters above months, also
+merged), one row per account and a "Total" row at the bottom. A
+**merged cell** is several cells joined into one box. In the file, only
+the top-left cell of the box holds the value. The other cells are empty.
+
+::: {.callout-note title="This is sample data"}
+This workbook is made up. We write it with openpyxl. The cafe sales
+budget starts from the sample ledger's monthly sales and adds a random
+change of a few percent (numpy, fixed seed), then rounds to the nearest
+hundred dollars, because budget owners round. The budget owner's name
+comes from Faker. The workbook also has two mistakes that real budget
+files often have: an amount typed as text (`"4,200"`), and an account
+number that does not exist in our chart (6250).
+:::
+
+```{python}
+from faker import Faker
+from openpyxl import Workbook
+
+Faker.seed(5)
+owner = Faker().name()
+MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
+          "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+sales = lines[lines.account == "4000"].groupby("period").credit.sum().values
+cafe_sales = [round(s * rng.normal(1.0, 0.04), -2) for s in sales]
+
+budget_rows = {
+    "Cafes": [(4000, "Cafe sales", cafe_sales),
+              (5000, "Cost of goods sold", [round(s * 0.30, -2) for s in cafe_sales]),
+              (6000, "Wages", [48_000] * 12),
+              (6100, "Rent PDX, DEN, AUS", [21_500] * 12)],
+    "Head Office": [(6000, "Salaries", [16_000] * 12),
+                    (6300, "Marketing", [4_000] * 2 + ["4,200"] + [4_000] * 9),
+                    (6600, "Software", [1_850] * 12),
+                    (6250, "Telephone", [450] * 12)],
+}
+```
+
+Next we write the two sheets with openpyxl. The function does what a
+person does in Excel: type a title, merge cells, type the headers and
+the numbers, and add a total row.
+
+```{python}
+def number(v):
+    return float(str(v).replace(",", ""))
+
+def write_budget_sheet(ws, title, rows):
+    ws["A1"] = "Riverbend Coffee Roasters"; ws.merge_cells("A1:N1")
+    ws["A2"] = title;                       ws.merge_cells("A2:N2")
+    ws["A4"] = "Account";      ws.merge_cells("A4:A5")
+    ws["B4"] = "Account name"; ws.merge_cells("B4:B5")
+    for q in range(4):                                   # Q1..Q4 over three months each
+        ws.cell(4, 3 + 3 * q, f"Q{q + 1}")
+        ws.merge_cells(start_row=4, start_column=3 + 3 * q, end_row=4, end_column=5 + 3 * q)
+    for m, name in enumerate(MONTHS):
+        ws.cell(5, 3 + m, name)
+    for r, (account, name, values) in enumerate(rows, start=6):
+        ws.cell(r, 1, account); ws.cell(r, 2, name)
+        for m, v in enumerate(values):
+            ws.cell(r, 3 + m, v)
+    ws.cell(6 + len(rows), 2, "Total")
+    for m in range(12):
+        ws.cell(6 + len(rows), 3 + m, sum(number(row[2][m]) for row in rows))
+
+wb = Workbook()
+wb.remove(wb.active)
+for sheet, rows in budget_rows.items():
+    write_budget_sheet(wb.create_sheet(sheet), f"Budget 2025, {sheet}, owner {owner}", rows)
+budget_file = inbox / "budget_2025_cafes.xlsx"
+wb.save(budget_file)
+print("Saved", budget_file.name, "with sheets", wb.sheetnames)
+```
+
+### Read
+
+First, let's look at the raw sheet the way pandas sees it, with no
+header at all.
+
+```{python}
+peek = pd.read_excel(budget_file, sheet_name="Cafes", header=None)
+peek.iloc[:7, :6]
+```
+
+The merged cells show up as `NaN` (empty), except the top-left cell of
+each box. Row 3 has "Q1" only above January. Row 4 has the month names,
+but nothing above the account columns. No single row holds one clean
+name per column.
+
+When the header is this messy, the simplest way is to skip the header
+rows and give the column names ourselves. `sheet_name=None` reads every
+sheet at once and returns a dictionary: sheet name to DataFrame.
+
+```{python}
+sheets = pd.read_excel(budget_file, sheet_name=None, header=None, skiprows=5,
+                       names=["account", "account_name"] + MONTHS)
+for name, df in sheets.items():
+    print(f"{name}: {len(df)} rows, columns {list(df.columns[:4])} ...")
+```
+
+### Clean
+
+A budget sheet is **wide**: one column per month. Our ledger is
+**long**: one row per account and period. So we **melt** the sheet:
+each month column becomes a row. We also fix the account number (Excel
+stored 4000 as a number) and the amount (one cell is the text `"4,200"`).
+
+```{python}
+def clean_budget_sheet(df, sheet):
+    is_total = df.account_name.astype(str).str.strip() == "Total"
+    total = df[is_total].iloc[0]
+    body = df[~is_total].copy()
+    body["account"] = body.account.map(lambda a: str(int(a)))        # 4000.0 -> "4000"
+    long = body.melt(id_vars=["account", "account_name"], value_vars=MONTHS,
+                     var_name="month", value_name="amount")
+    long["amount_cents"] = long.amount.map(text_to_cents)            # "4,200" works too
+    long["period"] = long.month.map(lambda m: f"2025-{MONTHS.index(m) + 1:02d}")
+    long["sheet"] = sheet
+    return long, total
+
+cleaned = {name: clean_budget_sheet(df, name) for name, df in sheets.items()}
+cleaned["Head Office"][0].head(4)
+```
+
+### Validate
+
+We have two kinds of checks, and it helps to keep them apart:
+
+- **Technical checks** ask: is the file complete? Here, for every
+  month, the sum of the account rows must equal the "Total" row.
+- **Business checks** ask: do the values make sense? Here, every
+  account must exist in our chart of accounts.
+
+A file can pass the first kind and fail the second. That is exactly
+what happens with account 6250: the total is right, the account is wrong.
+
+```{python}
+good, rejects = [], []
+for sheet, (long, total) in cleaned.items():
+    by_month = long.groupby("month").amount_cents.sum()
+    totals_ok = all(by_month[m] == text_to_cents(total[m]) for m in MONTHS)
+    print(f"{sheet:<12} totals match: {totals_ok}")
+    unknown = ~long.account.isin(gl.chart.keys())
+    rejects.append(long[unknown].assign(reason="account not in chart of accounts"))
+    good.append(long[~unknown])
+
+budget = pd.concat(good, ignore_index=True)
+rejected = pd.concat(rejects, ignore_index=True)
+reject_file = inbox / "budget_2025_rejects.csv"
+rejected[["sheet", "account", "account_name", "period", "amount", "reason"]].to_csv(
+    reject_file, index=False)
+print(f"Good rows: {len(budget)}, rejected rows: {len(rejected)} -> {reject_file.name}")
+```
+
+The 12 rows for account 6250 go to the reject file. We do not guess
+what the budget owner meant. Maybe they meant 6200 Utilities, maybe
+6600 Office and Software. Only they know. We send the reject file back,
+and load everything else.
+
+### Load
+
+```{python}
+budget_rows_db = budget[["sheet", "account", "period", "amount_cents"]]
+budget_rows_db.to_sql("budget_line", engine, if_exists="replace", index=False)
+log_load(budget_file.name, len(budget) + len(rejected), len(budget), len(rejected),
+         len(rejected) == 0)
+pd.read_sql("SELECT sheet, COUNT(*) AS n, SUM(amount_cents) / 100.0 AS total_usd "
+            "FROM budget_line GROUP BY sheet ORDER BY sheet", engine)
+```
+
+Once the budget is in the database, it sits next to the actuals. The
+function `budget_vs_actual()` in `erp_gl.statements` joins them by
+period and account. We study it properly in @sec-ch16. Here is a first
+look at cafe sales.
+
+```{python}
+#| label: fig-budget-vs-actual-load
+#| fig-cap: "Cafe sales: the budget we loaded from Excel versus the actual sales in the ledger, by month (sample data)."
+from erp_gl.statements import budget_vs_actual
+
+plan = (pd.read_sql("SELECT period, account, amount_cents FROM budget_line "
+                    "WHERE account = '4000'", engine)
+          .assign(amount=lambda d: d.amount_cents / 100))
+bva = budget_vs_actual(gl, plan[["period", "account", "amount"]]).sort_values("period")
+
+fig, ax = plt.subplots(figsize=(8, 4))
+x = np.arange(len(bva))
+ax.bar(x - 0.2, bva.budget, width=0.4, color="#c8a27c", label="Budget (from Excel)")
+ax.bar(x + 0.2, bva.actual, width=0.4, color="#6f4e37", label="Actual (from GL)")
+ax.set_xticks(x, [p[5:] for p in bva.period])
+ax.set_xlabel("Month of 2025")
+ax.set_ylabel("Cafe sales (USD)")
+ax.yaxis.set_major_formatter(lambda v, _: f"${v / 1000:,.0f}k")
+ax.set_title("Cafe sales: budget versus actual")
+ax.set_ylim(0, bva[["budget", "actual"]].max().max() * 1.25)
+ax.legend(loc="upper center", ncols=2)
+plt.tight_layout()
+plt.show()
+```
+
+## File 3: a table on a web page (HTML)
+
+The green coffee buyer follows the price of **arabica coffee**, the
+coffee type most cafes use. Coffee is traded on commodity markets, and
+the price is quoted in US cents per pound. Market data websites show
+these prices in HTML tables.
+
+**HTML** is the language of web pages. A table in HTML is written with
+tags: `<table>` for the table, `<tr>` for each row and `<td>` for each
+cell. pandas has a function, `pd.read_html()`, that finds every
+`<table>` in a page and returns each one as a DataFrame. It uses the
+`lxml` library to read the HTML.
+
+::: {.callout-note title="This is sample data"}
+This web page and its prices are made up. We generate about 60 trading
+days of arabica prices with numpy (a random walk with a fixed seed),
+starting near the level of early 2025. The exchange rates come from
+`erp_gl.fx.sample_rates()`, also sample data. The page copies the shape
+of real market pages: newest day first, a "Change" column with plus and
+minus signs, the word "unch" for no change, volumes with commas, a note
+row at the bottom, and more than one table on the page.
+:::
+
+```{python}
+from erp_gl.fx import sample_rates
+
+trade_days = pd.bdate_range("2025-01-02", "2025-03-31")
+settle = np.round(380 * np.exp(np.cumsum(rng.normal(0, 0.018, len(trade_days)))), 2)
+change = np.diff(settle, prepend=settle[0]).round(2)
+volume = rng.integers(9_000, 30_000, len(trade_days))
+
+def chg(c):
+    return "unch" if c == 0 else f"{c:+.2f}"
+
+coffee_rows = "".join(
+    f"<tr><td>{d:%b %d, %Y}</td><td>{s:.2f}</td><td>{chg(c)}</td><td>{v:,}</td></tr>"
+    for d, s, c, v in reversed(list(zip(trade_days, settle, change, volume))))
+rates = sample_rates()
+rates_mar31 = rates[(rates.date == "2025-03-31") & (rates.currency != "USD")]
+fx_rows = "".join(f"<tr><td>{r.currency}</td><td>{r.usd_per_unit:.4f}</td></tr>"
+                  for r in rates_mar31.itertuples())
+```
+
+Now we put the rows inside a full page, with a menu table at the top,
+the coffee table, and an exchange rate table.
+
+```{python}
+html_page = f"""<html><body>
+<table class="menu"><tr><td>Home</td><td>Markets</td><td>News</td></tr></table>
+<h1>Softs market daily</h1>
+<table id="coffee">
+  <caption>Arabica coffee futures, front month (US cents per lb)</caption>
+  <tr><th>Date</th><th>Settle</th><th>Change</th><th>Volume</th></tr>
+  {coffee_rows}
+  <tr><td colspan="4">Prices are delayed. Sample data for teaching only.</td></tr>
+</table>
+<table id="fx"><caption>Exchange rates, USD per unit, 31 Mar 2025</caption>
+  <tr><th>Currency</th><th>USD per unit</th></tr>{fx_rows}</table>
+</body></html>"""
+html_file = inbox / "softs_market_2025-03-31.html"
+html_file.write_text(html_page)
+print(f"Page size: {len(html_page):,} characters")
+```
+
+### Read
+
+`pd.read_html()` needs a file path, a URL or a text stream. We read the
+page text and wrap it in `StringIO`, which makes a string behave like a
+file.
+
+```{python}
+from io import StringIO
+
+page = html_file.read_text()
+all_tables = pd.read_html(StringIO(page))
+print("Tables found:", len(all_tables))
+coffee_raw = pd.read_html(StringIO(page), match="Arabica")[0]
+fx_raw = pd.read_html(StringIO(page), match="Exchange rates")[0]
+coffee_raw.tail(3)
+```
+
+pandas found three tables, including the menu. The `match=` argument
+keeps only tables whose text contains a word we choose. This is much
+safer than "take the second table", because websites add and move
+tables all the time.
+
+On a real website, the same code reads from the internet. The book is
+built on a machine without internet, so this listing is not executed:
+
+```python
+import pandas as pd
+
+# The US Federal Reserve publishes daily exchange rates as an HTML page.
+url = "https://www.federalreserve.gov/releases/h10/current/"
+tables = pd.read_html(url, match="Country")      # downloads the page, then parses it
+rates = tables[0]
+print(rates.head())
+```
+
+### Clean and validate
+
+The last row of the coffee table is the note ("Prices are delayed...").
+`read_html` puts the same note text in all four columns. We parse the
+date column with an exact format, and the note row becomes `NaT` (not a
+time). Then we drop it and count: exactly one row should go.
+
+```{python}
+coffee = coffee_raw.copy()
+coffee["price_date"] = pd.to_datetime(coffee.Date, format="%b %d, %Y", errors="coerce")
+dropped = int(coffee.price_date.isna().sum())
+coffee = coffee.dropna(subset=["price_date"]).sort_values("price_date")
+coffee["settle"] = coffee.Settle.astype(float)
+coffee["change"] = coffee.Change.replace("unch", "0").astype(float)
+
+recomputed = coffee.settle.diff().round(2)
+coffee_checks = {
+    "one note row dropped": dropped == 1,
+    "no duplicate dates":   not coffee.price_date.duplicated().any(),
+    "prices 100 to 600":    bool(coffee.settle.between(100, 600).all()),
+    "change = price diff":  bool((recomputed.iloc[1:] == coffee.change.iloc[1:]).all()),
+    "three FX rates":       len(fx_raw) == 3,
+}
+for name, ok in coffee_checks.items():
+    print(f"{name:<21} {'OK' if ok else 'FAILED'}")
+```
+
+The fourth check is my favourite. The page gives us two numbers that
+must agree: the price, and the change from the day before. If the page
+skips a day, the change will not match the difference between two rows,
+and we notice at once.
+
+### Load
+
+The coffee prices go into a `market_price` table. The exchange rates go
+into the ledger's own `exchange_rate` table from `erp_gl.db`, which we
+use for currencies in @sec-ch17. We use `session.merge()`, which inserts
+a row, or updates it if a row with the same key already exists. So
+loading the same page twice does not create duplicates.
+
+```{python}
+from erp_gl.db import ExchangeRate
+
+prices_db = pd.DataFrame({"price_date": coffee.price_date.dt.date.values,
+                          "commodity": "ARABICA", "unit": "USc/lb",
+                          "settle": coffee.settle.values})
+prices_db.to_sql("market_price", engine, if_exists="replace", index=False)
+
+with Session(engine) as session:
+    for currency, rate in zip(fx_raw["Currency"], fx_raw["USD per unit"]):
+        session.merge(ExchangeRate(rate_date=pd.Timestamp("2025-03-31").date(),
+                                   from_currency=currency, to_currency="USD",
+                                   rate=Decimal(f"{rate:.4f}")))
+    session.commit()
+log_load(html_file.name, len(coffee) + len(fx_raw), len(coffee) + len(fx_raw), 0,
+         all(coffee_checks.values()))
+pd.read_sql("SELECT * FROM exchange_rate ORDER BY from_currency", engine)
+```
+
+```{python}
+#| label: fig-arabica-price
+#| fig-cap: "Arabica coffee price loaded from the web page, January to March 2025 (sample data)."
+fig, ax = plt.subplots(figsize=(8, 3.6))
+ax.plot(coffee.price_date, coffee.settle / 100, color="#6f4e37")
+ax.set_title("Arabica coffee futures, front month")
+ax.set_xlabel("Trading day")
+ax.set_ylabel("USD per pound")
+ax.yaxis.set_major_formatter(lambda v, _: f"${v:,.2f}")
+plt.tight_layout()
+plt.show()
+```
+
+## File 4: an ERP extract (pipe-delimited flat file)
+
+Large ERP systems, such as PeopleSoft, SAP and Oracle, exchange data
+with **flat files**: plain text files with one record per line. A
+**record** is one line with a fixed meaning. Many of these files use
+the pipe character `|` between fields, because a pipe almost never
+appears inside a vendor name or a description, while a comma often does.
+
+Riverbend's company cards are managed by a card program that runs on
+another ERP. Every month it sends a journal extract. The file has three
+kinds of records, which is a very common design:
+
+| Record type | First field | What it holds |
+|-------------|-------------|---------------|
+| Header | `H` | Who sent the file, for which business unit and date |
+| Detail | `D` | One journal line per record |
+| Trailer | `T` | Control totals: line count, total debits, total credits, hash total |
+
+Amounts follow the SAP habit of a **trailing minus**: `1250.00-` means
+minus 1,250.00. A positive amount is a debit, a negative one is a credit.
+
+The trailer also has a **hash total**: the sum of all the account
+numbers in the file.
+
+$$
+H = \sum_{i=1}^{n} \text{account}_i
+$$
+
+- $H$ is the hash total.
+- $n$ is the number of detail lines.
+- $\text{account}_i$ is the account number on detail line $i$, read as
+  an integer.
+
+Adding account numbers together has no business meaning. That is the
+point. If a line is lost, or an account number is changed on the way,
+$H$ changes too. Banks and mainframes have used hash totals since the
+days of punched cards.
+
+::: {.callout-note title="This is sample data"}
+The card program, its file and the card holders are made up. Card
+holder names come from Faker and amounts from numpy, both with fixed
+seeds. The file layout copies real ERP interface files: header, detail
+and trailer records, dates as `YYYYMMDD`, amounts padded with spaces
+and a trailing minus for credits. One journal has a line with account
+6250, which is not in our chart, so we can see a reject.
+:::
+
+```{python}
+fake = Faker(); Faker.seed(11)
+spend_types = [("6300", "D400", "Social media ads"), ("6600", "D900", "Software license"),
+               ("6600", "D200", "Receipt paper rolls"), ("6300", "D200", "Flyer printing")]
+records = ["H|CARDSYS|US01|20250331|CARD-2025-03"]
+for j in range(1, 6):
+    holder, loc = fake.name(), ["SEA", "PDX", "DEN", "AUS"][j % 4]
+    jid, total = f"J{j:04d}", Decimal("0")
+    picks = rng.choice(len(spend_types), size=int(rng.integers(2, 5)))
+    for n, k in enumerate(picks, start=1):
+        account, dept, text = spend_types[k]
+        if j == 4 and n == 2:
+            account, text = "6250", "Phone bill"                 # the bad line
+        amt = Decimal(str(round(rng.lognormal(5.5, 0.6), 2))).quantize(Decimal("0.01"))
+        total += amt
+        day = 3 + int(rng.integers(0, 25))
+        records.append(f"D|CARD-2025-03|{jid}|{n}|202503{day:02d}|{account}|{dept}|{loc}|"
+                       f"{amt:>10}|{text}  ")
+    records.append(f"D|CARD-2025-03|{jid}|{n + 1}|20250331|2000|||{total:>9}-|"
+                   f"Card statement {holder}")
+```
+
+The last line of each journal is the credit to account 2000 Accounts
+Payable: Riverbend owes this money to the card bank. Now we add the
+trailer, with totals computed from the detail records.
+
+```{python}
+def signed(text):
+    """SAP style: '1250.00-' -> Decimal('-1250.00')."""
+    t = text.strip()
+    return -Decimal(t[:-1]) if t.endswith("-") else Decimal(t)
+
+details = [r.split("|") for r in records if r.startswith("D")]
+debits = sum(signed(d[8]) for d in details if signed(d[8]) > 0)
+credits = -sum(signed(d[8]) for d in details if signed(d[8]) < 0)
+hash_total = sum(int(d[5]) for d in details)
+records.append(f"T|{len(details)}|{debits}|{credits}|{hash_total}")
+
+erp_file = inbox / "CARDSYS_GL_US01_20250331.dat"
+erp_file.write_text("\n".join(records) + "\n")
+print("\n".join(records[:4] + ["..."] + records[-2:]))
+```
+
+### Read
+
+The records have different numbers of fields. The header has 5, a
+detail line has 10. `pd.read_csv()` handles this if we give it all ten
+column names: short records get empty values at the end.
+
+```{python}
+cols = ["rec_type", "batch_id", "journal_id", "line_no", "journal_date",
+        "account", "deptid", "location", "amount", "descr"]
+raw_erp = pd.read_csv(erp_file, sep="|", header=None, names=cols,
+                      dtype=str, keep_default_na=False)
+header = raw_erp[raw_erp.rec_type == "H"].iloc[0]
+trailer = raw_erp[raw_erp.rec_type == "T"].iloc[0]
+detail = raw_erp[raw_erp.rec_type == "D"].copy()
+print("Header: ", list(header.iloc[:5]))
+print("Trailer:", list(trailer.iloc[:5]))
+```
+
+In the trailer row, the fields land in columns named for detail
+records: `batch_id` holds the line count, `journal_id` the debits, and
+so on. That is fine. We read the trailer by position.
+
+### Clean
+
+```{python}
+detail["journal_date"] = pd.to_datetime(detail.journal_date, format="%Y%m%d")
+detail["descr"] = detail.descr.str.strip()
+detail["amount"] = detail.amount.map(signed)
+detail["debit"] = detail.amount.map(lambda a: a if a > 0 else Decimal("0"))
+detail["credit"] = detail.amount.map(lambda a: -a if a < 0 else Decimal("0"))
+for col in ["deptid", "location"]:
+    detail[col] = detail[col].map(lambda v: v.strip() or None)   # "" -> None
+detail[["journal_id", "line_no", "journal_date", "account", "debit", "credit", "descr"]].head(4)
+```
+
+### Validate: file level, then journal level
+
+First the **file-level** checks, against the trailer. They prove the
+file arrived complete.
+
+```{python}
+t_count, t_debits, t_credits, t_hash = trailer.iloc[1:5]
+file_checks = {
+    "line count": len(detail) == int(t_count),
+    "debits":     detail.debit.sum() == Decimal(t_debits),
+    "credits":    detail.credit.sum() == Decimal(t_credits),
+    "hash total": int(detail.account.astype(int).sum()) == int(t_hash),
+}
+print(file_checks)
+```
+
+Then the **journal-level** checks. A journal is loaded as a whole or
+not at all. Half a journal would put the ledger out of balance. So if
+one line of a journal is bad, the whole journal goes to the reject file.
+
+```{python}
+reasons = {}
+for jid, j in detail.groupby("journal_id"):
+    bad_accounts = sorted(set(j.account) - set(gl.chart))
+    if bad_accounts:
+        reasons[jid] = f"unknown account {', '.join(bad_accounts)}"
+    elif j.debit.sum() != j.credit.sum():
+        reasons[jid] = "journal does not balance"
+
+erp_rejects = detail[detail.journal_id.isin(list(reasons))].assign(
+    reason=lambda d: d.journal_id.map(reasons))
+erp_rejects.to_csv(inbox / "CARDSYS_rejects.csv", index=False)
+erp_good = detail[~detail.journal_id.isin(list(reasons))]
+print("Rejected journals:", reasons)
+print(f"Good lines: {len(erp_good)}, rejected lines: {len(erp_rejects)}")
+```
+
+### Load: through the ledger, into the database
+
+This time the data is a set of journal entries, so we do not write it
+straight into a table. We build `JournalEntry` objects and post them
+with `gl.post()`. The ledger checks every entry again: balance, valid
+accounts, open period. Then we write them to the `journal_header` and
+`journal_line` tables of `erp_gl.db`.
+
+```{python}
+from sqlalchemy import select
+from erp_gl import JournalEntry
+from erp_gl.db import JournalHeader, JournalLine as DbJournalLine
+
+def build_entries(good_lines):
+    entries = []
+    for jid, j in good_lines.groupby("journal_id"):
+        e = JournalEntry(j.journal_date.max().date(), f"Company cards {jid}",
+                         source="CARDS", reference=f"CARD-2025-03/{jid}")
+        for r in j.itertuples():
+            dims = dict(department=r.deptid, location=r.location, memo=r.descr)
+            if r.debit:
+                e.debit(r.account, r.debit, **dims)
+            else:
+                e.credit(r.account, r.credit, **dims)
+        entries.append(e)
+    return entries
+```
+
+There is one more danger: someone may run the load twice. We use the
+batch id and journal id as the entry's `reference`. Before we insert,
+we ask the database which references it already has, and skip those.
+
+```{python}
+def insert_entries(session, entries):
+    done = set(session.scalars(select(JournalHeader.reference)
+                               .where(JournalHeader.source == "CARDS")))
+    new = [e for e in entries if e.reference not in done]
+    for e in new:
+        h = JournalHeader(business_unit=gl.business_unit, entry_id=e.entry_id,
+                          entry_date=e.entry_date, period=gl.period_of(e.entry_date),
+                          description=e.description, source=e.source,
+                          reference=e.reference, status=e.status)
+        h.lines = [DbJournalLine(line_no=i, account=l.account, department=l.department,
+                                 location=l.location, debit=l.debit, credit=l.credit,
+                                 memo=l.memo) for i, l in enumerate(e.lines, start=1)]
+        session.add(h)
+    session.commit()
+    return len(new)
+```
+
+```{python}
+entries = [gl.post(e) for e in build_entries(erp_good)]
+with Session(engine) as session:
+    first_run = insert_entries(session, entries)
+    second_run = insert_entries(session, entries)      # a rerun by mistake
+print("Inserted on first run:", first_run, "| on second run:", second_run)
+log_load(erp_file.name, len(detail), len(erp_good), len(erp_rejects),
+         all(file_checks.values()) and not reasons)
+
+pd.read_sql("SELECT h.reference, COUNT(*) AS lines, SUM(l.debit) AS debits "
+            "FROM journal_header h JOIN journal_line l ON l.header_id = h.id "
+            "WHERE h.source = 'CARDS' GROUP BY h.reference ORDER BY h.reference", engine)
+```
+
+The second run inserts nothing, because the references are already
+there. A load that you can run twice with the same result is called
+**idempotent**. We meet this idea again, in more detail, in @sec-ch14.
+
+::: {.callout-tip title="In the real world: fixed-width files"}
+Older ERP and bank systems often send **fixed-width** files instead.
+There is no separator at all. Each field starts at a fixed position on
+the line, and spaces fill the rest. PeopleSoft and mainframe interfaces
+still use them. pandas reads them with `pd.read_fwf()` and a list of
+column positions, which you find in the interface document:
+
+```{python}
+fixed = StringIO("V000104512Blue Ridge Coffee Imports    20250304   18250.00\n"
+                 "V000201877Pacific Dairy Supply         20250305    2310.40\n")
+vendors = pd.read_fwf(fixed, colspecs=[(0, 10), (10, 39), (39, 47), (47, 58)],
+                      names=["vendor_id", "vendor_name", "invoice_date", "amount"],
+                      dtype=str)
+vendors
+```
+:::
+
+## The load log
+
+Every file we loaded wrote one row to `load_log`. Let's save it to the
+database too, and look at it.
+
+```{python}
+log = pd.DataFrame(load_log)
+log.to_sql("load_log", engine, if_exists="replace", index=False)
+log[["file_name", "rows_read", "rows_loaded", "rows_rejected", "checks_ok"]]
+```
+
+```{python}
+#| label: fig-load-log
+#| fig-cap: "Rows loaded and rejected for each file in this chapter's load run (sample data)."
+fig, ax = plt.subplots(figsize=(8, 3.4))
+ax.barh(log.file_name, log.rows_loaded, color="#3b7d6e", label="Loaded")
+ax.barh(log.file_name, log.rows_rejected, left=log.rows_loaded, color="#c0504d",
+        label="Rejected")
+for y, (ok, total) in enumerate(zip(log.checks_ok, log.rows_read)):
+    ax.text(total + 2, y, "all checks OK" if ok else "needs a person", va="center")
+ax.set_xlabel("Rows")
+ax.set_xlim(0, log.rows_read.max() * 1.45)
+ax.set_title("Load run, 1 April 2025")
+ax.invert_yaxis()
+ax.legend(loc="lower right")
+plt.tight_layout()
+plt.show()
+```
+
+Two files need a person: the budget and the card extract. Both have
+account 6250. Everything else is in the database. This is the normal
+picture. A load run is not "all or nothing" for the whole inbox. It is
+all or nothing for each file or journal, with a clear list of what
+still needs work.
+
+::: {.callout-warning title="Common mistakes"}
+- **Trusting the type guess.** Always read finance files as text first.
+  Leading zeros and dates are the first victims.
+- **Using floats for money.** Convert money text straight to `Decimal`
+  or whole cents. Never `float("1234.56")` for a ledger amount.
+- **Skipping the control totals.** If the sender gives you a count or a
+  total, check it. If they do not, ask them to add one.
+- **Fixing data quietly.** Do not guess what a wrong account "probably
+  means". Reject it with a reason and send it back.
+- **Loading half a journal.** Reject or load whole journals, never single lines.
+- **Taking a web table by its position.** Use `match=` so a new menu or
+  advert does not shift your table.
+:::
+
+## Summary
+
+- Most finance data arrives as files from other systems: CSV, Excel,
+  web pages and ERP flat files.
+- Every load follows one pipeline: **read, clean, validate, load**, and
+  send bad rows to a **reject file** with a reason. A **load log**
+  records each run.
+- Read everything as text first, then convert on purpose: exact date
+  formats, money as `Decimal` or whole cents, account numbers as text.
+- **Control totals** prove a file is complete: $\sum_i a_i = T$ and
+  $n = N$. A **hash total** adds up a field with no meaning, such as
+  account numbers, to catch lost or changed lines.
+- **Technical checks** ask if the file is complete. **Business checks**
+  ask if the values make sense.
+- A loaded bank statement next to GL account 1000 is the start of a
+  **bank reconciliation**: $B_{\text{bank}} = B_{\text{GL}} - D_{\text{transit}} + P_{\text{outstanding}} - F$.
+- A load that gives the same result when you run it twice is **idempotent**.
+
+## Try it yourself
+
+1. Change the bank file so that one row is missing (drop one row from
+   `stmt` before writing, but keep the balances). Which checks fail?
+   Which check tells you *where* the row is missing?
+2. In the budget workbook, type `"four thousand"` into one cell instead
+   of a number. What happens in `text_to_cents`? Change the cleaning
+   code so that the row goes to the reject file with a clear reason.
+3. Add a third table to `html_page`, for example robusta coffee prices,
+   and load it into `market_price` with its own `commodity` value.
+4. Change one account number in the card extract *after* the trailer is
+   written (for example 6300 to 6600 on one line). Which file check
+   catches it? Why do the debit and credit totals not catch it?
+
+## Words to remember
+
+| Word | Meaning |
+|------|---------|
+| Load pipeline | The fixed steps every file goes through: read, clean, validate, load |
+| CSV file | A text file where commas separate the columns |
+| Flat file | A plain text file with one record per line, used between systems |
+| Record | One line in a flat file, such as a header, detail or trailer |
+| Header record | The first record of a file: who sent it, and for what |
+| Trailer record | The last record of a file, with control totals |
+| Control total | A count or sum sent with a file, so the receiver can check it is complete |
+| Hash total | A sum of a field with no business meaning, used only to detect changes |
+| Reject file | A file of rows that failed a check, each with a reason |
+| Load log | A table with one row per loaded file: rows read, loaded and rejected |
+| Merged cell | Several Excel cells joined into one box; only the first cell holds the value |
+| Melt | Turn many columns (like months) into rows |
+| Bank reconciliation | Explaining every difference between the bank balance and the GL cash balance |
+| Deposit in transit | Money recorded in the GL that has not reached the bank yet |
+| Outstanding payment | A payment recorded in the GL that the bank has not paid out yet |
+| Idempotent | Gives the same result if you run it once or many times |
