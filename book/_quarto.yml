@@ -5,6 +5,7 @@ project:
 book:
   title: "General Ledger from Scratch"
   subtitle: "ERP from Scratch, with Python"
+  author: "Amit Shukla"
   date: last-modified
   site-url: https://amitxshukla.github.io/GeneralLedger/
   repo-url: https://github.com/AmitXShukla/GeneralLedger
