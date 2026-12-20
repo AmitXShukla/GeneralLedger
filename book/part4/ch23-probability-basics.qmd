@@ -1,0 +1,844 @@
+# Probability: sample space, axioms and consequences {#sec-ch23}
+
+**In this chapter**
+
+- What probability means, in two views: counting how often, and how sure we are.
+- Experiments, outcomes, events, sample spaces and probability spaces, with invoices instead of dice.
+- The three rules (axioms) that every probability must follow, and five rules that come from them.
+- How to estimate a probability from Riverbend's ledger.
+- Why an estimate gets closer to the truth as we collect more data (the law of large numbers).
+
+## Will the grocery chain pay on time?
+
+Every Monday morning at Riverbend, the finance team builds a **cash
+forecast**. A cash forecast is a list of the money we expect to come in
+and go out over the next few weeks. Payroll goes out on the 15th. Rent
+goes out on the 1st. Those are easy, because the dates are fixed.
+
+The hard part is money coming in. Riverbend sells coffee beans to grocery
+stores and offices on **net 30** terms. "Net 30" means the customer
+should pay within 30 days of the invoice date. Some customers pay in 20
+days. Some pay in 40. When the treasurer asks, "How much of this week's
+invoices will we collect by the end of the month?", nobody can give a
+certain answer.
+
+What we *can* give is a probability. "About 4 in 10 wholesale invoices
+are paid within 30 days" is a useful sentence. It turns an unknown
+future into a number we can plan with. In practice, a cash forecast
+that says "probably" with a good number behind it beats a forecast that
+pretends to be certain.
+
+This chapter starts the math of Part 4 with the most basic idea of all:
+probability. We will use no dice and no coins. We will use invoices,
+sales days and investment funds, because that is the data a finance
+developer actually works with.
+
+## What is probability?
+
+**Probability** is a number between 0 and 1 that says how likely
+something is. A probability of 0 means "it never happens". A probability
+of 1 means "it always happens". A probability of 0.44 means "it happens
+44 times out of 100, on average".
+
+There are two common ways to think about this number.
+
+| View | The question it answers | Finance example |
+|------|-------------------------|-----------------|
+| **Frequency view** | If we repeat this many times, how often does it happen? | Out of the last 96 paid invoices, 39 were paid within 30 days. |
+| **Belief view** | How sure am I, given what I know today? | The credit manager is 90% sure that a new customer will pay, after reading their bank reference. |
+
+The frequency view works well when we have lots of history, like daily
+sales or invoices. The belief view works when something happens only
+once, like "Will this new customer pay?" Both views use the same math.
+In this book we mostly use the frequency view, because a ledger is a
+long history of events.
+
+### The simplest formula
+
+When all outcomes are equally likely, probability is just counting:
+
+$$
+P(A) = \frac{f}{T}
+$$
+
+- $P(A)$ is the probability of the event $A$.
+- $f$ is the number of **favourable** outcomes, the ones where $A$ happens.
+- $T$ is the **total** number of possible outcomes.
+
+My old Julia book had an example with investment funds, and it still
+works well. Riverbend keeps some spare cash in four fund groups, A, B, C
+and D. Last year their returns were 5.6%, 4.3%, 3.1% and 2.2%. If the
+treasurer picks one group at random, what is the chance of picking the
+group with the highest return? Only one group (A) is favourable, out of
+four.
+
+```{python}
+fund_roi = {"A": 0.056, "B": 0.043, "C": 0.031, "D": 0.022}
+
+best = max(fund_roi, key=fund_roi.get)          # the group with the top return
+f = sum(1 for g in fund_roi if g == best)       # favourable outcomes
+T = len(fund_roi)                               # all outcomes
+print(f"P(pick the best group) = {f}/{T} = {f / T:.2f}")
+
+f4 = sum(1 for roi in fund_roi.values() if roi >= 0.04)   # return of at least 4%
+print(f"P(return of at least 4%) = {f4}/{T} = {f4 / T:.2f}")
+```
+
+The second question, "at least 4%", has two favourable groups (A and B),
+so the answer is 2 out of 4, or 0.50. Same groups, different question,
+different answer. Keep this in mind: a probability always belongs to a
+question.
+
+## Experiments, outcomes and events
+
+Probability has its own small vocabulary. Each word is simple once you
+see it with an invoice.
+
+| Word | Meaning | Riverbend example |
+|------|---------|-------------------|
+| **Experiment** | Something we watch whose result we do not know in advance | We send a wholesale invoice and wait for payment |
+| **Outcome** | One possible result of the experiment | The invoice is paid on time ("O") |
+| **Event** | A group of outcomes we care about, with a name | "At least one of our two invoices is paid late" |
+| **Sample space** | The set of *all* possible outcomes | {on time, late} |
+
+An outcome is one result. An event is a question about results. An event
+can hold one outcome, many outcomes, all outcomes, or none.
+
+## Sample space: from one invoice to three
+
+The **sample space** is written with the Greek letter $\Omega$ (omega).
+For one invoice, it has two outcomes:
+
+$$
+\Omega_1 = \{O, L\}
+$$
+
+where $O$ means "paid on time" (within 30 days) and $L$ means "paid late".
+
+Now send two invoices, to two different grocery stores. Each one can be
+on time or late, so there are $2 \times 2 = 4$ outcomes: both on time,
+the first on time and the second late, the other way round, or both
+late. Send three invoices and there are $2 \times 2 \times 2 = 8$
+outcomes. A **tree diagram** shows how the sample space grows. Each level
+of the tree is one invoice. Each path from left to right is one outcome.
+
+```{mermaid}
+%%| label: fig-invoice-tree
+%%| fig-cap: "Tree diagram for three wholesale invoices. Each invoice is paid on time (O) or late (L). Two levels give 4 paths, three levels give 8 paths. Each full path is one outcome in the sample space."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    S((Start)) --> A1["INV-1 O"]
+    S --> A2["INV-1 L"]
+    A1 --> B1["INV-2 O"]
+    A1 --> B2["INV-2 L"]
+    A2 --> B3["INV-2 O"]
+    A2 --> B4["INV-2 L"]
+    B1 --> C1["INV-3 O: OOO"]
+    B1 --> C2["INV-3 L: OOL"]
+    B2 --> C3["INV-3 O: OLO"]
+    B2 --> C4["INV-3 L: OLL"]
+    B3 --> C5["INV-3 O: LOO"]
+    B3 --> C6["INV-3 L: LOL"]
+    B4 --> C7["INV-3 O: LLO"]
+    B4 --> C8["INV-3 L: LLL"]
+```
+
+Python can list a sample space for us. `itertools.product` gives every
+way to combine the choices, which is exactly what the tree does.
+
+```{python}
+from itertools import product
+
+def invoice_sample_space(n_invoices):
+    """Every on-time (O) / late (L) pattern for n invoices, like 'OLO'."""
+    return ["".join(p) for p in product("OL", repeat=n_invoices)]
+
+omega_2 = invoice_sample_space(2)
+omega_3 = invoice_sample_space(3)
+print("Two invoices:  ", omega_2, "->", len(omega_2), "outcomes")
+print("Three invoices:", omega_3, "->", len(omega_3), "outcomes")
+```
+
+If we pretend for a moment that on time and late are equally likely,
+every outcome gets the same share. With 4 outcomes each has probability
+$\frac{1}{4}$. With 8 outcomes each has $\frac{1}{8}$. The old book drew
+the same idea with 4 and 8 compass directions. Here it is with invoices.
+
+```{python}
+#| label: fig-sample-space-4-8
+#| fig-cap: "Sample space of 4 (two invoices) and of 8 (three invoices), if on time and late were equally likely. Each outcome gets an equal share, and the shares add up to 1."
+import matplotlib.pyplot as plt
+
+fig, axes = plt.subplots(1, 2, figsize=(9, 3.4), sharey=True)
+for ax, omega, color in [(axes[0], omega_2, "#6f4e37"), (axes[1], omega_3, "#3b7d6e")]:
+    probs = [1 / len(omega)] * len(omega)
+    ax.bar(omega, probs, color=color)
+    ax.set_title(f"Sample space = {len(omega)}")
+    ax.set_xlabel("Outcome (O = on time, L = late)")
+    for x, p in zip(omega, probs):
+        ax.text(x, p + 0.01, f"1/{len(omega)}", ha="center")
+axes[0].set_ylabel("Probability")
+plt.tight_layout()
+plt.show()
+```
+
+## Probability space
+
+A sample space lists what *can* happen. A **probability space** adds how
+likely each thing is. Mathematicians write it as a group of three:
+
+$$
+(\Omega, \mathcal{F}, P)
+$$
+
+- $\Omega$ is the sample space, all possible outcomes.
+- $\mathcal{F}$ is the list of all events we are allowed to ask about.
+  For a small, finite sample space this is simply every possible group of
+  outcomes, so you can ask about any event you like.
+- $P$ is the rule that gives each event its probability.
+
+In real life the outcomes are rarely equally likely. Riverbend's
+customers pay between 20 and 44 days after the invoice. We know this
+because we wrote the rule ourselves in `sample_data.py`
+(`rng.integers(20, 45)`), as we saw in @sec-ch15. That rule gives 25
+possible payment days, from day 20 to day 44, each equally likely. Days
+20 to 30 count as on time. That is 11 days out of 25:
+
+$$
+P(O) = \frac{11}{25} = 0.44, \qquad P(L) = 1 - 0.44 = 0.56
+$$
+
+In a real company you never know this true rule. You only see the
+ledger. That is why sample data is so useful for learning: we know the
+right answer, so we can check our methods against it.
+
+For three invoices to three different customers, we multiply along each
+path of the tree (we explain why in the section on independent events
+below). The outcome `OOL` has probability $0.44 \times 0.44 \times 0.56$.
+
+```{python}
+P_ON_TIME = 11 / 25       # from the generator: pay day 20..44, on time if <= 30
+
+def outcome_prob(outcome, p=P_ON_TIME):
+    """Probability of one path like 'OOL' when invoices do not affect each other."""
+    prob = 1.0
+    for letter in outcome:
+        prob *= p if letter == "O" else (1 - p)
+    return prob
+
+space = {o: outcome_prob(o) for o in omega_3}    # our probability space, as a dict
+for o, pr in space.items():
+    print(f"{o}: {pr:.4f}")
+print(f"Total: {sum(space.values()):.4f}")
+```
+
+The dictionary `space` *is* a small probability space: keys are the
+outcomes, values are their probabilities, and any event is a group of
+keys. Notice that the total is still exactly 1.
+
+```{python}
+#| label: fig-prob-space-real
+#| fig-cap: "The 8 outcomes for three invoices: equally likely (grey) compared with the realistic case where each invoice is on time with probability 0.44 (brown). Patterns with more late payments are more likely."
+import numpy as np
+
+x = np.arange(len(omega_3))
+fig, ax = plt.subplots(figsize=(8, 3.6))
+ax.bar(x - 0.2, [1 / 8] * 8, width=0.4, color="#bfb3a8", label="Equally likely (1/8)")
+ax.bar(x + 0.2, list(space.values()), width=0.4, color="#6f4e37", label="P(on time) = 0.44")
+ax.set_xticks(x, omega_3)
+ax.set_xlabel("Outcome for three invoices")
+ax.set_ylabel("Probability")
+ax.set_title("Same sample space, two probability spaces")
+ax.legend()
+plt.tight_layout()
+plt.show()
+```
+
+The sample space did not change. Only $P$ changed. This is why the old
+book said that the sample space and the probability space are two
+different things.
+
+## Cumulative probability: adding up outcomes
+
+Most business questions are about events, not single outcomes. "Exactly
+two of our three invoices are paid on time" is the event
+
+$$
+E = \{OOL,\ OLO,\ LOO\}
+$$
+
+To get its probability we add the probabilities of its outcomes. If all
+8 outcomes were equally likely, that would be $\frac{3}{8}$. When we add
+up the probability of several outcomes like this, we call it a
+**cumulative probability**. A very common form is "at most" or "at
+least": "at least two invoices on time" adds four outcomes, `OOO` plus
+the three above.
+
+```{python}
+def prob_of_event(event, space):
+    """Add up the probability of every outcome in the event."""
+    return sum(space[o] for o in event)
+
+exactly_two = [o for o in space if o.count("O") == 2]
+at_least_two = [o for o in space if o.count("O") >= 2]
+print("Exactly two on time: ", exactly_two, f"-> {prob_of_event(exactly_two, space):.4f}")
+print("At least two on time:", at_least_two, f"-> {prob_of_event(at_least_two, space):.4f}")
+```
+
+The chart below groups the 8 outcomes by *how many* invoices are paid on
+time, and adds a running total. The running total is the cumulative
+probability "at most $k$ invoices on time". We meet this curve again,
+with its proper name, in @sec-ch26.
+
+```{python}
+#| label: fig-cumulative-invoices
+#| fig-cap: "Three invoices, each on time with probability 0.44. Bars: probability of exactly k on-time invoices. Line: cumulative probability of at most k on time, which ends at 1."
+counts = {k: prob_of_event([o for o in space if o.count("O") == k], space) for k in range(4)}
+running = np.cumsum(list(counts.values()))
+
+fig, ax = plt.subplots(figsize=(7, 3.6))
+ax.bar(counts.keys(), counts.values(), color="#c8a27c", label="Exactly k on time")
+ax.step(list(counts.keys()), running, where="mid", color="#6f4e37", lw=2, label="At most k on time")
+for k, v in counts.items():
+    ax.text(k, v + 0.02, f"{v:.3f}", ha="center")
+ax.set_xticks(range(4))
+ax.set_xlabel("Number of invoices paid on time (k)")
+ax.set_ylabel("Probability")
+ax.set_title("Three invoices: exact and cumulative probability")
+ax.legend(loc="upper left")
+plt.tight_layout()
+plt.show()
+```
+
+::: {.callout-note title="Discrete now, continuous later"}
+In this chapter every sample space is small and finite: we can list every
+outcome. These are called **discrete** probabilities. Sales amounts can
+take any value in a range, such as $2,973.41. Those need **continuous**
+probability, which @sec-ch26 explains.
+:::
+
+## Dependent and independent events
+
+Two events are **independent** when knowing that one happened does not
+change the probability of the other. Two events are **dependent** when it
+does.
+
+Finance data is full of dependent events, and that is why this idea
+matters so much. A green coffee importer ships late. The roastery roasts
+less. The wholesale team ships fewer bags. Revenue falls. Each event
+changes the chance of the next one.
+
+```{mermaid}
+%%| label: fig-dependent-chain
+%%| fig-cap: "Dependent events in a supply chain. A late shipment raises the chance of every event after it. Independent events, like two different customers paying, do not affect each other."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    V["Importer ships<br/>green coffee late"] --> R["Roastery<br/>roasts less"]
+    R --> W["Wholesale orders<br/>shipped late"]
+    W --> Rev["Wholesale revenue<br/>lower this month"]
+    W --> AR["Customers<br/>pay later"]
+    C1["Customer X<br/>pays on time"] -.-|"no link"| C2["Customer Y<br/>pays on time"]
+```
+
+For independent events there is a simple rule: the probability that both
+happen is the product of their probabilities.
+
+$$
+P(A \cap B) = P(A) \times P(B) \quad \text{when } A \text{ and } B \text{ are independent}
+$$
+
+- $A \cap B$ (read "A and B") is the event that both $A$ and $B$ happen.
+- $P(A)$ and $P(B)$ are the probabilities of each event on its own.
+
+That is why we multiplied along the tree. In our sample data, each
+invoice gets its own random payment day, so two invoices really are
+independent. Let's check it by simulation: we draw payment days for
+100,000 pairs of invoices with numpy, using the same rule as the
+generator.
+
+```{python}
+rng = np.random.default_rng(23)
+days_x = rng.integers(20, 45, size=100_000)   # customer X, pay day 20..44
+days_y = rng.integers(20, 45, size=100_000)   # customer Y, drawn separately
+
+both_on_time = np.mean((days_x <= 30) & (days_y <= 30))
+print(f"Simulated P(both on time): {both_on_time:.4f}")
+print(f"Product rule 0.44 x 0.44:  {P_ON_TIME * P_ON_TIME:.4f}")
+```
+
+The two numbers agree to two decimal places. Now think of a dependent
+pair from the ledger: "a cafe day falls on a weekend" and "the Seattle
+cafe sells more than $3,000". Riverbend's cafes are busier on weekends,
+so these two events move together. We test this properly in @sec-ch24.
+For now, keep the rule in your head: *multiply only when the events are
+independent.*
+
+## The three axioms of probability
+
+In 1933 the Russian mathematician Andrey Kolmogorov wrote down three
+rules that every probability must follow. They are called the
+**axioms** of probability. An axiom is a rule we accept as the starting
+point, without proof. Everything else in this part of the book is built
+on these three lines.
+
+**Axiom 1: no negative probabilities.** The probability of any event is
+zero or more.
+
+$$
+P(E) \geq 0 \quad \text{for every event } E
+$$
+
+**Axiom 2: something always happens.** The probability of the whole
+sample space is 1.
+
+$$
+P(\Omega) = 1
+$$
+
+**Axiom 3: add up events that cannot happen together.** If events
+$E_1, E_2, E_3, \dots$ are **mutually exclusive**, which means no two of
+them can happen at the same time, then the probability that one of them
+happens is the sum of their probabilities.
+
+$$
+P\left(\bigcup_{i=1}^{\infty} E_i\right) = \sum_{i=1}^{\infty} P(E_i)
+$$
+
+- $E$, $E_1$, $E_2$ are events, groups of outcomes.
+- $\Omega$ is the sample space.
+- $\bigcup$ (a big "U") means "or": the event that at least one $E_i$ happens.
+- $\sum$ (a big Greek S, "sigma") means "add up".
+- $i = 1$ to $\infty$ means "for every event in the list, however long".
+
+Let's check all three on ledger data. We match each wholesale invoice
+(`INV-...`) in Riverbend's receivables with its customer payment, and
+count the days in between.
+
+::: {.callout-note title="This is sample data"}
+Riverbend Coffee Roasters is not a real company. The `erp_gl` package
+generates its 2025 ledger with numpy and Faker, using a fixed random
+seed. Wholesale invoices go out every Tuesday and Thursday, with amounts
+that are usually around $3,000 but sometimes much larger, like real
+grocery orders. Each customer pays 20 to 44 days later, which mimics real
+customers on net 30 terms: some pay early, many pay a little late.
+Invoices from late December are still unpaid at year end, as in any real
+ledger. Real receivables data has the same shape.
+:::
+
+```{python}
+import pandas as pd
+from erp_gl.sample_data import build_sample_ledger
+
+gl = build_sample_ledger()
+lines = gl.lines_frame()
+
+ar = lines[(lines.source == "AR") & (lines.account == "1100")]
+invoices = ar[ar.debit > 0][["reference", "date", "debit"]].rename(
+    columns={"date": "invoice_date", "debit": "amount"})
+receipts = ar[ar.credit > 0][["reference", "date"]].rename(columns={"date": "paid_date"})
+paid = invoices.merge(receipts, on="reference")
+paid["days_to_pay"] = (paid.paid_date - paid.invoice_date).dt.days
+print(f"Invoices: {len(invoices)}, paid by 31 Dec: {len(paid)}")
+paid.head()
+```
+
+Each possible number of days to pay is one outcome. The share of
+invoices with that number of days is its estimated probability. First in
+plain Python, then with pandas.
+
+```{python}
+# Plain Python: count each outcome, then divide by the total
+counts = {}
+for d in paid.days_to_pay:
+    counts[d] = counts.get(d, 0) + 1
+probs_plain = {d: c / len(paid) for d, c in counts.items()}
+
+# Library: pandas does the same in one line
+probs_pd = paid.days_to_pay.value_counts(normalize=True)
+
+print("Axiom 1, smallest probability >= 0:", min(probs_plain.values()) >= 0)
+print("Axiom 2, total probability:", round(sum(probs_plain.values()), 10))
+print("Plain Python and pandas agree:",
+      all(np.isclose(probs_plain[d], probs_pd[d]) for d in probs_pd.index))
+```
+
+For Axiom 3, take two events that cannot both happen: "paid in 20 to 25
+days" and "paid in 26 to 30 days". One invoice cannot be paid both ways.
+
+```{python}
+early = paid.days_to_pay.between(20, 25)
+mid = paid.days_to_pay.between(26, 30)
+
+p_either = np.mean(early | mid)                 # the union, counted directly
+p_sum = np.mean(early) + np.mean(mid)           # Axiom 3: add the two
+print(f"P(early or mid), counted:   {p_either:.4f}")
+print(f"P(early) + P(mid), Axiom 3: {p_sum:.4f}")
+```
+
+The two numbers are equal, because no invoice is in both groups.
+
+## Consequences of the axioms
+
+From those three short rules we can prove many more. Here are the five
+you will use most. For each, we use Riverbend's paid invoices. Let
+$A$ = "paid within 30 days" and $B$ = "invoice amount above $3,000".
+
+```{python}
+A = paid.days_to_pay <= 30          # paid on time
+B = paid.amount > 3_000             # a large invoice
+print(f"P(A) = {A.mean():.4f}   P(B) = {B.mean():.4f}")
+```
+
+### Monotonicity
+
+If every outcome in $A$ is also in $B$, then $A$ cannot be more likely
+than $B$. A smaller event has a smaller (or equal) probability.
+
+$$
+\text{if } A \subseteq B \text{ then } P(A) \leq P(B)
+$$
+
+- $A \subseteq B$ means "$A$ is a subset of $B$": every outcome in $A$ is also in $B$.
+
+"Paid within 25 days" is inside "paid within 30 days". Any invoice paid in
+25 days was also paid in 30. So it must be less likely, or equally likely.
+
+```{python}
+within_25 = paid.days_to_pay <= 25
+print("Is 'within 25' a subset of 'within 30'?", bool((within_25 <= A).all()))
+print(f"P(within 25) = {within_25.mean():.4f} <= P(within 30) = {A.mean():.4f}")
+```
+
+### The probability of the empty set
+
+The **empty set** $\varnothing$ is an event with no outcomes at all. It
+never happens, so its probability is 0.
+
+$$
+P(\varnothing) = 0
+$$
+
+"Paid in less than 0 days" is an empty event: no customer pays before we
+send the invoice. Be careful in the other direction, though. An event
+with probability 0 is not always empty. "Paid in exactly 17 days" never
+happened in our data, so its estimate is 0. But it is not impossible in
+real life.
+
+```{python}
+impossible = paid.days_to_pay < 0
+print(f"P(paid before the invoice) = {impossible.mean():.1f}")
+print(f"P(paid in exactly 17 days) = {(paid.days_to_pay == 17).mean():.1f}  (rare, not impossible)")
+```
+
+### The complement rule
+
+The **complement** of $A$, written $A^c$, is "everything except $A$".
+Either an invoice is paid on time, or it is not. So the two
+probabilities must add up to 1.
+
+$$
+P(A^c) = P(\Omega \setminus A) = 1 - P(A)
+$$
+
+- $A^c$ is the complement of $A$, "not $A$".
+- $\Omega \setminus A$ means "the sample space with $A$ taken out".
+
+The complement rule is a great shortcut. "At least one of our three
+invoices is late" has 7 outcomes in the tree. Its complement, "all three
+on time", has just one. So $P(\text{at least one late}) = 1 - 0.44^3$.
+
+```{python}
+p_late_plain = 1 - A.mean()                       # complement rule
+p_late_count = (paid.days_to_pay > 30).mean()     # counted directly
+print(f"P(late) by complement: {p_late_plain:.4f}, counted: {p_late_count:.4f}")
+
+p_any_late = 1 - P_ON_TIME ** 3                   # 1 outcome instead of 7
+p_any_late_sum = sum(pr for o, pr in space.items() if "L" in o)
+print(f"P(at least one of three late): {p_any_late:.4f} = {p_any_late_sum:.4f}")
+```
+
+### The numeric bound
+
+Monotonicity and the axioms together give a bound: every probability
+lies between 0 and 1.
+
+$$
+0 \leq P(E) \leq 1 \quad \text{for every event } E
+$$
+
+This is a useful test in code. If you ever compute a "probability" of
+1.07 or -0.2, there is a bug: often a double-counted row after a join,
+or a division by the wrong total.
+
+```{python}
+def check_probability(p, name):
+    """Stop the program if a number cannot be a probability."""
+    assert 0 <= p <= 1, f"{name} = {p} is not a probability, look for a bug"
+    return p
+
+check_probability(A.mean(), "P(on time)")
+print("All good: P(on time) is between 0 and 1")
+```
+
+### The addition rule
+
+What is the chance that an invoice is paid on time *or* is large? We
+cannot just add $P(A)$ and $P(B)$. The invoices that are both on time
+*and* large would be counted twice. So we take them away once.
+
+$$
+P(A \cup B) = P(A) + P(B) - P(A \cap B)
+$$
+
+- $A \cup B$ (read "A or B") is the event that $A$ happens, $B$ happens, or both.
+- $A \cap B$ (read "A and B") is the event that both happen.
+- When $A$ and $B$ are mutually exclusive, $P(A \cap B) = 0$ and we are
+  back to Axiom 3.
+
+```{mermaid}
+%%| label: fig-addition-rule
+%%| fig-cap: "The addition rule as four groups of paid invoices. A covers the first two groups, B covers the second and third. Adding P(A) and P(B) counts the middle group twice, so we subtract it once."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    OA["On time, not large<br/>(in A only)"] --- AB["On time AND large<br/>(in A and in B)"]
+    AB --- OB["Large, not on time<br/>(in B only)"]
+    OB --- N["Neither<br/>(not in A, not in B)"]
+```
+
+We can do this with Python sets of invoice numbers (plain Python), and
+with numpy arrays of True and False (the library way).
+
+```{python}
+# Plain Python: events as sets of invoice references
+set_a = set(paid.reference[A])
+set_b = set(paid.reference[B])
+n = len(paid)
+p_union_count = len(set_a | set_b) / n                       # count the union
+p_union_rule = len(set_a) / n + len(set_b) / n - len(set_a & set_b) / n
+
+# Library: numpy boolean arrays
+a, b = A.to_numpy(), B.to_numpy()
+p_union_np = a.mean() + b.mean() - (a & b).mean()
+
+print(f"Counted directly: {p_union_count:.4f}")
+print(f"Addition rule:    {p_union_rule:.4f}")
+print(f"numpy version:    {p_union_np:.4f}")
+```
+
+All three numbers are the same. Notice how Python's set operators match
+the math symbols: `|` is $\cup$ ("or") and `&` is $\cap$ ("and"). That
+is not an accident. Probability is built on set theory.
+
+## Estimating probabilities from the ledger
+
+So far we had a rule to work from. In real work, we only have history.
+The **estimated probability** of an event is the share of past cases where
+it happened. We write it with a small hat:
+
+$$
+\hat{P}(A) = \frac{k}{n}
+$$
+
+- $\hat{P}(A)$ (read "P hat of A") is our estimate of the true $P(A)$.
+- $k$ is the number of past cases where $A$ happened.
+- $n$ is the total number of past cases.
+
+Two questions the finance team really asks:
+
+1. On how many days does the Seattle cafe sell more than $3,000? (The
+   store manager gets a bonus on those days.)
+2. What share of wholesale invoices are paid within 30 days?
+
+```{python}
+sea = lines[(lines.account == "4000") & (lines.location == "SEA")]
+sea_sales = sea.groupby("date").credit.sum()          # one number per day
+
+k_sea, n_sea = int((sea_sales > 3_000).sum()), len(sea_sales)
+k_ar, n_ar = int(A.sum()), len(A)
+print(f"P(Seattle day > $3,000) ~ {k_sea}/{n_sea} = {k_sea / n_sea:.3f}")
+print(f"P(invoice paid within 30 days) ~ {k_ar}/{n_ar} = {k_ar / n_ar:.3f}")
+```
+
+```{python}
+#| label: fig-ledger-estimates
+#| fig-cap: "Estimating probabilities from Riverbend's 2025 ledger (sample data). Left: Seattle daily cafe sales, days above $3,000 in brown. Right: days from invoice to payment, payments within 30 days in green."
+fig, axes = plt.subplots(1, 2, figsize=(10, 3.8))
+bins = np.arange(2_000, 4_600, 100)
+axes[0].hist(sea_sales[sea_sales <= 3_000], bins=bins, color="#c8a27c", label="$3,000 or less")
+axes[0].hist(sea_sales[sea_sales > 3_000], bins=bins, color="#6f4e37", label="Above $3,000")
+axes[0].axvline(3_000, color="black", ls="--", lw=1)
+axes[0].set(title=f"Seattle: P(day > $3,000) = {k_sea / n_sea:.2f}",
+            xlabel="Daily cafe sales (USD)", ylabel="Number of days")
+axes[0].xaxis.set_major_formatter(lambda v, _: f"${v:,.0f}")
+axes[0].legend()
+day_bins = np.arange(19.5, 45.5, 1)
+axes[1].hist(paid.days_to_pay[A], bins=day_bins, color="#3b7d6e", label="Within 30 days")
+axes[1].hist(paid.days_to_pay[~A], bins=day_bins, color="#bfb3a8", label="Late")
+axes[1].set(title=f"Wholesale: P(paid within 30 days) = {k_ar / n_ar:.2f}",
+            xlabel="Days from invoice to payment", ylabel="Number of invoices")
+axes[1].legend(loc="upper center")
+plt.tight_layout()
+plt.show()
+```
+
+Our estimate for on-time payment is 0.406. The true value, from the
+generator's rule, is 0.44. They are close but not equal. Why? Because 96
+invoices is not very many. With a small sample, luck plays a big part.
+The next section shows what happens when the sample grows.
+
+## The law of large numbers
+
+The **law of large numbers** says: if you repeat an experiment many
+times, the share of times an event happens gets closer and closer to its
+true probability.
+
+$$
+\hat{P}_n(A) = \frac{k_n}{n} \longrightarrow P(A) \quad \text{as } n \to \infty
+$$
+
+- $\hat{P}_n(A)$ is the estimate after $n$ trials.
+- $k_n$ is how many of those $n$ trials had the event $A$.
+- $\longrightarrow$ means "gets closer and closer to".
+- $n \to \infty$ means "as $n$ grows without limit".
+
+We cannot wait ten years for more invoices. But we know the payment rule,
+so we can simulate 5,000 invoices with numpy and watch the running
+estimate. We run it four times with four different seeds, like four
+different years with the same kind of customers.
+
+```{python}
+#| label: fig-law-large-numbers
+#| fig-cap: "The law of large numbers. Four simulated runs of 5,000 invoices each (thin lines) and the real 2025 ledger (brown dots). Each running estimate of P(paid within 30 days) wobbles at first, then settles near the true value 0.44 (dashed line)."
+n_max = 5_000
+trials = np.arange(1, n_max + 1)
+fig, ax = plt.subplots(figsize=(8, 4))
+for seed, color in zip([1, 2, 3, 4], ["#c8a27c", "#3b7d6e", "#8a7a6d", "#2f6f9f"]):
+    on_time = np.random.default_rng(seed).integers(20, 45, size=n_max) <= 30
+    ax.plot(trials, np.cumsum(on_time) / trials, color=color, lw=1, label=f"Simulation, seed {seed}")
+ledger_running = np.cumsum(A.to_numpy()) / np.arange(1, len(A) + 1)
+ax.plot(np.arange(1, len(A) + 1), ledger_running, "o", ms=3, color="#6f4e37", label="Real 2025 ledger")
+ax.axhline(P_ON_TIME, color="black", ls="--", lw=1, label="True value 0.44")
+ax.set_xscale("log")
+ax.set_ylim(0, 1)
+ax.set(xlabel="Number of invoices (log scale)", ylabel="Running estimate of P(on time)",
+       title="More data, better estimate")
+ax.legend(fontsize=8, loc="upper right")
+plt.tight_layout()
+plt.show()
+```
+
+Look at the left side of the chart. After 10 invoices, the estimates are
+all over the place. After 1,000 invoices they are all close to the
+truth. Our ledger, with 96 paid invoices, sits in the "still wobbling"
+zone. That is why one quarter of data is rarely enough to set a credit
+policy. The printout below puts numbers on it, using the first run.
+
+```{python}
+for n_check in [10, 100, 1_000, 5_000]:
+    est = np.mean(np.random.default_rng(1).integers(20, 45, size=n_check) <= 30)
+    print(f"n = {n_check:>5,}: estimate = {est:.3f}, error = {abs(est - P_ON_TIME):.3f}")
+```
+
+### Try it: move the slider
+
+On the web version of this book, you can drag the slider to choose how
+many simulated invoices to use. The line shows the running estimate up to
+that point. @fig-law-large-numbers above is the printed twin of this view.
+
+```{python}
+idx = np.unique(np.geomspace(1, n_max, 300).astype(int)) - 1   # 300 points are enough
+run1 = np.cumsum(np.random.default_rng(1).integers(20, 45, size=n_max) <= 30) / trials
+ojs_define(lln_cols={"n": trials[idx].tolist(), "estimate": run1[idx].round(4).tolist()})
+```
+
+```{ojs}
+lln = transpose(lln_cols)
+viewof nInvoices = Inputs.range([10, 5000], {step: 10, value: 100, label: "Invoices simulated"})
+```
+
+```{ojs}
+//| label: fig-ojs-lln
+//| fig-cap: "Interactive: running estimate of P(paid within 30 days) for the first n simulated invoices (seed 1). The dashed line is the true value 0.44."
+Plot.plot({
+  height: 300, marginLeft: 50,
+  x: {label: "Number of invoices", domain: [0, 5000]},
+  y: {label: "Running estimate", domain: [0, 1], grid: true},
+  marks: [
+    Plot.line(lln.filter(d => d.n <= nInvoices), {x: "n", y: "estimate", stroke: "#6f4e37"}),
+    Plot.ruleY([0.44], {stroke: "black", strokeDasharray: "4,4"})
+  ]
+})
+```
+
+::: {.callout-warning title="Common mistakes"}
+- **Treating a small sample as the truth.** 39 out of 96 is an estimate,
+  not a fact. Always say how many cases an estimate is based on.
+- **Assuming outcomes are equally likely.** $\frac{f}{T}$ only works when
+  every outcome has the same chance. Late and on-time payments do not.
+- **Adding probabilities of events that overlap.** Use the addition rule
+  and subtract the overlap.
+- **Multiplying probabilities of dependent events.** Weekend days and
+  high sales days move together. The product rule is only for
+  independent events.
+- **The gambler's mistake.** After five late payments in a row, the next
+  invoice is not "due" to be on time. Independent events have no memory.
+:::
+
+::: {.callout-tip title="In the real world"}
+Credit teams in large ERPs (Oracle Advanced Collections, SAP Credit
+Management) use exactly these ideas. They estimate, for each customer,
+the probability of paying within terms, from the customer's payment
+history. A customer with 200 invoices of history gets a trusted estimate.
+A new customer with 3 invoices gets a cautious one. The law of large
+numbers is the reason for that difference.
+:::
+
+## Summary
+
+- **Probability** is a number from 0 to 1 that says how likely an event is.
+  The frequency view counts how often; the belief view says how sure we are.
+- An **experiment** has **outcomes**. An **event** is a group of outcomes.
+  The **sample space** $\Omega$ holds all outcomes.
+- One invoice has 2 outcomes, two invoices have 4, three have 8. A tree
+  diagram and `itertools.product` both list them.
+- A **probability space** $(\Omega, \mathcal{F}, P)$ adds the rule $P$ that
+  gives each event a probability. The same sample space can have
+  different probability spaces.
+- The three **axioms**: no negative probabilities, $P(\Omega) = 1$, and add
+  up mutually exclusive events.
+- Consequences: monotonicity, $P(\varnothing) = 0$, the complement rule
+  $P(A^c) = 1 - P(A)$, the bound $0 \leq P \leq 1$, and the addition rule
+  $P(A \cup B) = P(A) + P(B) - P(A \cap B)$.
+- We **estimate** a probability from the ledger as $k / n$. The **law of
+  large numbers** says this estimate gets closer to the truth as $n$ grows.
+
+## Try it yourself
+
+1. List the sample space for four invoices with `invoice_sample_space(4)`.
+   How many outcomes are there? What is $P(\text{exactly two on time})$ if
+   each invoice is on time with probability 0.44?
+2. Estimate $P(\text{Portland day} > \$2{,}300)$ from the ledger. Then use
+   the complement rule to get $P(\text{Portland day} \leq \$2{,}300)$ and
+   check it by counting.
+3. Let $A$ = "paid within 30 days" and $C$ = "invoice sent in the first half
+   of the year". Compute $P(A \cup C)$ by counting and by the addition rule.
+4. Change the simulation so customers pay 15 to 39 days after the invoice
+   (`rng.integers(15, 40)`). What is the new true $P(\text{on time})$? Draw
+   the law of large numbers chart again.
+
+## Words to remember
+
+| Word | Meaning |
+|------|---------|
+| Probability | A number from 0 to 1 that says how likely an event is |
+| Experiment | Something we watch whose result we do not know in advance |
+| Outcome | One possible result of an experiment |
+| Event | A group of outcomes we ask a question about |
+| Sample space ($\Omega$) | The set of all possible outcomes |
+| Probability space | The sample space, the events, and the rule $P$ that gives each event a probability |
+| Cumulative probability | The probability of several outcomes added together, often "at most" or "at least" |
+| Independent events | Events where one happening does not change the chance of the other |
+| Mutually exclusive | Events that cannot happen at the same time |
+| Axiom | A basic rule we accept without proof and build everything else on |
+| Complement ($A^c$) | Everything in the sample space except $A$ |
+| Law of large numbers | With more trials, the observed share gets closer to the true probability |

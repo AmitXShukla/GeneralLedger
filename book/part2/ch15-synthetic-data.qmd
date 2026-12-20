@@ -1,0 +1,967 @@
+# Generating a synthetic company's data {#sec-ch15}
+
+**In this chapter**
+
+- Why we build fake company data, and why it is often better than real data for learning.
+- How random seeds make "random" data come out the same every time.
+- How to pick a distribution that behaves like a real business: normal, lognormal, gamma, Poisson and uniform.
+- How to add weekly and yearly seasons, growth and calendar events such as payroll and rent.
+- How deposits and investments grow, and how to post them into a ledger as journal entries.
+
+## "Can I see your ledger?"
+
+Imagine a training class for new finance analysts. On day one, a
+student asks a simple question: "Can we practise on our company's real
+ledger?" The answer is no. The ledger holds every salary, every
+supplier price and every customer discount. Legal will not allow it,
+and they are right.
+
+So the class tries public data. Public companies publish their
+financial statements, but not their journal entries. Nobody puts two
+million ledger lines on the internet. The class is stuck.
+
+The answer is to build a company of our own. That is what Riverbend
+Coffee Roasters is. Every chapter of this book uses its ledger, and so
+far we have used it like a closed box: we call `build_sample_ledger()`
+and a year of entries comes out. In this chapter we open the box. You
+will see each rule inside `erp_gl/sample_data.py`, and why each one is
+written the way it is. At the end you will be able to build data for a
+company of your own.
+
+## Why synthetic data?
+
+**Synthetic data** is data that a program makes up, following rules that
+copy the real world. It is not real, but it has the same shape as real
+data. Here is why we use it.
+
+| Reason | What it means |
+|--------|---------------|
+| Privacy | Real ledgers hold salaries, prices and customer names. Synthetic data holds nothing secret. |
+| Nobody shares a ledger | Companies publish statements, not journal lines. We need lines to build a GL. |
+| Repeatable demos | With a fixed seed, every reader gets the same numbers as the book and the video. |
+| Control | We decide the patterns, so we know the right answer when we test a report or a model. |
+| Volume | Need ten years or a million lines to test speed? Change one number. |
+
+The "control" point is easy to miss. In Part 4 and Part 5 we build
+forecasts and anomaly detectors. If we know that cafe sales peak on
+15 January because *we wrote that rule*, we can check whether a model
+finds the peak. With real data you never know the truth for sure.
+
+## How the generator works
+
+`build_sample_ledger()` is one long loop over the calendar. For each day
+it asks a list of questions: "Is it a Tuesday or Thursday? Then send a
+wholesale invoice. Is it the 15th? Then run payroll." Each "yes" becomes
+one or more journal entries, and each entry is posted into the ledger
+with the same `post()` method we wrote in @sec-ch08.
+
+```{mermaid}
+%%| label: fig-generator-flow
+%%| fig-cap: "The sample data generator: walk the calendar, apply the rules for each event, create journal entries, post them to the ledger."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    S[Seed and<br/>start date] --> C{Calendar loop<br/>one day at a time}
+    C --> R1[Cafe sales<br/>every day]
+    C --> R2[Wholesale invoice<br/>Tue and Thu]
+    C --> R3[Online orders<br/>every day]
+    C --> R4[Green coffee<br/>every Monday]
+    C --> R5[Payroll<br/>15th and month end]
+    C --> R6[Bills<br/>on the 1st]
+    C --> R7[Depreciation, interest,<br/>tax at month end]
+    R1 & R2 & R3 & R4 & R5 & R6 & R7 --> J[Journal entries<br/>debits = credits]
+    J --> L[(Ledger)]
+    L -->|next day| C
+```
+
+The table below lists every rule. Look at the last column. Each rule
+uses a different kind of randomness. We explain each one in this
+chapter.
+
+| Event | When | Main accounts | Randomness |
+|-------|------|---------------|------------|
+| Cafe sales, 4 cafes | Every day | 1000, 4000, 2200 | Normal noise, weekend and season factors |
+| Cost of cafe sales | Every day | 5000, 1210 | Normal, around 30% of sales |
+| Wholesale invoice | Tuesday and Thursday | 1100, 4100 | Lognormal invoice size |
+| Customer pays | 20 to 44 days later | 1000, 1100 | Uniform whole number of days |
+| Online orders | Every day | 1000, 4200 | Gamma, with a growth trend |
+| Green coffee purchase | Every Monday | 1200, 2000 | Normal |
+| Payroll | 15th and last day | 6000, 1010 | Small normal noise per department |
+| Rent, utilities, software, marketing | 1st of the month | 6100 to 6600 | Fixed, normal, uniform |
+| Depreciation, interest, sales tax | Last day | 6400, 6500, 2200 | Fixed amounts |
+
+## Random seeds and reproducibility
+
+A computer cannot make truly random numbers. It makes **pseudo-random
+numbers**: a long list of numbers that looks random but comes from a
+formula. The formula needs a starting number, called the **seed**. The
+same seed always gives the same list.
+
+This is why the numbers in this book match the numbers on your screen.
+The generator starts with this line:
+
+```python
+rng = np.random.default_rng(seed)    # seed=42 by default
+```
+
+`rng` is a **random number generator** object. Every random draw in the
+generator goes through it. Let's prove that a seed makes results repeat.
+
+```{python}
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from erp_gl.sample_data import build_sample_ledger
+
+pd.options.display.float_format = "{:,.2f}".format
+
+def total_revenue(gl):
+    lines = gl.lines_frame()
+    rev = lines[lines.account_type == "revenue"]
+    return round((rev.credit - rev.debit).sum(), 2)
+
+print(f"seed 42, first run : {total_revenue(build_sample_ledger(seed=42)):>14,.2f}")
+print(f"seed 42, second run: {total_revenue(build_sample_ledger(seed=42)):>14,.2f}")
+print(f"seed 7             : {total_revenue(build_sample_ledger(seed=7)):>14,.2f}")
+```
+
+Seed 42 gives the same revenue twice, to the cent. Seed 7 gives a
+different company with the same habits. This is useful: if a report
+only works for seed 42, it has a bug.
+
+::: {.callout-warning title="Common mistakes"}
+- **No seed.** Your numbers change every run, and nobody can repeat your bug.
+- **Adding a draw in the middle.** If you add a new random draw in the
+  middle of the loop, every draw after it moves. The data changes, even
+  with the same seed. Add new rules at the end, or give them their own `rng`.
+- **The old style `np.random.seed(42)`.** It still works, but it sets one
+  global generator for the whole program. Use `np.random.default_rng()`
+  and pass the `rng` around, as `erp_gl` does.
+:::
+
+## Choosing distributions that match the business
+
+A **distribution** describes which values a random number can take and
+how often. Picking the right one is the most important choice in a data
+generator. A wrong choice gives data that looks fake to anyone who has
+worked with real books.
+
+Ask two questions about each amount:
+
+1. Can it be negative? (A sale cannot. A change in value can.)
+2. Is it **symmetric** (as many big values as small ones) or
+   **skewed** (many small values and a few very big ones)?
+
+### Normal noise around a base
+
+Cafe sales are steady. A cafe that sells $2,000 on a normal day sells
+about $2,000 the next day too, plus or minus a little. For this we use
+the **normal distribution**, the bell curve. We draw a factor close to 1
+and multiply the base by it:
+
+$$
+\text{sales} = \text{base} \times \varepsilon, \qquad \varepsilon \sim \mathcal{N}(1,\ 0.08^2)
+$$
+
+- $\text{base}$ is the usual daily sales for the cafe, for example $2,000.
+- $\varepsilon$ (the Greek letter "epsilon") is the random noise factor.
+- $\sim$ means "is drawn from".
+- $\mathcal{N}(1, 0.08^2)$ is a normal distribution with mean 1 and
+  standard deviation 0.08. About two days out of three land within 8%
+  of the base.
+
+```{python}
+rng = np.random.default_rng(1)
+base = 2_000
+print([round(base * rng.normal(1.0, 0.08), 2) for _ in range(5)])
+```
+
+Normal noise is fine here because 0.08 is small. A factor below zero
+would need a value 12 standard deviations away from the mean. That
+never happens in practice.
+
+### Lognormal for invoice sizes
+
+Wholesale invoices are different. Most are a few thousand dollars, but
+now and then a grocery chain places a very big order. Invoices are
+always positive and **right-skewed**: a long tail of big values on the
+right. The **lognormal distribution** has exactly this shape. A number
+is lognormal when its logarithm is normal:
+
+$$
+\ln X \sim \mathcal{N}(\mu,\ \sigma^2), \qquad \text{median} = e^{\mu}, \qquad \text{mean} = e^{\mu + \sigma^2/2}
+$$
+
+- $X$ is the invoice amount.
+- $\ln X$ is its natural logarithm.
+- $\mu$ ("mu") sets the typical size. Riverbend uses $\mu = \ln 3000$, so
+  the median invoice is $3,000.
+- $\sigma$ ("sigma") sets how wide the spread is. Riverbend uses 0.45.
+- The mean is a bit higher than the median, because the few big
+  invoices pull it up.
+
+```{python}
+mu, sigma = np.log(3_000), 0.45
+print(f"median: {np.exp(mu):,.2f}   mean: {np.exp(mu + sigma**2 / 2):,.2f}")
+```
+
+Why not a normal distribution with the same spread? @fig-normal-vs-lognormal
+shows the problem. The normal curve is symmetric, so it creates as many
+tiny invoices as huge ones, and some invoices come out negative. No
+customer sends a negative order.
+
+```{python}
+#| label: fig-normal-vs-lognormal
+#| fig-cap: "10,000 sample wholesale invoices drawn two ways. The normal draw (left) is symmetric and makes negative invoices; the lognormal draw (right) is always positive with a long tail of big orders."
+rng = np.random.default_rng(15)
+normal_inv = rng.normal(3_300, 1_550, 10_000)
+lognormal_inv = rng.lognormal(np.log(3_000), 0.45, 10_000)
+
+fig, axes = plt.subplots(1, 2, figsize=(9, 3.5), sharey=True)
+for ax, data, title in [(axes[0], normal_inv, "Normal"), (axes[1], lognormal_inv, "Lognormal")]:
+    ax.hist(data, bins=60, color="#6f4e37")
+    ax.axvline(0, color="red", lw=1)
+    ax.set_title(f"{title} invoice sizes")
+    ax.set_xlabel("Invoice amount (USD)")
+    ax.xaxis.set_major_formatter(lambda v, _: f"{'-' if v < 0 else ''}${abs(v)/1000:,.0f}k")
+axes[0].set_ylabel("Number of invoices")
+plt.tight_layout()
+plt.show()
+print(f"Negative invoices from the normal draw: {(normal_inv < 0).sum()}")
+```
+
+### Gamma for online orders
+
+The online store's daily total is also positive and a little skewed. But
+it is less extreme than wholesale, because it is the sum of many small
+orders. The **gamma distribution** fits this well. It has two numbers:
+a **shape** $k$ and a **scale** $\theta$ ("theta").
+
+$$
+X \sim \text{Gamma}(k,\ \theta), \qquad \text{mean} = k\theta, \qquad \text{standard deviation} = \sqrt{k}\,\theta
+$$
+
+- $k$ is the shape. A small $k$ gives a long tail. A big $k$ looks
+  almost like a bell curve. Riverbend uses $k = 4$.
+- $\theta$ is the scale, the size of the numbers. Riverbend uses 160.
+- So an average day brings $4 \times 160 = 640$ dollars, with a standard
+  deviation of $\sqrt{4} \times 160 = 320$.
+
+```{python}
+k, theta = 4, 160
+draws = np.random.default_rng(3).gamma(k, theta, 100_000)
+print(f"formula mean: {k * theta:,.0f}   sample mean: {draws.mean():,.0f}")
+print(f"formula std : {np.sqrt(k) * theta:,.0f}   sample std : {draws.std():,.0f}")
+```
+
+### Poisson for the number of orders
+
+Sometimes we care about *how many* things happen, not how much money.
+How many online orders arrive today? The answer is a whole number:
+0, 1, 2 and so on. The **Poisson distribution** describes counts of
+events that happen independently at a steady average rate:
+
+$$
+P(K = k) = \frac{\lambda^{k} e^{-\lambda}}{k!}
+$$
+
+- $K$ is the number of orders in one day.
+- $k$ is one possible count, like 15.
+- $\lambda$ ("lambda") is the average number of orders per day.
+- $k!$ is "k factorial": $1 \times 2 \times \dots \times k$.
+
+```{python}
+from math import exp, factorial
+
+lam = 18      # on average 18 online orders a day
+for k in (10, 18, 26):
+    print(f"P(exactly {k} orders) = {lam**k * exp(-lam) / factorial(k):.3f}")
+print("Five sample days:", np.random.default_rng(1).poisson(lam, 5))
+```
+
+The package does not count single orders. It draws the daily total with
+gamma, which is enough for a ledger. Later in this chapter we count
+single orders with Poisson, when we build our own generator.
+
+### Uniform for marketing spend
+
+Some amounts have no typical value at all. Riverbend's marketing budget
+for a month is "somewhere between $2,000 and $6,000", depending on which
+campaign the team runs. Every value in the range is equally likely. This
+is the **uniform distribution**:
+
+$$
+X \sim \mathcal{U}(a,\ b), \qquad \text{mean} = \frac{a + b}{2}
+$$
+
+- $a$ is the lowest value, $2,000.
+- $b$ is the highest value, $6,000.
+- The mean is $(2{,}000 + 6{,}000)/2 = 4{,}000$.
+
+The same idea, with whole numbers, picks when a customer pays:
+`rng.integers(20, 45)` gives any day from 20 to 44 with equal chance.
+
+### The distributions side by side
+
+@fig-distributions shows 5,000 draws from each of the money and count
+distributions, with the same settings as Riverbend.
+
+```{python}
+#| label: fig-distributions
+#| fig-cap: "The distributions behind Riverbend's sample data, 5,000 draws each with a fixed seed."
+rng = np.random.default_rng(2025)
+panels = [
+    ("Wholesale invoice (lognormal)", rng.lognormal(np.log(3_000), 0.45, 5_000), "USD"),
+    ("Online orders per day (gamma)", rng.gamma(4, 160, 5_000), "USD"),
+    ("Number of orders per day (Poisson)", rng.poisson(18, 5_000), "orders"),
+    ("Monthly marketing (uniform)", rng.uniform(2_000, 6_000, 5_000), "USD"),
+]
+fig, axes = plt.subplots(2, 2, figsize=(9, 6))
+for ax, (title, data, unit) in zip(axes.flat, panels):
+    bins = np.arange(data.min(), data.max() + 2) - 0.5 if unit == "orders" else 50
+    ax.hist(data, bins=bins, color="#c8a27c", edgecolor="#6f4e37", linewidth=0.3)
+    ax.axvline(data.mean(), color="#3b7d6e", ls="--", label=f"mean {data.mean():,.0f}")
+    ax.set_title(title, fontsize=10)
+    ax.set_xlabel(unit)
+    ax.legend(fontsize=8)
+plt.tight_layout()
+plt.show()
+```
+
+Here is a short guide for your own generators.
+
+| The amount is... | Use | Business example |
+|------------------|-----|------------------|
+| Steady, with small ups and downs | Normal factor around a base | Daily cafe sales, payroll, coffee purchases |
+| Positive, with rare very big values | Lognormal | Invoice size, house prices, insurance claims |
+| Positive, a sum of many small things | Gamma | Daily online takings, time to repair a machine |
+| A count of events | Poisson | Orders per day, customers per hour, help desk tickets |
+| Anything in a range, no favourite | Uniform | Marketing spend, payment delay, random pick |
+
+## Seasons, trends and the calendar
+
+Random noise alone does not look like a business. Real numbers have
+rhythms: busy weekends, busy winters, slow growth, and bills on fixed
+days. These rhythms are what make the Riverbend data feel real.
+
+### The weekly season
+
+People buy more coffee on Saturday and Sunday. The generator multiplies
+weekend sales by 1.25:
+
+```python
+weekend = 1.25 if day.weekday() >= 5 else 1.0     # Monday=0 ... Sunday=6
+```
+
+Let's check that the rule really shows in the ledger.
+
+```{python}
+#| label: fig-weekday-sales
+#| fig-cap: "Average daily cafe sales (all four cafes) by day of the week in Riverbend's 2025 ledger (sample data). The weekend rule lifts Saturday and Sunday."
+gl = build_sample_ledger()
+lines = gl.lines_frame()
+cafe = lines[lines.account == "4000"]
+daily_cafe = (cafe.credit - cafe.debit).groupby(cafe.date).sum()
+
+by_weekday = daily_cafe.groupby(daily_cafe.index.dayofweek).mean()
+labels = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+fig, ax = plt.subplots(figsize=(7, 3.5))
+ax.bar(labels, by_weekday.values, color=["#c8a27c"] * 5 + ["#6f4e37"] * 2)
+ax.set_ylabel("Average cafe sales (USD)")
+ax.set_title("Weekends are busier")
+ax.yaxis.set_major_formatter(lambda v, _: f"${v:,.0f}")
+plt.tight_layout()
+plt.show()
+```
+
+### The yearly season
+
+Hot coffee sells best in winter. The generator uses a smooth wave that
+peaks in mid-January and is lowest in mid-July. The wave is a
+**cosine** curve. The season factor for day $d$ of the year is:
+
+$$
+s(d) = 1 + A\cos\left(\frac{2\pi (d - d_0)}{365}\right)
+$$
+
+- $s(d)$ is the season factor. We multiply the base sales by it.
+- $d$ is the day of the year: 1 for 1 January, 365 for 31 December.
+- $A$ is the **amplitude**, how strong the season is. Riverbend uses
+  $A = 0.12$, so sales go 12% above normal at the peak and 12% below at
+  the bottom.
+- $d_0$ ("d zero") is the peak day. Riverbend uses $d_0 = 15$, so the
+  busiest day is 15 January.
+- $2\pi / 365$ turns days into an angle, so the wave repeats once a
+  year. $\cos$ is 1 at the peak and $-1$ half a year later.
+
+```{python}
+def season_factor(day_of_year, amplitude=0.12, peak_day=15):
+    return 1 + amplitude * np.cos(2 * np.pi * (day_of_year - peak_day) / 365)
+
+for d, name in [(15, "15 Jan"), (106, "16 Apr"), (197, "16 Jul")]:
+    print(f"{name}: s(d) = {season_factor(d):.3f}")
+```
+
+### A growth trend
+
+The online store is new and growing. The generator adds a straight-line
+**trend**: about 4% more every 30 days.
+
+$$
+g(t) = 1 + 0.04 \times \frac{t}{30}
+$$
+
+- $g(t)$ is the growth factor on day $t$.
+- $t$ is the number of days since the start date.
+- 0.04 is the growth per 30 days. After one year, $g$ is about 1.49,
+  so online orders are about 49% bigger in December than in January.
+
+```{python}
+def growth_factor(days_since_start):
+    return 1 + 0.04 * days_since_start / 30
+
+print(f"g(0) = {growth_factor(0):.2f}   g(182) = {growth_factor(182):.2f}   g(364) = {growth_factor(364):.2f}")
+```
+
+### Putting it together
+
+Each rule is one factor, and the factors multiply. For one cafe on one day:
+
+$$
+\text{sales}(d) = \text{base} \times \text{size} \times w(d) \times s(d) \times \varepsilon
+$$
+
+where $w(d)$ is the weekend factor (1.25 or 1.0) and size is the cafe's
+size (Seattle 1.4, Portland 1.0, Denver 0.85, Austin 0.9). In
+@fig-daily-sales you can see all three patterns at once: the noise
+(grey), the weekly bumps, and the winter wave (the green curve is the
+formula, scaled to the average day).
+
+```{python}
+#| label: fig-daily-sales
+#| fig-cap: "Daily cafe sales for all four cafes in 2025 (sample data), with a 7-day average and the yearly season factor s(d) scaled to the average day."
+weekly = daily_cafe.rolling(7, center=True).mean()
+season_curve = season_factor(daily_cafe.index.dayofyear) * daily_cafe.mean()
+
+fig, ax = plt.subplots(figsize=(9, 4))
+ax.plot(daily_cafe.index, daily_cafe.values, color="#bbbbbb", lw=0.8, label="Daily sales")
+ax.plot(weekly.index, weekly.values, color="#6f4e37", lw=2, label="7-day average")
+ax.plot(daily_cafe.index, season_curve, color="#3b7d6e", ls="--", label="Season factor s(d)")
+ax.set_ylabel("Cafe sales (USD)")
+ax.set_title("Riverbend daily cafe sales: noise, weekends and winter")
+ax.yaxis.set_major_formatter(lambda v, _: f"${v:,.0f}")
+ax.legend(loc="upper center", ncol=3, fontsize=8)
+plt.tight_layout()
+plt.show()
+```
+
+### Calendar events
+
+Some money moves on fixed days, not random ones. A real company pays
+rent on the 1st and runs payroll on set days. The generator has simple
+date tests for these:
+
+```{python}
+from datetime import date, timedelta
+
+def is_month_end(day):
+    return day == (pd.Timestamp(day) + pd.offsets.MonthEnd(0)).date()
+
+def is_payroll_day(day):
+    return day.day == 15 or is_month_end(day)
+
+for d in [date(2025, 2, 14), date(2025, 2, 15), date(2025, 2, 28), date(2025, 3, 1)]:
+    print(d, "payroll" if is_payroll_day(d) else "-", "| rent" if d.day == 1 else "")
+```
+
+`pd.offsets.MonthEnd(0)` moves a date to the last day of its month, and
+leaves it alone if it already is. This handles 28, 29, 30 and 31 day
+months for us. @fig-cash-out-calendar shows the result: cash leaves
+the operating bank in big jumps on the 1st (rent and bills), on the 15th
+and at month end (payroll funding).
+
+```{python}
+#| label: fig-cash-out-calendar
+#| fig-cap: "Cash paid out of the operating bank (account 1000) in 2025, added up by day of the month (sample data). Rent and bills land on the 1st, payroll on the 15th and the last days of the month."
+bank = lines[lines.account == "1000"]
+paid_out = bank.groupby(bank.date.dt.day).credit.sum()
+
+fig, ax = plt.subplots(figsize=(9, 3.5))
+colors = ["#6f4e37" if d in (1, 15, 28, 30, 31) else "#c8a27c" for d in paid_out.index]
+ax.bar(paid_out.index, paid_out.values, color=colors)
+ax.set_xlabel("Day of the month")
+ax.set_ylabel("Cash paid out in 2025 (USD)")
+ax.set_title("Money leaves the bank on calendar days")
+ax.yaxis.set_major_formatter(lambda v, _: f"${v/1000:,.0f}k")
+ax.set_xticks(range(1, 32, 2))
+plt.tight_layout()
+plt.show()
+```
+
+The smaller bars are mostly coffee supplier payments. They fall 14 days
+after each Monday purchase, so they spread over the month.
+
+::: {.callout-tip title="In the real world"}
+In practice, the first thing a finance person checks in a new data
+set is often the calendar. Does payroll land on the right days? Are there
+sales on 25 December when the cafes are closed? Is month end busier
+than mid-month? If your synthetic data gets the calendar wrong, nobody
+will trust the rest. Our generator is simple: it has no public holidays
+and no closed days. That would be a good improvement.
+:::
+
+### Names with Faker
+
+Numbers are only half of a ledger. Vendors, customers and employees
+need names. **Faker** is a Python library that makes realistic fake
+names, companies, addresses and more. It has its own seed:
+
+```{python}
+from faker import Faker
+from erp_gl.sample_data import vendor_names
+
+print("Riverbend's vendors:", vendor_names()[:4])
+
+fake = Faker("en_US")
+Faker.seed(2025)
+print("Customer:", fake.name(), "|", fake.city(), "|", fake.email())
+```
+
+`vendor_names()` sets `Faker.seed(7)` inside, so the same coffee
+importers appear in every run. The weekly green coffee entry picks one
+of the first four, which is why only four vendor names appear in the
+payables entries.
+
+## Build your own: single online orders
+
+The package writes one online entry per day. A real web shop sees single
+orders: each with an order number, a customer and an amount. Let's build
+a small generator for one week of single orders. This is how you would
+start for any new company.
+
+The rules:
+
+- The number of orders per day is Poisson with $\lambda = 18$, and 30%
+  more on weekends.
+- Each order's value is lognormal with a median of $32.
+- Customers come from a fixed list of 300 Faker names, so some
+  customers order twice.
+
+```{python}
+fake = Faker("en_US")
+Faker.seed(2025)
+rng = np.random.default_rng(7)
+customers = [fake.name() for _ in range(300)]
+
+orders, order_no = [], 50_000
+for day in pd.date_range("2025-03-03", periods=7):          # Monday to Sunday
+    lam = 18 * (1.3 if day.weekday() >= 5 else 1.0)
+    for _ in range(rng.poisson(lam)):
+        order_no += 1
+        orders.append({"order_id": f"WEB-{order_no}", "order_date": day.date(),
+                       "customer": customers[rng.integers(len(customers))],
+                       "amount": round(rng.lognormal(np.log(32), 0.5), 2)})
+orders = pd.DataFrame(orders)
+orders.head()
+```
+
+::: {.callout-note title="This is sample data"}
+These customers and orders are made up. We generate them with numpy and
+Faker, using fixed seeds, so you get the same orders as this book. They
+mimic a real web shop: most orders are $20 to $50 with a few large
+ones, weekends bring more orders, and regular customers come back. Real
+order tables from Shopify or WooCommerce have the same columns.
+:::
+
+Now we turn the orders into journal entries. A web shop does not post
+one GL entry per order. It posts one summary entry per day, and keeps
+the single orders in its own system. This is the sub-ledger idea from
+@sec-ch11: the details live in the sub-ledger, the totals go to the GL.
+
+```{python}
+from erp_gl import JournalEntry, Ledger
+
+shop_gl = Ledger()
+daily = orders.groupby("order_date").agg(orders=("order_id", "count"),
+                                         amount=("amount", "sum"))
+for day, row in daily.iterrows():
+    amount = round(row["amount"], 2)
+    shop_gl.post(JournalEntry(day, f"Online orders ({row['orders']} orders)", source="WEB",
+                              reference=f"WEB-{day:%Y%m%d}")
+                 .debit("1000", amount, department="D400", location="SEA")
+                 .credit("4200", amount, department="D400", location="SEA"))
+daily
+```
+
+Seven days, seven entries, and every entry balances. You have just
+built a data generator: a calendar loop, a rule per event, journal
+entries and a ledger. That is exactly the shape of @fig-generator-flow.
+
+## Deposits and investments
+
+By March 2025, Riverbend has more cash in the bank than it needs for
+bills. The owners ask a fair question: "Should this money sit in a
+current account earning nothing?" Let's look at three places to put it.
+My old Julia book used the same three examples: a deposit with simple
+interest, a certificate of deposit with compound interest, and a mutual
+fund.
+
+### Simple interest
+
+Imagine you lend money to a friend, and the friend pays a small yearly
+interest on the original amount only. This is **simple interest**:
+
+$$
+A = P\,(1 + r\,t)
+$$
+
+- $A$ is the amount you get back at the end.
+- $P$ is the **principal**, the money you put in.
+- $r$ is the yearly interest rate as a decimal: 3.875% is 0.03875.
+- $t$ is the time in years.
+
+```{python}
+def simple_interest(principal, rate, years):
+    return principal * (1 + rate * years)
+
+print(f"{simple_interest(100_000, 0.03875, 7.5):,.2f}")
+```
+
+$100,000 at 3.875% for 7.5 years gives back $129,062.50.
+
+### Compound interest
+
+A bank deposit pays interest *on the interest* too. Each time the bank
+adds interest, the next interest is calculated on a bigger balance.
+This is **compound interest**. A **certificate of deposit (CD)** works
+this way:
+
+$$
+A = P\left(1 + \frac{r}{n}\right)^{n t}
+$$
+
+- $A$, $P$, $r$ and $t$ mean the same as before.
+- $n$ is how many times per year the bank adds interest: 1 for yearly,
+  4 for quarterly, 12 for monthly, 365 for daily.
+- $r/n$ is the rate for one period, and $nt$ is the number of periods.
+
+```{python}
+def compound_interest(principal, rate, years, n):
+    return principal * (1 + rate / n) ** (n * years)
+
+table = pd.DataFrame({"compounded": ["yearly", "quarterly", "monthly", "daily"],
+                      "n": [1, 4, 12, 365]})
+table["amount"] = [compound_interest(100_000, 0.03875, 7.5, n) for n in table.n]
+table["interest"] = table.amount - 100_000
+table
+```
+
+Daily compounding gives $133,724.24, which is $4,661.74 more than
+simple interest on the same money. The more often interest is added,
+the more you earn, but the gain gets smaller each step. Monthly and daily
+are only a few hundred dollars apart. @fig-simple-vs-compound compares
+both kinds over five years.
+
+```{python}
+#| label: fig-simple-vs-compound
+#| fig-cap: "Value of a $100,000 deposit over 60 months at three interest rates: simple interest (dashed) and monthly compound interest (solid)."
+months = np.arange(0, 61)
+fig, ax = plt.subplots(figsize=(8, 4))
+for rate, color in [(0.02875, "#c8a27c"), (0.03875, "#6f4e37"), (0.04875, "#3b7d6e")]:
+    ax.plot(months, simple_interest(100_000, rate, months / 12), ls="--", color=color)
+    ax.plot(months, compound_interest(100_000, rate, months / 12, 12), color=color,
+            label=f"{rate:.3%}")
+ax.set_xlabel("Months")
+ax.set_ylabel("Deposit value (USD)")
+ax.set_title("Simple (dashed) vs compound (solid) interest")
+ax.yaxis.set_major_formatter(lambda v, _: f"${v/1000:,.0f}k")
+ax.legend(title="Yearly rate")
+plt.tight_layout()
+plt.show()
+```
+
+The lines start together and slowly separate. Over a few months the
+difference is tiny. Over many years it becomes large.
+
+### A fund: nobody knows
+
+A **mutual fund** or **bond fund** pools money from many investors and
+buys shares or bonds. It has no fixed rate. Its value goes up and down
+every day with the market. My old book had a short formula for this:
+"fund return = god only knows". It was a joke, but it is true. We
+cannot calculate a fund's future value. We can only *simulate* many
+possible futures.
+
+We give each month a random return from a normal distribution: on
+average +0.5% a month, with a standard deviation of 3%. Then we
+simulate 200 funds for 60 months and sort them into groups by total
+return, as the old book did.
+
+```{python}
+rng = np.random.default_rng(60)
+monthly_returns = rng.normal(0.005, 0.03, size=(200, 60))
+paths = 100_000 * np.cumprod(1 + monthly_returns, axis=1)
+total_return = paths[:, -1] / 100_000 - 1
+
+groups = pd.cut(total_return, [-np.inf, 0, 0.15, 0.35, np.inf],
+                labels=["D: lost money", "C: 0-15%", "B: 15-35%", "A: over 35%"])
+pd.Series(groups).value_counts().sort_index()
+```
+
+```{python}
+#| label: fig-fund-paths
+#| fig-cap: "200 simulated paths for $100,000 in a fund over 60 months (sample data), next to a deposit at 3.875%. Same average return, very different endings."
+fig, ax = plt.subplots(figsize=(8, 4))
+ax.plot(np.arange(1, 61), paths.T, color="#c8a27c", alpha=0.25, lw=0.8)
+ax.plot(np.arange(1, 61), np.median(paths, axis=0), color="#6f4e37", lw=2, label="Median fund path")
+ax.plot(months, compound_interest(100_000, 0.03875, months / 12, 12), color="#3b7d6e",
+        lw=2, ls="--", label="Deposit at 3.875%")
+ax.set_xlabel("Months")
+ax.set_ylabel("Value (USD)")
+ax.set_title("A fund has no fixed answer")
+ax.yaxis.set_major_formatter(lambda v, _: f"${v/1000:,.0f}k")
+ax.legend()
+plt.tight_layout()
+plt.show()
+```
+
+::: {.callout-note title="This is sample data"}
+These fund returns are made up. We draw monthly returns from a normal
+distribution with a fixed seed. Real funds behave in a similar way: most
+months are small moves, a few months are big ones, and over five years
+the same fund can end in very different places. Real markets also have
+crashes that are bigger than a normal curve predicts, so do not use this
+model to invest real money.
+:::
+
+### Posting the investments to the ledger
+
+Now we put these ideas into Riverbend's books. The default chart of
+accounts has no account for investments, so we add two accounts to a
+**copy** of the chart. We do not change the `erp_gl` package. We only
+change the chart of our own ledger object, in memory.
+
+| Account | Name | Type |
+|---------|------|------|
+| 1400 | Short-term Investments | Asset |
+| 4900 | Interest and Investment Income | Revenue |
+
+```{python}
+from erp_gl import Account, AccountType
+
+gl = build_sample_ledger()
+chart = dict(gl.chart)                       # a copy, the package is not touched
+chart["1400"] = Account("1400", "Short-term Investments", AccountType.ASSET)
+chart["4900"] = Account("4900", "Interest and Investment Income", AccountType.REVENUE)
+gl.chart = chart
+print(len(chart), "accounts in this ledger's chart")
+```
+
+Riverbend makes three investments in 2025:
+
+| Reference | What | Start | Amount | Terms |
+|-----------|------|-------|--------|-------|
+| SAV-001 | Savings deposit | 1 March | $100,000 | 4.0% a year, interest added monthly |
+| TD-001 | Term deposit | 1 April | $200,000 | 4.5% a year, compounded daily, matures after 183 days |
+| FUND-001 | Short-term bond fund | 1 July | $150,000 | Value changes every month |
+
+Every investment starts with the same kind of entry: move cash from the
+bank to the investment account. For the savings deposit:
+
+| Account | Debit | Credit |
+|---------|------:|-------:|
+| 1400 Short-term Investments | 100,000.00 | |
+| 1000 Cash - Operating Bank | | 100,000.00 |
+
+We write one small helper for that, then the savings deposit. Each month
+end, the bank adds interest. The interest stays in the deposit, so we
+debit the investment account and credit interest income.
+
+```{python}
+def invest(gl, day, ref, amount, text):
+    gl.post(JournalEntry(day, text, source="TREASURY", reference=ref)
+            .debit("1400", amount).credit("1000", amount))
+
+def month_ends(first, last):
+    return [d.date() for d in pd.date_range(first, last, freq="ME")]
+
+invest(gl, date(2025, 3, 1), "SAV-001", 100_000, "Open savings deposit")
+balance = 100_000.00
+for day in month_ends("2025-03-01", "2025-12-31"):
+    interest = round(balance * 0.04 / 12, 2)      # one month of compound interest
+    balance = round(balance + interest, 2)
+    gl.post(JournalEntry(day, "Savings interest", source="TREASURY", reference="SAV-001")
+            .debit("1400", interest).credit("4900", interest))
+print(f"Savings deposit on 31 Dec: {balance:,.2f}")
+```
+
+The **term deposit** is a deposit locked for a fixed time. Riverbend
+cannot touch the money for 183 days. Interest builds up every day, but
+the bank pays it only at **maturity**, the end of the term. We still
+record the interest each month, because it was earned in that month.
+This is an **accrual** (see @sec-ch08). On the maturity day, the bank
+pays back the principal plus all the interest, and the investment goes
+back to zero.
+
+```{python}
+start, P, r = date(2025, 4, 1), 200_000, 0.045
+def td_value(day):
+    return P * (1 + r / 365) ** (day - start).days
+
+invest(gl, start, "TD-001", P, "Open 6-month term deposit")
+booked = 0.0
+for day in month_ends("2025-04-01", "2025-09-30"):
+    interest = round(td_value(day) - P - booked, 2)
+    booked = round(booked + interest, 2)
+    gl.post(JournalEntry(day, "Term deposit interest accrued", source="TREASURY",
+                         reference="TD-001").debit("1400", interest).credit("4900", interest))
+
+maturity = start + timedelta(days=183)
+paid = round(td_value(maturity), 2)
+carrying = round(P + booked, 2)                    # what 1400 holds for this deposit
+gl.post(JournalEntry(maturity, "Term deposit matures", source="TREASURY", reference="TD-001")
+        .debit("1000", paid).credit("1400", carrying).credit("4900", round(paid - carrying, 2)))
+print(f"Matured on {maturity}: bank paid {paid:,.2f}, total interest {paid - P:,.2f}")
+```
+
+Look at the maturity entry. It has three lines: cash comes in, the
+investment account is emptied, and the last day of interest goes to
+income. It balances because the cash paid equals what we carried in
+1400 plus that last day of interest.
+
+The **bond fund** is different. It pays no fixed interest. At each month
+end we look up its value and record the change. A rise is a gain, a fall
+is a loss. Recording an investment at today's market value is called
+**mark to market**, or fair value.
+
+```{python}
+rng = np.random.default_rng(1400)
+invest(gl, date(2025, 7, 1), "FUND-001", 150_000, "Buy short-term bond fund units")
+value = 150_000.00
+for day in month_ends("2025-07-01", "2025-12-31"):
+    change = round(value * rng.normal(0.004, 0.012), 2)
+    value = round(value + change, 2)
+    entry = JournalEntry(day, "Bond fund revaluation", source="TREASURY", reference="FUND-001")
+    if change >= 0:
+        entry.debit("1400", change).credit("4900", change)       # gain
+    else:
+        entry.debit("4900", -change).credit("1400", -change)     # loss
+    gl.post(entry)
+print(f"Bond fund value on 31 Dec: {value:,.2f}")
+```
+
+::: {.callout-note title="This is sample data"}
+The interest rates are realistic for 2025, but the deposits and the
+bond fund are made up. The fund's monthly changes come from a normal
+distribution with a fixed seed: small moves of about 1% a month, mostly
+up, sometimes down, like a real short-term bond fund. A real fund's value
+comes from the fund company's monthly statement.
+:::
+
+Let's read the result back from the ledger. First the new entries, then
+the balance of each investment over the year.
+
+```{python}
+inv = gl.lines_frame()
+inv = inv[inv.reference.isin(["SAV-001", "TD-001", "FUND-001"])]
+inv[["date", "reference", "description", "account", "debit", "credit"]].head(6)
+```
+
+```{python}
+#| label: fig-investment-balance
+#| fig-cap: "Balance of account 1400 Short-term Investments in 2025, split by investment (sample data). The term deposit disappears when it matures on 1 October."
+inv_1400 = inv[inv.account == "1400"].assign(net=lambda d: d.debit - d.credit)
+daily_net = inv_1400.pivot_table(index="date", columns="reference", values="net", aggfunc="sum")
+all_days = pd.date_range("2025-01-01", "2025-12-31")
+bal = daily_net.reindex(all_days).fillna(0).cumsum()[["SAV-001", "TD-001", "FUND-001"]]
+
+fig, ax = plt.subplots(figsize=(9, 4))
+ax.stackplot(bal.index, bal.T.values, labels=["Savings deposit", "Term deposit", "Bond fund"],
+             colors=["#c8a27c", "#6f4e37", "#3b7d6e"])
+ax.set_ylabel("Balance (USD)")
+ax.set_title("Riverbend's short-term investments (account 1400)")
+ax.yaxis.set_major_formatter(lambda v, _: f"${v/1000:,.0f}k")
+ax.legend(loc="upper left")
+plt.tight_layout()
+plt.show()
+```
+
+Finally, how much did the investments earn, and do the books still
+balance?
+
+```{python}
+print(f"Account 1400 on 31 Dec: {gl.balance('1400'):>12,}")
+print(f"Account 4900 for 2025:  {gl.balance('4900'):>12,}")
+tb = gl.trial_balance()
+print(f"Trial balance: debits {tb.debit.sum():,.2f} = credits {tb.credit.sum():,.2f}")
+```
+
+Every new entry went through `post()`, so every entry balanced, and the
+trial balance still balances.
+
+::: {.callout-tip title="In the real world"}
+When you add an account, you must also tell your reports where it
+belongs. Real ERPs keep a mapping table for this. Oracle uses a
+financial statement generator (FSG) row set, and SAP uses a financial
+statement version. In `erp_gl`, the mapping is a few Python lists at the
+top of `statements.py`, which we use in @sec-ch16. Those lists do not
+know about account 1400 yet. A new account that nobody maps is a classic
+reason why a balance sheet suddenly stops balancing.
+:::
+
+## Summary
+
+- **Synthetic data** is made-up data with the shape of real data. It
+  protects privacy, works when nobody will share a ledger, and gives
+  repeatable demos.
+- A **seed** makes pseudo-random numbers repeat. `build_sample_ledger()`
+  uses `np.random.default_rng(seed)` and Faker uses `Faker.seed()`.
+- Pick distributions that match the business: normal noise around a base
+  for steady amounts, lognormal for invoice sizes, gamma for daily
+  online takings, Poisson for counts, uniform for "anything in a range".
+- Real rhythms make the data believable: weekends (1.25), a yearly
+  cosine season $s(d) = 1 + A\cos\left(\frac{2\pi (d - d_0)}{365}\right)$,
+  a growth trend, and calendar events such as rent on the 1st and
+  payroll on the 15th and month end.
+- Simple interest is $A = P(1 + rt)$. Compound interest is
+  $A = P(1 + r/n)^{nt}$. A fund has no formula, so we simulate it.
+- Investments are journal entries too: cash to 1400, monthly interest or
+  revaluation to 4900, and cash back at maturity.
+
+## Try it yourself
+
+1. Change the amplitude $A$ from 0.12 to 0.30 in your own copy of
+   `season_factor()`. Redraw the green curve in @fig-daily-sales. Would
+   a summer iced coffee menu make the real curve flatter?
+2. Add public holidays to the online order generator: on 25 December and
+   1 January, use $\lambda = 3$. Use a small set of dates and an `if`.
+3. Draw 10,000 wholesale invoices with $\sigma = 0.9$ instead of 0.45.
+   What happens to the median? What happens to the mean? Why?
+4. Riverbend breaks the term deposit after 90 days, and the bank keeps
+   one month's interest as a penalty. Write the journal entry. Which
+   accounts change?
+
+## Words to remember
+
+| Word | Meaning |
+|------|---------|
+| Synthetic data | Data made up by a program that follows real-world rules |
+| Pseudo-random numbers | Numbers that look random but come from a formula |
+| Seed | The starting number of a random generator; the same seed gives the same numbers |
+| Distribution | Which values a random number can take, and how often |
+| Normal distribution | The symmetric bell curve |
+| Skewed | Many small values and a few very big ones |
+| Lognormal distribution | Positive and right-skewed; its logarithm is normal |
+| Gamma distribution | Positive and a little skewed; good for sums of small amounts |
+| Poisson distribution | Counts of events at a steady average rate |
+| Uniform distribution | Every value in a range is equally likely |
+| Season factor | A number that lifts or lowers sales at certain times of the year |
+| Amplitude | How strong a season is, as a fraction of normal |
+| Trend | A steady rise or fall over time |
+| Faker | A Python library that makes realistic fake names, companies and addresses |
+| Principal | The money you put into a deposit or loan |
+| Simple interest | Interest on the principal only |
+| Compound interest | Interest on the principal and on interest already added |
+| Certificate of deposit (CD) | A bank deposit with a fixed rate and a fixed end date |
+| Term deposit | A deposit locked for a fixed time at a fixed rate |
+| Maturity | The end of a deposit's term, when the bank pays it back |
+| Mark to market | Recording an investment at its market value today |

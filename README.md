@@ -1,66 +1,128 @@
-# GeneralLedger.jl
-# ML for GL - Machine Learning for General Ledger
+# General Ledger from Scratch
 
-[Documentation](https://amitxshukla.github.io/GeneralLedger.jl/)
+> **About this edition (version 2.0)**
+>
+> This book is a revised edition of my earlier General Ledger book, which was written in Julia in 2023. The original book and code are at https://github.com/AmitXShukla/GeneralLedger/tree/v1-julia.
+>
+> Version 2.0 is rewritten in Python. It keeps the core ideas of the first edition and adds new topics that reflect how far AI has come since then, such as transformers, large language models and graph analytics.
 
-## Objective 
-Machine learning for General Ledger provide a complete Data Science framework for Finance Data Analytics.
-Scope of this package includes Finance General Ledger, sub-ledgers, accounting entries analytics and complex Data Science operations using The <a href="https://julialang.org/"><img src="https://julialang.org/assets/infra/logo.svg" alt="The Julia Lang" width="40"/></a> language.
+Part of the **ERP from Scratch** series: build a working general ledger in Python,
+then use statistics and machine learning on ledger data. 42 chapters in five parts.
 
+The book is written in simple English for developers who know basic Python
+and have no accounting background. Every chapter is also a YouTube episode.
+
+## What is in this repository
+
+| Folder / file | What it holds |
+|---------------|---------------|
+| `book/` | The chapters, as Quarto files (`.qmd`): text, math, diagrams and Python code |
+| `book/_quarto.yml` | Book settings: title, chapter list, website theme |
+| `book/STYLE.md` | Writing style guide for the chapters |
+| `src/erp_gl/` | The Python package we build in the book (accounts, journals, ledger, sub-ledgers, SQLite and Postgres storage, statements, currencies, sample data) |
+| `tests/` | Automatic checks for `erp_gl` (run with `pytest`) |
+| `pyproject.toml` | Package name and dependencies |
+| `requirements.txt` | Tools for running the chapters (Jupyter, pytest) |
+| `.github/workflows/publish-book.yml` | Builds the book website and publishes it to the `gh-pages` branch |
+
+All company data in the book (Riverbend Coffee Roasters) is sample data,
+generated with numpy and Faker. It is not a real company.
+
+## Run it on your computer
+
+You need Python 3.10 or newer and [Quarto](https://quarto.org/docs/get-started/) 1.6 or newer.
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -e .
+pip install -r requirements.txt
+
+pytest -q                          # check the package
+quarto preview book                # open the book in your browser, live reload
+quarto render book --to html       # or build the website into book/_book/
 ```
-In future, This package will support all data science computations for a complete Procure2Pay, Order2Cash, including Procurement life cycle business operations.
-i.e. Orders -> Requisitions -> Procurement -> Inventory cycle counting -> Match Exceptions -> Receivables -> Accounts Payable/Billing -> GL Accounting -> General Ledger book keeping.
 
-```
+Chapters 12 and later use a database. By default they use a SQLite file,
+so nothing else is needed. To run them on Postgres, start a server (for
+example `docker run --name gl-postgres -e POSTGRES_USER=gl -e POSTGRES_PASSWORD=gl -e POSTGRES_DB=riverbend -p 5432:5432 -d postgres:16`)
+and set `GL_DATABASE_URL=postgresql+psycopg://gl:gl@localhost:5432/riverbend`
+before you render. The GitHub workflow does this for you with a Postgres service.
 
-Finance General Ledger sits at core of ERP systems and supporting sub-ledger/accounting entries/details are necessary to accurately predict/analyze complete General Ledger functionalities.
+## Publish the website with GitHub Pages
 
-note -> all sub-ledger/domain specific account will be covered in their own domains like [Procure2Pay.jl](https://github.com/AmitXShukla/Procure2Pay.jl/) [TaxAnalytics.jl](https://github.com/AmitXShukla/TaxAnalytics.jl/)
+The workflow in `.github/workflows/publish-book.yml` runs on every push to
+`main`. It installs the package, runs the tests, starts a Postgres server, renders the book and pushes
+the website to the `gh-pages` branch.
 
-Package [Documentation](https://amitxshukla.github.io/GeneralLedger.jl/) include tutorials, example Pluto notebooks,
-how Julia with Pluto as an Enterprise Reporting tool provide a cohesive data platform for **real-time, reactive/observable, ad-hoc and analytical, predictive analytics** reporting for ERP systems.
+One-time setup in the GitHub repository:
 
-A typical ERP system consists of many modules based on business domain, functions and operations.
-GL is the core of Finance and Supply chain domains like Buy to Pay, Order to Cash deal with different business operations in an Organization.
-Many organizations use ERPs in different ways and may choose to implement all or some of the modules.
+1. **Settings > Actions > General > Workflow permissions**: choose
+   "Read and write permissions" and save.
+2. Push to `main` (or run the workflow by hand from the **Actions** tab).
+   The first run creates the `gh-pages` branch.
+3. **Settings > Pages > Build and deployment**: Source "Deploy from a branch",
+   branch `gh-pages`, folder `/ (root)`. Save.
 
-Read, Write and Understand and three different aspects of ERP data, while these ERP systems master write part",
-Julia languages is the language for data science operations and large datasets numerical computing.
+The site then appears at https://amitxshukla.github.io/GeneralLedger/.
 
-Julia language provide a range of packages suitable for  data loading, data wrangling, transformation, predictive analytics to perform all ERP business processes reporting & analytics.
+## Contents
 
-```
-This project is open for funding/sponsorship.
-email: amit@elishconsulting.com
-```
+**Part 1: Accounting and ERP basics**
 
-	next planned release: v0.20 Aug 26, 2021.
-    planned feature requests:
-        v0.20 Bug fixes, enhance ELT, ETL Datawarehouse support
-        v0.30 real time Visualizations
-        v0.30 real time null hypothesis
-        v0.40 Light Graphs/Network science analysis
-        v0.60 Blockchain distributed ledger
-        v0.70 bug fixes
-        v1.00 final stable release
+1. What an ERP is, and why the ledger sits at its core
+2. Reading a company's finances
+3. Setting up Python
+4. Double-entry bookkeeping in plain Python
+5. The chart of accounts and ledger dimensions
+6. GL processes: journals, templates, uploads and allocations
+7. The GL data model
+8. Journal entries and the rule that debits equal credits
+9. Storing the ledger in SQLite
+10. Periods, trial balance and closing
 
+**Part 2: Building the ledger**
 
-## Development plan:
-- Introduction | Complete
-- About General Ledger | Complete
-- GL Processes | WIP ETA 01/22/23
-- ERD | Complete
-- ETL vs ELT, Data warehouse vs Data Lake | WIP ETA 02/28/23
-- Self service data analytics | WIP ETA 03/31/23 - Fix Plots, images, Graphs
-- Visualizations, Buttons, sliders, filters, n-D plots, plots vs graphs  | WIP ETA 03/31/23 - Fix Plots, images, Graphs
-- p-value, null hypothesis and real time analytics (onlinestats) | WIP ETA 07/31/23
-- Time Series, Impact analysis | WIP ETA 07/31/23
-- Machine learning for General Ledger | WIP ETA 07/31/23
-- NLP for GL | WIP ETA 07/31/23
-- Graph theory, network science | WIP ETA 07/31/23
+11. Sub-ledgers and source documents
+12. Moving the ledger from SQLite to Postgres with SQLAlchemy
+13. Loading data: CSV, Excel, web pages and ERP extracts
+14. ELT vs ETL
+15. Generating a synthetic company's data
+16. Financial statements
+17. Multiple currencies and business units
 
-![ERP Modules](https://github.com/AmitXShukla/AmitXShukla.github.io/raw/master/blogs/PlutoCon/ERP_modules.png)
+**Part 3: Analytics and visualization**
 
-![GL Processes](https://github.com/AmitXShukla/AmitXShukla.github.io/raw/master/blogs/PlutoCon/gl.png)
+18. Self-service analytics
+19. Interactive dashboards (sliders and filters that work on the website)
+20. Operational dashboards
 
-![GL ERD](https://github.com/AmitXShukla/AmitXShukla.github.io/raw/master/blogs/PlutoCon/gl_erd.png)
+**Part 4: Math foundations for ML4GL**
+
+21. What machine learning is
+22. Finance data
+23. Probability: sample space, axioms and consequences
+24. Joint, marginal and conditional probability, and Bayes' theorem
+25. Counting: permutations and combinations
+26. Probability distribution functions: PMF, PDF and CDF
+27. Descriptive statistics
+28. Moments, skewness, kurtosis, entropy and quantiles
+29. Discrete and continuous distributions
+30. The central limit theorem
+31. Hypothesis tests and p-values on ledger data
+32. Real-time ledger analytics with streaming statistics
+33. Derivatives, gradients, Jacobians, Hessians and automatic differentiation
+34. Taylor series and Fourier transforms
+35. Optimization: loss functions, gradient descent and linear regression
+
+**Part 5: ML for GL**
+
+36. Time series: forecasting balances, statements and spend
+37. Anomaly detection in journal entries
+38. Neural networks
+39. Training and predicting with deep learning on GL data
+40. NLP for GL
+41. Transformers and LLMs for finance text
+42. Graph analytics in Neo4j
+
+**Appendix:** the same ledger in Julia

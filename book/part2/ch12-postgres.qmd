@@ -1,0 +1,924 @@
+# Moving the ledger from SQLite to Postgres with SQLAlchemy {#sec-ch12}
+
+**In this chapter**
+
+- Why companies run their ledger on a database server like Postgres.
+- How to install Postgres, and how a database URL tells Python where the data lives.
+- How SQLAlchemy describes our tables once and creates them on SQLite or Postgres.
+- How the database protects the ledger with constraints and transactions.
+- How to move Part 1's SQLite data to Postgres, and read it back with pandas.
+
+## One file, five accountants
+
+In @sec-ch09 we saved Riverbend's ledger in one SQLite file. For one
+person on one laptop, that works very well.
+
+Now imagine month-end close at Riverbend. Five people work at the same
+time. Two accountants post accruals. The AR clerk posts receipts. The
+controller runs the trial balance every hour. An auditor reads last
+year's entries. Everyone opens the same file on a shared drive.
+
+SQLite allows only one writer at a time. When two people save at the
+same moment, one of them waits, or gets a "database is locked" error.
+A shared drive makes it worse, because network file locking is not
+reliable. A team can lose half a day of entries this way, two
+days before a board meeting.
+
+Real companies solve this with a **database server**: a program that
+runs on its own machine, holds the data, and lets many users connect
+over the network at once. In this chapter we move our ledger to the
+most popular open source database server, **Postgres** (also called
+PostgreSQL). And we do it in a way that keeps the same Python code
+working on SQLite too.
+
+## Why Postgres?
+
+| Need | SQLite | Postgres |
+|------|--------|----------|
+| Where the data lives | One file on your disk | A server, on your laptop or in the cloud |
+| Many users writing at once | One writer at a time | Hundreds of users at once |
+| Exact money type | No; we stored whole cents | Yes: `NUMERIC(18,2)` |
+| Users, roles and permissions | No; anyone with the file can read it | Yes: who can read, write or change each table |
+| Foreign keys | Only after `PRAGMA foreign_keys = ON` | Always on |
+| Backups | Copy the file | `pg_dump`, continuous backups, point-in-time recovery |
+| Typical use | Phones, apps, learning, one person | Company systems, websites, ERPs |
+| Cost | Free | Free and open source |
+
+Four points from this table matter most for a ledger:
+
+- **Many users at once.** Postgres lets many people read and write at
+  the same time. Each one sees a consistent picture of the data.
+- **A real `NUMERIC` type.** Postgres stores decimal numbers exactly.
+  No float errors, and no need for the "cents" trick from @sec-ch09.
+- **Roles and permissions.** The AR clerk may insert receipts but not
+  delete journal lines. The auditor may read everything but change
+  nothing. The database itself enforces this.
+- **It is what companies run.** Many ERPs, data warehouses and finance
+  tools run on Postgres or speak its SQL. Cloud providers offer it as a
+  managed service. What you learn here works at your job.
+
+## Installing Postgres
+
+You need a running Postgres server for this chapter. There are three
+common ways to get one. Pick the one that fits you.
+
+**Option 1: Docker.** If you have Docker installed, one command starts a
+Postgres 16 server with a user, a password and an empty database:
+
+```bash
+docker run --name gl-postgres \
+  -e POSTGRES_USER=gl -e POSTGRES_PASSWORD=gl -e POSTGRES_DB=riverbend \
+  -p 5432:5432 -d postgres:16
+```
+
+- `--name gl-postgres` gives the container a name, so you can stop it
+  with `docker stop gl-postgres` and start it again later.
+- The three `-e` settings create the user `gl`, with password `gl`, and
+  a database called `riverbend`.
+- `-p 5432:5432` opens port 5432, the standard Postgres port, on your
+  computer.
+
+**Option 2: the installer.** Download the installer for Windows or
+macOS from the official Postgres website, or use your Linux package
+manager (`sudo apt install postgresql` on Ubuntu). Then create a user
+and a database:
+
+```bash
+sudo -u postgres psql -c "CREATE USER gl WITH PASSWORD 'gl';"
+sudo -u postgres psql -c "CREATE DATABASE riverbend OWNER gl;"
+```
+
+**Option 3: a managed cloud database.** Amazon RDS, Google Cloud SQL,
+Azure Database for PostgreSQL, Supabase and Neon all run Postgres for
+you. They give you a host name, a user and a password. This is what
+most companies use in production, because the provider handles
+backups and updates.
+
+You also need the Python driver for Postgres, `psycopg` (version 3).
+A **driver** is the small library that lets Python talk to one kind of
+database. SQLAlchemy came with `erp_gl` in @sec-ch03. The driver is an
+optional extra, so install it once, in the project folder:
+
+```bash
+pip install -e ".[postgres]"
+```
+
+::: {.callout-note title="No Postgres? No problem"}
+Every code cell in this chapter runs on SQLite too. If the environment
+variable `GL_DATABASE_URL` is not set, the chapter uses a SQLite file in
+a temporary folder. You can read the whole chapter now, and run it
+again on Postgres later.
+:::
+
+## The database URL
+
+How does Python know which database to use? With one string, the
+**database URL**. It has the same shape for every database:
+
+```text
+dialect+driver://user:password@host:port/database
+```
+
+| Part | Example | Meaning |
+|------|---------|---------|
+| dialect | `postgresql` | The kind of database |
+| driver | `psycopg` | The Python library that talks to it |
+| user:password | `gl:gl` | Who we log in as |
+| host:port | `localhost:5432` | Where the server runs (5432 is the default port) |
+| database | `riverbend` | Which database on that server |
+
+Two examples:
+
+```text
+postgresql+psycopg://gl:gl@localhost/riverbend
+sqlite:////home/me/gl/riverbend.db
+```
+
+The SQLite URL has no user, password or host, because SQLite is only
+a file. After `sqlite:///` comes the file path.
+
+### Keep passwords out of your code
+
+The URL contains a password. **Never write a real password in your
+code**. Code ends up in Git, in emails, in screenshots and in YouTube
+videos. Instead, put the URL in an **environment variable**: a named
+value that your operating system gives to every program you start.
+
+```bash
+# macOS and Linux
+export GL_DATABASE_URL="postgresql+psycopg://gl:gl@localhost/riverbend"
+
+# Windows PowerShell
+$env:GL_DATABASE_URL = "postgresql+psycopg://gl:gl@localhost/riverbend"
+```
+
+The password `gl` is fine for a practice database on your own laptop.
+For a real company database, the password comes from a secret store
+(such as AWS Secrets Manager or a CI secret), never from a file in
+Git. The website build of this book uses the same idea: GitHub Actions
+starts a Postgres server and sets `GL_DATABASE_URL` for us.
+
+Our code reads the variable, and falls back to a SQLite file if it is
+not set:
+
+```{python}
+import os
+import tempfile
+from sqlalchemy import create_engine
+
+workdir = tempfile.mkdtemp()
+url = os.environ.get("GL_DATABASE_URL", f"sqlite:///{workdir}/riverbend.db")
+engine = create_engine(url)
+
+print("Database:", engine.dialect.name)
+print("URL:     ", engine.url.render_as_string(hide_password=True))
+```
+
+The **engine** is SQLAlchemy's connection to one database. It keeps a
+small pool of open connections and reuses them. We create it once and
+use it everywhere. Notice `hide_password=True`. Even when we print the
+URL, the password shows as `***`.
+
+## SQLAlchemy: one description, many databases
+
+**SQLAlchemy** is the most used database library in Python. It has two
+layers:
+
+- **Core** builds SQL statements from Python objects, and runs them.
+- **ORM** (Object Relational Mapper) maps Python classes to tables.
+  One class is one table. One object is one row.
+
+The best part: we describe our tables once, in Python. SQLAlchemy
+writes the right SQL for each database. SQLite and Postgres have small
+differences in their SQL. SQLAlchemy hides them for us.
+
+```{mermaid}
+%%| label: fig-sqlalchemy-layers
+%%| fig-cap: "Our code talks to SQLAlchemy only. The database URL decides whether the data goes to a SQLite file or a Postgres server."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    APP["Our code<br/>erp_gl.db, pandas"] --> ORM["SQLAlchemy ORM<br/>Account, JournalHeader, JournalLine"]
+    ORM --> ENG["Engine<br/>from GL_DATABASE_URL"]
+    ENG --> D1["SQLite dialect<br/>sqlite3 driver"]
+    ENG --> D2["Postgres dialect<br/>psycopg driver"]
+    D1 --> F[("riverbend.db<br/>one file")]
+    D2 --> S[("Postgres server<br/>many users")]
+```
+
+There is one small extra for SQLite. In @sec-ch09 we learned that
+SQLite does not check foreign keys unless we turn them on with a
+pragma. SQLAlchemy lets us run that pragma on every new connection
+with an **event listener**: a function SQLAlchemy calls when something
+happens. Postgres always checks foreign keys, so it needs nothing.
+
+```{python}
+from sqlalchemy import event
+
+if engine.dialect.name == "sqlite":
+    @event.listens_for(engine, "connect")
+    def foreign_keys_on(dbapi_connection, connection_record):
+        dbapi_connection.execute("PRAGMA foreign_keys = ON")
+```
+
+## Our tables as Python classes
+
+The file `src/erp_gl/db.py` describes the ledger tables. Let's walk
+through it. Each class inherits from `Base`, and each column is a
+`mapped_column`.
+
+```python
+class Base(DeclarativeBase):
+    pass
+
+class Account(Base):
+    __tablename__ = "account"
+    number: Mapped[str] = mapped_column(String(10), primary_key=True)
+    name: Mapped[str] = mapped_column(String(100))
+    type: Mapped[str] = mapped_column(String(10))
+    active: Mapped[bool] = mapped_column(default=True)
+    __table_args__ = (CheckConstraint(
+        "type IN ('asset','liability','equity','revenue','expense')", name="ck_account_type"),)
+```
+
+This is the same `account` table as in @sec-ch09, with a few new
+details:
+
+- `Mapped[str]` means the column must have a value (`NOT NULL`).
+  `Mapped[str | None]` means it may be empty. The Python type hint
+  becomes the database rule.
+- `String(10)` becomes `VARCHAR(10)`: text of at most 10 characters.
+- `active` is a real `BOOLEAN` in Postgres. SQLite still stores 1 or 0,
+  and SQLAlchemy converts it back to `True` or `False` for us.
+- The CHECK constraint now has a **name**, `ck_account_type`. When it
+  fails, the error message tells us which rule broke.
+
+Next, two tables for the "where" of every entry. A **business unit**
+is one legal company or division with its own ledger and currency.
+Riverbend US is `US01`. In @sec-ch17 we add a Canadian unit.
+
+```python
+class BusinessUnit(Base):
+    __tablename__ = "business_unit"
+    code: Mapped[str] = mapped_column(String(10), primary_key=True)
+    name: Mapped[str] = mapped_column(String(100))
+    currency: Mapped[str] = mapped_column(String(3), default="USD")
+
+class FiscalPeriod(Base):
+    __tablename__ = "fiscal_period"
+    business_unit: Mapped[str] = mapped_column(ForeignKey("business_unit.code"), primary_key=True)
+    period: Mapped[str] = mapped_column(String(7), primary_key=True)    # '2025-01'
+    status: Mapped[str] = mapped_column(String(6), default="open")
+```
+
+Each business unit closes its own periods, so the primary key of
+`fiscal_period` is two columns: the unit and the period. The US unit
+can close January while Canada is still working on it.
+
+### Header and lines
+
+The journal header gets one important change compared to @sec-ch09:
+
+```python
+class JournalHeader(Base):
+    __tablename__ = "journal_header"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    business_unit: Mapped[str] = mapped_column(ForeignKey("business_unit.code"))
+    entry_id: Mapped[int] = mapped_column(Integer)          # the id inside the unit's ledger
+    entry_date: Mapped[date] = mapped_column(Date)
+    period: Mapped[str] = mapped_column(String(7))
+    description: Mapped[str] = mapped_column(String(200))
+    source: Mapped[str] = mapped_column(String(20))
+    reference: Mapped[str | None] = mapped_column(String(40))
+    status: Mapped[str] = mapped_column(String(10))
+    lines: Mapped[list["JournalLine"]] = relationship(back_populates="header",
+                                                      cascade="all, delete-orphan",
+                                                      order_by="JournalLine.line_no")
+    __table_args__ = (UniqueConstraint("business_unit", "entry_id"),)
+```
+
+- `id` is a **surrogate key**: a number the database gives each row,
+  with no business meaning. Postgres counts it up by itself, using a
+  **sequence** (a counter object inside the database).
+- `entry_id` is the number the ledger uses. Two business units may
+  both have an entry 159, so `entry_id` alone is not unique. The
+  `UniqueConstraint("business_unit", "entry_id")` says the *pair* must be
+  unique.
+- `entry_date` is now a real `DATE`, not text.
+- `lines` is a **relationship**. It is not a column. It lets us write
+  `header.lines` in Python and get the line objects. `cascade` means:
+  when we save a header, save its lines too.
+
+```python
+class JournalLine(Base):
+    __tablename__ = "journal_line"
+    header_id: Mapped[int] = mapped_column(ForeignKey("journal_header.id"), primary_key=True)
+    line_no: Mapped[int] = mapped_column(Integer, primary_key=True)
+    account: Mapped[str] = mapped_column(ForeignKey("account.number"))
+    department: Mapped[str | None] = mapped_column(String(10))
+    location: Mapped[str | None] = mapped_column(String(10))
+    debit: Mapped[Decimal] = mapped_column(Numeric(18, 2), default=Decimal("0"))
+    credit: Mapped[Decimal] = mapped_column(Numeric(18, 2), default=Decimal("0"))
+    memo: Mapped[str | None] = mapped_column(String(200))
+    header: Mapped[JournalHeader] = relationship(back_populates="lines")
+    __table_args__ = (
+        CheckConstraint("debit >= 0 AND credit >= 0", name="ck_no_negative"),
+        CheckConstraint("debit = 0 OR credit = 0", name="ck_one_side"),
+    )
+```
+
+Two things to notice here.
+
+First, money is `Numeric(18, 2)`, and Python gets a `Decimal` back. No
+more cents. Second, there are two CHECK constraints:
+
+- `ck_no_negative`: no negative amounts, as in @sec-ch09.
+- `ck_one_side`: a line is a debit **or** a credit, never both. This
+  is the rule from the first exercise of @sec-ch09, now part of the
+  schema.
+
+Finally, two small tables used by later chapters: `party` holds the
+customers and suppliers from @sec-ch11, and `exchange_rate` holds
+currency rates for @sec-ch17.
+
+```python
+class Party(Base):
+    __tablename__ = "party"
+    party_id: Mapped[str] = mapped_column(String(20), primary_key=True)
+    name: Mapped[str] = mapped_column(String(100))
+    kind: Mapped[str] = mapped_column(String(10))      # customer or supplier
+
+class ExchangeRate(Base):
+    __tablename__ = "exchange_rate"
+    rate_date: Mapped[date] = mapped_column(Date, primary_key=True)
+    from_currency: Mapped[str] = mapped_column(String(3), primary_key=True)
+    to_currency: Mapped[str] = mapped_column(String(3), primary_key=True)
+    rate: Mapped[Decimal] = mapped_column(Numeric(18, 6))
+```
+
+Here is the whole model as a diagram.
+
+```{mermaid}
+%%| label: fig-db-erd
+%%| fig-cap: "The tables in erp_gl.db. A business unit owns periods and journal headers. One header has one or more lines. Every line points to one account."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+erDiagram
+    business_unit ||--o{ fiscal_period : "closes"
+    business_unit ||--o{ journal_header : "owns"
+    journal_header ||--|{ journal_line : "has"
+    account ||--o{ journal_line : "is used by"
+    business_unit {
+        VARCHAR code PK
+        VARCHAR name
+        VARCHAR currency
+    }
+    fiscal_period {
+        VARCHAR business_unit PK, FK
+        VARCHAR period PK
+        VARCHAR status
+    }
+    journal_header {
+        INTEGER id PK
+        VARCHAR business_unit FK
+        INTEGER entry_id
+        DATE entry_date
+        VARCHAR period
+        VARCHAR description
+        VARCHAR source
+        VARCHAR reference
+        VARCHAR status
+    }
+    journal_line {
+        INTEGER header_id PK, FK
+        INTEGER line_no PK
+        VARCHAR account FK
+        VARCHAR department
+        VARCHAR location
+        NUMERIC debit
+        NUMERIC credit
+        VARCHAR memo
+    }
+    account {
+        VARCHAR number PK
+        VARCHAR name
+        VARCHAR type
+        BOOLEAN active
+    }
+    party {
+        VARCHAR party_id PK
+        VARCHAR name
+        VARCHAR kind
+    }
+    exchange_rate {
+        DATE rate_date PK
+        VARCHAR from_currency PK
+        VARCHAR to_currency PK
+        NUMERIC rate
+    }
+```
+
+### The SQL that SQLAlchemy writes
+
+We never wrote a `CREATE TABLE` statement in `db.py`. SQLAlchemy writes
+it for us, in the right dialect. We can ask it to show us. Here is the
+`journal_line` table, written once for SQLite and once for Postgres:
+
+```{python}
+from sqlalchemy.dialects import postgresql, sqlite
+from sqlalchemy.schema import CreateTable
+from erp_gl import db
+
+for dialect in (sqlite.dialect(), postgresql.dialect()):
+    ddl = str(CreateTable(db.JournalLine.__table__).compile(dialect=dialect))
+    print(f"-- {dialect.name}", ddl.strip(), sep="\n", end="\n\n")
+```
+
+For this table the two statements are the same, because SQLAlchemy
+picked types that both databases understand. Where the databases do
+differ, for example in how they store `True` and `False` or how they
+count new ids, SQLAlchemy handles it for us. That is the point: we
+describe the table once.
+
+### How big can a NUMERIC(18,2) be?
+
+`NUMERIC(18, 2)` means 18 digits in total, and 2 of them after the
+decimal point. That leaves 16 digits before the point. The largest
+value is:
+
+$$
+\max = 10^{p-s} - 10^{-s} = 10^{16} - 0.01
+$$
+
+- $p = 18$ is the **precision**: the total number of digits.
+- $s = 2$ is the **scale**: the digits after the decimal point.
+- $10^{-s} = 0.01$ is the smallest step, one cent.
+
+```{python}
+from decimal import Decimal
+
+p, s = 18, 2
+largest = Decimal(10) ** (p - s) - Decimal(10) ** -s
+print(f"Largest NUMERIC(18,2): {largest:,}")
+```
+
+That is almost ten quadrillion dollars, far more than any company's
+ledger. Every value is exact to the cent. Exchange rates need more
+digits after the point, so `exchange_rate.rate` uses `NUMERIC(18, 6)`.
+
+## Creating the schema
+
+The **schema** is the set of tables, columns and rules in a database.
+`create_schema()` creates all our tables. With `drop_first=True` it
+deletes them first, so you can run this chapter again and again from a
+clean start.
+
+```python
+def create_schema(engine, drop_first: bool = False) -> None:
+    if drop_first:
+        Base.metadata.drop_all(engine)
+    Base.metadata.create_all(engine)
+```
+
+`Base.metadata` knows every class that inherits from `Base`. It also
+knows the foreign keys, so it creates parent tables before child tables
+and drops them in the reverse order.
+
+::: {.callout-warning title="drop_first deletes data"}
+`drop_first=True` deletes every table and every row in them. We use it
+here because this is a practice database. Never point it at a real
+company database.
+:::
+
+```{python}
+from sqlalchemy import inspect
+
+db.create_schema(engine, drop_first=True)
+print("Tables:", sorted(inspect(engine).get_table_names()))
+```
+
+## Moving Part 1's data to the new database
+
+In @sec-ch09 we saved Riverbend's year in a SQLite file with the
+`store` module. That file uses the old tables, with money in cents. Our
+job now is the same job every company faces when it changes systems:
+a **data migration**. We move the data to the new database without
+losing a cent.
+
+We do it in two steps:
+
+```{mermaid}
+%%| label: fig-migration
+%%| fig-cap: "Two steps to move Part 1's ledger. First change the table design inside SQLite, then copy the tables to the target database."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    A[("part1.db<br/>store.py tables<br/>money in cents")] -- "store.load_ledger()<br/>db.save_ledger()" --> B[("staging.db<br/>db.py tables<br/>NUMERIC money")]
+    B -- "copy_database()" --> C[("Target database<br/>from GL_DATABASE_URL")]
+```
+
+First, we need Part 1's file. We rebuild it here with the same code as
+@sec-ch09, so the chapter runs on its own.
+
+::: {.callout-note title="This is sample data"}
+Riverbend Coffee Roasters is not a real company. `build_sample_ledger()`
+creates one year of entries with numpy and Faker and a fixed seed. It
+mimics a real small business: daily cafe sales that rise on weekends and
+in winter, an online store that grows each month, payroll twice a month,
+bills on the 1st and wholesale customers who pay about 30 days later.
+A real migration moves real entries in exactly the same way.
+:::
+
+```{python}
+from erp_gl import store
+from erp_gl.sample_data import build_sample_ledger
+
+part1_path = f"{workdir}/part1.db"
+con = store.connect(part1_path)
+store.save_ledger(build_sample_ledger(), con)
+con.close()
+print("Part 1 file ready:", part1_path.split("/")[-1])
+```
+
+**Step 1: change the table design.** We read the old file into a
+`Ledger` object with `store.load_ledger()`, then write it into a new
+SQLite file that uses the `db.py` tables. A **session** is SQLAlchemy's
+unit of work: we add objects to it, and it saves them in one
+transaction when we commit.
+
+```{python}
+from sqlalchemy.orm import Session
+
+con = store.connect(part1_path)
+gl = store.load_ledger(con)
+con.close()
+
+staging_url = f"sqlite:///{workdir}/staging.db"
+staging = create_engine(staging_url)
+db.create_schema(staging, drop_first=True)
+with Session(staging) as session:
+    written = db.save_ledger(gl, session)
+staging.dispose()
+print(f"Entries written to the staging file: {written:,}")
+```
+
+`save_ledger()` adds the business unit, the accounts and the periods,
+then one `JournalHeader` per entry with its lines, and commits once at
+the end. If anything fails in the middle, nothing is saved.
+
+**Step 2: copy the tables.** `copy_database()` reads every table from
+the source URL and inserts the rows into the target URL. It goes
+through the tables in a safe order: parents (`business_unit`,
+`account`) before children (`journal_header`, then `journal_line`).
+Otherwise the foreign keys would refuse the child rows.
+
+```{python}
+counts = db.copy_database(staging_url, url)
+for table, n in counts.items():
+    print(f"{table:<15} {n:>6,} rows")
+```
+
+If the target is Postgres, `copy_database()` does one more thing at the
+end. Here are the two lines:
+
+```python
+d.exec_driver_sql("SELECT setval(pg_get_serial_sequence('journal_header','id'), "
+                  "(SELECT max(id) FROM journal_header))")
+```
+
+In plain words: Postgres gives each new header an `id` from a counter,
+the sequence. Normally the counter moves forward every time Postgres
+creates an id. But we copied the old ids ourselves, so the counter
+never moved. It still says "the next id is 1". The first new entry
+after the migration would get id 1, which already exists, and the
+insert would fail with a "duplicate key" error. `setval` moves the
+counter to the highest id we copied. The next entry gets the next free
+number. SQLite does not have this problem, because it looks at the
+highest existing id each time.
+
+Let's prove it. We add one new header and see which `id` it gets.
+
+```{python}
+from datetime import date
+from sqlalchemy import func, select
+
+with Session(engine) as session:
+    max_id = session.scalar(select(func.max(db.JournalHeader.id)))
+    new = db.JournalHeader(business_unit="US01", entry_id=990001, entry_date=date(2026, 1, 2),
+                           period="2026-01", description="First entry after migration",
+                           source="GL", reference="MIG-TEST", status="draft")
+    session.add(new)
+    session.flush()                 # send the INSERT, so the database picks the id
+    print(f"Highest copied id: {max_id:,}  ->  new header id: {new.id:,}")
+    session.rollback()              # this was only a test, so undo it
+```
+
+The new header got the next free number. The migration is complete.
+
+## Reading the ledger back
+
+Now we read from whatever database `GL_DATABASE_URL` points to.
+`load_ledger()` does the reverse of `save_ledger()`: it builds a
+`Ledger` object from the tables. Then we compare its trial balance with
+the one from Part 1.
+
+```{python}
+with Session(engine) as session:
+    gl_db = db.load_ledger(session, business_unit="US01")
+
+tb_part1 = gl.trial_balance()
+tb_db = gl_db.trial_balance()
+print("Database:", engine.dialect.name)
+print("Entries:", f"{len(gl.entries):,} in Part 1,", f"{len(gl_db.entries):,} loaded back")
+print("Trial balances identical:", tb_part1.equals(tb_db))
+```
+
+Every entry and every cent made the trip. This kind of check is not
+optional in a real migration. In practice, the auditors ask for a
+trial balance from the old system and one from the new system, side by
+side, and they want them to match to the cent.
+
+### Let the database do the math
+
+`load_ledger()` pulls every line into Python. For a big ledger that is
+slow. Often it is better to let the database add up the numbers and
+send back only the result. `trial_balance_sql()` does this with a
+SQLAlchemy query. It becomes one `SELECT ... GROUP BY` in SQL.
+
+```python
+def trial_balance_sql(session, business_unit="US01"):
+    net = func.sum(JournalLine.debit - JournalLine.credit)
+    stmt = (select(JournalLine.account, Account.name, net.label("net"))
+            .join(JournalHeader).join(Account)
+            .where(JournalHeader.business_unit == business_unit)
+            .group_by(JournalLine.account, Account.name)
+            .order_by(JournalLine.account))
+    return session.execute(stmt).all()
+```
+
+```{python}
+import pandas as pd
+
+with Session(engine) as session:
+    rows = db.trial_balance_sql(session)
+tb_sql = pd.DataFrame(rows, columns=["account", "name", "net"])
+print("Type of 'net':", type(tb_sql.net.iloc[0]).__name__)
+print("Total of all accounts:", tb_sql.net.sum())
+tb_sql.head(6)
+```
+
+The `net` column comes back as `Decimal`, exact to the cent, from both
+databases. The total of all accounts is zero, because debits equal
+credits.
+
+## The database guards the ledger
+
+Our Python classes check every entry before posting. But people also
+reach the database in other ways: a quick script, a database tool, a
+data load from another system. The rules inside the database protect
+the ledger in all of these cases.
+
+### A constraint failure
+
+Let's try to save a line that is a debit **and** a credit at the same
+time. The `ck_one_side` constraint should stop it. SQLAlchemy raises an
+`IntegrityError`, and we catch it like any Python exception.
+
+```{python}
+from sqlalchemy.exc import IntegrityError
+
+def first_line(err):
+    return str(err.orig).splitlines()[0]
+
+with Session(engine) as session:
+    header_id = session.scalar(select(func.min(db.JournalHeader.id)))
+    session.add(db.JournalLine(header_id=header_id, line_no=99, account="6200",
+                               debit=Decimal("100.00"), credit=Decimal("100.00")))
+    try:
+        session.commit()
+    except IntegrityError as err:
+        session.rollback()
+        print("Refused:", first_line(err))
+```
+
+The error message names the rule: `ck_one_side`. SQLite and Postgres
+word the message differently, but both refuse the row.
+
+### A transaction rollback
+
+Now the example from @sec-ch09, written with the ORM. A utilities bill
+has two lines. The second line uses account 6250, which does not
+exist. The header and the first line are fine on their own.
+
+```{python}
+bill = db.JournalHeader(business_unit="US01", entry_id=900001, entry_date=date(2025, 3, 28),
+                        period="2025-03", description="Utilities bill", source="AP",
+                        reference="INV-88214", status="posted")
+bill.lines = [db.JournalLine(line_no=1, account="6200", debit=Decimal("4310.00")),
+              db.JournalLine(line_no=2, account="6250", credit=Decimal("4310.00"))]
+try:
+    with Session(engine) as session, session.begin():
+        session.add(bill)
+except IntegrityError as err:
+    print("Rolled back:", first_line(err))
+
+with Session(engine) as session:
+    saved = session.scalar(select(func.count()).select_from(db.JournalHeader)
+                           .where(db.JournalHeader.entry_id == 900001))
+print("Headers saved for entry 900001:", saved)
+```
+
+`session.begin()` starts a transaction. When the block ends without an
+error, SQLAlchemy commits. When an error happens, it rolls back
+everything in the block. The header was valid, but it was not saved,
+because its line was not. The ledger never holds half an entry.
+
+```{mermaid}
+%%| label: fig-orm-transaction
+%%| fig-cap: "What happens in the database when one line of an entry breaks a rule."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+sequenceDiagram
+    participant P as Python
+    participant S as Session
+    participant DB as Database
+    P->>S: session.begin()
+    P->>S: add(header with 2 lines)
+    S->>DB: INSERT journal_header
+    DB-->>S: ok, new id
+    S->>DB: INSERT journal_line 1 (6200)
+    DB-->>S: ok
+    S->>DB: INSERT journal_line 2 (6250)
+    DB-->>S: error: account 6250 does not exist
+    S->>DB: ROLLBACK
+    S-->>P: IntegrityError
+```
+
+## Monthly summary with pandas
+
+`pandas.read_sql` accepts a SQLAlchemy engine and a query. It returns
+a DataFrame, on any database. Let's ask for revenue and expenses per
+month. We write the SQL as plain text this time, because it reads well
+and runs the same on SQLite and Postgres.
+
+```{python}
+from sqlalchemy import text
+
+monthly_sql = text("""
+    SELECT h.period, a.type, SUM(l.credit - l.debit) AS amount
+    FROM journal_line l
+    JOIN journal_header h ON h.id = l.header_id
+    JOIN account a ON a.number = l.account
+    WHERE a.type IN ('revenue', 'expense') AND h.business_unit = :bu
+    GROUP BY h.period, a.type
+    ORDER BY h.period
+""")
+monthly = pd.read_sql(monthly_sql, engine, params={"bu": "US01"})
+monthly["amount"] = monthly.amount.astype(float)
+summary = monthly.pivot(index="period", columns="type", values="amount")
+summary["expense"] = -summary.expense          # show costs as positive numbers
+summary["profit"] = summary.revenue - summary.expense
+summary[["revenue", "expense", "profit"]].round(0).head()
+```
+
+Two details:
+
+- `:bu` is a **bound parameter**, the SQLAlchemy version of the `?` mark
+  from @sec-ch09. The value is sent separately, which keeps us safe
+  from SQL injection.
+- `astype(float)` turns the exact `Decimal` values into floats for
+  charting. That is fine for a picture. For the books, we keep
+  `Decimal`.
+
+```{python}
+#| label: fig-monthly-pnl
+#| fig-cap: "Riverbend's revenue, expenses and profit per month in 2025, computed by the database and read with pandas.read_sql (sample data)."
+import matplotlib.pyplot as plt
+
+fig, ax = plt.subplots(figsize=(8, 4))
+x = range(len(summary))
+ax.bar([i - 0.2 for i in x], summary.revenue, width=0.4, color="#3b7d6e", label="Revenue")
+ax.bar([i + 0.2 for i in x], summary.expense, width=0.4, color="#c8a27c", label="Expenses")
+ax.plot(list(x), summary.profit, color="#6f4e37", marker="o", linewidth=2, label="Profit")
+ax.axhline(0, color="grey", linewidth=0.8)
+ax.set_xticks(list(x), summary.index, rotation=45)
+ax.set_xlabel("Period")
+ax.set_ylabel("USD")
+ax.set_title(f"Monthly profit and loss, read from {engine.dialect.name}")
+ax.yaxis.set_major_formatter(lambda v, _: f"${v/1000:,.0f}k")
+ax.legend(ncols=3, loc="upper center")
+ax.margins(y=0.15)
+plt.tight_layout()
+plt.show()
+```
+
+The chart title shows which database answered. Run the chapter with
+and without `GL_DATABASE_URL`, and you get the same chart from two
+different databases.
+
+## In the real world: roles and backups
+
+Two features of a database server matter a lot in finance, and SQLite
+has neither.
+
+**Roles and permissions.** A **role** is a user or a group of users in
+Postgres. You **grant** each role only the rights it needs. Here is how
+a company might set up Riverbend's database. You do not need to run
+this now.
+
+```sql
+CREATE ROLE auditor LOGIN PASSWORD '...';
+GRANT SELECT ON ALL TABLES IN SCHEMA public TO auditor;            -- read only
+
+CREATE ROLE ar_clerk LOGIN PASSWORD '...';
+GRANT SELECT ON account, business_unit, fiscal_period TO ar_clerk;
+GRANT SELECT, INSERT ON journal_header, journal_line TO ar_clerk;   -- no UPDATE, no DELETE
+```
+
+The auditor can read everything and change nothing. The AR clerk can
+add entries but never change or delete a posted one. This matches the
+rule from @sec-ch08: we never delete a posted entry, we reverse it.
+Now the database enforces it too.
+
+**Backups.** `pg_dump` writes the whole database to one file, and
+`pg_restore` reads it back:
+
+```bash
+pg_dump -h localhost -U gl -F c -f riverbend-2025-12-31.dump riverbend
+pg_restore -h localhost -U gl -d riverbend_restore riverbend-2025-12-31.dump
+```
+
+Managed cloud databases go further. They keep continuous backups, so you
+can restore the database as it was at, for example, 14:05 yesterday,
+just before someone ran the wrong script.
+
+## Postgres stays the system of record
+
+Later in this book, when we study graph analytics, we copy the ledger
+into **Neo4j**, a graph database. A graph database is very good at
+questions like "which suppliers and customers are connected through the
+same accounts?". But that copy is only for analysis. Postgres stays the
+**system of record**: the one official place where the ledger lives,
+and the source every other copy is built from. When the copy and
+Postgres disagree, Postgres wins.
+
+::: {.callout-warning title="Common mistakes"}
+- **Putting the password in the code.** Read the URL from
+  `GL_DATABASE_URL` or a secret store.
+- **Using float for money.** Use `Numeric(18, 2)` in the schema and
+  `Decimal` in Python. Turn values into float only for charts.
+- **Forgetting the sequence after copying ids.** The next insert fails
+  with "duplicate key". `copy_database()` resets it for you.
+- **Running `drop_first=True` on a real database.** It deletes all
+  tables.
+- **Assuming SQLite checks foreign keys.** It does not, unless you turn
+  them on for every connection.
+:::
+
+## Summary
+
+- Postgres is a database server. Many users can work at once, money is
+  stored exactly with `NUMERIC`, and roles control who can do what.
+- A **database URL** says which database to use. We read it from the
+  `GL_DATABASE_URL` environment variable and never write passwords in
+  code.
+- **SQLAlchemy** ORM classes describe our tables once. The same code
+  creates and uses them on SQLite and Postgres.
+- `NUMERIC(18,2)` stores values up to $10^{16} - 0.01$, exact to the
+  cent.
+- `create_schema`, `save_ledger`, `load_ledger` and `trial_balance_sql`
+  write and read the ledger. `copy_database` moves all tables to a new
+  database, and resets the Postgres sequence.
+- CHECK constraints, foreign keys and transactions protect the ledger
+  even when someone skips our Python code.
+- `pandas.read_sql` turns any query into a DataFrame, on any database.
+
+## Try it yourself
+
+1. Start Postgres with Docker, set `GL_DATABASE_URL`, and run this
+   chapter again. Does the title of @fig-monthly-pnl change?
+2. Open the database with `psql` (`psql -h localhost -U gl riverbend`)
+   or a free tool such as DBeaver. Write a query that lists the ten
+   largest journal lines of the year.
+3. Save the eight wholesale customers from @sec-ch11 into the `party`
+   table with a session. Then read them back with `pandas.read_sql`.
+4. Write the monthly summary query again with SQLAlchemy Core
+   (`select`, `func.sum`, `group_by`) instead of a text query, like
+   `trial_balance_sql()` does.
+
+## Words to remember
+
+| Word | Meaning |
+|------|---------|
+| Database server | A program on its own machine that holds data and lets many users connect at once |
+| Postgres | A popular open source database server, also called PostgreSQL |
+| Driver | A small library that lets Python talk to one kind of database, such as psycopg |
+| Database URL | One string that says which database to use, where it is and how to log in |
+| Environment variable | A named value the operating system gives to programs, used to keep secrets out of code |
+| SQLAlchemy | A Python library that talks to many databases with the same code |
+| ORM | Object Relational Mapper: Python classes that map to tables, objects that map to rows |
+| Engine | SQLAlchemy's connection to one database, with a pool of connections |
+| Session | SQLAlchemy's unit of work; it saves added objects in one transaction |
+| Schema | The set of tables, columns and rules in a database |
+| Surrogate key | A number the database gives each row, with no business meaning |
+| Sequence | A counter inside Postgres that hands out the next id |
+| NUMERIC(p, s) | An exact decimal type with p digits in total and s after the point |
+| Data migration | Moving data from an old system or database to a new one |
+| Role | A Postgres user or group, with its own permissions |
+| System of record | The one official place where data lives; all copies are built from it |

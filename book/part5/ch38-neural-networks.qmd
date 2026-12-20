@@ -1,0 +1,832 @@
+# Neural networks {#sec-ch38}
+
+**In this chapter**
+
+- What a neuron is: a weighted sum of inputs plus an activation function.
+- The three common activation functions (sigmoid, tanh and ReLU), and why a network needs them.
+- How layers of neurons make a forward pass, written in a few lines of numpy.
+- How backpropagation uses the chain rule from @sec-ch33 to find every gradient, and how gradient descent from @sec-ch35 trains the network.
+- The universal approximation theorem in plain words, and how to stop a network from learning the noise (overfitting, test sets and regularization).
+
+## "Will this invoice be paid late?"
+
+Riverbend sells roasted coffee to grocery stores and offices. Each
+wholesale invoice says "pay within 30 days". Most customers do. Some do
+not, and every late invoice is cash that Riverbend cannot use to buy
+green coffee or pay its staff.
+
+The credit controller, the person who chases unpaid invoices, has a
+feeling about which invoices will be late. "Very small invoices get
+forgotten. The customer's payables team pays them at the end of next
+month. Very big invoices from young customers are late too, because
+they do not have the cash yet. And brand new customers are always slow,
+because their system does not have us set up as a vendor."
+
+That is a lot of knowledge, but it is not a formula. If we try to write
+it as one, we get a pile of `if` statements with thresholds that we
+guess. If we try a straight line, such as the linear and logistic models
+from Part 4, we cannot even draw it: "small is bad, middle is good, big
+is bad" is not a line.
+
+In @sec-ch21 we called this kind of hidden rule the **magical
+function**: the rule exists, people learn it from experience, but nobody
+can write it down. My old Julia book explained it with three kinds of
+deposit:
+
+| Deposit | What we know | What we do |
+|---------|--------------|------------|
+| Buddy deposit (simple interest) | The formula: $P(1 + r\,t)$ | Compute it |
+| Certificate of deposit (compound interest) | The shape of the formula: $P(1 + r/n)^{n t}$ | Compute it, or fit $r$ from data as in @sec-ch35 |
+| Mutual fund | "God only knows" | Learn the rule from examples |
+
+Late invoices are a mutual fund problem. We have examples (past invoices
+and whether they were paid late), but no formula. A **neural network**
+is a flexible function with many knobs, which gradient descent can tune
+until it copies the hidden rule. This chapter builds one from scratch in
+numpy, trains it on late invoices, and then asks how flexible it really
+is.
+
+```{mermaid}
+%%| label: fig-nn-roadmap
+%%| fig-cap: "The road through this chapter. Each step reuses a tool from Part 4: the weighted sum from linear regression, the chain rule from derivatives, and gradient descent from optimization."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    N["Neuron<br/>weighted sum + activation"] --> L["Layers<br/>forward pass"]
+    L --> LOSS["Loss<br/>cross-entropy"]
+    LOSS --> BP["Backpropagation<br/>chain rule, ch 33"]
+    BP --> GD["Gradient descent<br/>ch 35"]
+    GD --> EVAL["Test set<br/>honest score"]
+    EVAL --> UAT["How flexible?<br/>universal approximation"]
+    UAT --> REG["Overfitting and<br/>regularization"]
+```
+
+## A neuron
+
+A **neuron** is the smallest part of a neural network. It does two
+things:
+
+1. It takes a **weighted sum** of its inputs, plus a starting value.
+   This is exactly the linear regression from @sec-ch35.
+2. It passes the result through a fixed curve, the **activation
+   function**, which bends it.
+
+In symbols:
+
+$$
+a = \sigma\left(w^\top x + b\right) = \sigma\left(w_1 x_1 + w_2 x_2 + \cdots + w_p x_p + b\right)
+$$
+
+- $x = (x_1, \dots, x_p)$ are the inputs, for example the invoice amount
+  and how many months the customer has bought from us.
+- $w = (w_1, \dots, w_p)$ are the **weights**. Each weight says how much
+  one input counts, and in which direction.
+- $w^\top x$ is the weighted sum $w_1 x_1 + \cdots + w_p x_p$ (the
+  $\top$ turns the column of weights into a row, as in @sec-ch35).
+- $b$ is the **bias**, the starting value. It plays the role of the
+  intercept $\beta_0$ in linear regression.
+- $\sigma$ (the Greek letter "sigma") is the activation function.
+- $a$ is the neuron's output, its **activation**.
+
+A small worked example. Take one invoice with two inputs, already scaled
+as in @sec-ch35: amount $x_1 = 1.5$ (well above average) and customer
+tenure $x_2 = -1.2$ (a young customer). Suppose the neuron has weights
+$w = (0.8, -1.1)$ and bias $b = -0.5$. Then
+
+$$
+w^\top x + b = 0.8 \times 1.5 + (-1.1) \times (-1.2) - 0.5 = 1.2 + 1.32 - 0.5 = 2.02
+$$
+
+and with the sigmoid activation (next section) $\sigma(2.02) \approx
+0.88$. This neuron says "88% chance of late". The same in Python:
+
+```{python}
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+
+COFFEE, CREMA, TEAL, ORANGE, BLUE = "#6f4e37", "#c8a27c", "#3b7d6e", "#f47230", "#257de0"
+
+def sigmoid(z):
+    return 1 / (1 + np.exp(-z))
+
+x = np.array([1.5, -1.2])      # scaled amount, scaled tenure
+w = np.array([0.8, -1.1])      # weights
+b = -0.5                       # bias
+z = w @ x + b                  # the weighted sum
+print(f"weighted sum z = {z:.2f}, activation a = sigmoid(z) = {sigmoid(z):.2f}")
+```
+
+You have met two neurons already. Linear regression in @sec-ch35 is a
+neuron with no activation at all. **Logistic regression**, a common
+model for yes or no questions, is a single neuron with the sigmoid
+activation. A buddy deposit is a neuron too: its value $1 \cdot P +
+(P\,t) \cdot r$ is a weighted sum with no bend. One neuron draws one
+straight dividing line. The power comes from putting many neurons
+together.
+
+## Activation functions
+
+Three activation functions cover almost all everyday use:
+
+$$
+\text{sigmoid}(z) = \frac{1}{1 + e^{-z}}
+\qquad
+\tanh(z) = \frac{e^{z} - e^{-z}}{e^{z} + e^{-z}}
+\qquad
+\text{ReLU}(z) = \max(0, z)
+$$
+
+- $z$ is the weighted sum that goes into the neuron.
+- $e$ is Euler's number, about 2.718, from @sec-ch33.
+- **Sigmoid** squeezes any number into the range 0 to 1, so we read it
+  as a probability. We use it for the output of a yes or no question.
+- **tanh** (the hyperbolic tangent) squeezes any number into $-1$ to
+  $1$ and is centred on zero. It works well in hidden layers of small
+  networks.
+- **ReLU** (rectified linear unit) keeps positive numbers and turns
+  negative numbers into zero. It is cheap to compute and is the default
+  in large networks.
+
+Backpropagation needs their derivatives. They are short, and two of
+them reuse the function's own output:
+
+$$
+\sigma'(z) = \sigma(z)\,\big(1 - \sigma(z)\big)
+\qquad
+\tanh'(z) = 1 - \tanh^2(z)
+\qquad
+\text{ReLU}'(z) = \begin{cases} 1 & z > 0 \\ 0 & z \le 0 \end{cases}
+$$
+
+```{python}
+#| label: fig-nn-activations
+#| fig-cap: "The three common activation functions (left) and their derivatives (right). Sigmoid and tanh flatten out for big inputs, so their slope goes to zero there. ReLU has slope 1 for every positive input."
+z = np.linspace(-5, 5, 400)
+funcs = {"sigmoid": (sigmoid(z), sigmoid(z) * (1 - sigmoid(z)), COFFEE),
+         "tanh": (np.tanh(z), 1 - np.tanh(z) ** 2, TEAL),
+         "ReLU": (np.maximum(0, z), (z > 0).astype(float), ORANGE)}
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10, 3.8))
+for name, (f, df, col) in funcs.items():
+    ax1.plot(z, f, color=col, lw=2.5, label=name)
+    ax2.plot(z, df, color=col, lw=2.5, label=name)
+ax1.set(title="Activation functions", xlabel="weighted sum z", ylabel="output", ylim=(-1.2, 2.5))
+ax2.set(title="Their derivatives (slopes)", xlabel="weighted sum z", ylabel="slope")
+for ax in (ax1, ax2):
+    ax.axhline(0, color="grey", lw=0.6)
+    ax.legend()
+plt.tight_layout()
+plt.show()
+```
+
+Why bend at all? Because without a bend, layers add nothing. Stack two
+neurons with no activation:
+
+$$
+w_2\big(w_1 x + b_1\big) + b_2 = (w_2 w_1)\,x + (w_2 b_1 + b_2)
+$$
+
+The result is again "a number times $x$ plus a number", one straight
+line. A hundred linear layers are still one linear model. The bend is
+what lets a network draw curves.
+
+## Layers and the forward pass
+
+A **layer** is a group of neurons that all read the same inputs. Our
+network has three layers:
+
+- The **input layer** is just the data: two numbers per invoice.
+- The **hidden layer** has $H$ neurons, each with its own weights. We
+  call them hidden because nobody looks at their outputs directly. A
+  neuron in a hidden layer is also called a **hidden unit**.
+- The **output layer** has one neuron with a sigmoid, which gives the
+  probability of a late payment.
+
+```{mermaid}
+%%| label: fig-nn-network
+%%| fig-cap: "Our late-invoice network with four hidden units drawn (we will use eight). Every input feeds every hidden unit, and every hidden unit feeds the output. Each arrow carries one weight."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    X1(("x1<br/>log amount")) --> H1(("h1")) & H2(("h2")) & H3(("h3")) & H4(("h4"))
+    X2(("x2<br/>tenure")) --> H1 & H2 & H3 & H4
+    H1 & H2 & H3 & H4 --> P(("p<br/>chance of late"))
+```
+
+With all weights of the hidden layer in a table $W_1$, the forward pass
+for one invoice is
+
+$$
+z_1 = W_1 x + b_1, \qquad h = \tanh(z_1), \qquad z_2 = w_2^\top h + b_2, \qquad p = \sigma(z_2)
+$$
+
+- $W_1$ is an $H \times 2$ table: one row of two weights for each hidden
+  unit. $b_1$ is a list of $H$ biases.
+- $h$ is the list of $H$ hidden activations.
+- $w_2$ is a list of $H$ output weights and $b_2$ is one number.
+- $p$ is the predicted probability that the invoice is paid late.
+
+My old Julia book wrote the general network as one long formula,
+$NN(x) = W_n\,\sigma_{n-1}\big(\cdots W_2\,\sigma_1(W_1 x + b_1) + b_2
+\cdots\big) + b_n$. A deep network just repeats "weighted sum, then
+bend" more times. Ours has one hidden layer, which is enough to learn
+a lot.
+
+In numpy we push a whole batch of invoices through at once. With one
+invoice per row of `X`, the products become `X @ W1.T`:
+
+```{python}
+def init_params(n_hidden, n_inputs=2, seed=0):
+    rng = np.random.default_rng(seed)
+    return {"W1": rng.normal(0, 1, (n_hidden, n_inputs)),     # small random start
+            "b1": np.zeros(n_hidden),
+            "w2": rng.normal(0, 1 / np.sqrt(n_hidden), n_hidden),
+            "b2": 0.0}
+
+def forward(params, X):
+    """X has one invoice per row. Returns hidden activations and probabilities."""
+    h = np.tanh(X @ params["W1"].T + params["b1"])            # hidden layer
+    p = sigmoid(h @ params["w2"] + params["b2"])              # output layer
+    return h, p
+
+params = init_params(n_hidden=8)
+X_demo = np.array([[1.5, -1.2], [0.0, 0.0], [-2.0, 1.0]])
+h_demo, p_demo = forward(params, X_demo)
+print("hidden layer shape:", h_demo.shape)
+print("chance of late (untrained):", p_demo.round(3))
+```
+
+We start the weights at small random numbers, never all at zero. If
+every hidden unit started the same, every unit would get the same
+gradient and stay the same forever. Randomness lets each unit learn a
+different part of the pattern. An untrained network gives random
+answers, as above. Training fixes that.
+
+## Sample data: wholesale invoices
+
+::: {.callout-note title="This is sample data"}
+Riverbend Coffee Roasters is not a real company. We generate 1,200
+wholesale invoices with numpy and a fixed seed. Amounts follow a
+lognormal curve around $\$2,500$, like the wholesale invoices in the
+`erp_gl` sample ledger: many medium invoices and a few big ones. Tenure
+is the number of months the customer has bought from us (1 to 60). The
+chance of a late payment follows the credit controller's three rules:
+small invoices get forgotten, big invoices strain young customers, and
+brand new customers are slow. Real accounts receivable data is noisier
+and has more columns, but it has the same shape.
+:::
+
+```{python}
+rng = np.random.default_rng(38)
+n = 1_200
+invoices = pd.DataFrame({
+    "invoice_no": [f"INV-{2001 + i}" for i in range(n)],
+    "amount": np.round(rng.lognormal(np.log(2_500), 0.75, n), 2),
+    "tenure_months": rng.integers(1, 61, n)})
+credit_room = 2_500 + 6_000 * (1 - np.exp(-invoices.tenure_months / 12))   # grows with trust
+risk = (np.maximum(np.log(invoices.amount / credit_room),        # too big for this customer
+                   1.2 * np.log(700 / invoices.amount))          # so small it gets forgotten
+        + 1.5 * np.exp(-invoices.tenure_months / 3))             # brand new customer
+invoices["late"] = (rng.random(n) < sigmoid(4 * risk + 0.3)).astype(int)
+print(f"{invoices.late.mean():.0%} of invoices were paid late")
+invoices.head(4)
+```
+
+The network never sees `credit_room` or `risk`. Those are the hidden
+rule. It only sees the amount, the tenure and the outcome, just as the
+credit controller only saw past invoices.
+
+```{python}
+#| label: fig-nn-late-data
+#| fig-cap: "Wholesale invoices by amount (log scale) and customer tenure (sample data). Orange dots were paid late. Late invoices sit on both sides: very small amounts, big amounts, and brand new customers at the bottom."
+fig, ax = plt.subplots(figsize=(7, 4.2))
+for flag, col, name in [(0, TEAL, "on time"), (1, ORANGE, "late")]:
+    part = invoices[invoices.late == flag]
+    ax.scatter(part.amount, part.tenure_months, s=9, color=col, alpha=0.7, label=name)
+ax.set_xscale("log")
+ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"${v:,.0f}"))
+ax.set(xlabel="Invoice amount (log scale)", ylabel="Customer tenure (months)",
+       title="Which wholesale invoices were paid late?")
+ax.legend(loc="upper right")
+plt.show()
+```
+
+We keep 300 invoices aside as a test set, and scale both inputs with
+the mean and standard deviation of the 900 training invoices, exactly as
+in @sec-ch35. We use the logarithm of the amount, because amounts are
+spread over a wide range and the log makes the spread even.
+
+```{python}
+features = np.column_stack([np.log(invoices.amount), invoices.tenure_months]).astype(float)
+target = invoices.late.to_numpy()
+order = rng.permutation(n)
+train_idx, test_idx = order[:900], order[900:]
+mean_f, std_f = features[train_idx].mean(axis=0), features[train_idx].std(axis=0)
+X_all = (features - mean_f) / std_f
+X_train, y_train = X_all[train_idx], target[train_idx]
+X_test, y_test = X_all[test_idx], target[test_idx]
+print(f"train {len(y_train)} invoices, test {len(y_test)} invoices")
+```
+
+## The loss: cross-entropy
+
+For a yes or no target, the usual loss is the **cross-entropy**, also
+called **log loss**. For $n$ invoices:
+
+$$
+L = -\frac{1}{n} \sum_{i=1}^{n} \Big[ y_i \log p_i + (1 - y_i) \log (1 - p_i) \Big]
+$$
+
+- $y_i$ is 1 if invoice $i$ was paid late and 0 if not.
+- $p_i$ is the network's predicted chance that it is late.
+- $\log$ is the natural logarithm.
+- For a late invoice only $-\log p_i$ counts: small when $p_i$ is near 1,
+  huge when $p_i$ is near 0. For an on-time invoice only $-\log(1 - p_i)$
+  counts. A confident wrong answer costs the most.
+
+It is the entropy idea from @sec-ch28 used as a score: how surprised
+the model is by what really happened. Two quick checks in Python. A
+model that says "50% late" for every invoice scores $\log 2 \approx
+0.693$. Always predicting the share of late invoices does a little
+better. A good model should do much better than both.
+
+```{python}
+def cross_entropy(y, p):
+    p = np.clip(p, 1e-12, 1 - 1e-12)          # avoid log(0)
+    return -np.mean(y * np.log(p) + (1 - y) * np.log(1 - p))
+
+print(f"always 50%:           {cross_entropy(y_train, np.full(len(y_train), 0.5)):.3f}")
+print(f"always the base rate: {cross_entropy(y_train, np.full(len(y_train), y_train.mean())):.3f}")
+```
+
+## Backpropagation: the chain rule, backward
+
+To train with gradient descent we need the derivative of the loss with
+respect to every weight and bias. Our small network has $8 \times 2 + 8
++ 8 + 1 = 33$ of them. Large networks have billions. In @sec-ch33 we saw
+that reverse-mode automatic differentiation finds all of them in one
+backward walk through the computation graph. For a neural network that
+walk is called **backpropagation**.
+
+@fig-nn-backprop-graph shows the graph for one invoice. The forward pass
+goes left to right. The backward pass starts at the loss and multiplies
+local derivatives right to left.
+
+```{mermaid}
+%%| label: fig-nn-backprop-graph
+%%| fig-cap: "Computation graph of the late-invoice network for one invoice. Forward: inputs to loss, left to right. Backward: each node multiplies the derivative it receives by its own local derivative and passes it on, right to left. The arrow labels show the two activation slopes."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    X(("x")) --> Z1["z1 = W1 x + b1"]
+    W1(("W1, b1")) --> Z1
+    Z1 -->|"tanh, slope 1 - h²"| H["h = tanh(z1)"]
+    H --> Z2["z2 = w2 · h + b2"]
+    W2(("w2, b2")) --> Z2
+    Z2 -->|"sigmoid, slope p (1 - p)"| P["p = σ(z2)"]
+    P --> L(("loss L"))
+    Y(("y")) --> L
+```
+
+We derive it one link at a time, for one invoice. Write $\delta$ (the
+Greek letter "delta") for "the derivative of the loss with respect to
+this value".
+
+**Step 1, output.** The loss for one invoice is $L = -[y \log p + (1-y)
+\log(1-p)]$ with $p = \sigma(z_2)$. The chain rule gives
+$\frac{\partial L}{\partial z_2} = \frac{\partial L}{\partial p} \cdot
+\sigma'(z_2)$. With $\sigma'(z_2) = p(1-p)$, almost everything cancels:
+
+$$
+\delta_2 = \frac{\partial L}{\partial z_2}
+= \left( -\frac{y}{p} + \frac{1-y}{1-p} \right) p\,(1-p)
+= p - y
+$$
+
+The error signal is just "prediction minus truth". This neat result is
+one reason sigmoid and cross-entropy are used together.
+
+**Step 2, output weights.** Since $z_2 = w_2^\top h + b_2$, each output
+weight's slope is its hidden input times $\delta_2$:
+
+$$
+\frac{\partial L}{\partial w_2} = \delta_2 \, h, \qquad \frac{\partial L}{\partial b_2} = \delta_2
+$$
+
+**Step 3, back into the hidden layer.** Each hidden unit $j$ reaches the
+loss through its weight $w_{2j}$. Then it passes through tanh, whose
+slope is $1 - h_j^2$:
+
+$$
+\delta_{1j} = \frac{\partial L}{\partial z_{1j}} = \delta_2 \, w_{2j} \, (1 - h_j^2)
+$$
+
+**Step 4, hidden weights.** Since $z_{1j} = \sum_k W_{1jk} x_k +
+b_{1j}$:
+
+$$
+\frac{\partial L}{\partial W_{1jk}} = \delta_{1j} \, x_k, \qquad \frac{\partial L}{\partial b_{1j}} = \delta_{1j}
+$$
+
+- $h_j$ is hidden unit $j$'s activation and $w_{2j}$ its output weight.
+- $W_{1jk}$ is the weight from input $k$ to hidden unit $j$.
+- The pattern repeats at every layer: **slope of a weight = error signal
+  arriving at its neuron × the input it multiplies**.
+
+For a batch of $n$ invoices the loss is an average, so each gradient is
+the average over invoices. In numpy each step is one line. Compare the
+code with the four steps:
+
+```{python}
+def gradients(params, X, y):
+    h, p = forward(params, X)
+    d2 = (p - y) / len(y)                            # step 1: delta_2, averaged
+    grads = {"w2": h.T @ d2, "b2": d2.sum()}         # step 2
+    d1 = np.outer(d2, params["w2"]) * (1 - h ** 2)   # step 3: delta_1 for every unit
+    grads["W1"] = d1.T @ X                           # step 4
+    grads["b1"] = d1.sum(axis=0)
+    return grads
+
+def loss(params, X, y):
+    return cross_entropy(y, forward(params, X)[1])
+```
+
+Hand-derived gradients are easy to get wrong, so we check them against
+the slow but safe **finite difference** from @sec-ch33: nudge one
+weight up and down by a tiny amount and watch the loss.
+
+```{python}
+params = init_params(n_hidden=8, seed=1)
+analytic = gradients(params, X_train, y_train)
+eps = 1e-6
+for name, key in [("W1", (3, 1)), ("w2", 5), ("b1", 2)]:
+    up = {k: np.copy(v) for k, v in params.items()}
+    down = {k: np.copy(v) for k, v in params.items()}
+    up[name][key] += eps
+    down[name][key] -= eps
+    numeric = (loss(up, X_train, y_train) - loss(down, X_train, y_train)) / (2 * eps)
+    print(f"{name}{key}: backprop {analytic[name][key]: .6f}   finite difference {numeric: .6f}")
+```
+
+The two columns agree to six decimals, so our backpropagation is right.
+
+## Training with gradient descent
+
+Training is the loop from @sec-ch35, unchanged: forward pass, loss,
+gradients, step against the gradient, repeat. We also record the loss on
+the test set, only to watch it. The network never learns from it.
+
+```{python}
+def train(params, X, y, X_check, y_check, learning_rate=1.0, steps=5_000, l2=0.0, record_every=50):
+    history = []
+    for step in range(steps):
+        g = gradients(params, X, y)
+        g["W1"] = g["W1"] + l2 * params["W1"]     # weight penalty, used later in the chapter
+        g["w2"] = g["w2"] + l2 * params["w2"]
+        for key in params:
+            params[key] = params[key] - learning_rate * g[key]
+        if step % record_every == 0:
+            history.append((step, loss(params, X, y), loss(params, X_check, y_check)))
+    return params, pd.DataFrame(history, columns=["step", "train_loss", "test_loss"])
+
+net, history = train(init_params(n_hidden=8, seed=0), X_train, y_train, X_test, y_test)
+history.tail(1).round(3)
+```
+
+```{python}
+#| label: fig-nn-loss-curve
+#| fig-cap: "Loss curves while training the late-invoice network (sample data). Both fall fast and then flatten. The test loss stays close to the training loss, so the network learned the pattern, not the noise."
+fig, ax = plt.subplots(figsize=(7, 3.8))
+ax.plot(history.step, history.train_loss, color=COFFEE, lw=2.5, label="training loss")
+ax.plot(history.step, history.test_loss, color=ORANGE, lw=2.5, label="test loss")
+ax.axhline(cross_entropy(y_test, np.full(len(y_test), y_train.mean())), color="grey", ls="--",
+           label="always predict the base rate")
+ax.set(xlabel="Gradient descent step", ylabel="Cross-entropy", title="Training the network")
+ax.legend()
+plt.show()
+```
+
+### Is it any good?
+
+A score means nothing without something to compare it with. We use two
+baselines: the lazy one that says "on time" for every invoice, and
+scikit-learn's `LogisticRegression`, a single neuron that can only draw
+a straight line.
+
+```{python}
+from sklearn.linear_model import LogisticRegression
+
+logreg = LogisticRegression().fit(X_train, y_train)
+p_net = forward(net, X_test)[1]
+scores = pd.DataFrame({
+    "accuracy": [np.mean(y_test == 0), logreg.score(X_test, y_test), np.mean((p_net > 0.5) == y_test)],
+    "cross-entropy": [cross_entropy(y_test, np.full(len(y_test), y_train.mean())),
+                      cross_entropy(y_test, logreg.predict_proba(X_test)[:, 1]),
+                      cross_entropy(y_test, p_net)]},
+    index=["always 'on time'", "logistic regression (1 neuron)", "neural network (8 hidden units)"])
+scores.style.format({"accuracy": "{:.1%}", "cross-entropy": "{:.3f}"})
+```
+
+The single neuron barely beats the lazy baseline. It is stuck with a
+straight line through a pattern that has a "safe middle". The network
+with eight hidden units is right about 85% of the time on invoices it
+never saw. @fig-nn-boundary shows why.
+
+```{python}
+#| label: fig-nn-boundary
+#| fig-cap: "Predicted chance of a late payment over all amounts and tenures (sample data; test invoices as dots, orange = late). Left: logistic regression can only split the plane with a straight line. Right: the neural network finds the safe middle zone and the risky edges."
+amt_grid, ten_grid = np.meshgrid(np.linspace(np.log(150), np.log(40_000), 200), np.linspace(1, 60, 200))
+grid = (np.column_stack([amt_grid.ravel(), ten_grid.ravel()]) - mean_f) / std_f
+test_inv = invoices.iloc[test_idx]
+fig, axes = plt.subplots(1, 2, figsize=(11, 4.2), sharey=True)
+for ax, (title, probs) in zip(axes, [("Logistic regression", logreg.predict_proba(grid)[:, 1]),
+                                     ("Neural network, 8 hidden units", forward(net, grid)[1])]):
+    cs = ax.contourf(np.exp(amt_grid), ten_grid, probs.reshape(amt_grid.shape),
+                     levels=np.linspace(0, 1, 11), cmap="RdYlGn_r", alpha=0.65)
+    ax.scatter(test_inv.amount, test_inv.tenure_months, c=np.where(test_inv.late, ORANGE, TEAL),
+               s=10, edgecolor="white", linewidth=0.3)
+    ax.set_xscale("log")
+    ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"${v:,.0f}"))
+    ax.set(title=title, xlabel="Invoice amount (log scale)")
+axes[0].set_ylabel("Customer tenure (months)")
+fig.colorbar(cs, ax=axes, label="chance of late payment")
+plt.show()
+```
+
+### What the hidden units learned
+
+Each hidden unit is a single neuron, so each one draws one soft line
+through the plane: "on" on one side, "off" on the other. My old Julia
+book split mutual funds into groups A to D. Each group invested in
+different things, so each had its own range of outcomes. Hidden units
+work in a similar way: each one marks out a region, a group of
+invoices that behave alike, and the output neuron adds up the regions
+with its weights.
+
+```{python}
+#| label: fig-nn-hidden-units
+#| fig-cap: "What each of the eight hidden units responds to (sample data). Each panel shows one unit's tanh output over amount and tenure, from -1 (blue) to +1 (red). Each unit draws one soft line. The output neuron combines these eight regions into the curved zone of the previous figure."
+h_grid = forward(net, grid)[0]
+fig, axes = plt.subplots(2, 4, figsize=(11, 4.6), sharex=True, sharey=True)
+for j, ax in enumerate(axes.ravel()):
+    ax.contourf(np.exp(amt_grid), ten_grid, h_grid[:, j].reshape(amt_grid.shape),
+                levels=np.linspace(-1, 1, 11), cmap="coolwarm")
+    ax.set_xscale("log")
+    ax.set_title(f"unit {j + 1}, output weight {net['w2'][j]:+.1f}", fontsize=9)
+    ax.tick_params(labelsize=7)
+fig.supxlabel("Invoice amount (log scale)")
+fig.supylabel("Tenure (months)")
+plt.tight_layout()
+plt.show()
+```
+
+Units with a big positive output weight push toward "late" where they
+are red. Units with a negative weight push toward "on time" there. No
+single unit knows the whole rule. Together they copy it.
+
+## The universal approximation theorem
+
+How far can this go? Can a network copy *any* hidden rule? The
+**universal approximation theorem** answers yes, with care. My old Julia
+book said it in plain words: if you set the knobs and levers (the
+parameters) of the network the right way, it starts to work like the
+magical function. A little more exactly:
+
+> A network with one hidden layer and enough hidden units can copy any
+> smooth function on a limited range of inputs as closely as you like.
+
+The idea behind it is simple. Two tanh units with opposite signs make a
+**bump**: one switches on, the other switches off a little later. A
+network can place bumps of any height and width anywhere. With enough
+bumps side by side, you can trace any curve, the way a city skyline is
+traced by enough buildings. Each extra hidden unit adds more freedom.
+
+The old book also asked a fair question: why neural networks? Taylor
+polynomials and Fourier series (@sec-ch34) are universal approximators
+too. The difference shows up with many inputs. To combine polynomials
+in $d$ inputs you need every cross term, so with $k$ terms per input
+you need about $k^d$ coefficients. That is the curse of dimensionality
+from @sec-ch35. A neural network learns which combinations matter and
+needs far fewer knobs.
+
+Let us see it on Riverbend's own ledger. We take the first six weeks of
+2025 daily cafe sales and give a network one input only: the day
+number. It is not told about weekends. Can it trace the weekly rhythm?
+
+::: {.callout-note title="This is sample data"}
+The daily cafe sales come from `build_sample_ledger()` in the `erp_gl`
+package (sales account 4000, all four cafes added up). The generator
+makes weekends about 25% busier, adds a yearly winter peak and about 8%
+daily noise from weather and luck, just like real point of sale totals.
+:::
+
+Plain gradient descent is slow for a wiggly curve like this. So here we
+use scikit-learn's `MLPRegressor`. It builds the same kind of network
+(one hidden layer of tanh units), but trains it with a smarter optimizer
+called **L-BFGS**, which uses the curvature (the Hessian idea from
+@sec-ch33) to take better steps. We train each width from three random
+starts and keep the best.
+
+```{python}
+import warnings
+from sklearn.neural_network import MLPRegressor
+from erp_gl.sample_data import build_sample_ledger
+
+warnings.filterwarnings("ignore")              # L-BFGS may warn that it stopped at max_iter
+lines = build_sample_ledger().lines_frame()
+cafe = lines[lines.account == "4000"].groupby("date").credit.sum().iloc[:42]
+day = (np.arange(len(cafe)) / 7.0 - 3.0).reshape(-1, 1)        # weeks, centred on zero
+y_cafe = (cafe.to_numpy() - cafe.mean()) / cafe.std()
+
+def fit_width(n_hidden, starts=3):
+    best = None
+    for seed in range(starts):
+        m = MLPRegressor(hidden_layer_sizes=(n_hidden,), activation="tanh", solver="lbfgs",
+                         alpha=1e-3, max_iter=20_000, tol=1e-9, random_state=seed).fit(day, y_cafe)
+        rmse = np.sqrt(np.mean((m.predict(day) - y_cafe) ** 2)) * cafe.std()
+        best = (rmse, m) if best is None or rmse < best[0] else best
+    return best
+
+fits = {h: fit_width(h) for h in [2, 8, 32]}
+for h, (rmse, _) in fits.items():
+    print(f"{h:2d} hidden units: typical miss (RMSE) ${rmse:,.0f} a day")
+```
+
+```{python}
+#| label: fig-nn-uat
+#| fig-cap: "Networks of three widths fitted to six weeks of Riverbend's daily cafe sales (sample data), with the day number as the only input. Two hidden units draw little more than one step. Eight catch about half of the weekends. Thirty-two trace every weekend peak."
+fine = np.linspace(day.min(), day.max(), 600).reshape(-1, 1)
+dates_fine = pd.Timestamp(cafe.index[0]) + pd.to_timedelta((fine[:, 0] + 3.0) * 7, unit="D")
+fig, ax = plt.subplots(figsize=(9, 4))
+ax.scatter(pd.to_datetime(cafe.index), cafe, color="black", s=14, zorder=3, label="actual daily sales")
+for (h, (rmse, m)), col in zip(fits.items(), [CREMA, BLUE, ORANGE]):
+    ax.plot(dates_fine, m.predict(fine) * cafe.std() + cafe.mean(), color=col, lw=2,
+            label=f"{h} hidden units (RMSE ${rmse:,.0f})")
+ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"${v:,.0f}"))
+ax.set(ylabel="Daily cafe sales", title="Wider networks can trace more detail")
+ax.legend(fontsize=8, loc="upper left", ncol=2)
+plt.show()
+```
+
+The theorem holds up: more hidden units, closer fit. But read the fine
+print of the theorem too:
+
+- It says a good set of weights **exists**. It does not say gradient
+  descent will find it. We needed a better optimizer and three random
+  starts.
+- It says nothing about **new data**. The 32-unit curve passes almost
+  through every day, including the noise. Between the days it swings
+  freely, and it has no idea what week seven looks like. A network that
+  copies its training data too closely has a problem with a name.
+
+## Overfitting, test sets and regularization
+
+**Overfitting** means the model learned the noise of its training data
+as if it were the rule, so it does badly on new data. Flexible models
+overfit more easily, and neural networks are very flexible. Three
+habits keep it under control.
+
+1. **Train/test split.** Always keep data the model never trains on,
+   and judge the model there. We did this from the start. For time
+   series the test set must be the latest days (@sec-ch35).
+2. **Regularization.** Add a penalty for large weights to the loss, so
+   the network prefers smooth, simple answers. The most common penalty
+   is **L2 regularization**, also called **weight decay**.
+3. **Early stopping.** Watch the loss on held-out data while training,
+   and stop when it starts to rise. We use it in @sec-ch39.
+
+The L2 penalty adds the sum of squared weights to the loss:
+
+$$
+L_{\text{reg}} = L + \frac{\lambda}{2} \sum_{\text{all weights}} w^2
+\qquad\Longrightarrow\qquad
+\frac{\partial L_{\text{reg}}}{\partial w} = \frac{\partial L}{\partial w} + \lambda\, w
+$$
+
+- $L$ is the cross-entropy from before.
+- $\lambda$ (the Greek letter "lambda") is the strength of the penalty,
+  a hyperparameter we choose. In scikit-learn it is called `alpha`.
+- The extra gradient $\lambda w$ pulls every weight a little toward zero
+  at every step. Only weights that really reduce the loss stay big.
+- Biases are usually not penalized.
+
+This is the `l2` argument in our `train` function. To see overfitting
+clearly, we make it easy to happen: only 100 training invoices and a
+big network with 64 hidden units, trained for a long time.
+
+```{python}
+small = slice(0, 100)
+runs, accuracy = {}, {}
+for l2 in [0.0, 0.01]:
+    fitted, runs[l2] = train(init_params(n_hidden=64, seed=1), X_train[small], y_train[small],
+                             X_test, y_test, learning_rate=0.5, steps=12_000, l2=l2, record_every=200)
+    accuracy[l2] = np.mean((forward(fitted, X_test)[1] > 0.5) == y_test)
+pd.DataFrame({f"λ = {l2}": [r.train_loss.iloc[-1], r.test_loss.iloc[-1], accuracy[l2]]
+              for l2, r in runs.items()},
+             index=["final training loss", "final test loss", "test accuracy"]).round(3)
+```
+
+```{python}
+#| label: fig-nn-overfitting
+#| fig-cap: "A 64-unit network trained on only 100 invoices (sample data). Without a penalty (left) the training loss falls toward zero while the test loss turns up early and keeps rising: overfitting. With an L2 penalty (right) both losses settle at a sensible level."
+fig, axes = plt.subplots(1, 2, figsize=(10, 3.8), sharey=True)
+for ax, (l2, r) in zip(axes, runs.items()):
+    ax.plot(r.step, r.train_loss, color=COFFEE, lw=2.5, label="training loss")
+    ax.plot(r.step, r.test_loss, color=ORANGE, lw=2.5, label="test loss")
+    ax.set(title=f"L2 penalty λ = {l2}", xlabel="Gradient descent step", ylim=(0, 2.0))
+    ax.legend()
+axes[0].set_ylabel("Cross-entropy")
+plt.tight_layout()
+plt.show()
+```
+
+Without a penalty the network memorizes the 100 invoices, until its
+training loss is close to zero. Each new step makes it more sure of
+itself, and more wrong on the 300 test invoices. With the penalty the
+training loss stays higher, because the network is not allowed to bend
+around every single invoice, and the test loss is much lower. A slightly
+worse fit on old data buys a much better fit on new data.
+
+::: {.callout-warning title="Common mistakes"}
+- **Forgetting to scale the inputs.** A raw amount of 25,000 next to a
+  tenure of 3 makes some tanh units stuck at $\pm 1$, where the slope is
+  almost zero, and training stalls. Scale with training data only.
+- **Starting all weights at zero.** Every hidden unit then learns the
+  same thing. Start with small random numbers and a fixed seed.
+- **Trusting the training loss.** A falling training loss can mean
+  learning or memorizing. Only the test loss can tell them apart.
+- **Reading the theorem as a promise.** The universal approximation
+  theorem says a good network exists. It says nothing about finding it
+  or about predicting the future.
+- **Using a network where a line will do.** If logistic or linear
+  regression scores as well on the test set, use it. It is faster and
+  easier to explain to an auditor.
+:::
+
+::: {.callout-tip title="In the real world"}
+Credit teams in many companies use models like this one to rank open
+invoices by risk, so that collectors call the riskiest customers first.
+A real model would use more inputs: the customer's payment history,
+industry, order frequency and dispute count. The network does not
+decide anything by itself. It sorts a worklist, and a person makes the
+call.
+:::
+
+## Summary
+
+- A **neuron** computes a weighted sum of its inputs plus a bias, then
+  bends it with an **activation function**: $a = \sigma(w^\top x + b)$.
+  Linear and logistic regression are single neurons.
+- **Sigmoid**, **tanh** and **ReLU** are the common activations. Without
+  a bend, any number of layers is still one straight line.
+- A **forward pass** pushes inputs through the layers. In numpy, a whole
+  batch is two matrix products and two activations.
+- **Backpropagation** is the chain rule applied backward through the
+  network. For sigmoid with cross-entropy the output error is simply
+  $p - y$. We checked our gradients against finite differences.
+- **Gradient descent** trained a network with 8 hidden units to predict
+  late invoices. It reached about 85% test accuracy, where a single
+  neuron could barely beat the lazy baseline.
+- The **universal approximation theorem** says a wide enough network can
+  copy any smooth pattern. Wider networks traced Riverbend's weekly
+  sales rhythm better.
+- Flexible models **overfit**. A **test set**, **L2 regularization** and
+  **early stopping** keep them honest.
+
+## Try it yourself
+
+1. Train the late-invoice network with 2, 4 and 16 hidden units. Plot
+   the test accuracy against the number of units. Where does it stop
+   improving?
+2. Change the hidden activation from tanh to ReLU. You need to change
+   one line in `forward` and the slope `1 - h ** 2` in `gradients`. Check
+   your new gradients with the finite difference test.
+3. Add a third input to the invoice data, such as a random "customer
+   industry" number that has nothing to do with lateness. Does the test
+   accuracy change? What happens with only 100 training invoices?
+4. In the overfitting experiment, try $\lambda$ = 0.001, 0.003 and 0.03.
+   Which value gives the lowest test loss? What happens to the decision
+   boundary when $\lambda$ is too big?
+
+## Words to remember
+
+| Word | Meaning |
+|------|---------|
+| Neural network | A flexible function made of layers of neurons, trained with gradient descent |
+| Neuron | A weighted sum of inputs plus a bias, passed through an activation function |
+| Weight | A number that says how much one input counts in a neuron |
+| Bias | The starting value added to a neuron's weighted sum |
+| Activation function | The fixed curve that bends a neuron's output, such as sigmoid, tanh or ReLU |
+| Sigmoid | An activation that squeezes any number into 0 to 1 |
+| tanh | An activation that squeezes any number into -1 to 1 |
+| ReLU | An activation that keeps positive numbers and turns negative ones into zero |
+| Layer | A group of neurons that read the same inputs |
+| Hidden layer (hidden unit) | A layer between the inputs and the output; one neuron in it |
+| Forward pass | Computing the output from the inputs, layer by layer |
+| Logistic regression | A single neuron with a sigmoid, for yes or no questions |
+| Cross-entropy (log loss) | The loss for yes or no targets; punishes confident wrong answers most |
+| Backpropagation | Finding all gradients of a network with the chain rule, from the loss backward |
+| Finite difference | Checking a derivative by nudging an input a tiny amount |
+| Universal approximation theorem | A wide enough network can copy any smooth function on a limited range |
+| L-BFGS | An optimizer that uses curvature to take better steps than plain gradient descent |
+| Overfitting | Learning the noise of the training data, so new data is predicted badly |
+| Regularization | Any method that keeps a model simple so it works on new data |
+| L2 regularization (weight decay) | Adding the sum of squared weights to the loss |
+| Early stopping | Stopping training when the loss on held-out data starts to rise |

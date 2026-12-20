@@ -1,0 +1,917 @@
+# Self-service analytics {#sec-ch18}
+
+**In this chapter**
+
+- What self-service analytics means, and why business users want it.
+- The star schema: one fact table of journal lines and a few small dimension tables.
+- How to build account, department, location and period dimensions from `erp_gl`.
+- Pivot tables, roll-up and drill-down in pandas, with a small `report()` helper.
+- Ratios, growth rates, and how to join ledger data with outside data such as filings and share prices.
+
+## Two weeks for one number
+
+It is a Tuesday in October. The manager of the Denver cafe sends an
+email to head office: "How much did we spend on rent and utilities in
+the third quarter, compared with Portland?" The question is simple. The
+answer is in the general ledger. But at many companies, the manager now
+waits.
+
+The email goes to finance, then to an IT ticket queue. Somebody writes
+a SQL query, exports it to Excel and sends it back. Two weeks later the
+manager gets the number. By then they have a new question.
+
+This happens at large companies running Oracle and PeopleSoft, and
+at small ones running QuickBooks. The ERP is very good at *writing* data.
+Getting data back out, *reading* and *understanding* it, is slow. My old
+Julia book called these the three aspects of any ERP: **read, write and
+understand**. Part 1 and Part 2 of this book taught us to write and read
+the ledger correctly. Part 3 is about understanding it.
+
+**Self-service analytics** means that business users answer their own
+questions with data, without waiting for IT to build every report. The
+Denver manager opens a tool, picks "rent", picks "Q3", picks "Denver" and
+"Portland", and sees the answer in a minute.
+
+Most people know this idea from **business intelligence (BI)** tools.
+A BI tool is software that reads data from many systems and lets users
+build tables and charts by dragging fields with the mouse:
+
+| Tool | Typical user | What it is good at |
+|------|--------------|--------------------|
+| Microsoft Excel (PivotTables) | Everyone in finance | Quick tables, everyone knows it |
+| Microsoft Power BI | Analysts, managers | Dashboards, shared reports |
+| Tableau | Analysts | Beautiful interactive charts |
+| Oracle Analytics, IBM Cognos, SAP BusinessObjects | Large companies | Reports on top of the big ERPs |
+
+In this chapter we build the same thing in Python. Building a few
+reports in code may not look very useful at first. A BI tool can do it
+with a mouse. But the data structure we build here is the base for
+everything that comes later in this book: real-time analytics, advanced
+visualization and prediction. A BI tool gives you the answer. Code gives
+you the answer *and* a model of the data that a forecast or a machine
+learning model can use next.
+
+## The star schema in plain words
+
+A BI tool does not read the raw ERP tables. They are built for writing,
+not for questions. Before users can help themselves, somebody shapes the
+data into a simple form. The most common form is the **star schema**.
+
+A star schema has two kinds of tables:
+
+- A **fact table** holds the events we measure. Each row is one event
+  with one or more numbers. For us, each row is one journal line, and
+  the number is its amount.
+- A **dimension table** describes the facts. It holds the names,
+  groups and labels we filter and group by. For us, these are account,
+  department, location and period.
+
+The fact table sits in the middle. The dimension tables sit around it,
+each joined by one code. Drawn on paper, it looks like a star.
+
+```{mermaid}
+%%| label: fig-star-schema
+%%| fig-cap: "Riverbend's star schema. Journal lines form the fact table in the middle. Four small dimension tables describe each line by account, department, location and period."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+erDiagram
+    DIM_ACCOUNT ||--o{ FACT_GL_LINE : "account"
+    DIM_DEPARTMENT ||--o{ FACT_GL_LINE : "department"
+    DIM_LOCATION ||--o{ FACT_GL_LINE : "location"
+    DIM_PERIOD ||--o{ FACT_GL_LINE : "period"
+    FACT_GL_LINE {
+        int entry_id
+        int line_no
+        string account FK
+        string department FK
+        string location FK
+        string period FK
+        float amount
+    }
+    DIM_ACCOUNT {
+        string account PK
+        string account_name
+        string account_type
+        string account_group
+        string statement
+    }
+    DIM_DEPARTMENT {
+        string department PK
+        string department_name
+        string department_group
+    }
+    DIM_LOCATION {
+        string location PK
+        string city
+        string region
+    }
+    DIM_PERIOD {
+        string period PK
+        string month_name
+        string quarter
+        string fiscal_year
+    }
+```
+
+Two rules make a star schema easy to use:
+
+1. **Every fact has a home in every dimension.** If a journal line has
+   location `DEN`, the location table must have a row for `DEN`. If a
+   line has no location, we still need a row that says "Not assigned".
+2. **Facts are long, dimensions are short.** Riverbend has about 9,000
+   journal lines a year but only 25 accounts, 5 departments, 4 locations
+   and 12 periods. Big companies have hundreds of millions of lines, and
+   their dimension tables still fit on a few screens.
+
+The **grain** of a fact table is what one row means. Our grain is "one
+journal line". Keep the grain as low as you can. You can always add up
+detail to get a summary. You can never split a summary back into detail.
+
+## Building the dimension tables
+
+We start with Riverbend's ledger for 2025, exactly as in earlier chapters.
+
+::: {.callout-note title="This is sample data"}
+Riverbend Coffee Roasters is not a real company. The `erp_gl` package
+generates its 2025 ledger with numpy and Faker, using a fixed random
+seed, so you get the same numbers as this book. The data mimics a real
+small business: cafes sell more on weekends and in winter, Seattle is the
+biggest cafe, payroll runs twice a month, rent is paid on the 1st, and
+the online store grows a little every month. Real ERP data has the same
+shape, so every report in this chapter works on real data too.
+:::
+
+```{python}
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+
+from erp_gl import default_chart_of_accounts
+from erp_gl.sample_data import build_sample_ledger, DEPARTMENTS, LOCATIONS
+
+pd.options.display.float_format = "{:,.0f}".format   # money without cents in tables
+
+gl = build_sample_ledger()
+lines = gl.lines_frame()
+chart = default_chart_of_accounts()
+print(f"Journal lines in 2025: {len(lines):,}")
+```
+
+### The account dimension
+
+The chart of accounts already has a number, a name and a type for every
+account. For reports, managers want one more level: a **group** that
+sits between the type and the account. "Occupancy" groups rent and
+utilities. "People" holds salaries. We also add the statement each
+account belongs to, so a user can filter "Income statement" in one click.
+
+```{python}
+ACCOUNT_GROUP = {
+    "1000": "Cash", "1010": "Cash", "1100": "Receivables",
+    "1200": "Inventory", "1210": "Inventory", "1300": "Other assets",
+    "1500": "Fixed assets", "1510": "Fixed assets",
+    "2000": "Payables", "2100": "Payables", "2200": "Taxes owed", "2500": "Loans",
+    "3000": "Equity", "3100": "Equity",
+    "4000": "Revenue", "4100": "Revenue", "4200": "Revenue",
+    "5000": "Cost of sales", "6000": "People", "6100": "Occupancy",
+    "6200": "Occupancy", "6300": "Marketing", "6400": "Depreciation",
+    "6500": "Finance costs", "6600": "Office and software",
+}
+
+dim_account = pd.DataFrame([
+    {"account": a.number, "account_name": a.name, "account_type": a.type.value,
+     "account_group": ACCOUNT_GROUP[a.number], "normal_side": a.normal_balance,
+     "statement": "Income statement" if a.type.value in ("revenue", "expense")
+                  else "Balance sheet"}
+    for a in chart.values()
+])
+dim_account.iloc[[0, 4, 14, 17, 19, 20]]
+```
+
+### Department and location dimensions
+
+`erp_gl.sample_data` already has the department and location tables we
+met in @sec-ch05. We rename a few columns so that every column name in
+the final view is unique, and we add one extra row to each: the
+**unknown member**. Some journal lines have no location, such as payroll
+and loan interest, because they belong to the whole company. Without
+this row they would drop out of every report that joins on location.
+
+```{python}
+dim_department = pd.concat([
+    DEPARTMENTS.rename(columns={"name": "department_name", "group": "department_group"}),
+    pd.DataFrame([{"department": "NONE", "department_name": "Not assigned",
+                   "department_group": "Not assigned"}]),
+], ignore_index=True)
+
+dim_location = pd.concat([
+    LOCATIONS,
+    pd.DataFrame([{"location": "NONE", "city": "Not assigned",
+                   "region": "Not assigned", "kind": "Company-wide"}]),
+], ignore_index=True)
+dim_location
+```
+
+### The period dimension
+
+The fourth dimension is time. The ledger stores each line's period as
+text, like `"2025-07"`. Managers think in months, quarters and fiscal
+years. Riverbend's fiscal year is the calendar year, as we saw in
+@sec-ch10, so July is period 7, in quarter Q3 of fiscal year FY2025.
+
+```{python}
+months = pd.period_range("2025-01", "2025-12", freq="M")
+dim_period = pd.DataFrame({
+    "period": [m.strftime("%Y-%m") for m in months],
+    "month_name": [m.strftime("%b") for m in months],
+    "period_no": [m.month for m in months],
+    "quarter": [f"Q{m.quarter}" for m in months],
+    "fiscal_year": [f"FY{m.year}" for m in months],
+    "days_in_month": [m.days_in_month for m in months],
+})
+dim_period.head(4)
+```
+
+The `days_in_month` column looks small, but it will save us from a
+classic mistake later in this chapter.
+
+### The fact table and the wide view
+
+Now the fact table. We keep only the codes and the money. We also add
+one helpful column, `amount`, which shows each line on its account's
+**normal side**: revenue and liabilities as positive credits, expenses
+and assets as positive debits (see @sec-ch04). Then a revenue report and
+an expense report both show positive numbers, which is what managers
+expect.
+
+```{python}
+fact = lines[["entry_id", "line_no", "period", "source", "account",
+              "department", "location", "debit", "credit"]].copy()
+fact[["department", "location"]] = fact[["department", "location"]].fillna("NONE")
+
+normal = fact.account.map(dim_account.set_index("account").normal_side)
+fact["amount"] = np.where(normal == "debit", fact.debit - fact.credit,
+                          fact.credit - fact.debit)
+
+view = (fact.merge(dim_account, on="account", how="left", validate="many_to_one")
+            .merge(dim_department, on="department", how="left", validate="many_to_one")
+            .merge(dim_location, on="location", how="left", validate="many_to_one")
+            .merge(dim_period, on="period", how="left", validate="many_to_one"))
+
+print(f"Fact rows: {len(fact):,}   View rows: {len(view):,}")
+missing = view[["account_name", "department_name", "city", "quarter"]].isna().sum().sum()
+print("Lines with a missing dimension:", missing)
+```
+
+The `validate="many_to_one"` argument is a safety check. It tells pandas
+that each code appears only once in the dimension table. If someone
+added Denver twice by mistake, the merge would stop with an error instead
+of quietly doubling Denver's numbers. The two prints confirm the other
+rule: no line was lost, and every line found its home in every dimension.
+
+This wide table, `view`, is what a BI tool calls a **semantic layer** or
+a **data model**: friendly names, joined once, ready for questions.
+
+## Pivot tables: rows, columns and values
+
+If you have used Excel, you have probably used a **PivotTable**. You
+drag fields into four boxes, and Excel adds up the numbers for you.
+
+```{mermaid}
+%%| label: fig-pivot-boxes
+%%| fig-cap: "A pivot table is four choices. Filters pick which lines to use. Rows and columns pick how to group them. Values pick what to add up."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    V[(Wide view<br/>9,000+ lines)] --> F{Filters<br/>account group = Occupancy}
+    F --> R[Rows<br/>city]
+    F --> C[Columns<br/>quarter]
+    R --> S[Sum of values<br/>amount]
+    C --> S
+    S --> T[Report table]
+```
+
+pandas has the same tool: `pivot_table()`. Here is the Denver manager's
+question. We filter the Occupancy group, put cities in rows and quarters
+in columns, and add up the amount.
+
+```{python}
+occupancy = view[view.account_group == "Occupancy"]
+occupancy.pivot_table(index="city", columns="quarter", values="amount",
+                      aggfunc="sum", fill_value=0)
+```
+
+Seattle is much higher because it pays the roastery rent and all the
+utilities. Denver and Portland differ only by their rent, because rent
+is fixed each month.
+
+### A small reusable report helper
+
+Every pivot table has the same steps: filter, group, add up, add totals.
+Instead of writing them each time, we write them once. This is the heart
+of self-service: one tool, many questions.
+
+```{python}
+def report(view, rows, cols=None, filters=None, values="amount"):
+    """A pivot-table report, like dragging fields in Excel.
+
+    rows, cols: a column name or a list of names from the view.
+    filters:    a dict like {"quarter": "Q3", "city": ["Denver", "Portland"]}.
+    """
+    data = view
+    for column, wanted in (filters or {}).items():
+        if not isinstance(wanted, (list, tuple, set)):
+            wanted = [wanted]
+        data = data[data[column].isin(wanted)]
+    if data.empty:
+        raise ValueError(f"No lines match the filters {filters}")
+    return data.pivot_table(index=rows, columns=cols, values=values,
+                            aggfunc="sum", fill_value=0,
+                            margins=True, margins_name="Total")
+```
+
+The function does nothing new. It only saves typing and gives every
+report a total row and a total column. Now three people can ask three
+different questions with one line each.
+
+The Denver manager, rent and utilities in Q3:
+
+```{python}
+report(view, rows="account_name", cols="city",
+       filters={"account_group": "Occupancy", "quarter": "Q3",
+                "city": ["Denver", "Portland"]})
+```
+
+The head of sales, revenue by channel and quarter:
+
+```{python}
+report(view, rows="account_name", cols="quarter",
+       filters={"account_type": "revenue"})
+```
+
+The owner, the whole income statement by group for the year:
+
+```{python}
+report(view, rows=["account_type", "account_group"],
+       filters={"statement": "Income statement"})
+```
+
+Notice that the owner's report mixes revenue and expenses in one Total.
+That total has no meaning, because we add positive revenue to positive
+expenses. A pivot table only adds numbers. It does not know accounting.
+This is why finance teams always keep a separate, checked income
+statement, like the one in @sec-ch16, and use pivot tables for questions.
+
+## Roll-up and drill-down
+
+Each dimension has levels, from big to small. These levels form a
+**hierarchy**:
+
+```{mermaid}
+%%| label: fig-hierarchies
+%%| fig-cap: "Three hierarchies in Riverbend's dimensions. Rolling up moves toward the top. Drilling down moves toward the bottom, and the last step is the journal lines themselves."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart TD
+    subgraph Time
+        Y[Fiscal year FY2025] --> Q[Quarter Q3] --> M[Month 2025-08]
+    end
+    subgraph Place
+        RG[Region West] --> L1[Location SEA]
+        RG --> L2[Location PDX]
+    end
+    subgraph Accounts
+        T[Type expense] --> G[Group Occupancy] --> A1[6100 Rent]
+        G --> A2[6200 Utilities]
+    end
+    M --> JL[Journal lines]
+    L2 --> JL
+    A1 --> JL
+```
+
+**Roll-up** means adding up to a higher level: months into quarters,
+locations into regions. **Drill-down** means opening a number to see the
+lower level behind it. In a BI tool you click a plus sign. In our helper
+we add one more column to `rows`.
+
+Revenue by region, then the same revenue drilled down to city:
+
+```{python}
+revenue = {"account_type": "revenue"}
+report(view, rows="region", cols="quarter", filters=revenue)
+```
+
+```{python}
+report(view, rows=["region", "city"], cols="quarter", filters=revenue)
+```
+
+The West total is the same in both tables. A roll-up never changes the
+grand total. It only changes how much detail you see.
+
+The last level of every drill-down is the journal lines themselves. This
+is called **drill-through**. When a manager asks "why is Denver's Q3
+occupancy 20,400?", you can show the three lines behind it. As my old
+book said, the devil is in the details.
+
+```{python}
+detail = view[(view.city == "Denver") & (view.account_group == "Occupancy")
+              & (view.quarter == "Q3")]
+detail[["entry_id", "period", "source", "account_name", "department_name", "amount"]]
+```
+
+### Expenses by department and month
+
+A pivot table with many rows and columns is hard to read as numbers.
+A **heatmap** colours each cell by its size, so the eye finds the big
+and unusual cells first.
+
+```{python}
+#| label: fig-expense-heatmap
+#| fig-cap: "Riverbend's expenses by department and month in 2025, in thousands of dollars. Darker cells are bigger. Cafes carry most of the cost of sales and wages (sample data)."
+heat = view[view.account_type == "expense"].pivot_table(
+    index="department_name", columns="month_name", values="amount",
+    aggfunc="sum", fill_value=0)
+heat = heat[dim_period.month_name]                       # Jan..Dec, not A..Z
+heat = heat.loc[heat.sum(axis=1).sort_values(ascending=False).index] / 1000
+top = heat.values.max()
+
+fig, ax = plt.subplots(figsize=(9, 3.8))
+im = ax.imshow(heat.values, cmap="YlOrBr", aspect="auto")
+ax.set_xticks(range(len(heat.columns)), heat.columns)
+ax.set_yticks(range(len(heat.index)), heat.index)
+for i in range(heat.shape[0]):
+    for j in range(heat.shape[1]):
+        k = heat.iat[i, j]
+        ax.text(j, i, f"{k:,.0f}", ha="center", va="center", fontsize=8,
+                color="white" if k > top * 0.6 else "black")
+fig.colorbar(im, ax=ax, label="Expenses (USD thousands)")
+ax.set_title("Expenses by department and month (USD thousands)")
+plt.tight_layout()
+plt.show()
+```
+
+Read the heatmap row by row. Cafes are the darkest row: they pay for the
+coffee they sell and most of the wages. That row is darker in winter,
+because more sales mean more cost of sales. The Roastery row is almost
+flat, because its rent, wages and depreciation are fixed. "Not assigned"
+holds only loan interest. A heatmap answers "where does the money go?"
+in about five seconds.
+
+## Ratios and KPIs per dimension
+
+Totals tell you size. Managers also want **ratios**: one number divided
+by another, so that a big cafe and a small cafe can be compared fairly.
+A ratio that a company watches every month is called a **key
+performance indicator (KPI)**.
+
+### Expense ratio per location
+
+The **expense ratio** says how many cents of cost each dollar of revenue
+carries. For a location $l$:
+
+$$
+\text{expense ratio}_l = \frac{\text{expenses}_l}{\text{revenue}_l}
+$$
+
+- $l$ is one location, for example Denver.
+- $\text{expenses}_l$ is the total expense posted to that location.
+- $\text{revenue}_l$ is the total revenue posted to that location.
+
+A ratio of 0.60 means 60 cents of cost for each dollar sold. Lower is
+better. In Python, we build one small table with revenue and expenses
+per city, then divide:
+
+```{python}
+pl = view[view.statement == "Income statement"]
+by_city = (pl.pivot_table(index="city", columns="account_type", values="amount",
+                          aggfunc="sum", fill_value=0)
+             .drop(index="Not assigned"))
+by_city["expense_ratio"] = by_city["expense"] / by_city["revenue"]
+by_city.style.format({"revenue": "{:,.0f}", "expense": "{:,.0f}",
+                      "expense_ratio": "{:.1%}"})
+```
+
+The three cafes are close to each other, a little above 40%. Seattle is
+higher because it also carries the roastery's rent, the utilities and
+the depreciation of the roasting machine, and because wholesale coffee
+is sold at a lower margin than a cup in a cafe.
+
+These are **direct** costs only. Payroll in our sample ledger has a
+department but no location, so cafe wages sit in "Not assigned" and the
+cafes look more profitable than they are. Real companies fix this with
+**allocations**: they split shared costs across locations with a rule,
+for example by sales or by hours worked. Always ask which costs a ratio
+includes before you compare it with another one.
+
+### Month-over-month growth
+
+The second KPI is growth. The **month-over-month growth** of any
+measure $x$ is:
+
+$$
+g_t = \frac{x_t - x_{t-1}}{x_{t-1}}
+$$
+
+- $t$ is the current month, and $t-1$ is the month before.
+- $x_t$ is the measure in month $t$, for example revenue.
+- $g_t$ is the growth rate. $0.05$ means 5% more than last month.
+  A negative number means less.
+
+pandas calls this `pct_change()`. It computes $g_t$ for every month in
+one call.
+
+```{python}
+monthly = report(view, rows="period", cols="city", filters=revenue).drop(
+    index="Total", columns="Total")
+growth = monthly.pct_change()
+growth.head(6).style.format("{:+.1%}", na_rep="n/a")
+```
+
+Look at February and you will find a trap. February revenue drops in
+every cafe. Did customers stop drinking coffee? No. February has 28
+days and January has 31. When you compare months, compare **revenue per
+day**. This is what the `days_in_month` column in `dim_period` is for.
+
+```{python}
+days = dim_period.set_index("period").days_in_month
+per_day = monthly.div(days, axis=0)
+feb = "2025-02"
+print(f"Portland growth in February, total:   {growth['Portland'].loc[feb]:+.1%}")
+print(f"Portland growth in February, per day: {per_day['Portland'].pct_change().loc[feb]:+.1%}")
+```
+
+Portland's revenue fell 9% in total, but per day it did not fall at
+all. The "drop" was only the calendar. In a real dashboard, a red arrow
+on February would send a manager to look for a problem that does not
+exist.
+
+### Revenue by location, side by side
+
+A good way to compare locations is **small multiples**: the same small
+chart repeated for each location, with the same axis scale. Your eye can
+then compare shapes and sizes without reading numbers.
+
+```{python}
+#| label: fig-revenue-small-multiples
+#| fig-cap: "Monthly revenue by location and channel, one panel per location, all on the same scale. Only Seattle has wholesale and online sales (sample data)."
+rev = view[view.account_type == "revenue"].pivot_table(
+    index=["city", "period"], columns="account_name", values="amount",
+    aggfunc="sum", fill_value=0)
+colors = {"Cafe Sales": "#6f4e37", "Wholesale Sales": "#c8a27c", "Online Sales": "#3b7d6e"}
+cities = ["Seattle", "Portland", "Denver", "Austin"]
+
+fig, axes = plt.subplots(2, 2, figsize=(9, 5.5), sharex=True, sharey=True)
+for ax, city in zip(axes.flat, cities):
+    data = rev.loc[city].reindex(columns=list(colors), fill_value=0)
+    ax.stackplot(dim_period.month_name, data.T.values, colors=list(colors.values()),
+                 labels=list(colors))
+    ax.set_title(city)
+    ax.yaxis.set_major_formatter(lambda v, _: f"${v/1000:,.0f}k")
+    ax.tick_params(axis="x", labelrotation=90)
+axes[0, 1].legend(*axes[0, 0].get_legend_handles_labels(), loc="upper right", fontsize=8)
+fig.suptitle("Riverbend revenue by location (same scale in every panel)")
+plt.tight_layout()
+plt.show()
+```
+
+Seattle earns much more than the other cafes, and the panels show why:
+wholesale and online sales are booked in Seattle, where the roastery is.
+Without the shared scale, the four cafes would look the same size.
+
+## Joining ledger data with outside data
+
+The ledger only knows what happened inside the company. Many good
+questions need outside data too: the weather, competitors' results,
+share prices, the economy. In self-service analytics, the outside data
+becomes one more table that we join on a shared key, usually a date or
+a period.
+
+Riverbend is a **private company**, so it has no share price. But the
+owners like to compare themselves with **Cascade Bean Co.** (ticker
+`CSBN`), the made-up listed coffee chain from @sec-ch02 and @sec-ch14.
+Cascade publishes quarterly results in its filings with the SEC, and its
+shares trade every weekday.
+
+::: {.callout-important title="Cascade Bean Co. is sample data, and it is not Riverbend"}
+Cascade Bean Co. does not exist. We generate its quarterly results and
+its daily share price with numpy and fixed seeds, using the same code as
+@sec-ch14 (filings) and @sec-ch02 (prices), so the numbers match those
+chapters. They mimic a real listed coffee chain: revenue of about 105
+million dollars a quarter, higher in winter quarters, a net margin near
+6%, and a share price that moves randomly on weekdays only. Riverbend is
+private and is not Cascade. We put the two side by side only to learn
+how to join outside data.
+:::
+
+First, Cascade's quarterly table, in the shape you would get from its
+10-Q and 10-K filings. We add the fourth quarter of 2025, which Cascade
+would report in its 10-K in February 2026.
+
+```{python}
+rng_c = np.random.default_rng(2)                       # same seed as chapter 14
+quarters = pd.period_range("2022Q1", "2025Q3", freq="Q")
+season = {1: 1.04, 2: 0.96, 3: 0.93, 4: 1.07}
+csbn_rev = {q: round(105e6 * 1.015 ** i * season[q.quarter] * rng_c.normal(1, 0.02), -3)
+            for i, q in enumerate(quarters)}
+csbn_ni = {q: round(csbn_rev[q] * rng_c.normal(0.06, 0.012), -3) for q in quarters}
+q4 = pd.Period("2025Q4", freq="Q")                     # one more quarter, same pattern
+csbn_rev[q4] = round(105e6 * 1.015 ** 15 * season[4] * rng_c.normal(1, 0.02), -3)
+csbn_ni[q4] = round(csbn_rev[q4] * rng_c.normal(0.06, 0.012), -3)
+
+csbn_q = pd.DataFrame({"quarter": [str(q) for q in csbn_rev],
+                       "revenue": list(csbn_rev.values()),
+                       "net_income": list(csbn_ni.values())})
+csbn_q["form"] = np.where(csbn_q.quarter.str.endswith("Q4"), "10-K", "10-Q")
+csbn_q.tail(5)
+```
+
+Second, Cascade's daily closing price, generated with geometric Brownian
+motion exactly as in @sec-ch02: a start price of 40 dollars, a drift of
+8% a year, a volatility of 30%, and the same seed.
+
+```{python}
+rng = np.random.default_rng(2025)                      # same seed as chapter 2
+trading_days = pd.bdate_range("2025-01-02", "2025-12-31")
+s0, mu, sigma, dt = 40.00, 0.08, 0.30, 1 / 252
+z = rng.standard_normal(len(trading_days) - 1)
+daily_factor = np.exp((mu - sigma**2 / 2) * dt + sigma * np.sqrt(dt) * z)
+close = s0 * np.concatenate([[1.0], np.cumprod(daily_factor)])
+csbn_px = pd.DataFrame({"trade_date": trading_days, "close": close.round(2)})
+csbn_px.head(3)
+```
+
+### Watch the calendar when you join
+
+Outside data rarely has the same calendar as your ledger. The ledger has
+cafe sales every day of the week. The stock market is closed on weekends.
+Let's join Riverbend's daily cafe sales to Cascade's price by date and
+count what happens.
+
+```{python}
+cafe_daily = (lines[lines.account == "4000"].groupby("date").credit.sum()
+              .rename("cafe_sales").reset_index())
+joined = cafe_daily.merge(csbn_px, left_on="date", right_on="trade_date", how="left")
+print(f"Days with cafe sales:     {len(joined)}")
+print(f"Days with no share price: {joined.close.isna().sum()} (weekends and 1 January)")
+```
+
+Saturdays and Sundays are the busiest cafe days, and they have no price
+at all. An inner join would silently throw away the best days of the
+week. The usual fix is to join at a coarser grain that both tables
+share, such as month or quarter. That is what we do next.
+
+### Comparing quarterly growth
+
+We roll Riverbend's revenue up to quarters with our `report()` helper,
+build the same quarter key as Cascade, and join the two tables. Then we
+compute quarter-over-quarter growth with the same formula $g_t$ as
+before, where $t$ is now a quarter.
+
+```{python}
+rb_q = report(view, rows="quarter", filters=revenue).drop(index="Total")
+rb_q = rb_q.rename(columns={"amount": "riverbend_revenue"})
+rb_q.index = "2025" + rb_q.index                       # "Q1" -> "2025Q1"
+
+both = (csbn_q.set_index("quarter")[["revenue"]]
+        .rename(columns={"revenue": "csbn_revenue"})
+        .join(rb_q, how="left"))
+both["csbn_growth"] = both.csbn_revenue.pct_change()
+both["riverbend_growth"] = both.riverbend_revenue.pct_change()
+cmp = both.loc["2025Q1":"2025Q4"]
+cmp.style.format({"csbn_revenue": "{:,.0f}", "riverbend_revenue": "{:,.0f}",
+                  "csbn_growth": "{:+.1%}", "riverbend_growth": "{:+.1%}"}, na_rep="n/a")
+```
+
+Riverbend's Q1 growth is "n/a" because our ledger starts in January
+2025, so there is no Q4 2024 to compare with. Cascade has years of
+filings, so its Q1 growth exists. Missing history is normal when you
+join a young system with an old one.
+
+Revenue in dollars cannot be compared directly: Cascade is more than a
+hundred times bigger. Growth rates and an **index** can. An index sets
+the first value to 100 and scales the rest:
+
+$$
+I_t = 100 \cdot \frac{x_t}{x_0}
+$$
+
+- $x_0$ is the measure in the first month (January).
+- $x_t$ is the measure in month $t$.
+- $I_t$ is the index. $I_t = 110$ means 10% above January.
+
+In Python, this is `100 * x / x.iloc[0]`.
+
+```{python}
+#| label: fig-growth-comparison
+#| fig-cap: "Left: quarter-over-quarter revenue growth of Riverbend and Cascade Bean Co. in 2025. Right: Riverbend's monthly revenue and Cascade's month-end share price, both indexed to January = 100. Two different made-up companies (sample data)."
+rb_month = monthly.sum(axis=1)
+px_month = csbn_px.set_index("trade_date").close.resample("ME").last()
+idx_rb = 100 * rb_month / rb_month.iloc[0]
+idx_px = 100 * px_month / px_month.iloc[0]
+
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10, 4))
+x = np.arange(len(cmp))
+ax1.bar(x - 0.2, cmp.riverbend_growth.fillna(0) * 100, 0.4, color="#6f4e37", label="Riverbend")
+ax1.bar(x + 0.2, cmp.csbn_growth * 100, 0.4, color="#3b7d6e", label="CSBN")
+ax1.text(-0.2, 0.3, "n/a", ha="center", fontsize=8)
+ax1.axhline(0, color="grey", lw=0.8)
+ax1.set_xticks(x, cmp.index)
+ax1.set_ylabel("Growth vs previous quarter (%)")
+ax1.set_title("Quarterly revenue growth")
+ax1.legend()
+ax2.plot(dim_period.month_name, idx_rb.values, color="#6f4e37", lw=2, marker="o",
+         label="Riverbend revenue")
+ax2.plot(dim_period.month_name, idx_px.values, color="#3b7d6e", lw=2, marker="s",
+         label="CSBN share price")
+ax2.axhline(100, color="grey", lw=0.8, ls="--")
+ax2.set_ylabel("Index (January = 100)")
+ax2.set_title("Indexed to January")
+ax2.tick_params(axis="x", labelrotation=90)
+ax2.legend()
+plt.tight_layout()
+plt.show()
+```
+
+Both companies follow the coffee seasons in their revenue: weaker in
+spring and summer, stronger in the fourth quarter. The share price line
+moves on its own, because our price model is random and does not know
+about revenue. That is an honest lesson too. Putting two lines on one
+chart does not mean one causes the other. In Part 4 we will measure
+relationships properly with statistics.
+
+## Let readers pick: a small interactive pivot
+
+My old Julia book showed these reports with Pluto sliders and drop-down
+boxes. On the static website they did not work. The book had to warn:
+"Since this documentation is a static web page, these examples will NOT
+update data." Today we can fix this. Quarto runs small **Observable JS
+(OJS)** programs in your browser, so the boxes below work on the web
+version of this book with no server.
+
+First, Python makes a small summary table, called a **cube**: one row
+per month, location, department and account group, with revenue and
+expenses as two numbers. Then it hands the cube to the browser.
+
+```{python}
+cube = (pl.assign(revenue=np.where(pl.account_type == "revenue", pl.amount, 0.0),
+                  expenses=np.where(pl.account_type == "expense", pl.amount, 0.0))
+          .groupby(["period", "quarter", "city", "department_name", "account_group"],
+                   as_index=False)[["revenue", "expenses"]].sum()
+          .rename(columns={"period": "month", "city": "location",
+                           "department_name": "department", "account_group": "group"}))
+cube[["revenue", "expenses"]] = cube[["revenue", "expenses"]].round(2)
+print(f"Cube rows: {len(cube):,} (down from {len(pl):,} journal lines)")
+ojs_define(cube_data=cube.to_dict(orient="list"))
+```
+
+```{ojs}
+cube = transpose(cube_data)
+viewof dim = Inputs.select(["location", "department", "group", "quarter", "month"],
+  {label: "Rows (dimension)", value: "location"})
+viewof measure = Inputs.select(["revenue", "expenses"],
+  {label: "Values (measure)", value: "revenue"})
+```
+
+```{ojs}
+pivot = d3.rollups(cube, v => d3.sum(v, d => d[measure]), d => d[dim])
+  .map(([name, total]) => ({name: name, total: Math.round(total)}))
+  .filter(d => d.total !== 0)
+  .sort((a, b) => d3.ascending(a.name, b.name))
+Inputs.table(pivot)
+```
+
+```{ojs}
+//| label: fig-pivot-explorer
+//| fig-cap: "Interactive pivot: choose a dimension for the rows and a measure for the values. The table and the chart update in your browser (sample data)."
+Plot.plot({
+  marginBottom: 70,
+  x: {label: null, tickRotate: -30},
+  y: {label: "USD", grid: true},
+  marks: [
+    Plot.barY(pivot, {x: "name", y: "total", fill: "#6f4e37"}),
+    Plot.ruleY([0])
+  ]
+})
+```
+
+The first box picks the **dimension**, which becomes the rows of the
+pivot. The second box picks the **measure**, the number that is added
+up. When you change a box, the browser groups the cube again with
+`d3.rollups`, which is the JavaScript version of a pandas `groupby` and
+`sum`, and redraws the table and the bar chart. Choose "department" and
+"expenses" and you see the Cafes department on top. Choose "month" and
+"revenue" and you see the winter peak.
+
+If you are reading on paper, or watching the video, here is the same
+idea as four fixed pictures: two dimensions for each measure.
+
+```{python}
+#| label: fig-pivot-static
+#| fig-cap: "Four views of the same cube: revenue by location and by quarter, expenses by department and by account group. The static version of the interactive pivot (sample data)."
+views = [("location", "revenue"), ("quarter", "revenue"),
+         ("department", "expenses"), ("group", "expenses")]
+fig, axes = plt.subplots(2, 2, figsize=(10, 6))
+for ax, (dim, measure) in zip(axes.flat, views):
+    s = cube.groupby(dim)[measure].sum()
+    s = s[s != 0].sort_values()
+    ax.barh(s.index, s.values, color="#6f4e37" if measure == "revenue" else "#c8a27c")
+    ax.set_title(f"{measure.title()} by {dim}")
+    ax.xaxis.set_major_formatter(lambda v, _: f"${v/1000:,.0f}k")
+plt.tight_layout()
+plt.show()
+```
+
+The same pattern works in Python web apps. With **Streamlit** or
+**Dash**, the drop-down boxes run in Python on a server instead of
+JavaScript in the browser. A Streamlit version of our pivot is only a
+few lines. This listing is not executed:
+
+```python
+import streamlit as st
+
+dim = st.selectbox("Rows (dimension)", ["location", "department", "group", "quarter"])
+measure = st.selectbox("Values (measure)", ["revenue", "expenses"])
+pivot = cube.groupby(dim)[measure].sum()
+st.dataframe(pivot)
+st.bar_chart(pivot)
+```
+
+Power BI and Tableau do exactly this with a mouse. Underneath, they all
+hold a star schema and run a `groupby` and a `sum`. Now you know what
+they do. In @sec-ch19 we build full interactive dashboards on top of the
+same kind of view.
+
+::: {.callout-tip title="In the real world"}
+In a real company, the star schema lives in a **data warehouse**, such
+as Snowflake, BigQuery, Redshift or a Postgres database like the one in
+@sec-ch12. An ELT job (@sec-ch14) refreshes the fact table every night
+or every few minutes, and the BI tool reads from it. The ERP's own tables
+stay untouched, so heavy reports never slow down the people who post
+entries. Finance owns the dimension tables and their hierarchies. When a
+new cafe opens, someone must add it to the location table on day one.
+:::
+
+::: {.callout-warning title="Common mistakes"}
+- **Joining with a duplicate key.** One extra row in a dimension table
+  doubles every fact that joins to it. Use `validate="many_to_one"`.
+- **Dropping facts with an inner join.** Lines with no location vanish.
+  Add an unknown member ("Not assigned") and fill missing codes.
+- **Adding numbers that do not add.** Revenue plus expenses is not a
+  total. Balances at month end do not add across months either.
+- **Comparing months of different length.** Compare per day, or compare
+  with the same month last year.
+- **Comparing ratios with different costs inside.** Check what a ratio
+  includes before you rank locations by it.
+:::
+
+## Summary
+
+- **Self-service analytics** lets business users answer their own
+  questions without waiting for IT. It covers the *read* and
+  *understand* parts of "read, write and understand".
+- A **star schema** has one long fact table (our journal lines) and a few
+  short dimension tables (account, department, location, period).
+- Every fact needs a home in every dimension, so we add an unknown
+  member for lines with no location or department.
+- A **pivot table** is filters, rows, columns and values. Our `report()`
+  helper wraps `pivot_table()` so every report has the same shape.
+- **Roll-up** adds detail up a hierarchy. **Drill-down** opens a number,
+  and **drill-through** shows the journal lines behind it.
+- Ratios such as the expense ratio, and growth rates $g_t$, make big and
+  small units comparable.
+- Outside data, such as filings and share prices, joins on a shared key.
+  Watch for different calendars and missing history.
+- The same model works in Excel, Power BI, Tableau, OJS, Streamlit and
+  Dash, and it is the base for the statistics and machine learning in
+  the next parts of the book.
+
+## Try it yourself
+
+1. Use `report()` to show Marketing and Office and Software by month
+   (rows) and department (columns). Which department pays for each?
+2. Add a `half` column to `dim_period` ("H1" for January to June, "H2"
+   for July to December) and rebuild `view`. Show revenue by city and half.
+3. Compute the **gross margin** per city,
+   $\frac{\text{revenue}_l - \text{COGS}_l}{\text{revenue}_l}$, where COGS
+   is the "Cost of sales" group. Which cafe has the best margin, and why
+   is Seattle different?
+4. Remove the "Not assigned" row from `dim_location` and change the
+   location merge to `how="inner"`. How many lines disappear, and how
+   much expense goes missing from the reports?
+
+## Words to remember
+
+| Word | Meaning |
+|------|---------|
+| Self-service analytics | Business users answer their own questions with data, without waiting for IT |
+| Business intelligence (BI) tool | Software such as Excel, Power BI or Tableau that builds reports from data |
+| Star schema | A fact table in the middle, joined to small dimension tables around it |
+| Fact table | A long table of measured events, such as journal lines with amounts |
+| Dimension table | A short table that describes facts, such as accounts or locations |
+| Grain | What one row of a fact table means |
+| Unknown member | A dimension row like "Not assigned" for facts with no code |
+| Pivot table | A table that groups data by rows and columns and adds up values |
+| Hierarchy | Levels inside a dimension, such as year, quarter and month |
+| Roll-up | Adding detail up to a higher level of a hierarchy |
+| Drill-down | Opening a number to see the lower level behind it |
+| Drill-through | Going from a report number to the journal lines behind it |
+| KPI | Key performance indicator: a number a company watches regularly |
+| Expense ratio | Expenses divided by revenue |
+| Index | A series scaled so that its first value is 100 |

@@ -1,0 +1,926 @@
+# Discrete and continuous distributions {#sec-ch29}
+
+**In this chapter**
+
+- What a probability distribution is, told as a short business story.
+- Six discrete distributions: Bernoulli, binomial, geometric, negative
+  binomial, Poisson and multinomial.
+- Three continuous distributions: normal, lognormal and exponential.
+- How to fit a distribution to Riverbend's data and check the fit with a
+  QQ plot.
+- A simple chart that helps you pick the right distribution.
+
+## Nine questions from the finance team
+
+It is the first Monday of the month at Riverbend Coffee Roasters. The
+finance team meets for coffee, and the questions start.
+
+The credit controller asks: "If we send 20 wholesale invoices this
+month, how many will be paid late?" The billing lead asks: "How many
+invoices can we send before the next billing error?" The online store
+manager asks: "How many orders should we expect between 7 pm and 8 pm,
+and how long do we wait between two orders?" The controller asks: "Is
+this $9,800 wholesale invoice strange, or normal for us?"
+
+These sound like different problems. They are not. Each one is a
+question about a **random variable**, a number whose value we do not
+know in advance. And for each one, there is a well-known shape that
+describes which values are likely. That shape is called a
+**probability distribution**.
+
+In @sec-ch26 we met PMFs, PDFs and CDFs. In @sec-ch27 and @sec-ch28 we
+measured the centre, the spread and the shape of data. In this chapter
+we put names on the shapes. Once you know the name, you get the
+formula, the mean, the variance and ready-made Python tools for free.
+
+In practice, most finance questions need only a handful of
+distributions. The nine in this chapter cover almost everything you
+will meet in AP, AR, sales and treasury work.
+
+## A distribution is a story
+
+A distribution is easier to remember as a story than as a formula. Each
+one answers a typical question:
+
+| Distribution | Kind | The story | Riverbend example |
+|--------------|------|-----------|-------------------|
+| Bernoulli | discrete | One yes/no event | Is this invoice paid late? |
+| Binomial | discrete | Number of yes in $n$ tries | Late invoices out of 20 |
+| Geometric | discrete | Tries until the first yes | Invoices until the first error |
+| Negative binomial | discrete | Tries until the $r$-th yes | Invoices until the third error |
+| Poisson | discrete | Events in a time window | Online orders in one hour |
+| Multinomial | discrete | Counts over more than 2 outcomes | Which of 4 cafes a customer visits |
+| Normal | continuous | Many small effects added up | Noise in daily cafe sales |
+| Lognormal | continuous | Many small effects multiplied | Wholesale invoice sizes |
+| Exponential | continuous | Time until the next event | Minutes between online orders |
+
+**Discrete** distributions give whole numbers: 0, 1, 2 and so on. We
+describe them with a **PMF** (probability mass function), which gives
+the probability of each exact value. **Continuous** distributions give
+any number on a scale, like 12.37 minutes. We describe them with a
+**PDF** (probability density function). The area under the PDF between
+two values is the probability of landing between them.
+
+Each distribution also has **parameters**. A parameter is a setting
+that picks one member of the family. For example, "the chance an invoice
+is late" is the parameter $p$ of a Bernoulli distribution.
+
+The distributions are not strangers. They are one family.
+@fig-family-map shows how they grow out of each other.
+
+```{mermaid}
+%%| label: fig-family-map
+%%| fig-cap: "The distribution family. Most of them grow from a single yes/no event (Bernoulli) or from a stream of events in time (Poisson)."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    B[Bernoulli<br/>one yes or no] -->|"add up n of them"| BI[Binomial]
+    B -->|"wait for the first yes"| G[Geometric]
+    G -->|"wait for the r-th yes"| NB[Negative binomial]
+    BI -->|"more than 2 outcomes"| M[Multinomial]
+    BI -->|"n large, p small"| P[Poisson]
+    P -->|"time between events"| E[Exponential]
+    BI -->|"n large"| N[Normal]
+    N -->|"e to the power"| LN[Lognormal]
+```
+
+## Setting up
+
+We load Riverbend's 2025 ledger and build a small accounts receivable
+table. Each wholesale invoice (credit to account 4100) has a reference
+like `INV-1042`. When the customer pays, the payment entry uses the same
+reference. So we can match them and count the days to pay.
+
+```{python}
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from math import comb, erf, exp, factorial, log, pi, sqrt
+from scipy import stats
+from erp_gl.sample_data import build_sample_ledger, CAFES
+
+COFFEE, CREMA, TEAL, RED = "#6f4e37", "#c8a27c", "#3b7d6e", "#b4432f"
+gl = build_sample_ledger()
+lines = gl.lines_frame()
+
+invoices = (lines[lines.account == "4100"][["reference", "date", "credit"]]
+            .rename(columns={"date": "invoice_date", "credit": "amount"}))
+payments = (lines[(lines.description == "Customer payment") & (lines.account == "1100")]
+            [["reference", "date"]].rename(columns={"date": "paid_date"}))
+ar = invoices.merge(payments, on="reference", how="left")
+ar["days_to_pay"] = (ar.paid_date - ar.invoice_date).dt.days
+ar.head()
+```
+
+::: {.callout-note title="This is sample data"}
+Riverbend Coffee Roasters is not a real company. The ledger comes from
+`build_sample_ledger()` (see @sec-ch15). It mimics a real wholesale
+business: two invoices a week, invoice sizes with a few very big orders,
+and customers who pay 20 to 44 days later, even though the terms say 30
+days. Real AR data from SAP or NetSuite has the same columns, so
+everything here works on real data too.
+:::
+
+We also write one small helper. It draws a PMF from the formula as dots,
+and the share of sample draws as bars. If the dots sit on the bars, the
+formula and the simulation agree.
+
+```{python}
+def plot_pmf(ax, ks, pmf, sample, title, xlabel,
+             sample_label="10,000 sample draws", pmf_label="formula (PMF)"):
+    share = np.array([(sample == k).mean() for k in ks])
+    ax.bar(ks, share, color=CREMA, label=sample_label)
+    ax.plot(ks, pmf, "o", color=COFFEE, ms=4, label=pmf_label)
+    ax.set_title(title)
+    ax.set_xlabel(xlabel)
+    ax.set_ylabel("Probability")
+    ax.legend(fontsize=8)
+```
+
+## Discrete distributions
+
+### Bernoulli: is this invoice paid late?
+
+The simplest random event has two outcomes: yes or no. An invoice is
+paid late, or it is not. A coin lands heads, or it does not. This is a
+**Bernoulli** trial. We write "yes" as 1 and "no" as 0.
+
+$$
+P(X = x) = p^{x}(1-p)^{1-x}, \quad x \in \{0, 1\}, \qquad
+E[X] = p, \qquad \text{Var}(X) = p(1-p)
+$$
+
+- $X$ is 1 if the invoice is late, 0 if it is on time.
+- $p$ is the probability of "late".
+- $E[X]$ is the mean (expected value). $\text{Var}(X)$ is the variance.
+- When $x = 1$ the formula gives $p$. When $x = 0$ it gives $1 - p$.
+
+What is $p$ for Riverbend? We count the paid invoices that took more
+than 30 days.
+
+```{python}
+paid = ar.dropna(subset=["days_to_pay"])
+is_late = (paid.days_to_pay > 30).astype(int)
+p_late = is_late.mean()
+print(f"Paid invoices: {len(paid)}, late: {is_late.sum()}, p = {p_late:.3f}")
+
+def bernoulli_pmf(x, p):
+    return p**x * (1 - p)**(1 - x)
+
+print(f"plain Python P(late) = {bernoulli_pmf(1, p_late):.4f}")
+print(f"scipy        P(late) = {stats.bernoulli.pmf(1, p_late):.4f}")
+print(f"variance: formula {p_late * (1 - p_late):.4f}, data {is_late.var(ddof=0):.4f}")
+```
+
+About 59% of Riverbend's wholesale invoices are paid late. That is high,
+but some real companies are worse. The mean of a 0/1 column is
+simply the share of ones, which is why `is_late.mean()` gives $p$.
+
+```{python}
+#| label: fig-bernoulli
+#| fig-cap: "Left: days to pay for Riverbend's 96 paid wholesale invoices in 2025 (sample data). Right: the same invoices as a Bernoulli variable, late (1) or on time (0)."
+fig, axes = plt.subplots(1, 2, figsize=(9, 3.5))
+axes[0].hist(paid.days_to_pay, bins=range(20, 46), color=CREMA, edgecolor=COFFEE)
+axes[0].axvline(30.5, color=RED, ls="--", label="30-day terms")
+axes[0].set(title="Days to pay", xlabel="Days", ylabel="Invoices")
+axes[0].legend(fontsize=8)
+axes[1].bar(["On time (0)", "Late (1)"], [1 - p_late, p_late], color=[TEAL, RED])
+axes[1].set(title=f"Bernoulli with p = {p_late:.2f}", ylabel="Probability")
+plt.tight_layout()
+plt.show()
+```
+
+### Binomial: late invoices out of 20
+
+Next month Riverbend will send about 20 wholesale invoices. Each one is
+a Bernoulli trial with the same $p$. If the invoices do not affect each
+other, the number of late ones follows a **binomial** distribution.
+
+$$
+P(K = k) = \binom{n}{k} p^{k} (1-p)^{n-k}, \qquad
+E[K] = np, \qquad \text{Var}(K) = np(1-p)
+$$
+
+- $K$ is the number of late invoices.
+- $n$ is the number of invoices, here 20.
+- $k$ is one possible count, from 0 to 20.
+- $\binom{n}{k}$ ("n choose k") is the number of ways to pick which $k$
+  invoices are late. We met it in @sec-ch25.
+- $p^{k}(1-p)^{n-k}$ is the chance of one such pattern.
+
+The credit controller wants to know: "What is the chance that 15 or more
+of the 20 are late?" That would hurt cash flow.
+
+```{python}
+n = 20
+def binom_pmf(k, n, p):
+    return comb(n, k) * p**k * (1 - p)**(n - k)
+
+plain = sum(binom_pmf(k, n, p_late) for k in range(15, n + 1))
+lib = stats.binom.sf(14, n, p_late)           # sf(14) = P(K > 14) = P(K >= 15)
+print(f"P(15 or more late): plain {plain:.4f}, scipy {lib:.4f}")
+
+rng = np.random.default_rng(29)
+late_counts = rng.binomial(n, p_late, 10_000)
+print(f"mean:     formula {n * p_late:.2f}, sample {late_counts.mean():.2f}")
+print(f"variance: formula {n * p_late * (1 - p_late):.2f}, sample {late_counts.var():.2f}")
+```
+
+So in about 11 months out of 100, 15 or more invoices will be late. The
+expected number is $20 \times 0.59 \approx 12$.
+
+```{python}
+#| label: fig-binomial
+#| fig-cap: "Binomial distribution: number of late invoices out of 20, with p taken from Riverbend's ledger. Dots are the formula, bars are 10,000 simulated months."
+ks = np.arange(0, n + 1)
+fig, ax = plt.subplots(figsize=(8, 3.5))
+plot_pmf(ax, ks, stats.binom.pmf(ks, n, p_late), late_counts,
+         f"Late invoices out of {n} (p = {p_late:.2f})", "Number of late invoices",
+         sample_label="10,000 simulated months")
+ax.axvspan(14.5, 20.5, color=RED, alpha=0.1)
+ax.text(17.5, 0.12, "15 or more\nlate", ha="center", color=RED, fontsize=9)
+plt.tight_layout()
+plt.show()
+```
+
+### Geometric: invoices until the first error
+
+Billing errors happen. A wrong price, a wrong quantity, a missing
+discount. Each one needs a **credit note**, a document that cancels all
+or part of an invoice. Suppose 1 invoice in 25 has an error, so
+$p = 0.04$. How many invoices do we send until the first error?
+
+The **geometric** distribution counts the tries until the first "yes".
+
+$$
+P(X = k) = (1-p)^{k-1}\,p, \quad k = 1, 2, 3, \dots \qquad
+E[X] = \frac{1}{p}, \qquad \text{Var}(X) = \frac{1-p}{p^{2}}
+$$
+
+- $X$ is the number of the invoice that has the first error.
+- $(1-p)^{k-1}$ is the chance that the first $k-1$ invoices are fine.
+- $p$ is the chance that invoice $k$ is wrong.
+- The mean $1/p = 25$: on average the 25th invoice is the first bad one.
+
+```{python}
+p_err = 0.04
+def geom_pmf(k, p):
+    return (1 - p)**(k - 1) * p
+
+print(f"P(first error on invoice 10): plain {geom_pmf(10, p_err):.4f}, "
+      f"scipy {stats.geom.pmf(10, p_err):.4f}")
+
+first_error = rng.geometric(p_err, 10_000)
+print(f"mean:     formula {1 / p_err:.1f}, sample {first_error.mean():.1f}")
+print(f"variance: formula {(1 - p_err) / p_err**2:.0f}, sample {first_error.var():.0f}")
+```
+
+::: {.callout-note title="This is sample data"}
+The error rate of 4% is a made-up but realistic number. Small
+companies that type invoices by hand often see 2% to 5% of invoices
+corrected later. We simulate the errors with numpy and a fixed seed.
+:::
+
+### Negative binomial: invoices until the third error
+
+The auditors have a rule: "After three billing errors, we review the
+whole billing process." How many invoices until the third error? The
+**negative binomial** distribution counts the tries until the $r$-th
+"yes". The geometric is the special case $r = 1$.
+
+$$
+P(X = k) = \binom{k-1}{r-1} p^{r} (1-p)^{k-r}, \quad k = r, r+1, \dots \qquad
+E[X] = \frac{r}{p}, \qquad \text{Var}(X) = \frac{r(1-p)}{p^{2}}
+$$
+
+- $X$ is the number of the invoice with the $r$-th error.
+- $r$ is the number of errors we wait for, here 3.
+- $\binom{k-1}{r-1}$ counts where the first $r-1$ errors can be among
+  the first $k-1$ invoices. The $k$-th invoice must be the $r$-th error.
+
+There is one trap. scipy and numpy count the *good* invoices before the
+$r$-th error, not all invoices. So we add $r$ back.
+
+```{python}
+r = 3
+def nbinom_pmf(k, r, p):
+    return comb(k - 1, r - 1) * p**r * (1 - p)**(k - r)
+
+k = 60
+print(f"P(third error on invoice {k}): plain {nbinom_pmf(k, r, p_err):.5f}, "
+      f"scipy {stats.nbinom.pmf(k - r, r, p_err):.5f}")
+third_error = rng.negative_binomial(r, p_err, 10_000) + r
+print(f"mean:     formula {r / p_err:.0f}, sample {third_error.mean():.1f}")
+print(f"variance: formula {r * (1 - p_err) / p_err**2:.0f}, sample {third_error.var():.0f}")
+```
+
+```{python}
+#| label: fig-geom-nbinom
+#| fig-cap: "Left: geometric distribution, invoices until the first billing error (p = 0.04). Right: negative binomial, invoices until the third error. Sample data, 10,000 simulated runs each."
+fig, axes = plt.subplots(1, 2, figsize=(9, 3.5), sharey=True)
+ks1 = np.arange(1, 121)
+plot_pmf(axes[0], ks1, stats.geom.pmf(ks1, p_err), first_error,
+         "Geometric: first error", "Invoice number")
+ks3 = np.arange(3, 241)
+plot_pmf(axes[1], ks3, stats.nbinom.pmf(ks3 - r, r, p_err), third_error,
+         "Negative binomial: third error", "Invoice number")
+plt.tight_layout()
+plt.show()
+```
+
+The geometric shape always starts high and falls. The first error is
+most likely on the very first invoice, even though the mean is 25. The
+negative binomial has a hump, because three errors take time to collect.
+
+### Poisson: online orders per hour
+
+Riverbend's online store is busiest between 7 pm and 8 pm. Orders come
+one at a time, independently, at a steady average rate of 4 per hour.
+The number of orders in the hour follows a **Poisson** distribution.
+
+$$
+P(K = k) = \frac{\lambda^{k} e^{-\lambda}}{k!}, \quad k = 0, 1, 2, \dots \qquad
+E[K] = \lambda, \qquad \text{Var}(K) = \lambda
+$$
+
+- $K$ is the number of orders in one hour.
+- $\lambda$ ("lambda") is the average number of orders per hour.
+- $e \approx 2.718$ is Euler's number. $k!$ is "k factorial".
+- The mean and the variance are both $\lambda$. This is a quick test:
+  if your counts have a variance much bigger than the mean, Poisson is
+  the wrong model.
+
+The ledger only has one online entry per day, not single orders. So we
+generate a year of evening orders. We draw the time between orders, then
+add up the gaps to get a clock.
+
+```{python}
+rng = np.random.default_rng(2029)
+gaps = rng.exponential(scale=15, size=2_000)        # minutes between orders
+clock = np.cumsum(gaps)                             # evening minutes since 1 Jan
+clock = clock[clock < 365 * 60]                     # 365 evening hours
+evening = pd.DataFrame({
+    "order_id": [f"WEB-{70_001 + i}" for i in range(len(clock))],
+    "order_time": pd.Timestamp("2025-01-01 19:00")
+                  + pd.to_timedelta(clock // 60, unit="D")
+                  + pd.to_timedelta(clock % 60, unit="min"),
+})
+per_hour = np.bincount((clock // 60).astype(int), minlength=365)
+evening.head(3)
+```
+
+::: {.callout-note title="This is sample data"}
+These online orders are made up with numpy and a fixed seed. They mimic
+a real web shop in its busy hour: orders arrive one by one at random
+moments, about 4 per hour, and no order waits for another. We glue the
+365 evening hours into one long clock, so a gap can start at 7:55 pm one
+evening and end at 7:05 pm the next. Real order logs from Shopify or
+WooCommerce look the same, with a timestamp per order.
+:::
+
+```{python}
+lam = 4
+def poisson_pmf(k, lam):
+    return lam**k * exp(-lam) / factorial(k)
+
+print(f"P(exactly 6 orders): plain {poisson_pmf(6, lam):.4f}, scipy {stats.poisson.pmf(6, lam):.4f}")
+print(f"mean:     formula {lam}, data {per_hour.mean():.2f}")
+print(f"variance: formula {lam}, data {per_hour.var():.2f}")
+```
+
+```{python}
+#| label: fig-poisson
+#| fig-cap: "Number of online orders between 7 pm and 8 pm on each evening of 2025 (sample data, bars) and the Poisson PMF with lambda = 4 (dots)."
+ks = np.arange(0, 14)
+fig, ax = plt.subplots(figsize=(8, 3.5))
+plot_pmf(ax, ks, stats.poisson.pmf(ks, lam), per_hour,
+         "Online orders in the 7 pm hour", "Orders in the hour",
+         sample_label="share of 365 evenings", pmf_label="Poisson, lambda = 4")
+plt.tight_layout()
+plt.show()
+```
+
+#### Try it: move lambda
+
+In the web version of this book, you can move $\lambda$ with a slider.
+The bars are the 365 evenings. The dots and line are the Poisson PMF.
+Find the $\lambda$ where the line fits the bars best.
+
+```{python}
+share = pd.DataFrame({"k": ks, "share": [(per_hour == k).mean() for k in ks]})
+share["x1"], share["x2"] = share.k - 0.4, share.k + 0.4
+ojs_define(evening_share=share.to_dict(orient="list"))
+```
+
+```{ojs}
+eveningRows = transpose(evening_share)
+viewof lam = Inputs.range([0.5, 10], {value: 2, step: 0.1, label: "lambda (orders per hour)"})
+```
+
+```{ojs}
+poissonRows = {
+  const rows = []
+  let p = Math.exp(-lam)
+  for (let k = 0; k <= 13; k++) {
+    if (k > 0) p = p * lam / k
+    rows.push({k: k, prob: p})
+  }
+  return rows
+}
+```
+
+```{ojs}
+//| label: fig-ojs-poisson
+//| fig-cap: "Interactive: move lambda until the Poisson PMF (dots) fits the evening order counts (bars, sample data)."
+Plot.plot({
+  height: 300,
+  x: {label: "Orders in the hour", domain: [-0.5, 13.5]},
+  y: {label: "Probability", grid: true, domain: [0, 0.4]},
+  marks: [
+    Plot.rectY(eveningRows, {x1: "x1", x2: "x2", y: "share", fill: "#c8a27c"}),
+    Plot.line(poissonRows, {x: "k", y: "prob", stroke: "#6f4e37"}),
+    Plot.dot(poissonRows, {x: "k", y: "prob", fill: "#6f4e37", tip: true})
+  ]
+})
+```
+
+@fig-poisson-twin is the static twin of the slider. It shows three
+fixed values of $\lambda$. Only $\lambda = 4$ fits.
+
+```{python}
+#| label: fig-poisson-twin
+#| fig-cap: "Static twin of the slider: the evening order counts (bars, sample data) against the Poisson PMF for lambda = 2, 4 and 6."
+fig, axes = plt.subplots(1, 3, figsize=(10, 3), sharey=True)
+for ax, lam_try in zip(axes, [2, 4, 6]):
+    ax.bar(share.k, share.share, color=CREMA)
+    ax.plot(ks, stats.poisson.pmf(ks, lam_try), "o-", color=COFFEE, ms=3)
+    ax.set(title=f"lambda = {lam_try}", xlabel="Orders in the hour")
+axes[0].set_ylabel("Probability")
+plt.tight_layout()
+plt.show()
+```
+
+### Multinomial: which cafe does a customer visit?
+
+The binomial has two outcomes. A loyalty card customer has four:
+Seattle, Portland, Denver or Austin. Many members travel for work, so
+they visit more than one cafe. The **multinomial** distribution counts
+how many of $n$ visits land in each cafe.
+
+$$
+P(X_1 = x_1, \dots, X_m = x_m) = \frac{n!}{x_1!\,x_2!\cdots x_m!}\;
+p_1^{x_1} p_2^{x_2} \cdots p_m^{x_m},
+\qquad E[X_i] = n p_i, \qquad \text{Var}(X_i) = n p_i (1 - p_i)
+$$
+
+- $m$ is the number of outcomes, here 4 cafes.
+- $X_i$ is the number of visits to cafe $i$, and $x_1 + \dots + x_m = n$.
+- $p_i$ is the chance one visit goes to cafe $i$. The $p_i$ add up to 1.
+- $\frac{n!}{x_1!\cdots x_m!}$ counts the orders in which the visits can
+  happen (see @sec-ch25).
+
+We take the visit chances from the ledger: each cafe's share of 2025
+cafe sales. A member makes 10 visits a month. What is the chance of
+5 in Seattle, 2 in Portland, 1 in Denver and 2 in Austin?
+
+```{python}
+cafe = lines[lines.account == "4000"]
+p_cafe = (cafe.groupby("location").credit.sum() / cafe.credit.sum()).reindex(CAFES)
+print(p_cafe.round(3).to_dict())
+
+visits = [5, 2, 1, 2]
+def multinomial_pmf(xs, ps):
+    ways = factorial(sum(xs))
+    for x in xs:
+        ways //= factorial(x)
+    prob = ways
+    for x, p in zip(xs, ps):
+        prob *= p**x
+    return prob
+
+print(f"plain {multinomial_pmf(visits, p_cafe):.4f}, "
+      f"scipy {stats.multinomial.pmf(visits, 10, p_cafe):.4f}")
+```
+
+```{python}
+#| label: fig-multinomial
+#| fig-cap: "Multinomial: 10,000 simulated loyalty members with 10 visits each (sample data). Left: average visits per cafe against n times p. Right: the number of Seattle visits, which on its own is binomial."
+members = rng.multinomial(10, p_cafe, size=10_000)
+fig, axes = plt.subplots(1, 2, figsize=(9, 3.5))
+x = np.arange(4)
+axes[0].bar(x - 0.2, members.mean(axis=0), 0.4, color=CREMA, label="simulated average")
+axes[0].bar(x + 0.2, 10 * p_cafe.values, 0.4, color=COFFEE, label="formula n * p")
+axes[0].set_xticks(x, CAFES)
+axes[0].set(title="Visits per cafe (n = 10)", ylabel="Visits")
+axes[0].legend(fontsize=8)
+ks = np.arange(0, 11)
+plot_pmf(axes[1], ks, stats.binom.pmf(ks, 10, p_cafe["SEA"]), members[:, 0],
+         "Seattle visits out of 10", "Visits to SEA")
+plt.tight_layout()
+plt.show()
+```
+
+::: {.callout-note title="This is sample data"}
+The loyalty members are simulated with numpy and a fixed seed. The
+visit chances come from Riverbend's sample ledger, so Seattle, the
+biggest cafe, gets the most visits. Real loyalty data from a POS system
+would show the same pattern, with each member's visits spread over the
+cafes they pass on their way.
+:::
+
+The right panel shows a nice fact. If you look at one cafe only, it is
+"Seattle or not Seattle". That is a binomial again.
+
+## Continuous distributions
+
+### Normal: noise in daily sales
+
+In @sec-ch15 we saw how the generator makes cafe sales: a base, times a
+weekend factor, times a season factor, times a noise factor
+$\varepsilon$. Because we know the rules, we can divide them out of the
+Portland ledger and get the noise back. The noise is the sum of many
+small things: weather, a late bus, a school holiday. Many small effects
+added together give the **normal** distribution, the bell curve.
+
+$$
+f(x) = \frac{1}{\sigma\sqrt{2\pi}}\, e^{-\frac{(x-\mu)^{2}}{2\sigma^{2}}},
+\qquad E[X] = \mu, \qquad \text{Var}(X) = \sigma^{2}
+$$
+
+- $f(x)$ is the density at value $x$. It is not a probability by itself.
+- $\mu$ ("mu") is the mean, the centre of the bell.
+- $\sigma$ ("sigma") is the standard deviation, the width of the bell.
+- $\pi \approx 3.1416$ and $e \approx 2.718$ are fixed numbers.
+
+```{python}
+pdx = lines[(lines.account == "4000") & (lines.location == "PDX")]
+weekend = np.where(pdx.date.dt.dayofweek >= 5, 1.25, 1.0)
+season = 1 + 0.12 * np.cos(2 * np.pi * (pdx.date.dt.dayofyear - 15) / 365)
+noise = (pdx.credit / (2_000 * weekend * season)).to_numpy()
+mu, sigma = noise.mean(), noise.std()
+
+def normal_pdf(x, mu, sigma):
+    return 1 / (sigma * sqrt(2 * pi)) * exp(-(x - mu)**2 / (2 * sigma**2))
+
+print(f"mu = {mu:.4f}, sigma = {sigma:.4f}  (the generator uses 1 and 0.08)")
+print(f"f(1.1): plain {normal_pdf(1.1, mu, sigma):.4f}, scipy {stats.norm.pdf(1.1, mu, sigma):.4f}")
+inside = np.mean(np.abs(noise - mu) < sigma)
+print(f"days within 1 sigma: {inside:.1%} (the normal rule says 68.3%)")
+```
+
+A useful rule for the normal: about 68% of values fall within one
+$\sigma$ of the mean, 95% within two, and 99.7% within three.
+
+```{python}
+#| label: fig-normal
+#| fig-cap: "The noise factor in Portland's daily cafe sales, recovered from the 2025 ledger (sample data), with the fitted normal curve and the 1, 2 and 3 sigma bands."
+xs = np.linspace(0.7, 1.3, 300)
+fig, ax = plt.subplots(figsize=(8, 3.5))
+ax.hist(noise, bins=30, density=True, color=CREMA, edgecolor=COFFEE, lw=0.3, label="365 days")
+ax.plot(xs, stats.norm.pdf(xs, mu, sigma), color=COFFEE, lw=2, label="normal PDF")
+for s, a in [(1, 0.15), (2, 0.08), (3, 0.04)]:
+    ax.axvspan(mu - s * sigma, mu + s * sigma, color=TEAL, alpha=a)
+ax.set(title="Noise in daily cafe sales, Portland", xlabel="Noise factor (1.0 = a normal day)",
+       ylabel="Density")
+ax.legend(fontsize=8)
+plt.tight_layout()
+plt.show()
+```
+
+### Lognormal: invoice sizes
+
+Wholesale invoices are always positive, and a few are very big. In
+@sec-ch15 we chose the **lognormal** distribution for them. Now we look
+at it in detail. A number is lognormal when its logarithm is normal.
+The normal comes from many small effects *added*. The lognormal comes
+from many small effects *multiplied*: number of stores, times cups per
+store, times price.
+
+$$
+f(x) = \frac{1}{x\,\sigma\sqrt{2\pi}}\, e^{-\frac{(\ln x - \mu)^{2}}{2\sigma^{2}}}, \quad x > 0,
+\qquad E[X] = e^{\mu + \sigma^{2}/2}, \qquad
+\text{Var}(X) = \left(e^{\sigma^{2}} - 1\right) e^{2\mu + \sigma^{2}}
+$$
+
+- $x$ is the invoice amount, always above 0.
+- $\mu$ and $\sigma$ are the mean and standard deviation of $\ln x$, not
+  of $x$ itself.
+- The median is $e^{\mu}$. The mean is higher, because big invoices pull
+  it up.
+
+scipy names the parameters in its own way: `s` is $\sigma$ and `scale`
+is $e^{\mu}$. This confuses many people, so we check it.
+
+```{python}
+mu_ln, sigma_ln = log(3_000), 0.45          # the generator's settings
+def lognormal_pdf(x, mu, sigma):
+    return 1 / (x * sigma * sqrt(2 * pi)) * exp(-(log(x) - mu)**2 / (2 * sigma**2))
+
+lognorm = stats.lognorm(s=sigma_ln, scale=exp(mu_ln))
+print(f"f(4000): plain {lognormal_pdf(4_000, mu_ln, sigma_ln):.3e}, scipy {lognorm.pdf(4_000):.3e}")
+mean_f = exp(mu_ln + sigma_ln**2 / 2)
+var_f = (exp(sigma_ln**2) - 1) * exp(2 * mu_ln + sigma_ln**2)
+draws = np.random.default_rng(15).lognormal(mu_ln, sigma_ln, 100_000)
+print(f"mean: formula {mean_f:,.0f}, scipy {lognorm.mean():,.0f}, sample {draws.mean():,.0f}")
+print(f"std:  formula {sqrt(var_f):,.0f}, scipy {lognorm.std():,.0f}, sample {draws.std():,.0f}")
+```
+
+```{python}
+#| label: fig-lognormal
+#| fig-cap: "Lognormal invoice sizes (median $3,000, sigma 0.45), 100,000 sample draws. Left: on a normal money scale the shape is skewed with a long right tail. Right: on a log scale the same draws form a bell."
+fig, axes = plt.subplots(1, 2, figsize=(9, 3.5))
+xs = np.linspace(100, 12_000, 400)
+axes[0].hist(draws, bins=80, range=(0, 12_000), density=True, color=CREMA)
+axes[0].plot(xs, lognorm.pdf(xs), color=COFFEE, lw=2)
+axes[0].axvline(exp(mu_ln), color=TEAL, ls="--", label="median")
+axes[0].axvline(mean_f, color=RED, ls=":", label="mean")
+axes[0].set(title="Invoice amount", xlabel="USD", ylabel="Density")
+axes[0].legend(fontsize=8)
+axes[1].hist(np.log(draws), bins=60, density=True, color=CREMA)
+axes[1].set(title="log(invoice amount)", xlabel="ln(USD)")
+plt.tight_layout()
+plt.show()
+```
+
+So is the controller's $9,800 invoice strange? The lognormal can tell us
+how often an invoice is that big or bigger.
+
+```{python}
+z = (log(9_800) - mu_ln) / sigma_ln
+plain_tail = 0.5 * (1 - erf(z / sqrt(2)))       # normal tail above z
+print(f"P(invoice >= $9,800): plain {plain_tail:.4f}, scipy {lognorm.sf(9_800):.4f}")
+```
+
+About 4 invoices in 1,000. With about 100 invoices a year, we expect
+one like this every two years or so. It is rare, but not impossible. In
+@sec-ch31 we turn this kind of question into a formal test.
+
+### Exponential: time between online orders
+
+Go back to the evening orders. We counted orders per hour and got a
+Poisson. Now look at the *time between* two orders. The **exponential**
+distribution describes the waiting time until the next event, when
+events come at a steady rate. Poisson and exponential are two views of
+the same stream: one counts, one waits.
+
+$$
+f(t) = \lambda e^{-\lambda t}, \quad t \ge 0, \qquad
+E[T] = \frac{1}{\lambda}, \qquad \text{Var}(T) = \frac{1}{\lambda^{2}}
+$$
+
+- $T$ is the waiting time, here in minutes.
+- $\lambda$ is the rate: 4 orders per 60 minutes, so $\lambda = 1/15$
+  per minute.
+- The mean wait is $1/\lambda = 15$ minutes.
+
+scipy again uses `scale`, which here is $1/\lambda$.
+
+```{python}
+wait = np.diff(clock)                       # minutes between our sample orders
+rate = 1 / 15
+def expon_pdf(t, lam):
+    return lam * exp(-lam * t)
+
+print(f"f(10): plain {expon_pdf(10, rate):.4f}, scipy {stats.expon.pdf(10, scale=1 / rate):.4f}")
+print(f"mean: formula {1 / rate:.1f}, data {wait.mean():.1f}")
+print(f"std:  formula {1 / rate:.1f}, data {wait.std():.1f}")
+print(f"P(wait > 30 min): plain {exp(-rate * 30):.3f}, data {(wait > 30).mean():.3f}")
+```
+
+```{python}
+#| label: fig-exponential
+#| fig-cap: "Minutes between online orders in the 7 pm hour (sample data) and the exponential PDF with a mean of 15 minutes."
+ts = np.linspace(0, 90, 300)
+fig, ax = plt.subplots(figsize=(8, 3.5))
+ax.hist(wait, bins=45, range=(0, 90), density=True, color=CREMA, edgecolor=COFFEE, lw=0.3,
+        label=f"{len(wait):,} gaps")
+ax.plot(ts, stats.expon.pdf(ts, scale=15), color=COFFEE, lw=2, label="exponential PDF")
+ax.set(title="Time between online orders", xlabel="Minutes", ylabel="Density")
+ax.legend(fontsize=8)
+plt.tight_layout()
+plt.show()
+```
+
+The exponential is **memoryless**. If no order came in the last 20
+minutes, the expected wait for the next one is still 15 minutes. The
+store does not "owe" us an order.
+
+## Fitting a distribution to data
+
+So far we chose the parameters ourselves. In real work you get the data
+first and must find the parameters. This is called **fitting**. The
+usual method is **maximum likelihood**: pick the parameters that make
+the data you saw as likely as possible. For many distributions the
+answer is a simple average.
+
+### Lognormal fit to wholesale invoices
+
+For a lognormal, the best $\mu$ is the mean of $\ln x$, and the best
+$\sigma$ is the standard deviation of $\ln x$.
+
+$$
+\hat{\mu} = \frac{1}{n}\sum_{i=1}^{n} \ln x_i, \qquad
+\hat{\sigma} = \sqrt{\frac{1}{n}\sum_{i=1}^{n} \left(\ln x_i - \hat{\mu}\right)^{2}}
+$$
+
+- $x_i$ is invoice number $i$, and $n$ is the number of invoices.
+- The hat ($\hat{\ }$) means "estimated from data".
+
+```{python}
+amounts = ar.amount.to_numpy()
+logs = [log(a) for a in amounts]
+mu_hat = sum(logs) / len(logs)
+sigma_hat = sqrt(sum((v - mu_hat)**2 for v in logs) / len(logs))
+s_fit, loc_fit, scale_fit = stats.lognorm.fit(amounts, floc=0)   # floc=0: no shift
+print(f"plain Python: mu = {mu_hat:.4f}, sigma = {sigma_hat:.4f}")
+print(f"scipy fit:    mu = {log(scale_fit):.4f}, sigma = {s_fit:.4f}")
+print(f"truth:        mu = {log(3_000):.4f}, sigma = 0.4500")
+```
+
+With 104 invoices we get close to the truth, but not exactly. With real
+data you never see the truth. Here we can, because we wrote the
+generator.
+
+```{python}
+#| label: fig-fit-lognormal
+#| fig-cap: "Riverbend's 104 wholesale invoices in 2025 (sample data) with the fitted lognormal PDF and the true PDF of the generator."
+xs = np.linspace(200, 11_000, 400)
+fitted = stats.lognorm(s_fit, scale=scale_fit)
+fig, ax = plt.subplots(figsize=(8, 3.5))
+ax.hist(amounts, bins=25, density=True, color=CREMA, edgecolor=COFFEE, lw=0.3, label="invoices")
+ax.plot(xs, fitted.pdf(xs), color=COFFEE, lw=2, label="fitted lognormal")
+ax.plot(xs, lognorm.pdf(xs), color=TEAL, ls="--", label="true generator")
+ax.set(title="Fitting a lognormal to wholesale invoices", xlabel="Invoice amount (USD)",
+       ylabel="Density")
+ax.xaxis.set_major_formatter(lambda v, _: f"${v/1000:,.0f}k")
+ax.legend(fontsize=8)
+plt.tight_layout()
+plt.show()
+```
+
+### Poisson fit to order counts
+
+For a Poisson, the best $\lambda$ is the average count,
+$\hat{\lambda} = \frac{1}{n}\sum_{i=1}^{n} k_i$, where $k_i$ is the
+count on evening $i$. scipy's general `stats.fit` function finds the
+same number by searching.
+
+```{python}
+lam_hat = sum(per_hour) / len(per_hour)
+fit = stats.fit(stats.poisson, per_hour, bounds={"mu": (0, 20)})
+print(f"plain Python lambda = {lam_hat:.4f}, scipy lambda = {fit.params.mu:.4f}")
+```
+
+### Checking a fit with a QQ plot
+
+A histogram is a rough check. Its shape changes with the number of
+bins. A better check is the **QQ plot** (quantile-quantile plot). In
+simple words:
+
+1. Sort your data from small to large.
+2. For each point, ask the fitted distribution: "Where should the
+   value at this rank be?" That is a **quantile** (see @sec-ch28).
+3. Plot the real value against the expected value.
+
+If the distribution fits, the points sit on the diagonal line. If they
+bend away at the ends, the tails do not fit. Let's test two models for
+the invoices: a normal and a lognormal.
+
+```{python}
+#| label: fig-qq
+#| fig-cap: "QQ plots for Riverbend's 104 wholesale invoices (sample data). Left: against a fitted normal, the points bend away at both ends. Right: against the fitted lognormal, they follow the line."
+def qq_points(data, dist):
+    x = np.sort(data)
+    probs = (np.arange(1, len(x) + 1) - 0.5) / len(x)
+    return dist.ppf(probs), x
+
+fig, axes = plt.subplots(1, 2, figsize=(9, 4), sharey=True)
+models = [("Normal", stats.norm(*stats.norm.fit(amounts))), ("Lognormal", fitted)]
+for ax, (name, dist) in zip(axes, models):
+    expected, actual = qq_points(amounts, dist)
+    ax.scatter(expected, actual, s=12, color=COFFEE)
+    ax.plot([-1_000, 10_000], [-1_000, 10_000], color=RED, ls="--")
+    ax.set(title=f"QQ plot against a {name.lower()}", xlabel=f"Expected by the {name.lower()} (USD)")
+axes[0].set_ylabel("Actual invoice (USD)")
+plt.tight_layout()
+plt.show()
+```
+
+The normal model expects negative invoices at the low end and too few
+big ones at the high end. The lognormal model follows the line. In
+practice, the QQ plot is the chart that ends most arguments about
+"which distribution is right".
+
+## Which distribution should I use?
+
+@fig-which-distribution is a small decision chart. Start at the top and
+answer one question at a time.
+
+```{mermaid}
+%%| label: fig-which-distribution
+%%| fig-cap: "Which distribution should I use? Answer the questions from the top."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart TD
+    Q1{Do you count things<br/>or measure them?}
+    Q1 -->|count| Q2{One yes or no<br/>for one item?}
+    Q2 -->|yes| B[Bernoulli]
+    Q2 -->|no| Q3{A fixed number<br/>of tries n?}
+    Q3 -->|"yes, 2 outcomes"| BI[Binomial]
+    Q3 -->|"yes, more than 2"| M[Multinomial]
+    Q3 -->|no| Q4{What do you count?}
+    Q4 -->|"tries until first yes"| G[Geometric]
+    Q4 -->|"tries until r-th yes"| NB[Negative binomial]
+    Q4 -->|"events in a time window"| P[Poisson]
+    Q1 -->|measure| Q5{Time until<br/>the next event?}
+    Q5 -->|yes| E[Exponential]
+    Q5 -->|no| Q6{Symmetric, or positive<br/>with a long right tail?}
+    Q6 -->|symmetric| N[Normal]
+    Q6 -->|"positive, long tail"| LN[Lognormal]
+```
+
+And here are the Python tools in one table. All scipy objects have the
+same methods: `.pmf()` or `.pdf()`, `.cdf()`, `.ppf()` (the quantile),
+`.mean()`, `.var()` and `.rvs()` (random draws).
+
+| Distribution | Mean | Variance | numpy draw | scipy object |
+|--------------|------|----------|------------|--------------|
+| Bernoulli | $p$ | $p(1-p)$ | `rng.binomial(1, p)` | `stats.bernoulli(p)` |
+| Binomial | $np$ | $np(1-p)$ | `rng.binomial(n, p)` | `stats.binom(n, p)` |
+| Geometric | $1/p$ | $(1-p)/p^2$ | `rng.geometric(p)` | `stats.geom(p)` |
+| Negative binomial | $r/p$ | $r(1-p)/p^2$ | `rng.negative_binomial(r, p) + r` | `stats.nbinom(r, p)`, counts failures |
+| Poisson | $\lambda$ | $\lambda$ | `rng.poisson(lam)` | `stats.poisson(lam)` |
+| Multinomial | $np_i$ | $np_i(1-p_i)$ | `rng.multinomial(n, ps)` | `stats.multinomial(n, ps)` |
+| Normal | $\mu$ | $\sigma^2$ | `rng.normal(mu, sigma)` | `stats.norm(mu, sigma)` |
+| Lognormal | $e^{\mu+\sigma^2/2}$ | $(e^{\sigma^2}-1)e^{2\mu+\sigma^2}$ | `rng.lognormal(mu, sigma)` | `stats.lognorm(s=sigma, scale=exp(mu))` |
+| Exponential | $1/\lambda$ | $1/\lambda^2$ | `rng.exponential(1/lam)` | `stats.expon(scale=1/lam)` |
+
+::: {.callout-warning title="Common mistakes"}
+- **Parameter names.** numpy's lognormal takes $\mu$ and $\sigma$.
+  scipy's takes `s` $= \sigma$ and `scale` $= e^{\mu}$. The exponential
+  takes `scale` $= 1/\lambda$, not $\lambda$. Always check the mean.
+- **Counting tries or failures.** scipy's `nbinom` and numpy's
+  `negative_binomial` count failures before the $r$-th success. Add $r$
+  to get the number of tries.
+- **Forgetting independence.** Binomial and Poisson assume that events
+  do not affect each other. If one big customer pays late on all ten of
+  its invoices, the late invoices are not independent, and the binomial
+  will underestimate bad months.
+- **Using the normal for money amounts.** Invoices, claims and salaries
+  are skewed and positive. Check with a QQ plot before you assume a
+  bell curve.
+:::
+
+## Summary
+
+- A **distribution** is a story about a random number. Learn the story,
+  and the formula, mean and variance come with it.
+- From one yes/no event (**Bernoulli**) we get the **binomial** (how
+  many yes in $n$ tries), the **geometric** (tries until the first yes)
+  and the **negative binomial** (tries until the $r$-th yes).
+- The **Poisson** counts events in a time window. The **exponential**
+  measures the time between them. They describe the same stream.
+- The **multinomial** extends the binomial to more than two outcomes.
+- The **normal** comes from many small effects added. The **lognormal**
+  comes from many small effects multiplied, and fits invoice sizes.
+- **Fitting** finds the parameters from data. For the Poisson it is the
+  mean count. For the lognormal it is the mean and standard deviation
+  of $\ln x$.
+- A **QQ plot** checks a fit: points on the diagonal mean a good fit.
+
+## Try it yourself
+
+1. Riverbend changes its payment terms to 45 days. Recompute $p$ for
+   "late" from the ledger. What is the new chance of 15 or more late
+   invoices out of 20?
+2. The billing team adds a second check and the error rate falls from
+   4% to 1%. Redraw @fig-geom-nbinom. What happens to the mean number of
+   invoices until the third error?
+3. Count the online orders between 7 pm and 7:30 pm only. Which
+   $\lambda$ do you expect? Check it with the `clock` array.
+4. Make a QQ plot of the Portland noise factor against a normal. Do the
+   points follow the line?
+
+## Words to remember
+
+| Word | Meaning |
+|------|---------|
+| Random variable | A number whose value we do not know in advance |
+| Probability distribution | Which values a random variable can take, and how likely each is |
+| Parameter | A setting that picks one member of a distribution family, like $p$ or $\lambda$ |
+| Discrete | Takes whole-number values, like counts |
+| Continuous | Takes any value on a scale, like time or money |
+| PMF | Probability mass function: the chance of each exact value |
+| PDF | Probability density function: area under it gives a probability |
+| Bernoulli | One yes/no event with chance $p$ |
+| Binomial | Number of yes in $n$ independent tries |
+| Geometric | Number of tries until the first yes |
+| Negative binomial | Number of tries until the $r$-th yes |
+| Poisson | Number of events in a fixed time window |
+| Multinomial | Counts over more than two outcomes in $n$ tries |
+| Normal | The symmetric bell curve |
+| Lognormal | Positive and right-skewed; its logarithm is normal |
+| Exponential | Waiting time until the next event |
+| Memoryless | The time you have already waited does not change the future wait |
+| Credit note | A document that cancels all or part of an invoice |
+| Fitting | Finding a distribution's parameters from data |
+| Maximum likelihood | Picking the parameters that make the observed data most likely |
+| QQ plot | A chart of actual against expected quantiles; a straight line means a good fit |

@@ -1,0 +1,810 @@
+# Journal entries and the rule that debits equal credits {#sec-ch08}
+
+**In this chapter**
+
+- How we build a journal entry in Python, one line at a time.
+- The golden rule of the ledger, written as a formula and as code.
+- Why the ledger checks every entry at the door, before it is posted.
+- The most common errors, and the exact messages our code gives.
+- How to fix a posted entry without deleting it: reversals, corrections and accruals.
+
+## A Friday afternoon in the accounting office
+
+It is the last Friday of the month. An accountant at Riverbend types
+the utilities bill into the ERP. The bill is $4,310. The accountant
+types $4,310 on the expense line and, by mistake, $4,301 on the cash
+line. Then they press **Post**.
+
+What should the system do?
+
+A spreadsheet would accept it. The two numbers sit in two cells, and
+nobody checks that they match. Three weeks later, the month-end
+reports do not add up, and two people spend a day looking for nine
+dollars.
+
+A real ledger refuses the entry on the spot. It shows a message like
+"out of balance by 9.00" and keeps the entry as a draft. The
+accountant fixes the typo in ten seconds.
+
+This chapter is about that check. In @sec-ch04 we learned what debits
+and credits are. In @sec-ch07 we saw how the ledger stores entries as a
+header with lines. Now we look closely at the code that creates one
+entry and the rule that every entry must follow.
+
+## The golden rule
+
+A **journal entry** records one business event. It has two or more
+**journal lines**. Each line puts an amount on one account, either on
+the **debit** side or on the **credit** side.
+
+The rule is simple:
+
+> In every journal entry, the total of the debits equals the total of
+> the credits.
+
+We can write the rule as a formula. Say an entry has $n$ lines.
+
+$$
+\sum_{i=1}^{n} d_i = \sum_{i=1}^{n} c_i
+$$
+
+- $n$ is the number of lines in the entry.
+- $i$ is the line number, from 1 to $n$.
+- $d_i$ is the debit amount on line $i$ (zero if the line is a credit).
+- $c_i$ is the credit amount on line $i$ (zero if the line is a debit).
+- $\sum$ means "add up all of them".
+
+There is a second way to write the same rule. Give each line one
+**signed amount**: debits are positive and credits are negative. Then
+the whole entry must add up to zero.
+
+$$
+\sum_{i=1}^{n} (d_i - c_i) = 0
+$$
+
+- $d_i - c_i$ is the signed amount of line $i$.
+- The sum of all signed amounts must be exactly zero.
+
+Both forms say the same thing. The first is how accountants read a
+report, with two columns. The second is how a computer likes to store
+and add numbers, with one column. Here are both in Python, for the
+utilities bill with the typo:
+
+```{python}
+debits  = [4310.00, 0.00]     # line 1: Utilities expense
+credits = [0.00, 4301.00]     # line 2: Cash (the typo)
+
+two_columns = sum(debits) == sum(credits)
+signed = [d - c for d, c in zip(debits, credits)]
+
+print("Debits equal credits?", two_columns)
+print("Signed amounts:", signed, "-> sum =", sum(signed))
+```
+
+The sum is 9, not 0. The entry is out of balance by nine dollars.
+
+::: {.callout-note title="Why the rule keeps the books right"}
+In @sec-ch04 we saw that a debit raises assets and expenses, and a
+credit raises liabilities, equity and revenue. Because every entry has
+equal debits and credits, every entry keeps the accounting equation
+$A = L + E$ true. If each single entry is balanced, the whole ledger is
+balanced. That is why we check the rule entry by entry, and not once a
+month.
+:::
+
+## The parts of a journal entry
+
+Before we read the code, let's look at the shape of one real entry from
+Riverbend's ledger: the payroll of 15 January. Riverbend pays its staff
+from a separate payroll bank account. The cost is split across the five
+departments, so each department sees its own salary cost.
+
+```{mermaid}
+%%| label: fig-entry-structure
+%%| fig-cap: "One journal entry is one header and many lines. This is the payroll entry of 15 January 2025."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    H["Header<br/>entry_date 2025-01-15<br/>description: Payroll<br/>source: PAYROLL<br/>reference: PR-20250115<br/>status: posted"]
+    H --> L1["Line 1: Dr 6000 Salaries, D100 Roastery"]
+    H --> L2["Line 2: Dr 6000 Salaries, D200 Cafes"]
+    H --> L3["Line 3: Dr 6000 Salaries, D300 Wholesale"]
+    H --> L4["Line 4: Dr 6000 Salaries, D400 Online Store"]
+    H --> L5["Line 5: Dr 6000 Salaries, D900 Head Office"]
+    H --> L6["Line 6: Cr 1010 Cash - Payroll Bank"]
+```
+
+The **header** holds what is true for the whole event: the date, a
+description, the module that created it (the **source**) and the
+document number (the **reference**). The **lines** hold the accounts,
+the amounts and the **dimensions** such as department and location,
+which we met in @sec-ch05.
+
+## Building JournalLine
+
+We start with the smallest part, one line. Here is the class from
+`src/erp_gl/journal.py`. Read it once, then we go through it.
+
+```python
+@dataclass
+class JournalLine:
+    account: str
+    debit: Decimal = Decimal("0.00")
+    credit: Decimal = Decimal("0.00")
+    department: str | None = None
+    location: str | None = None
+    memo: str = ""
+
+    def __post_init__(self):
+        self.debit = money(self.debit)
+        self.credit = money(self.credit)
+        if self.debit < 0 or self.credit < 0:
+            raise ValueError("Debit and credit amounts cannot be negative.")
+        if self.debit and self.credit:
+            raise ValueError("A line is either a debit or a credit, not both.")
+        if not self.debit and not self.credit:
+            raise ValueError("A line needs an amount.")
+
+    @property
+    def amount(self) -> Decimal:
+        """Signed amount: debit is positive, credit is negative."""
+        return self.debit - self.credit
+```
+
+A **dataclass** is a Python class that writes its own `__init__` from
+the fields we list. Python then calls `__post_init__` right after the
+object is created. We use that moment to check the line. Three rules
+live here:
+
+1. **No negative amounts.** In a ledger, you never write "debit minus
+   500". If you want to reduce an account, you use the other side.
+2. **One side only.** A line is a debit or a credit. Never both.
+3. **No empty lines.** A line with zero on both sides means nothing.
+
+The `amount` property gives the signed amount from our second formula.
+We store two columns because people read two columns. We compute one
+signed number because adding is easier with one.
+
+### Money is not a float
+
+The first thing `__post_init__` does is pass both amounts through
+`money()`. This small function turns any number into a `Decimal`
+rounded to cents.
+
+```python
+def money(value) -> Decimal:
+    return Decimal(str(value)).quantize(CENT, rounding=ROUND_HALF_UP)
+```
+
+Why not use normal Python floats? Because floats cannot store most
+decimal fractions exactly. Look:
+
+```{python}
+from erp_gl import money
+
+print("float:  ", 0.1 + 0.2)
+print("Decimal:", money(0.1) + money(0.2))
+print("Rounding half up:", money("10.005"), money("2.675"))
+```
+
+The float answer is `0.30000000000000004`. Add that error up over
+millions of lines and the debits stop matching the credits by a few
+cents. With `Decimal`, `0.10 + 0.20` is exactly `0.30`. The rounding
+rule `ROUND_HALF_UP` is the one most people learn at school: 10.005
+becomes 10.01.
+
+We pass the value through `str()` first, so `0.1` becomes
+`Decimal("0.1")` and not the long binary number that the float really
+holds.
+
+## Building JournalEntry
+
+Now the entry itself. Here is the header part of the class.
+
+```python
+@dataclass
+class JournalEntry:
+    entry_date: date
+    description: str
+    lines: list[JournalLine] = field(default_factory=list)
+    source: str = "GL"          # which module created it: GL, AP, AR, PAYROLL...
+    reference: str = ""         # source document number, like an invoice number
+    entry_id: int = field(default_factory=lambda: next(_next_id))
+    status: str = "draft"       # draft -> posted
+```
+
+Every new entry gets the next `entry_id` from a counter, and starts
+with `status = "draft"`. A **draft** is an entry that exists but is not
+yet part of the books. Only the ledger can change the status to
+**posted**.
+
+To add lines, we use two small methods:
+
+```python
+    def debit(self, account, amount, **dims):
+        self.lines.append(JournalLine(account, debit=amount, **dims))
+        return self
+
+    def credit(self, account, amount, **dims):
+        self.lines.append(JournalLine(account, credit=amount, **dims))
+        return self
+```
+
+Each method returns `self`, the entry itself. This lets us **chain**
+calls: `entry.debit(...).credit(...)`. The code then reads almost like
+the paper journal an accountant would write. `**dims` collects extra
+keyword arguments such as `department="D200"` and passes them to the
+line.
+
+Let's write Riverbend's utilities bill, this time without the typo.
+
+```{python}
+from datetime import date
+from erp_gl import JournalEntry
+
+bill = (JournalEntry(date(2025, 3, 3), "Utilities - Seattle Power", source="AP",
+                     reference="INV-88213")
+        .debit("6200", 4310, department="D100", location="SEA")
+        .credit("1000", 4310))
+
+print(bill.entry_id, bill.status, bill.total_debits, bill.total_credits)
+```
+
+The entry has two lines, equal totals, and it is still a draft.
+
+### Totals and the balance check
+
+The class adds up its own lines:
+
+```python
+    @property
+    def total_debits(self) -> Decimal:
+        return sum((l.debit for l in self.lines), Decimal("0.00"))
+
+    @property
+    def total_credits(self) -> Decimal:
+        return sum((l.credit for l in self.lines), Decimal("0.00"))
+
+    def is_balanced(self) -> bool:
+        return len(self.lines) >= 2 and self.total_debits == self.total_credits
+```
+
+`is_balanced()` is our first formula in code. It also asks for at least
+two lines, because one line can never be balanced.
+
+`is_balanced()` answers yes or no. That is useful in a report. But when
+someone tries to post, a plain "no" is not enough. They need to know
+*what* is wrong. That is the job of `validate()`:
+
+```python
+    def validate(self, chart=None) -> None:
+        if len(self.lines) < 2:
+            raise UnbalancedEntryError("An entry needs at least two lines.")
+        if self.total_debits != self.total_credits:
+            diff = self.total_debits - self.total_credits
+            raise UnbalancedEntryError(
+                f"Entry '{self.description}' is out of balance by {diff}: "
+                f"debits {self.total_debits}, credits {self.total_credits}"
+            )
+        if chart is not None:
+            for line in self.lines:
+                if line.account not in chart:
+                    raise ValueError(f"Unknown account {line.account}")
+                if not chart[line.account].active:
+                    raise ValueError(f"Account {line.account} is not active")
+```
+
+`validate()` returns nothing when the entry is good. When something is
+wrong, it **raises** an error with a clear message. It checks three
+things in order: enough lines, balance, and (if we give it the chart of
+accounts) that every account exists and is still active.
+`UnbalancedEntryError` is our own error type. It is a kind of
+`ValueError`, so code that catches `ValueError` also catches it.
+
+## Posting: the ledger checks at the door
+
+The last piece is `Ledger.post()`, in `src/erp_gl/ledger.py`. In many
+ERPs this step is called `post_journal()`. Ours is short:
+
+```python
+    def post(self, entry: JournalEntry) -> JournalEntry:
+        """Check an entry and add it to the ledger. This is our post_journal()."""
+        if self.period_of(entry.entry_date) in self.closed_periods:
+            raise PeriodClosedError(
+                f"Period {self.period_of(entry.entry_date)} is closed."
+            )
+        entry.validate(self.chart)
+        entry.status = "posted"
+        self.entries.append(entry)
+        return entry
+```
+
+The order matters. First the period check (we cover closed periods in
+@sec-ch10). Then the full validation against the ledger's own chart.
+Only if every check passes does the entry become `posted` and join the
+list. If any check fails, the error stops the function before the
+`append`. The ledger never holds a bad entry, not even for a moment.
+
+```{mermaid}
+%%| label: fig-entry-life
+%%| fig-cap: "The life of a journal entry. Validation happens before posting. A posted entry is never deleted, only reversed."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+stateDiagram-v2
+    [*] --> Draft: create JournalEntry
+    Draft --> Draft: add lines with debit() and credit()
+    Draft --> Rejected: validate() raises an error
+    Rejected --> Draft: fix the lines
+    Draft --> Posted: Ledger.post() passes all checks
+    Posted --> Reversed: post a reversing entry
+    Reversed --> [*]
+    Posted --> [*]
+```
+
+### Why validate at the door?
+
+You could imagine another design: accept everything, and run a check
+report at night. Some old systems worked this way. It is a bad idea for
+three reasons.
+
+- **The person who made the mistake is right there.** At the moment of
+  posting, the accountant still has the bill on the desk. Three weeks
+  later, nobody remembers.
+- **Other programs read the ledger all the time.** Reports, dashboards
+  and the other modules read balances as soon as entries arrive. A bad
+  entry, even for one night, can flow into a report that someone sends
+  to the bank.
+- **One door is easier to guard than many rooms.** Every module (AP,
+  AR, payroll, the cafe registers) posts through the same `post()`. If
+  the check lives in one place, no module can skip it.
+
+In real companies, the most expensive ledger problems often do
+not come from hard accounting questions. They come from one interface
+that writes straight into the GL tables and skips the posting checks.
+The rule "everything goes through `post_journal()`" is worth defending
+in every design meeting.
+
+## Posting real entries
+
+Let's post the good utilities bill into an empty ledger.
+
+```{python}
+from erp_gl import Ledger
+
+demo = Ledger()            # Riverbend's chart of accounts, no entries yet
+demo.post(bill)
+
+print("Status:", bill.status)
+print("Entries in ledger:", len(demo.entries))
+print("Utilities balance:", demo.balance("6200"))
+print("Cash balance:     ", demo.balance("1000"))
+```
+
+The cash balance is negative because we spent money we never put into
+this empty demo ledger. That is fine for now. The entry itself is
+balanced, and that is what `post()` checks.
+
+### A compound entry: payroll across departments
+
+An entry with more than two lines is called a **compound entry**. The
+payroll entry from @fig-entry-structure is a good example. Let's find
+it in the sample ledger.
+
+::: {.callout-note title="This is sample data"}
+Riverbend Coffee Roasters is not a real company. `build_sample_ledger()`
+generates one year of entries with numpy and Faker, using a fixed seed,
+so your numbers match the book. It mimics a real small business: cafes
+post one sales entry per day per cafe, payroll runs on the 15th and the
+last day of each month with a small random change in each department's
+cost, rent and bills arrive on the 1st, and wholesale customers pay
+about 30 days after the invoice. Real ERP data has the same shape, so
+the code works on real data too.
+:::
+
+```{python}
+from erp_gl.sample_data import build_sample_ledger
+import pandas as pd
+
+gl = build_sample_ledger()
+payroll = next(e for e in gl.entries if e.source == "PAYROLL")
+
+pd.DataFrame([{"account": l.account, "department": l.department,
+               "debit": l.debit, "credit": l.credit} for l in payroll.lines])
+```
+
+Five debit lines, one credit line. The five salary amounts add up to
+exactly the one credit to the payroll bank:
+
+```{python}
+print(payroll.description, payroll.entry_date, payroll.reference)
+print("Total debits: ", f"{payroll.total_debits:>12,}")
+print("Total credits:", f"{payroll.total_credits:>12,}")
+print("Balanced?", payroll.is_balanced())
+```
+
+Why not post five small entries, one per department? You could. But a
+payroll run is one business event with one bank payment. Keeping it in
+one entry means one reference number (`PR-20250115`) ties all the cost
+lines to the one payment. When an auditor asks "show me the payroll of
+15 January", you show one entry.
+
+Here is how you would write such an entry yourself. The rent bill pays
+for four buildings (the roastery with the Seattle cafe, and three other
+cafes) from one bank payment:
+
+```{python}
+rent = JournalEntry(date(2025, 4, 1), "Monthly rent", source="AP", reference="RENT-202504")
+for loc, amount in [("SEA", 14_000), ("PDX", 7_500), ("DEN", 6_800), ("AUS", 7_200)]:
+    dept = "D100" if loc == "SEA" else "D200"
+    rent.debit("6100", amount, department=dept, location=loc)
+rent.credit("1000", rent.total_debits)      # one payment for the total
+
+demo.post(rent)
+print(len(rent.lines), "lines, total", f"{rent.total_credits:,}")
+```
+
+Notice the last credit line. We let the entry compute the total from
+its own debit lines. This is safer than typing the total by hand, and
+real ERP journal screens do the same: they show a running "difference"
+at the bottom until it reaches zero.
+
+## Common errors, and what the code says
+
+Now let's make mistakes on purpose. Each one is caught, and each
+message tells us what to fix. We wrap each attempt in `try` and
+`except`, print the message, and then check that the ledger did not
+change.
+
+### Error 1: the entry does not balance
+
+This is the Friday afternoon typo from the start of the chapter.
+
+```{python}
+from erp_gl import UnbalancedEntryError
+
+typo = (JournalEntry(date(2025, 3, 28), "Utilities bill", source="AP")
+        .debit("6200", 4310)
+        .credit("1000", 4301))          # 4301, not 4310
+
+before = len(demo.entries)
+try:
+    demo.post(typo)
+except UnbalancedEntryError as err:
+    print("Rejected:", err)
+
+print("Status:", typo.status, "| entries before/after:", before, len(demo.entries))
+```
+
+The message gives the difference and both totals. The entry stays a
+draft, and the ledger still has the same number of entries.
+
+A useful trick: if the difference can be divided by 9, the mistake is
+often two swapped digits. Here 4310 became 4301, and the difference is
+9. Accountants call this a **transposition error**.
+
+### Error 2: an account that does not exist
+
+Someone types account 6250, which is not in the chart.
+
+```{python}
+wrong_account = (JournalEntry(date(2025, 3, 28), "Utilities bill", source="AP")
+                 .debit("6250", 4310)
+                 .credit("1000", 4310))
+try:
+    demo.post(wrong_account)
+except ValueError as err:
+    print("Rejected:", err)
+```
+
+The entry balances, so the first check passes. The chart check catches
+it. Without this check, the ledger would have a balance on an account
+that no report knows about, and the money would quietly disappear from
+the financial statements.
+
+### Error 3: both sides on one line
+
+`JournalLine` itself refuses a line with both a debit and a credit, or
+a negative amount, or no amount at all. These errors happen even
+before the entry reaches the ledger.
+
+```{python}
+from erp_gl import JournalLine
+
+bad_lines = [
+    dict(account="6200", debit=100, credit=100),
+    dict(account="6200", debit=-100),
+    dict(account="6200"),
+]
+for kwargs in bad_lines:
+    try:
+        JournalLine(**kwargs)
+    except ValueError as err:
+        print(f"{str(kwargs):<48} -> {err}")
+```
+
+### Error 4: only one line
+
+```{python}
+lonely = JournalEntry(date(2025, 3, 28), "Half an entry").debit("6200", 50)
+try:
+    demo.post(lonely)
+except UnbalancedEntryError as err:
+    print("Rejected:", err)
+```
+
+### Error 5: an inactive account
+
+Companies stop using accounts over time. An old account stays in the
+chart, so old reports still work, but it is marked **inactive** so
+nobody posts new amounts to it. Let's say Riverbend stops using
+account 6300 Marketing and moves to a new structure.
+
+```{python}
+from dataclasses import replace
+
+chart = dict(demo.chart)
+chart["6300"] = replace(chart["6300"], active=False)
+strict = Ledger(chart=chart)
+
+try:
+    strict.post(JournalEntry(date(2025, 3, 28), "Instagram ads", source="AP")
+                .debit("6300", 900).credit("1000", 900))
+except ValueError as err:
+    print("Rejected:", err)
+```
+
+`replace()` makes a copy of the frozen `Account` with one field
+changed. We use a copy of the chart so the demo ledger is not touched.
+
+::: {.callout-warning title="Common mistakes"}
+- **Fixing the balance with a plug line.** When an entry is off by a
+  small amount, it is tempting to add a line to "Miscellaneous" for the
+  difference. Do not. Find the real mistake. Plug lines hide errors and
+  auditors look for them.
+- **Using negative amounts to mean credits.** Our `JournalLine` refuses
+  negatives. Some upload files use them anyway. Convert them to the
+  right side when you read the file, as we did in @sec-ch06.
+- **Catching the error and ignoring it.** A `try` with `except: pass`
+  around `post()` turns a loud error into a silent missing entry. Always
+  show or log the message.
+:::
+
+## Fixing posted entries: never delete
+
+Sometimes a mistake gets past every check. The entry balances, the
+accounts exist, but the entry is still wrong. Maybe the bill was posted
+to the wrong account. Maybe the amount on the bill itself was wrong.
+
+The rule here is strict: **you never delete or change a posted
+entry.** The ledger is a history. Auditors, tax offices and your own
+future self need to see what was posted, when, and how it was fixed.
+
+Instead, you post two new entries:
+
+1. A **reversing entry** that is an exact mirror of the wrong entry.
+   Every debit becomes a credit and every credit becomes a debit. The
+   two entries together add up to zero on every account.
+2. A **correcting entry** with the right accounts and amounts.
+
+Our package does not have a reverse method yet, so we write a small
+helper. It copies every line, swaps the sides, keeps the dimensions,
+and links back to the original with the reference.
+
+```{python}
+def reverse_entry(original, on_date, reason="Reversal"):
+    """Build a mirror entry: every debit becomes a credit and the other way round."""
+    rev = JournalEntry(on_date, f"{reason} of entry {original.entry_id}: {original.description}",
+                       source=original.source, reference=f"REV-{original.entry_id}")
+    for l in original.lines:
+        dims = dict(department=l.department, location=l.location, memo=l.memo)
+        if l.debit:
+            rev.credit(l.account, l.debit, **dims)
+        else:
+            rev.debit(l.account, l.credit, **dims)
+    return rev
+```
+
+Here is a real kind of mistake. A clerk posts the Denver cafe's
+electricity bill of $1,180 to 6300 Marketing instead of 6200
+Utilities. The entry balances, so `post()` accepts it.
+
+```{python}
+oops = demo.post(JournalEntry(date(2025, 4, 10), "Denver electricity", source="AP",
+                              reference="INV-5521")
+                 .debit("6300", 1180, department="D200", location="DEN")
+                 .credit("1000", 1180))
+
+demo.post(reverse_entry(oops, date(2025, 4, 14), reason="Wrong account"))
+demo.post(JournalEntry(date(2025, 4, 14), "Denver electricity (corrected)", source="AP",
+                       reference="INV-5521")
+          .debit("6200", 1180, department="D200", location="DEN")
+          .credit("1000", 1180))
+
+for acct in ["6300", "6200", "1000"]:
+    print(acct, demo.chart[acct].name.ljust(22), f"{demo.balance(acct):>12,}")
+```
+
+Marketing is back to zero. Utilities holds the 1,180 from April plus
+the 4,310 bill from March. Cash went down only once for the Denver
+bill, because the reversal gave back the first payment before the
+correction took it again. All three entries stay in the ledger:
+
+```{python}
+trail = demo.lines_frame()
+trail[trail.reference.isin(["INV-5521", f"REV-{oops.entry_id}"])][
+    ["entry_id", "date", "reference", "description", "account", "debit", "credit"]]
+```
+
+This is called an **audit trail**: anyone can see the mistake, the
+reversal and the fix, with dates. If someone had deleted the first
+entry instead, nobody could ever tell that marketing was wrong for four
+days, and any report printed in those four days would no longer match
+the ledger.
+
+::: {.callout-tip title="In the real world"}
+Large ERPs have a "Reverse" button on posted journals. Oracle and
+PeopleSoft let you choose the reversal date: the same date as the
+original, the first day of the next period, or a date you pick. SAP
+keeps a field on the original document that points to its reversal
+document. They all follow the same idea as our helper: the original is
+never touched.
+:::
+
+## Accruals, briefly
+
+There is one kind of entry that is designed to be reversed. It is
+called an **accrual**.
+
+An accrual records a cost (or income) in the month it belongs to, even
+though the bill or the payment comes later. Riverbend's last payroll of
+2025 runs on 31 December. Imagine instead that it ran on 2 January and
+paid for the last two weeks of December. The work happened in
+December, so the cost belongs in December's results.
+
+At month end, the accountant posts an **accrual entry**: debit the
+expense, credit a liability that says "we owe this". On the first day
+of the next month, the accountant posts the reversal. When the real
+payroll entry arrives, it records the full cost again, and the reversal
+cancels the double count.
+
+```{python}
+accrual = demo.post(JournalEntry(date(2025, 12, 31), "Accrue payroll for 16-31 Dec",
+                                 source="GL", reference="ACR-2025-12")
+                    .debit("6000", 50_400, department="D200")
+                    .credit("2100", 50_400))
+demo.post(reverse_entry(accrual, date(2026, 1, 1), reason="Auto-reversal"))
+
+print("Accrued Payroll after accrual and reversal:", demo.balance("2100"))
+print("Salary cost in Dec 2025:", f"{demo.balance('6000', as_of=date(2025, 12, 31)):,}")
+```
+
+The liability is back to zero on 1 January, but December's salary cost
+shows the 50,400. Most ERPs have an "auto-reverse" flag on a journal
+for exactly this. We come back to cut-off and the month-end close in
+@sec-ch10.
+
+## Patterns in the sample ledger
+
+Let's step back and look at every entry in Riverbend's sample year.
+First, the most important check of all: does every single entry
+balance?
+
+```{python}
+lines = gl.lines_frame()
+per_entry = lines.groupby("entry_id")[["debit", "credit"]].sum()
+per_entry["diff"] = (per_entry.debit - per_entry.credit).round(2)
+
+print("Entries:", f"{len(per_entry):,}")
+print("Entries out of balance:", (per_entry["diff"] != 0).sum())
+print("All balanced (Decimal check):", all(e.is_balanced() for e in gl.entries))
+```
+
+Both checks agree: zero entries out of balance. That is no surprise,
+since every entry went through `post()`. But this is exactly the query
+you should run on any ledger data you receive from another system, such
+as a file export from an old ERP. If that query finds even one
+unbalanced entry, the data did not come through a proper posting step.
+
+Notice that the pandas check uses floats and rounds to cents, while the
+second check uses the `Decimal` values inside the entries. On data from
+outside, always round before you compare floats.
+
+Next: how many lines does a typical entry have?
+
+```{python}
+#| label: fig-lines-per-entry
+#| fig-cap: "Number of lines per journal entry in Riverbend's sample ledger, split by source module (sample data)."
+import matplotlib.pyplot as plt
+
+counts = (lines.groupby(["entry_id", "source"]).size()
+               .rename("n_lines").reset_index())
+table = counts.pivot_table(index="n_lines", columns="source",
+                           values="entry_id", aggfunc="count", fill_value=0)
+table = table.reindex(range(2, table.index.max() + 1), fill_value=0)
+
+ax = table.plot(kind="bar", stacked=True, figsize=(8, 4), colormap="tab20")
+ax.set_xlabel("Lines in the entry")
+ax.set_ylabel("Number of entries (log scale)")
+ax.set_yscale("log")                 # so the rare wide entries stay visible
+ax.set_title("How many lines does a Riverbend journal entry have?")
+ax.yaxis.set_major_formatter(lambda v, _: f"{v:,.0f}")
+for x, total in enumerate(table.sum(axis=1)):
+    if total:
+        ax.text(x, total * 1.15, f"{total:,}", ha="center")
+ax.set_ylim(1, table.sum(axis=1).max() * 3)
+plt.xticks(rotation=0)
+plt.legend(title="Source", ncol=2, fontsize=8)
+plt.tight_layout()
+plt.show()
+```
+
+The y axis uses a log scale, where each step is ten times the one
+below. Without it, the rare wide entries would be too small to see.
+Read the totals on top of the bars, and use the colors only to see
+which modules create each kind of entry. The chart shows a pattern you
+will find in almost every real ledger:
+
+| Lines | How often | What creates them |
+|-------|-----------|-------------------|
+| 2 | most entries | Simple events: cost of sales, online orders, payments, bills |
+| 3 | one per cafe per day | Cafe sales: cash in, sales revenue, sales tax owed |
+| 5 | 13 per year | Monthly rent for four locations plus the payment, and the opening balances |
+| 6 | 24 per year | Payroll for five departments, plus the payment |
+
+Most entries are small and come from the modules. The wide entries are
+rare, regular and easy to explain. When you analyze a real ledger, a
+sudden entry with 400 lines is worth a look. It is usually an
+allocation or an upload (@sec-ch06), and those are where errors hide.
+This is a first small taste of the analytics we do in Part 5: the shape
+of normal data tells you what is not normal.
+
+```{python}
+widest = counts.sort_values("n_lines", ascending=False).head(3)
+widest.merge(lines.drop_duplicates("entry_id")[["entry_id", "date", "description"]],
+             on="entry_id")
+```
+
+## Summary
+
+- A journal entry has a **header** (date, description, source,
+  reference, status) and two or more **lines**.
+- The golden rule: $\sum d_i = \sum c_i$, or in signed form
+  $\sum (d_i - c_i) = 0$.
+- `JournalLine` allows one side only, no negative amounts and no empty
+  lines. It stores money as `Decimal` through `money()`.
+- `JournalEntry` builds lines with chained `debit()` and `credit()`
+  calls, adds its own totals, and explains problems in `validate()`.
+- `Ledger.post()` is our `post_journal()`. It checks everything before
+  the entry joins the ledger, so the ledger never holds a bad entry.
+- You never delete a posted entry. You post a **reversal** and a
+  **correction**, which leaves an **audit trail**.
+- An **accrual** puts a cost in the right month and is reversed on the
+  first day of the next month.
+
+## Try it yourself
+
+1. Write a compound entry for a wholesale sale of $3,000 that also
+   records the cost of the coffee ($1,350): four lines in one entry.
+   Post it to `demo`. Is it better as one entry or two? Why does the
+   sample data use two?
+2. Create an entry that is out of balance by $27. Read the error
+   message. Is it a transposition error? Try $4,310 typed as $4,130.
+3. Change `reverse_entry()` so that it refuses to reverse an entry that
+   is still a draft. (Hint: check `original.status`.)
+4. In the sample ledger, find all entries with `source == "AP"`. Plot
+   how many lines they have. Which AP entries have more than two lines?
+
+## Words to remember
+
+| Word | Meaning |
+|------|---------|
+| Journal entry | One business event in the ledger: a header and two or more lines |
+| Header | The part of an entry that is the same for all lines: date, description, source |
+| Compound entry | An entry with more than two lines |
+| Signed amount | Debit minus credit: positive for a debit line, negative for a credit line |
+| Draft | An entry that exists but is not yet part of the books |
+| Posted | An entry that passed all checks and is part of the books |
+| Validation | The checks an entry must pass before it can be posted |
+| Transposition error | Two digits swapped, like 4310 typed as 4301 |
+| Reversing entry | A mirror of an earlier entry that cancels it |
+| Correcting entry | The new, right entry posted after a reversal |
+| Audit trail | The full history of entries and fixes that anyone can follow |
+| Accrual | An entry that records a cost or income in the month it belongs to, before the bill or payment |

@@ -1,0 +1,1084 @@
+# Transformers and LLMs for finance text {#sec-ch41}
+
+**In this chapter**
+
+- Why word counts miss meaning and word order, and how tokens and embeddings fix that.
+- Attention, the core of a transformer, written in numpy with a heatmap you can read.
+- How a large language model (LLM) learns by predicting the next token, with a tiny model trained on invoice memos.
+- What LLMs are good and bad at in finance, and why every number must be checked against the ledger.
+- Prompting patterns and retrieval (RAG), with a small retrieval demo over Riverbend's policies.
+
+## "Can the computer read this for us?"
+
+It is the second week of the month at Riverbend Coffee Roasters. The
+accounts payable inbox holds three hundred supplier invoices as PDF
+files. The Portland cafe lease is up for renewal, and its contract is
+forty pages long. The CFO wants a short note that explains why
+utilities in Denver are 18% over budget.
+
+Someone in the finance team says: "A chatbot could do all of this in a
+minute." Another person asks: "Can we trust it with our numbers?"
+
+Both are right. Large language models read and write text very well.
+They can also write a wrong number in a confident sentence. To use them
+safely, a finance team needs to know what happens inside.
+
+In @sec-ch40 we read journal descriptions with word counts and TF-IDF.
+Now we build the main parts of a **transformer** in numpy: tokens,
+embeddings, attention and next-token prediction. A transformer is the
+kind of neural network (@sec-ch38) inside every modern language model.
+We download no models, and everything runs in a few seconds.
+
+@fig-llm-pipeline shows the path that text takes through a language
+model. Each box is a section of this chapter.
+
+```{mermaid}
+%%| label: fig-llm-pipeline
+%%| fig-cap: "The path of text through a language model. Text is cut into tokens, each token becomes a vector, transformer blocks let the vectors look at each other, and the last step gives a probability for every possible next token."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    T["Invoice memo<br/>freight on arabica beans"] --> K["Tokenizer<br/>freight, on, arab, ica, beans"]
+    K --> E["Embeddings<br/>one vector per token"]
+    E --> B["Transformer blocks<br/>attention + feed-forward"]
+    B --> P["Next-token probabilities<br/>from 0.62, for 0.21, ..."]
+    P -->|pick one, repeat| K
+```
+
+## Why word counts are not enough
+
+TF-IDF turns a memo into a vector of word weights. It works well for
+search, but it has two blind spots.
+
+1. **Order.** TF-IDF is a "bag of words". It throws the words in a bag
+   and counts them, so "Pay Diaz Inc before the bank loan" and "Pay the
+   bank loan before Diaz Inc" look the same. For a payment run, the
+   order is the whole point.
+2. **Meaning.** Each word is its own column. "Freight" and "shipping"
+   share no column, so TF-IDF says they have nothing in common.
+
+Let us see both problems with scikit-learn.
+
+```{python}
+import re
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from collections import Counter, defaultdict
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
+
+COFFEE, CREMA, TEAL, ORANGE, BLUE = "#6f4e37", "#c8a27c", "#3b7d6e", "#f47230", "#257de0"
+
+memos_demo = ["Pay Diaz Inc before the bank loan",
+              "Pay the bank loan before Diaz Inc",
+              "Freight charge for arabica beans",
+              "Shipping fee on arabica beans"]
+X = TfidfVectorizer().fit_transform(memos_demo)
+sim = cosine_similarity(X)
+print(f"Order swapped:            similarity {sim[0, 1]:.2f}")
+print(f"Freight vs shipping memo: similarity {sim[2, 3]:.2f} (only 'arabica beans' is shared)")
+```
+
+The first pair scores a perfect 1.00, although the memos ask for
+opposite things. The second pair means the same but scores low. A
+transformer fixes both: positions keep the order, and embeddings put
+similar words close together.
+
+## Tokens: cutting text into pieces
+
+A model cannot read letters. It reads numbers. The first step is to cut
+text into pieces called **tokens** and give each token an ID number. The
+list of all tokens a model knows is its **vocabulary**.
+
+Whole words as tokens fail on new words: a new vendor name or a typo
+like "arabicca" has no ID. Single letters make every memo a long list
+of pieces that carry little meaning.
+
+Modern models use **subword tokens**, pieces between a letter and a
+word. Common words stay whole. Rare words break into common pieces, so
+"reroasting" might become "re" + "roast" + "ing". The most common method
+is **byte-pair encoding (BPE)**. Its idea is very simple:
+
+1. Start with single letters as tokens.
+2. Count every pair of tokens that sit next to each other.
+3. Merge the most common pair into one new token.
+4. Repeat until the vocabulary is big enough.
+
+### Sample invoice memos
+
+We need text to learn from. Riverbend's ledger descriptions are short
+("Green coffee from Diaz Inc"), so we generate a set of supplier invoice
+memos.
+
+::: {.callout-note title="This is sample data"}
+Riverbend Coffee Roasters is not a real company. We generate 600 invoice
+memos with numpy and a fixed seed, from nine templates. They use the
+four green coffee vendors of the `erp_gl` sample ledger, Riverbend's four
+cafe cities, and the words real AP clerks mix freely: "freight",
+"shipping" and "delivery" for the same charge, "invoice" and "bill" for
+the same document, "rent" and "lease" for the same cost. Real memos are
+messier, with typos and codes, but they have the same shape.
+:::
+
+```{python}
+rng = np.random.default_rng(41)
+VENDORS = ["Jones PLC", "Diaz Inc", "Gould-Foster", "Lewis, Miller and Barnes"]
+CITIES = ["Seattle", "Portland", "Denver", "Austin"]
+MONTHS = ["January", "February", "March", "April", "May", "June"]
+WORDS = {"doc": ["invoice", "bill"], "coffee": ["green coffee", "arabica beans", "robusta beans"],
+         "ship": ["freight", "shipping", "delivery"], "rent": ["rent", "lease"],
+         "equip": ["roaster", "grinder", "espresso machine"], "fix": ["repair", "service", "maintenance"],
+         "power": ["electricity", "water", "gas"], "pay": ["payment", "remittance"]}
+TEMPLATES = ["{doc} for {coffee} from {vendor}", "{ship} charge for {coffee} order from {vendor}",
+             "{ship} fee on {coffee} shipment {month}", "{rent} for {city} cafe {month}",
+             "monthly {rent} {city} cafe", "{fix} of {equip} at {city} roastery",
+             "{fix} call for {equip} in {city} cafe", "{power} {doc} for {city} cafe {month}",
+             "{pay} to {vendor} for {doc}"]
+
+def one(options):
+    return options[rng.integers(len(options))]
+
+def make_memo():
+    fill = {k: one(v) for k, v in WORDS.items()}
+    return one(TEMPLATES).format(vendor=one(VENDORS), city=one(CITIES), month=one(MONTHS), **fill)
+
+memos = [make_memo() for _ in range(600)]
+memos[:5]
+```
+
+### Byte-pair encoding from scratch
+
+Our BPE works on words. Each word starts as a list of letters plus an
+end marker `_`, so the model knows where a word stops. We count pairs
+across all words, weighted by how often each word appears, and merge the
+winner.
+
+```{python}
+def words_of(text):
+    return re.findall(r"[a-z]+", text.lower())
+
+word_counts = Counter(w for m in memos for w in words_of(m))
+split = {w: list(w) + ["_"] for w in word_counts}       # word -> current tokens
+
+def most_common_pair(split, word_counts):
+    pairs = Counter()
+    for w, toks in split.items():
+        for a, b in zip(toks, toks[1:]):
+            pairs[(a, b)] += word_counts[w]
+    return pairs.most_common(1)[0][0] if pairs else None
+
+def apply_merge(toks, pair):
+    out, i = [], 0
+    while i < len(toks):
+        if i + 1 < len(toks) and (toks[i], toks[i + 1]) == pair:
+            out.append(toks[i] + toks[i + 1]); i += 2
+        else:
+            out.append(toks[i]); i += 1
+    return out
+```
+
+Now we learn 150 merges and record how many tokens the whole memo set
+needs after each one.
+
+```{python}
+merges, tokens_per_memo = [], []
+for step in range(150):
+    total = sum(len(split[w]) * c for w, c in word_counts.items())
+    tokens_per_memo.append(total / len(memos))
+    pair = most_common_pair(split, word_counts)
+    if pair is None:
+        break
+    merges.append(pair)
+    split = {w: apply_merge(t, pair) for w, t in split.items()}
+
+print("First 8 merges:", ["".join(p) for p in merges[:8]])
+
+def bpe_tokenize(word):
+    toks = list(word) + ["_"]
+    for pair in merges:
+        toks = apply_merge(toks, pair)
+    return toks
+
+for w in ["remittance", "roastery", "reroasting", "arabicca"]:
+    print(f"{w:12s} -> {bpe_tokenize(w)}")
+```
+
+The first merges glue together very common letter pairs and word
+endings. After 150 merges, frequent words such as "roastery" are one token,
+and "remittance" is down to a few pieces. The unseen word "reroasting" still gets tokens, made of pieces
+the tokenizer knows. So does the typo "arabicca". Nothing is ever
+"unknown".
+
+```{python}
+#| label: fig-bpe-merges
+#| fig-cap: "Average number of tokens per invoice memo as byte-pair encoding learns more merges (sample data). Each merge adds one token to the vocabulary and makes the memos shorter."
+words_per_memo = np.mean([len(words_of(m)) for m in memos])
+fig, ax = plt.subplots(figsize=(7, 3.6))
+ax.plot(range(len(tokens_per_memo)), tokens_per_memo, color=COFFEE, lw=2.5)
+ax.axhline(words_per_memo, color=TEAL, ls="--")
+ax.annotate("one token per word", (100, words_per_memo), xytext=(0, 6),
+            textcoords="offset points", color=TEAL)
+ax.set_xlabel("Number of merges learned")
+ax.set_ylabel("Tokens per memo")
+ax.set_title("BPE: more merges, shorter memos")
+plt.show()
+```
+
+@fig-bpe-merges shows the trade. Large models stop at about 30,000 to
+200,000 tokens, and one token is about three quarters of an English
+word. Numbers split into odd pieces: "26,493.46" may become "26", ",",
+"493", ".", "46". This is one reason language models are weak at
+arithmetic.
+
+## Embeddings: words as vectors
+
+Each token ID now becomes a vector of numbers called an **embedding**.
+The goal is that tokens with similar meanings get vectors that point in
+similar directions.
+
+How can a computer learn meaning from memos alone? Through an old idea
+from linguistics: *you know a word by the company it keeps*. "Freight",
+"shipping" and "delivery" all appear before "charge for" and "fee on",
+so they must mean something similar.
+
+We measure "similar direction" with **cosine similarity**:
+
+$$
+\cos(\mathbf{a}, \mathbf{b}) = \frac{\mathbf{a} \cdot \mathbf{b}}{\lVert \mathbf{a} \rVert \, \lVert \mathbf{b} \rVert}
+$$
+
+- $\mathbf{a}$ and $\mathbf{b}$ are the embedding vectors of two words.
+- $\mathbf{a} \cdot \mathbf{b}$ is the dot product: multiply matching numbers and add them up.
+- $\lVert \mathbf{a} \rVert$ is the length of $\mathbf{a}$.
+- The result is 1 for the same direction, 0 for unrelated, and $-1$ for opposite.
+
+We train tiny embeddings in three steps:
+
+1. Build a **co-occurrence matrix**: for every pair of words, count how
+   often they appear within two words of each other.
+2. Turn counts into **PPMI** (positive pointwise mutual information).
+   PPMI asks "do these two words appear together more often than chance?"
+   and keeps only the positive answers. This stops common words like
+   "for" from dominating.
+3. Squeeze the matrix with **SVD** (singular value decomposition) down
+   to 8 numbers per word. SVD keeps the strongest patterns and drops the
+   noise.
+
+```{python}
+docs = [words_of(m) for m in memos]
+vocab = sorted({w for d in docs for w in d})
+idx = {w: i for i, w in enumerate(vocab)}
+
+C = np.zeros((len(vocab), len(vocab)))
+for d in docs:
+    for i, w in enumerate(d):
+        for j in range(max(0, i - 2), min(len(d), i + 3)):
+            if j != i:
+                C[idx[w], idx[d[j]]] += 1
+
+total = C.sum()
+p_word, p_ctx = C.sum(1, keepdims=True) / total, C.sum(0, keepdims=True) / total
+with np.errstate(divide="ignore"):
+    ppmi = np.maximum(np.log((C / total) / (p_word * p_ctx)), 0)
+
+U, S, Vt = np.linalg.svd(ppmi)
+emb = U[:, :8] * S[:8]                                  # 8 numbers per word
+unit = emb / np.linalg.norm(emb, axis=1, keepdims=True)
+
+def nearest(word, k=3):
+    s = unit @ unit[idx[word]]
+    return [f"{vocab[i]} ({s[i]:.2f})" for i in np.argsort(-s)[1:k + 1]]
+
+for w in ["freight", "invoice", "lease", "repair", "denver"]:
+    print(f"{w:8s} -> {', '.join(nearest(w))}")
+```
+
+No one told the program that "freight" and "shipping" are the same
+thing. It found it from the company each word keeps. To draw the
+embeddings, we squeeze them once more to two numbers per word.
+
+```{python}
+#| label: fig-embedding-scatter
+#| fig-cap: "Word embeddings learned from 600 sample invoice memos, reduced to two dimensions. Words used in the same way land close together: freight, shipping and delivery; invoice and bill; rent and lease; the equipment words; the city names."
+from sklearn.decomposition import PCA
+show = ["freight", "shipping", "delivery", "invoice", "bill", "rent", "lease",
+        "roaster", "grinder", "espresso", "repair", "service", "maintenance",
+        "electricity", "water", "gas", "arabica", "robusta", "seattle", "portland",
+        "denver", "austin", "payment", "remittance"]
+xy = PCA(n_components=2, random_state=0).fit_transform(unit)
+groups = []                                    # words that land on almost the same spot
+for w in show:
+    for g in groups:
+        if np.linalg.norm(xy[idx[w]] - xy[idx[g[0]]]) < 0.12:
+            g.append(w); break
+    else:
+        groups.append([w])
+fig, ax = plt.subplots(figsize=(7.5, 5))
+for g in groups:
+    x, y = xy[idx[g[0]]]
+    ax.scatter(x, y, color=COFFEE, s=40)
+    left = x < 0                                 # put labels outward so they do not overlap
+    ax.annotate(" / ".join(g), (x, y), xytext=(-6 if left else 6, 4), textcoords="offset points",
+                ha="right" if left else "left", fontsize=9)
+ax.margins(x=0.45, y=0.1)
+ax.set_xlabel("Dimension 1")
+ax.set_ylabel("Dimension 2")
+ax.set_title("Similar words sit close together")
+plt.show()
+```
+
+In @fig-embedding-scatter the words form clear groups. Real models learn
+thousands of numbers per token from billions of sentences, with the
+same idea.
+
+::: {.callout-note title="Embeddings are useful on their own"}
+You do not need a full language model to use embeddings. An embedding
+search finds "shipping fee" when you search for "freight charge", which
+TF-IDF cannot do. Many finance teams use embeddings to group vendor
+names, match bank lines to invoices, and find similar journal entries.
+:::
+
+## Attention: letting words look at each other
+
+An embedding gives "invoice" the same vector in every memo. But meaning
+depends on the neighbours: "pay the Diaz invoice" is about a supplier,
+"credit note for the Diaz invoice" is about a correction. **Attention**
+lets each token look at the other tokens and mix in what it needs.
+
+Read this memo: "Invoice from Diaz for arabica beans freight". When
+the model works on the word "invoice", it asks three things:
+
+- **Query (Q)**: what is this token looking for? "Invoice" looks for
+  *who* sent it and *what* it is for.
+- **Key (K)**: what does each token offer? "Diaz" offers "I am a
+  vendor". "Beans" offers "I am a product".
+- **Value (V)**: what does each token pass on if it is chosen? The
+  actual information, such as which vendor.
+
+It works like a ledger search. The query is your search text, the keys
+are the column you match on, and the values are the rows you get back.
+But attention returns a weighted mix of all rows, not one exact match.
+
+### The formula
+
+**Scaled dot-product attention** is one line of math:
+
+$$
+\text{Attention}(Q,K,V) = \text{softmax}\left(\frac{QK^\top}{\sqrt{d_k}}\right)V
+$$
+
+- $Q$ is a matrix with one query vector per token (one row each).
+- $K$ is a matrix with one key vector per token.
+- $V$ is a matrix with one value vector per token.
+- $QK^\top$ multiplies every query with every key. The result is a table
+  of **scores**: row $i$, column $j$ says how well token $i$'s query
+  matches token $j$'s key.
+- $d_k$ is the length of each key vector. Dividing by $\sqrt{d_k}$ keeps
+  the scores from growing too big when vectors are long.
+- $\text{softmax}$ turns each row of scores into weights that are
+  positive and add up to 1:
+  $\text{softmax}(z)_j = \dfrac{e^{z_j}}{\sum_m e^{z_m}}$.
+- Multiplying by $V$ gives each token a weighted average of all value
+  vectors.
+
+In a trained model, $Q$, $K$ and $V$ come from the embeddings $X$
+through three learned matrices: $Q = XW_Q$, $K = XW_K$, $V = XW_V$.
+Training (@sec-ch35) finds good values for $W_Q$, $W_K$ and $W_V$.
+
+### A worked example by hand
+
+Take three tokens with 2-number vectors. We use the same vectors for
+queries, keys and values, so $Q = K = V$.
+
+```{python}
+def softmax(z, axis=-1):
+    z = z - z.max(axis=axis, keepdims=True)              # for numerical safety
+    e = np.exp(z)
+    return e / e.sum(axis=axis, keepdims=True)
+
+def attention(Q, K, V, mask=None):
+    scores = Q @ K.T / np.sqrt(K.shape[1])
+    if mask is not None:
+        scores = np.where(mask, scores, -1e9)
+    weights = softmax(scores)
+    return weights @ V, weights
+
+tiny = np.array([[1.0, 0.0],      # pay
+                 [0.0, 2.0],      # Diaz
+                 [0.5, 1.5]])     # invoice
+out, w = attention(tiny, tiny, tiny)
+print(pd.DataFrame(w.round(2), index=["pay", "Diaz", "invoice"],
+                   columns=["pay", "Diaz", "invoice"]))
+```
+
+Look at the "invoice" row. Its query is most like the key of "Diaz", so
+"Diaz" gets the biggest weight, 0.53. The new vector for "invoice" is
+now about half "Diaz". The word has picked up who the invoice is from.
+
+### Attention on a real memo
+
+Now we use our learned embeddings as the vectors. We have not trained
+$W_Q$ and $W_K$, so we use the embeddings directly: each word attends to
+words that are used in similar ways.
+
+```{python}
+#| label: fig-attention-heatmap
+#| fig-cap: "Attention weights for one memo, using the sample embeddings as queries and keys. Each row is a token looking at the others, and each row adds up to 1. Darker means more attention. Right: the same weights with a causal mask, so each token sees only the tokens before it."
+sentence = "invoice from diaz for arabica beans freight".split()
+Xs = emb[[idx[w] for w in sentence]]
+_, w_full = attention(Xs, Xs, Xs)
+causal = np.tril(np.ones((len(sentence), len(sentence)), dtype=bool))
+_, w_causal = attention(Xs, Xs, Xs, mask=causal)
+
+fig, axes = plt.subplots(1, 2, figsize=(11, 4.6))
+for ax, wts, title in [(axes[0], w_full, "Full attention"), (axes[1], w_causal, "Causal mask (GPT style)")]:
+    ax.imshow(wts, cmap="YlOrBr", vmin=0, vmax=1)
+    ax.set_xticks(range(len(sentence)), sentence, rotation=45, ha="right")
+    ax.set_yticks(range(len(sentence)), sentence)
+    for i in range(len(sentence)):
+        for j in range(len(sentence)):
+            ax.text(j, i, f"{wts[i, j]:.2f}", ha="center", va="center", fontsize=7,
+                    color="white" if wts[i, j] > 0.5 else "black")
+    ax.set_xlabel("Attends to (key)")
+    ax.set_title(title)
+axes[0].set_ylabel("Token (query)")
+plt.tight_layout()
+plt.show()
+```
+
+In @fig-attention-heatmap, each word attends mostly to itself, because a
+vector always matches itself best. Beyond that, "arabica" and "freight"
+attend strongly to each other, because they appear in the same kind of
+memo, and "from" looks at "diaz". With trained $W_Q$ and $W_K$, a model
+learns sharper and more useful patterns, such as "invoice looks for its
+vendor" or "this amount belongs to this vendor".
+
+The right panel shows the **causal mask** used by text generators. A
+token may look only at itself and the tokens before it, never at future
+tokens. When the model learns to guess the next word, it must not peek
+at the answer.
+
+## Multi-head attention and the transformer block
+
+One attention step answers one kind of question. A memo has many
+relations at once: vendor, product, month, amount. So a transformer runs
+several attention steps side by side, each with its own $W_Q$, $W_K$ and
+$W_V$. Each one is a **head**, and together they are **multi-head
+attention**. One head may link amounts to vendors, another dates to
+periods. The heads' outputs are joined and mixed by one more matrix.
+
+Attention itself does not know the order of tokens. If you shuffle the
+tokens, each output row moves with its token but does not change. So
+the model adds a **position embedding**, a vector that says "I am token
+number 3", to every token at the start. This is how a transformer tells
+"Pay Diaz before the bank" from "Pay the bank before Diaz", the problem
+TF-IDF could not solve.
+
+A **transformer block** wraps multi-head attention with a few more
+parts, as shown in @fig-transformer-block:
+
+- A **feed-forward network**, a small neural network (@sec-ch38) that
+  works on each token by itself, after attention has mixed in context.
+- **Residual connections**: each part adds its output to its input
+  instead of replacing it. Information from the start can flow straight
+  through.
+- **Layer normalization**: rescales each token's vector to mean 0 and
+  spread 1, which keeps training stable.
+
+```{mermaid}
+%%| label: fig-transformer-block
+%%| fig-cap: "One transformer block. Tokens get embeddings plus positions. Multi-head attention mixes information between tokens, a feed-forward network works on each token, and residual connections with layer normalization keep training stable. Large models stack many blocks before the final next-token layer."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart TD
+    IN["Token embeddings<br/>+ position embeddings"] --> MHA
+    subgraph BLOCK ["Transformer block, repeated N times"]
+        MHA["Multi-head attention<br/>head 1, head 2, ... head h"] --> AN1["Add input back<br/>+ layer norm"]
+        AN1 --> FF["Feed-forward network<br/>on each token"]
+        FF --> AN2["Add input back<br/>+ layer norm"]
+    end
+    AN2 --> OUT["Linear layer + softmax<br/>probability of each next token"]
+```
+
+Here is one block in numpy. The weights are random, so the output means
+nothing yet. The point is to see that the whole thing is a few matrix
+multiplications, and that the shape goes in and comes out the same.
+
+```{python}
+def layer_norm(x, eps=1e-5):
+    return (x - x.mean(-1, keepdims=True)) / np.sqrt(x.var(-1, keepdims=True) + eps)
+
+def transformer_block(x, W, n_heads=2, mask=None):
+    d = x.shape[1]; dh = d // n_heads
+    heads = []
+    for h in range(n_heads):
+        cols = slice(h * dh, (h + 1) * dh)
+        out, _ = attention(x @ W["q"][:, cols], x @ W["k"][:, cols], x @ W["v"][:, cols], mask)
+        heads.append(out)
+    x = layer_norm(x + np.concatenate(heads, axis=1) @ W["o"])     # attention + residual
+    ff = np.maximum(0, x @ W["ff1"]) @ W["ff2"]                     # ReLU feed-forward
+    return layer_norm(x + ff)                                       # feed-forward + residual
+
+wr = np.random.default_rng(7)
+d_model = 8
+W = {k: wr.normal(0, 0.3, (d_model, d_model)) for k in ["q", "k", "v", "o"]}
+W["ff1"], W["ff2"] = wr.normal(0, 0.3, (d_model, 32)), wr.normal(0, 0.3, (32, d_model))
+y = transformer_block(Xs, W, mask=causal)
+print("in:", Xs.shape, " out:", y.shape)
+```
+
+Seven tokens with 8 numbers each go in and come out. A large model has
+the same structure, with thousands of numbers per token, dozens of heads
+and up to about a hundred blocks. Its **parameters**, the numbers in the
+$W$ matrices, add up to billions.
+
+## How a large language model learns
+
+A **large language model (LLM)** is a stack of transformer blocks
+trained on a huge amount of text. Its training task sounds almost too
+simple: **predict the next token**.
+
+Show the model "Freight charge for arabica beans order from". It gives a
+probability for every token in its vocabulary. If the true next word is
+"Diaz", the loss is small when the model gave "Diaz" a high probability.
+The loss is the **cross-entropy**, the same idea as the log loss of a
+classifier:
+
+$$
+\mathcal{L} = -\frac{1}{N} \sum_{t=1}^{N} \log p\left(x_t \mid x_1, \dots, x_{t-1}\right)
+$$
+
+- $x_t$ is the true token at position $t$.
+- $x_1, \dots, x_{t-1}$ are the tokens before it (the context).
+- $p(x_t \mid \dots)$ is the probability the model gave to the true token.
+- $N$ is the number of tokens in the training text.
+- The minus sign makes the loss positive. A perfect model has loss 0.
+
+We often report $e^{\mathcal{L}}$, the **perplexity**. It reads as "the
+model is as unsure as if it picked from this many equally likely
+tokens". Lower is better.
+
+Gradient descent (@sec-ch35) lowers this loss over trillions of tokens.
+To predict well, the model must learn grammar, facts, and the style of
+invoices and contracts. Nobody labels the data. The text is its own
+answer key.
+
+### A tiny next-token model
+
+We cannot train a transformer in a few seconds on a laptop. But we can
+train the simplest next-token model, a **bigram model**. It predicts the
+next word from the one word before it, by counting. Same task, same
+loss, just one word of context instead of thousands of tokens.
+
+We train on 480 memos and keep 120 memos aside as a test set.
+
+```{python}
+def with_marks(ms):
+    return [["<s>"] + words_of(m) + ["</s>"] for m in ms]     # start and end of memo
+
+train, test = with_marks(memos[:480]), with_marks(memos[480:])
+V_words = sorted({w for s in train for w in s[1:]})           # words that can come next
+bigram, unigram = defaultdict(Counter), Counter()
+for s in train:
+    for a, b in zip(s, s[1:]):
+        bigram[a][b] += 1
+        unigram[b] += 1
+
+def p_bigram(prev, nxt, k=0.1):                                # k: add-k smoothing
+    return (bigram[prev][nxt] + k) / (sum(bigram[prev].values()) + k * len(V_words))
+
+def p_unigram(prev, nxt, k=0.1):                               # ignores the previous word
+    return (unigram[nxt] + k) / (sum(unigram.values()) + k * len(V_words))
+
+def perplexity(model, sents):
+    logs = [np.log(model(a, b)) for s in sents for a, b in zip(s, s[1:])]
+    return np.exp(-np.mean(logs))
+```
+
+The **add-k smoothing** gives every pair a small count, so a pair we
+never saw in training does not get probability zero. Now the honest
+test on the held-out memos, against two baselines:
+
+```{python}
+results = pd.Series({"Uniform guess (every word equal)": float(len(V_words)),
+                     "Unigram (word frequency only)": perplexity(p_unigram, test),
+                     "Bigram (previous word)": perplexity(p_bigram, test)})
+results.round(1).to_frame("Test perplexity")
+```
+
+Guessing blindly is like choosing among all 60 possible next words.
+Knowing how common each word is helps a little. Knowing the previous
+word cuts the choice to about three words. Every extra word of
+context helps more, and that is why LLMs read thousands of tokens at
+once.
+
+```{python}
+#| label: fig-next-token
+#| fig-cap: "Next-word probabilities from the bigram model trained on sample memos. After 'freight' only two words are likely. After 'for' the model must choose among products, documents and cities, so it is much less sure."
+fig, axes = plt.subplots(1, 2, figsize=(10, 3.6))
+for ax, prev in zip(axes, ["freight", "for"]):
+    top = pd.Series({w: p_bigram(prev, w) for w in V_words}).nlargest(6)
+    ax.barh(top.index[::-1], top.values[::-1], color=[CREMA] * 5 + [COFFEE])
+    ax.set_xlim(0, 1)
+    ax.set_xlabel("Probability of next word")
+    ax.set_title(f"After '{prev}'")
+plt.tight_layout()
+plt.show()
+```
+
+A language model writes text by repeating this step: pick a next token
+from the probabilities, add it to the text, and predict again. Let us
+generate a few memos.
+
+```{python}
+gen = np.random.default_rng(3)
+for _ in range(6):
+    word, out = "<s>", []
+    while len(out) < 12:
+        nxt = list(bigram[word])
+        p = np.array([bigram[word][w] for w in nxt], dtype=float)
+        word = nxt[gen.choice(len(nxt), p=p / p.sum())]
+        if word == "</s>":
+            break
+        out.append(word)
+    print(" ".join(out))
+```
+
+Most lines look like real memos. Now read them again. "Freight charge
+for Seattle roastery" sounds fine, but no template ever wrote it, and
+no memo ever charged freight to a roastery. "Electricity bill for
+green coffee from Gould Foster" mixes two different invoices. The model glued common pieces together into something
+that *sounds* right. That is a **hallucination**: fluent text that is not
+true. Large models do the same thing, only far more convincingly.
+
+::: {.callout-tip title="From a next-token model to a chat assistant"}
+A model trained only on next-token prediction is called a **base model**.
+It continues text, but it does not follow instructions well. Providers
+then **fine-tune** it, which means more training on smaller, chosen data:
+first on examples of good answers to instructions, then with feedback
+from people who rank answers. That turns a text continuer into a helpful
+assistant. Underneath, it is still predicting the next token.
+:::
+
+## What LLMs are good and bad at in finance
+
+The bigram demo shows the core strength and the core weakness. An LLM
+is excellent at the *form* of text. It has no built-in link to the
+*truth* of your ledger.
+
+| Good at | Bad at |
+|---|---|
+| Summarising a 40-page lease: term, rent, escalation, renewal options | Adding up numbers or computing a variance reliably |
+| Drafting variance notes from numbers *you* give it | Knowing your numbers. It has never seen your ledger |
+| Extracting fields from invoices: vendor, date, PO, total | Saying "I do not know". It tends to guess |
+| Classifying memos into expense categories | Giving the same answer twice, unless settings fix it |
+| Explaining an accounting rule in plain words | Being up to date. It knows nothing after its training date |
+| Translating supplier emails | Keeping a secret you paste into a public service |
+
+Three warnings matter most for a finance team:
+
+1. **Hallucinated numbers.** A model can write "utilities rose 18% to
+   $\$14,320$" when the ledger says $\$13,420$. It predicts likely
+   tokens, not correct sums.
+2. **Privacy.** In @sec-ch40 we saw that journal descriptions can hold
+   employee names, salaries and customer details. Text sent to an
+   outside service leaves your control. Check your company's policy and
+   the provider's data terms first. Remove personal data, or use a model
+   that runs inside your own network.
+3. **Check every number against the ledger.** Treat an LLM like a new
+   junior analyst who writes well and never says "I am not sure". Every
+   amount, date and account it returns is a claim that Python can check
+   against the general ledger. We do that at the end of this chapter.
+
+## Prompting patterns for finance tasks
+
+The text you send to an LLM is the **prompt**. A good prompt for
+finance work usually has five parts:
+
+| Part | Example |
+|---|---|
+| Role | "You are an accounts payable assistant at a coffee company." |
+| Context | The invoice text, or the policy passages, or a table of numbers. |
+| Task | "Extract the vendor, invoice date, PO number and total." |
+| Format | "Answer only with JSON with these keys: ..." |
+| Rules | "If a field is missing, use null. Do not guess. Do not calculate." |
+
+Some patterns help a lot:
+
+- **Give the numbers, ask for words.** Compute the variance in Python,
+  then ask the model only to explain it. Never ask it to compute.
+- **Few-shot examples.** Show one or two finished examples (an invoice
+  and its correct JSON) before the real one.
+- **Allow "I do not know".** Say "If the answer is not in the context,
+  reply NOT FOUND".
+- **Ask for sources.** "Quote the sentence from the policy that supports
+  your answer."
+- **Turn the randomness down.** Most APIs have a **temperature**
+  setting. Temperature 0 makes the model pick the most likely token, so
+  answers are more repeatable.
+
+## Retrieval: giving the model the right pages (RAG)
+
+An LLM does not know Riverbend's travel policy or its close calendar.
+Pasting every policy into every prompt is slow and costly. The common
+answer is **retrieval-augmented generation (RAG)**: first *retrieve* the
+few passages that match the question, then put only those passages into
+the prompt, and let the model *generate* an answer from them.
+
+```{mermaid}
+%%| label: fig-rag-flow
+%%| fig-cap: "Retrieval-augmented generation. The question is matched against a library of company documents. Only the best passages go into the prompt, together with rules. The answer is checked before anyone relies on it."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    Q["Question<br/>Can I expense a team lunch?"] --> R["Retriever<br/>TF-IDF or embeddings"]
+    D[("Policy library<br/>expense, travel, close, AP")] --> R
+    R --> C["Top passages"]
+    C --> P["Prompt<br/>rules + passages + question"]
+    Q --> P
+    P --> L["LLM"]
+    L --> A["Answer with quoted source"]
+    A --> H["Human or Python check"]
+```
+
+The model answers from *your* documents, you can see which passage it
+used, and when a policy changes you update the library, not the model.
+
+### A tiny retriever over Riverbend's policies
+
+::: {.callout-note title="This is sample data"}
+Riverbend Coffee Roasters is not a real company, and these eight policy
+texts are made up. They are short versions of the policies a real
+finance team keeps: expenses, travel, capitalization, the close
+calendar, vendor setup, purchase approvals, petty cash and credit
+cards. Real policies are longer, so real systems first cut them into
+passages of a few hundred words.
+:::
+
+```{python}
+policies = {
+    "Expenses": "Meals with customers or staff may be expensed up to 50 dollars per person. "
+                "Alcohol is not reimbursed. Submit receipts within 30 days.",
+    "Travel": "Book economy flights at least 14 days ahead. Hotels up to 220 dollars per night. "
+              "Use a taxi or ride share only when public transport is not practical.",
+    "Capitalization": "Equipment such as roasters, grinders and espresso machines costing "
+                      "5,000 dollars or more is capitalized and depreciated over 7 years.",
+    "Close calendar": "The month end close finishes on business day 5. Accruals are due on "
+                      "day 2 and the trial balance is reviewed on day 4.",
+    "Vendor setup": "New vendors need a tax form, bank details confirmed by phone call, and "
+                    "approval from the controller before the first payment.",
+    "Purchase approval": "Purchase orders above 10,000 dollars need CFO approval. Green coffee "
+                         "contracts need a signed quality specification.",
+    "Petty cash": "Each cafe keeps 300 dollars petty cash. Count it weekly and record every "
+                  "payout with a receipt.",
+    "Credit cards": "Company cards are for business use only. Reconcile the card statement "
+                    "every month and attach receipts for each charge.",
+}
+names, texts = list(policies), list(policies.values())
+vectorizer = TfidfVectorizer(stop_words="english").fit(texts)
+P = vectorizer.transform(texts)
+
+def retrieve(question, k=2):
+    scores = cosine_similarity(vectorizer.transform([question]), P)[0]
+    order = [i for i in np.argsort(-scores)[:k] if scores[i] > 0]   # zero means no shared word
+    return [(names[i], texts[i], scores[i]) for i in order], scores
+```
+
+Now we ask a question and look at the score of every policy.
+
+```{python}
+#| label: fig-rag-scores
+#| fig-cap: "TF-IDF similarity between the question 'Can I expense a team lunch with alcohol?' and each sample policy. The expenses policy wins clearly, so only that passage needs to go into the prompt."
+question = "Can I expense a team lunch with alcohol?"
+top, scores = retrieve(question)
+order = np.argsort(scores)
+fig, ax = plt.subplots(figsize=(7, 3.6))
+ax.barh([names[i] for i in order], scores[order],
+        color=[COFFEE if names[i] == top[0][0] else CREMA for i in order])
+ax.set_xlabel("Cosine similarity to the question")
+ax.set_title("Which policy answers the question?")
+plt.show()
+```
+
+How good is the retriever? We write ten test questions, each with the
+policy that should answer it, and count how often the top result is
+right. A random pick would be right one time in eight.
+
+```{python}
+tests = [("Can I expense a team lunch with alcohol?", "Expenses"),
+         ("What is the hotel limit per night?", "Travel"),
+         ("Do we capitalize a new grinder that costs 6,000 dollars?", "Capitalization"),
+         ("When are accruals due in the close?", "Close calendar"),
+         ("What do we need before paying a new vendor?", "Vendor setup"),
+         ("Who approves a purchase order of 25,000 dollars?", "Purchase approval"),
+         ("How often do cafes count petty cash?", "Petty cash"),
+         ("Do I need receipts for company card charges?", "Credit cards"),
+         ("Can I take a cab from the airport?", "Travel"),
+         ("Is a dinner with a client reimbursable?", "Expenses")]
+def top_name(q):
+    found, _ = retrieve(q, k=1)
+    return found[0][0] if found else "(nothing found)"
+
+hits = [(q, want, top_name(q)) for q, want in tests]
+print(f"TF-IDF top-1 accuracy: {np.mean([w == g for _, w, g in hits]):.0%}   random: {1/len(names):.1%}")
+for q, want, got in hits:
+    if want != got:
+        print(f"MISS  '{q}'  wanted {want}, got {got}")
+```
+
+TF-IDF does well when the question uses the policy's own words. It
+fails on synonyms, and here it finds nothing at all for two questions.
+"Cab" never appears in the travel policy, which says "taxi". "Dinner
+with a client" shares no word with "meals with customers", and
+"reimbursable" is not the same word as "reimbursed". This is the same blind spot we saw at the start of the
+chapter. Real RAG systems use embeddings for retrieval, so "cab" lands
+near "taxi", just as "freight" landed near "shipping" in
+@fig-embedding-scatter. Many systems combine both: keywords for exact
+codes such as "PO-250113", embeddings for meaning.
+
+### The prompt we would send
+
+The last step of RAG is to build the prompt. We do not call any model
+here. We only build the text, so you can see exactly what would be sent.
+
+```{python}
+PROMPT_TEMPLATE = """You are a finance policy assistant at Riverbend Coffee Roasters.
+Answer the question using ONLY the policy passages below.
+Quote the sentence you used. If the passages do not answer it, reply NOT FOUND.
+
+Policy passages:
+{passages}
+
+Question: {question}
+Answer:"""
+
+passages = "\n".join(f"[{name}] {text}" for name, text, _ in top)
+prompt = PROMPT_TEMPLATE.format(passages=passages, question=question)
+print(prompt)
+```
+
+The model would now read one short passage instead of the whole policy
+library. The travel policy scored zero, so the retriever left it out. A good answer says that meals are fine up to 50 dollars per
+person, that alcohol is not reimbursed, and quotes the sentence.
+
+## Using real models on your own machine
+
+The demos above show the ideas. To use a real pretrained model, you
+need the internet and some extra packages. The listings below do not
+run when this book is built. **Run them on your own machine.**
+
+### Hugging Face transformers
+
+The open-source `transformers` library downloads pretrained models and
+wraps them in a `pipeline`, a ready-made function for a common task.
+
+```bash
+pip install transformers torch
+```
+
+```python
+# Run this on your own machine. It downloads models the first time.
+from transformers import pipeline
+
+summarize = pipeline("summarization")              # uses the library's default model
+lease_text = open("portland_lease.txt").read()
+print(summarize(lease_text[:3000], max_length=120)[0]["summary_text"])
+
+classify = pipeline("zero-shot-classification")    # no training data needed
+memo = "Delivery charge for arabica beans order from Diaz Inc"
+labels = ["freight", "rent", "repairs", "utilities", "green coffee"]
+result = classify(memo, candidate_labels=labels)
+print(result["labels"][0], round(result["scores"][0], 2))
+```
+
+**Zero-shot classification** sorts text into labels it was never
+trained on, by comparing meanings. It is a quick way to get a first
+expense category for memos, before you build your own classifier as in
+@sec-ch40.
+
+### Calling an LLM API
+
+Most hosted LLM providers offer an HTTP endpoint that takes a list of
+**messages** and returns the model's reply. Each provider has its own
+URL, model names and small differences in the JSON, so check its
+documentation. The sketch below keeps the provider details in
+environment variables. Never write an API key into your code or your
+notebook.
+
+```bash
+export LLM_API_URL="https://your-provider.example/v1/chat/completions"
+export LLM_API_KEY="paste-your-key-here-not-in-code"
+export LLM_MODEL="the-model-name-your-provider-gives"
+```
+
+```python
+# Run this on your own machine. It sends the invoice text to an outside service.
+import json, os, requests
+
+invoice_text = open("diaz_invoice_0113.txt").read()
+system = ("You extract fields from supplier invoices. Reply with JSON only, with keys "
+          "vendor, invoice_date (YYYY-MM-DD), po_number, currency, total. "
+          "Use null for any field that is not in the text. Do not calculate anything.")
+
+response = requests.post(
+    os.environ["LLM_API_URL"],
+    headers={"Authorization": f"Bearer {os.environ['LLM_API_KEY']}"},
+    json={"model": os.environ["LLM_MODEL"], "temperature": 0,
+          "messages": [{"role": "system", "content": system},
+                       {"role": "user", "content": invoice_text}]},
+    timeout=60,
+)
+response.raise_for_status()
+reply = response.json()["choices"][0]["message"]["content"]
+fields = json.loads(reply)          # may fail: the model can add extra text
+print(fields)
+```
+
+Before you run this on real invoices, read the privacy warning above.
+Supplier invoices may hold bank details and personal names.
+
+### Check the model's JSON against the ledger
+
+This part runs here, because it is plain Python. We take two replies
+that a model *could* return for Diaz Inc's January invoice. The first
+is correct. The second has two digits of the total swapped, an error a
+busy reviewer would miss.
+
+```{python}
+from erp_gl.sample_data import build_sample_ledger
+
+lines = build_sample_ledger().lines_frame()
+ap_invoices = lines[(lines.source == "AP") & (lines.account == "2000") & (lines.credit > 0)]
+
+replies = {
+    "reply A": '{"vendor": "Diaz Inc", "invoice_date": "2025-01-13", '
+               '"po_number": "PO-250113", "currency": "USD", "total": 26493.46}',
+    "reply B": '{"vendor": "Diaz Inc", "invoice_date": "2025-01-13", '
+               '"po_number": "PO-250113", "currency": "USD", "total": 26943.46}',
+}
+ap_invoices[ap_invoices.reference == "PO-250113"][["entry_id", "date", "reference", "description", "credit"]]
+```
+
+The validator checks the JSON's shape first, then every claim against
+the ledger line with the same PO number.
+
+```{python}
+import json
+
+REQUIRED = {"vendor": str, "invoice_date": str, "po_number": str, "currency": str, "total": float}
+
+def validate_invoice_json(text, ledger_ap):
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError:
+        return {"valid JSON": False}
+    checks = {"valid JSON": True,
+              "all fields, right types": all(isinstance(data.get(k), t) for k, t in REQUIRED.items())}
+    match = ledger_ap[ledger_ap.reference == data.get("po_number")]
+    checks["PO found in ledger"] = len(match) == 1
+    if len(match) == 1:
+        row = match.iloc[0]
+        checks["vendor matches"] = str(data.get("vendor")) in row.description
+        checks["date matches"] = data.get("invoice_date") == str(row.date)[:10]
+        checks["total matches to the cent"] = abs(float(data.get("total", 0)) - row.credit) < 0.005
+    return checks
+
+pd.DataFrame({name: validate_invoice_json(text, ap_invoices) for name, text in replies.items()})
+```
+
+Reply A passes every check. Reply B looks just as confident, but its
+total is $\$450$ too high, and the validator catches it at once. In a
+real AP process, a failed check sends the invoice to a person instead of
+posting it. The model saves typing. The ledger keeps the truth.
+
+::: {.callout-tip title="In the real world"}
+Large ERP systems now ship "intelligent document" features that read
+invoices with language models. The careful ones follow the same pattern
+as our validator: the model proposes the fields, and rules check them
+against the purchase order, the goods receipt and the vendor master
+before anything posts. This is the old **three-way match** of accounts
+payable, with a language model doing the data entry.
+:::
+
+::: {.callout-warning title="Common mistakes"}
+- **Asking the model to do math.** Compute totals and variances in
+  Python or SQL. Ask the model only for words.
+- **Trusting fluent text.** A well-written answer is not a correct
+  answer. Check every number and date against the ledger.
+- **Pasting confidential data into a public chatbot.** Payroll,
+  customer lists and unreleased results must follow your data policy.
+- **Putting API keys in code.** Use environment variables or a secrets
+  manager, and never commit keys to Git.
+- **No test set.** Keep a set of invoices with known answers and
+  measure the error rate before and after every prompt change, just as
+  we tested the retriever.
+:::
+
+## From answers to agents
+
+In this chapter the model answers one question at a time, and Python
+checks the answer. The next step is an **AI agent**: a model that can
+plan several steps and call tools by itself, such as "query the ledger",
+"open the vendor record" or "draft the journal entry for review". Agents
+need careful limits, logs and approvals, because they act and do not
+just write. Book 4 of the ERP from Scratch series, on AI agents, builds
+them step by step on top of the ideas here.
+
+## Summary
+
+- TF-IDF counts words, so it misses word order and treats synonyms as
+  unrelated.
+- Byte-pair encoding cuts text into subword tokens, so no word is ever
+  unknown.
+- Embeddings turn tokens into vectors. We learned them from
+  co-occurrence counts with PPMI and SVD, and "freight" landed next to
+  "shipping".
+- Attention, $\text{softmax}(QK^\top/\sqrt{d_k})V$, lets each token mix
+  in information from the others. Multi-head attention, position
+  embeddings, feed-forward networks and residual connections make a
+  transformer block.
+- An LLM is trained to predict the next token. Our bigram model cut test
+  perplexity from 60 to about 3, and it also hallucinated fluent but
+  false memos.
+- LLMs are good with words and bad with numbers they were not given.
+  Protect confidential data and check every number against the ledger.
+- Good prompts give a role, context, task, format and rules. RAG puts
+  the right policy passages into the prompt.
+
+## Try it yourself
+
+1. Add a tenth template to the memo generator, such as
+   `"{courier} fee for {doc} to {vendor}"` with couriers "courier",
+   "express" and "parcel". Retrain the embeddings. Do the new words land
+   near "freight" and "shipping"?
+2. Run byte-pair encoding with 50 and with 300 merges. How do "reroasting"
+   and "arabicca" split each time? Plot both curves of tokens per memo.
+3. Change the bigram model into a **trigram** model that uses the two
+   previous words. Does the test perplexity fall? Do the generated memos
+   still hallucinate?
+4. Fix the two retrieval misses without embeddings: add a small synonym
+   list ("cab" means "taxi", "dinner" means "meal", "client" means
+   "customer") and expand each question before retrieval. What is the
+   new accuracy? Why does this approach not scale?
+
+## Words to remember
+
+| Word | Meaning |
+|---|---|
+| Transformer | A neural network built from attention blocks, used by modern language models |
+| Token | A piece of text (word, part of a word or symbol) that a model reads as one ID |
+| Byte-pair encoding (BPE) | A tokenizer that learns subword tokens by merging the most common pairs |
+| Embedding | A vector of numbers that stands for a token's meaning |
+| Cosine similarity | How closely two vectors point the same way, from $-1$ to 1 |
+| PPMI | A score of whether two words appear together more often than chance |
+| Attention | A step where each token mixes in information from other tokens |
+| Query, key, value | What a token looks for, what it offers, and what it passes on |
+| Softmax | Turns scores into positive weights that add up to 1 |
+| Causal mask | A rule that lets a token see only earlier tokens |
+| Multi-head attention | Several attention steps side by side, each learning different relations |
+| Position embedding | A vector added to each token to say where it sits in the text |
+| Large language model (LLM) | A big transformer trained to predict the next token on huge amounts of text |
+| Perplexity | $e^{\text{loss}}$, how many tokens the model is choosing between on average |
+| Hallucination | Fluent model output that is not true |
+| Fine-tuning | Extra training on smaller, chosen data to shape a model's behaviour |
+| Temperature | A setting that controls how random the model's token choices are |
+| Retrieval-augmented generation (RAG) | Finding relevant passages first and putting them in the prompt |
+| AI agent | A model that plans steps and calls tools by itself |

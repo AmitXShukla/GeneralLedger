@@ -1,0 +1,351 @@
+# What an ERP is, and why the ledger sits at its core {#sec-ch01}
+
+**In this chapter**
+
+- What an ERP system is, and which problems it solves.
+- The main ERP modules and how they talk to each other.
+- Why every module, in the end, writes into the general ledger.
+- How one cup of coffee travels through an ERP.
+- A first look at our sample company's ledger in Python.
+
+## A cup of coffee and a lot of paperwork
+
+A customer walks into a cafe in Portland and buys a latte for $5.40.
+It feels like a very small event. But for the company that owns the cafe,
+this one latte touches many parts of the business:
+
+- The cash register records a **sale** and the money that came in.
+- Part of the $5.40 is **sales tax**. The company must pay it to the
+  state later.
+- The coffee beans and milk in the cup came from **inventory**. The
+  company bought them weeks ago from a supplier.
+- The barista who made the latte will get a **salary** at the end of
+  the month.
+- The cafe pays **rent** for the building.
+
+Now multiply this by 2,000 cups a day, four cafes, a roastery, wholesale
+customers and an online store. Somebody has to keep track of all of it.
+That somebody, today, is an ERP system.
+
+## What is an ERP?
+
+**ERP** stands for **Enterprise Resource Planning**. The name is old and
+not very clear. A simpler definition:
+
+> An ERP is one system that records everything a company buys, makes,
+> sells and pays, in one shared database.
+
+Before ERPs, each department had its own software and its own
+spreadsheets. Sales had a sales system. The warehouse had an inventory
+system. Accounting typed numbers from both into its own books, often by
+hand. The numbers rarely matched.
+
+An ERP puts all of these in one place. When the warehouse ships a box,
+the sales team sees it, the invoice is created, and accounting gets the
+entry automatically.
+
+You may have heard these names:
+
+| Size of company | Typical ERP systems |
+|-----------------|---------------------|
+| Large | SAP, Oracle Cloud ERP, PeopleSoft, Workday, JD Edwards |
+| Medium | NetSuite, Microsoft Dynamics, Sage Intacct |
+| Small | QuickBooks, Xero, Tally, Zoho Books |
+
+They look very different on the screen. Inside, they all follow the same
+accounting rules, and they all have a general ledger at the center.
+
+## The main ERP modules
+
+An ERP is split into **modules**. A module is a group of screens, tables
+and rules for one area of the business. Here are the most common ones.
+
+| Module | Short name | What it handles |
+|--------|-----------|-----------------|
+| General Ledger | GL | The company's official accounting books |
+| Accounts Payable | AP | Bills from suppliers, and paying them |
+| Accounts Receivable | AR | Invoices to customers, and collecting cash |
+| Procurement / Purchasing | PO | Asking for, approving and ordering goods |
+| Inventory | INV | What is in the warehouse, and its value |
+| Order Management | OM | Customer orders, from cart to shipment |
+| Fixed Assets | FA | Machines, buildings, computers, and depreciation |
+| Payroll / HR | HCM | Employees, salaries, benefits |
+| Cash Management | CM | Bank accounts, transfers, reconciliation |
+
+The diagram below shows how they connect. Look at the arrows. They all
+point to the same box.
+
+```{mermaid}
+%%| label: fig-erp-modules
+%%| fig-cap: "Every ERP module sends accounting entries to the general ledger."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    PO[Procurement] --> AP[Accounts Payable]
+    INV[Inventory] --> GL
+    AP --> GL((General<br/>Ledger))
+    OM[Order Management] --> AR[Accounts Receivable]
+    AR --> GL
+    PAY[Payroll] --> GL
+    FA[Fixed Assets] --> GL
+    CM[Cash Management] --> GL
+    GL --> FS[Financial<br/>Statements]
+    GL --> AN[Analytics<br/>and ML]
+```
+
+## Why the ledger sits at the core
+
+Each module does its own job. Accounts Payable cares about suppliers and
+due dates. Payroll cares about employees and hours. But each of these
+jobs also changes the company's money, and every change of money must be
+recorded in the **general ledger**.
+
+The **general ledger (GL)** is the complete record of every financial
+event in the company, written as accounting entries. It is the single
+source of truth for:
+
+- the **balance sheet** (what the company owns and owes),
+- the **income statement** (did the company make a profit?),
+- the **cash flow statement** (where did cash come from, and where did it go?),
+- tax returns, audits and reports to banks and investors.
+
+In real companies, when two reports show different numbers, the first
+question in the meeting is almost always: "What does the GL say?"
+The GL wins every argument. That is why we build it first, and why
+every other book in this series posts into it.
+
+### Read, write and understand
+
+There are three things you can do with data in any ERP:
+
+1. **Write**: record what happened (a sale, a bill, a payment).
+2. **Read**: get the data back out (a report, a balance, a list).
+3. **Understand**: find meaning in it (trends, problems, forecasts).
+
+Big ERP systems are very good at *writing*. They have spent decades on
+it. They are often weak at *reading* and *understanding*. Getting a
+simple answer out of a large ERP can take days and a team of analysts.
+
+This book covers all three. In Part 1 and Part 2 we learn to write and
+read a ledger correctly. In Parts 3, 4 and 5 we learn to understand it,
+with charts, statistics and machine learning.
+
+## Following the latte through the system
+
+Let's go back to the $5.40 latte. Here is what the ERP does with it.
+Do not worry about the words "debit" and "credit" yet. Chapter 4 explains
+them. For now, just see that each module produces an entry for the GL.
+
+```{mermaid}
+%%| label: fig-latte-flow
+%%| fig-cap: "One sale creates entries from two modules, and both land in the general ledger."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+sequenceDiagram
+    participant C as Customer
+    participant POS as Cafe register (POS)
+    participant INV as Inventory
+    participant GL as General Ledger
+    C->>POS: Pays $5.40 for a latte
+    POS->>GL: Cash +5.40, Sales +5.00, Tax owed +0.40
+    POS->>INV: One latte sold
+    INV->>GL: Cost of coffee +1.50, Inventory -1.50
+```
+
+Notice two important things:
+
+- The register (point of sale, or **POS**) does not know anything about
+  inventory value. The inventory module does. Each module knows its own job.
+- Both modules talk to the GL in the **same language**: accounts and
+  amounts. This shared language is what makes an ERP work.
+
+## The accounting equation, in one line
+
+The whole general ledger rests on one simple equation, called the
+**accounting equation**:
+
+$$
+\text{Assets} = \text{Liabilities} + \text{Equity}
+$$
+
+- **Assets** are what the company owns: cash, inventory, machines, money
+  customers still owe it.
+- **Liabilities** are what the company owes to others: supplier bills,
+  loans, taxes.
+- **Equity** is what is left for the owners: the money they put in, plus
+  profits that stayed in the company.
+
+We can write the same idea with letters:
+
+$$
+A = L + E
+$$
+
+where $A$ is total assets, $L$ is total liabilities and $E$ is total
+equity. Every correct entry in the ledger keeps this equation true. We
+will prove this with code in chapter 4. For now, here it is in Python
+with simple numbers from Riverbend's first day of business:
+
+```{python}
+# Riverbend's opening day, 1 January 2025 (from its opening balances).
+assets = 250_000 + 180_000 + 60_000  # cash + roasting machine + roasted coffee
+liabilities = 100_000                # bank loan for the roaster
+equity = 390_000                     # money the owners put in
+
+print("Assets:              ", f"{assets:>10,}")
+print("Liabilities + Equity:", f"{liabilities + equity:>10,}")
+print("Balanced?", assets == liabilities + equity)
+```
+
+## A first look at Riverbend's ledger
+
+Throughout this book we work with one company, **Riverbend Coffee
+Roasters**. It roasts beans in Seattle, runs four cafes, sells beans
+wholesale and online. We have already written a small Python package,
+`erp_gl`, that can create a full year of its accounting entries. We will
+build every part of this package ourselves in the coming chapters. Today
+we only use it to look around.
+
+::: {.callout-note title="This is sample data"}
+Riverbend Coffee Roasters is not a real company. The `erp_gl` package
+generates its entries with numpy and Faker, using a fixed random seed, so
+you get the same numbers as this book. The data mimics a real small
+business: cafes sell more on weekends and in winter, payroll runs on the
+15th and the last day of each month, rent is paid on the 1st, wholesale
+customers pay about 30 days after the invoice, and the online store grows
+a little every month. Real ERP data has exactly this shape, so the same
+code works on real data.
+:::
+
+```{python}
+from erp_gl.sample_data import build_sample_ledger
+
+gl = build_sample_ledger()          # one year: Jan to Dec 2025
+lines = gl.lines_frame()            # every journal line as one table
+
+print(f"Journal entries: {len(gl.entries):,}")
+print(f"Journal lines:   {len(lines):,}")
+lines[["entry_id", "date", "source", "description",
+       "account", "account_name", "debit", "credit"]].head(8)
+```
+
+Each row is one **journal line**. A group of lines with the same
+`entry_id` is one **journal entry**. Look at the `source` column. It
+tells us which module created the entry. This is the ERP diagram from
+@fig-erp-modules, but in real data.
+
+```{python}
+#| label: fig-entries-by-source
+#| fig-cap: "Number of journal entries Riverbend's ledger received from each module in 2025 (sample data)."
+import matplotlib.pyplot as plt
+
+by_source = (lines.drop_duplicates("entry_id")
+                  .groupby("source").size()
+                  .sort_values())
+
+names = {"POS": "Cafe registers", "INV": "Inventory", "WEB": "Online store",
+         "AR": "Receivables", "AP": "Payables", "PAYROLL": "Payroll",
+         "TREASURY": "Cash mgmt", "ASSETS": "Fixed assets", "TAX": "Tax",
+         "GL": "Manual GL"}
+
+fig, ax = plt.subplots()
+ax.barh([names.get(s, s) for s in by_source.index], by_source.values, color="#6f4e37")
+ax.set_xlabel("Journal entries in 2025")
+ax.set_title("Where do Riverbend's ledger entries come from?")
+for y, v in enumerate(by_source.values):
+    ax.text(v + 20, y, f"{v:,}", va="center")
+plt.tight_layout()
+plt.show()
+```
+
+Most entries come from the cafe registers and the inventory module,
+because every cafe sells every day. Only one entry was typed by hand
+into the GL: the opening balances. This is normal. In a real company,
+more than 95% of GL entries come from other modules, not from people
+typing into the GL.
+
+Finally, let's see money move over time. The chart below shows how much
+Riverbend sold each month, split by channel.
+
+```{python}
+#| label: fig-monthly-revenue
+#| fig-cap: "Monthly revenue by sales channel, read from the general ledger (sample data)."
+revenue = lines[lines.account_type == "revenue"].copy()
+revenue["amount"] = revenue.credit - revenue.debit
+monthly = revenue.pivot_table(index="period", columns="account_name",
+                              values="amount", aggfunc="sum")
+
+ax = monthly.plot(kind="bar", stacked=True, figsize=(8, 4),
+                  color=["#6f4e37", "#c8a27c", "#3b7d6e"])
+ax.set_xlabel("Month")
+ax.set_ylabel("Revenue (USD)")
+ax.set_title("Riverbend revenue by month")
+ax.yaxis.set_major_formatter(lambda v, _: f"${v/1000:,.0f}k")
+plt.xticks(rotation=45)
+plt.tight_layout()
+plt.show()
+```
+
+You can already see the winter peak in cafe sales and the slow growth of
+the online store. We did not write a single report screen. We only read
+the ledger. This is the power of having one ledger at the core: every
+question about money can be answered from one place.
+
+::: {.callout-tip title="In the real world"}
+In a large ERP, the general ledger tables can hold hundreds of millions of
+lines. The tables have different names (`GL_JE_LINES` in Oracle, `ACDOCA`
+in SAP S/4HANA, `JRNL_LN` in PeopleSoft), but the idea is the same as our
+small `lines` table: one row per account per entry, with a date, an
+amount and some extra fields such as department and location.
+:::
+
+## What we will build in this book
+
+By the end of this book you will have:
+
+1. A working general ledger in Python that checks every entry.
+2. A chart of accounts with departments and locations.
+3. The ledger stored first in SQLite, then in Postgres.
+4. Financial statements: balance sheet, income statement and cash flow.
+5. Dashboards for self-service analytics.
+6. Statistics and machine learning models that work on ledger data:
+   forecasts, anomaly detection, NLP and graph analytics.
+
+Books 2, 3 and 4 then add purchasing, e-commerce and AI agents. All of
+them post into the ledger we build here.
+
+## Summary
+
+- An ERP is one system that records what a company buys, makes, sells and pays.
+- An ERP has modules such as GL, AP, AR, inventory and payroll.
+- Every module that touches money sends accounting entries to the
+  **general ledger**.
+- The general ledger is the single source of truth for financial
+  statements, taxes and audits.
+- Every correct entry keeps the accounting equation true: $A = L + E$.
+- Riverbend Coffee Roasters is our sample company. Its ledger is
+  generated with Python and looks like a real company's ledger.
+
+## Try it yourself
+
+1. Change `build_sample_ledger()` to `build_sample_ledger(months=3)`. How
+   many journal entries do you get now?
+2. Group `lines` by `location` instead of `source`. Which cafe has the
+   most journal lines? Why do you think the Seattle numbers are bigger?
+3. Think about a business you know (a bakery, a gym, a bookshop). List
+   three events in a normal day and which ERP module would record each one.
+4. In @fig-latte-flow, what would the entries look like if the customer
+   paid with a gift card instead of cash? (Hint: the company already
+   received the money when it sold the gift card.)
+
+## Words to remember
+
+| Word | Meaning |
+|------|---------|
+| ERP | One system that records what a company buys, makes, sells and pays |
+| Module | One part of an ERP for one business area, such as payables |
+| General ledger (GL) | The complete record of every financial event, as accounting entries |
+| Journal entry | One recorded event, made of two or more lines |
+| Journal line | One amount on one account inside a journal entry |
+| Asset | Something the company owns |
+| Liability | Something the company owes |
+| Equity | What belongs to the owners |
+| POS | Point of sale, the cash register system |

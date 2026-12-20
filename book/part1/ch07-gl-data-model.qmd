@@ -1,0 +1,651 @@
+# The GL data model {#sec-ch07}
+
+**In this chapter**
+
+- The different ledgers a company keeps: actuals, budget, forecast and
+  statutory.
+- The difference between a journal header and its journal lines.
+- What sub-ledgers and accounting lines are, and why they hold the
+  real detail.
+- How to drill down from a ledger balance to the source document.
+- The shared data model that every book in this series uses, and what
+  "grain" means.
+
+## "Why is this number so big?"
+
+Every finance team hears this question. At Riverbend Coffee Roasters,
+the owner looks at the March report and points at one line: green
+coffee inventory. "We bought over $100,000 of green coffee in March. From
+whom? How many kilos? At what price?"
+
+The report shows one number. The answer is several levels below it. The
+accountant must go from the balance, to the journals that make it up,
+to the supplier bills behind those journals, to the bags of coffee on
+each bill. This path is called **drill-down**, and it only works if the
+data model was designed for it.
+
+The old book put it this way: the general ledger keeps summarized
+information, but the devil is in the details. The details live in the
+sub-ledgers. In this chapter we build the tables that connect the two,
+and we walk the owner's question all the way down.
+
+## One company, many ledgers
+
+So far we have talked about "the ledger" as if there were only one. In
+real companies there are several. Each one holds a different version of
+the numbers, with the same accounts and dimensions.
+
+| Ledger type | What it holds | Who uses it |
+|-------------|---------------|-------------|
+| **Actuals** | What really happened: every posted journal | Everyone. This is "the books". |
+| **Budget** | The plan, made before the year starts | Managers, to compare against actuals |
+| **Forecast** | An updated guess for the rest of the year | Finance, to steer during the year |
+| **Statutory** | Actuals under another set of rules, such as local tax law or a second accounting standard | Tax and legal teams in each country |
+
+The actuals ledger is filled by posting journals, as we did in
+@sec-ch06. A budget ledger is usually loaded from a planning tool or a
+spreadsheet, once a year. A statutory ledger often gets the same
+journals as actuals, plus a few adjustments. All of them share one
+table design, with one extra column that says which ledger a row
+belongs to.
+
+## Journal header and journal lines
+
+In @sec-ch04 we saw that a journal entry has a date, a description and
+two or more lines. In a database, we split this into two tables:
+
+- The **journal header** holds what is true for the whole entry: its
+  id, date, period, source, reference and status. One row per entry.
+- The **journal line** holds what is different on each line: account,
+  department, location, debit and credit. One row per line.
+
+The `entry_id` connects them. This split avoids repeating the date and
+description on every line, and it gives us a natural place for
+header-level facts such as who approved the entry.
+
+::: {.callout-note title="This is sample data"}
+Riverbend Coffee Roasters is not a real company. `build_sample_ledger()`
+generates one year of journals with numpy and a fixed seed. It mimics a
+real coffee business: daily cafe sales, weekly green coffee purchases
+paid 14 days later, payroll twice a month and rent on the 1st. Later in
+this chapter we also generate supplier bill details and a budget, in the
+same way. Real ERP data has the same shape, so this code works on real
+data too.
+:::
+
+```{python}
+import pandas as pd
+from erp_gl.sample_data import build_sample_ledger
+
+gl = build_sample_ledger()
+lines = gl.lines_frame()
+
+journal_header = pd.DataFrame([{
+    "entry_id": e.entry_id, "entry_date": pd.Timestamp(e.entry_date),
+    "period": gl.period_of(e.entry_date), "source": e.source,
+    "reference": e.reference, "description": e.description, "status": e.status,
+} for e in gl.entries])
+journal_line = lines[["entry_id", "line_no", "account", "department",
+                      "location", "debit", "credit"]]
+
+print(f"journal_header: {len(journal_header):>6,} rows")
+print(f"journal_line:   {len(journal_line):>6,} rows")
+```
+
+These two tables have exactly the same columns as `journal_header` and
+`journal_line` in `erp_gl.store`, which we save to SQLite in a later
+chapter. Here is one payroll entry, first its header and then its lines.
+
+```{python}
+payroll_id = journal_header.loc[journal_header["source"] == "PAYROLL", "entry_id"].iloc[0]
+print(journal_header[journal_header["entry_id"] == payroll_id].T, "\n")
+print(journal_line[journal_line["entry_id"] == payroll_id].to_string(index=False))
+```
+
+One header, six lines. Five lines charge salaries to five departments,
+and one line takes the money from the payroll bank account.
+
+## Grain: one row per what?
+
+Before we build more tables, we need one important word. The **grain**
+of a table is the answer to the question "one row per what?"
+
+- `journal_header`: one row per journal entry.
+- `journal_line`: one row per line of a journal entry.
+
+Getting the grain right is the most important step in designing a
+table. If you do not know the grain, you cannot trust a sum. Imagine
+adding the `description` from the header to every line and then
+counting descriptions: payroll would count six times. In practice,
+many "the report is wrong" tickets come from mixing two grains in one
+query.
+
+A good habit is to write the grain as a comment above every table you
+create, and to check it in code: the key columns must be unique.
+
+```{python}
+print("journal_header unique per entry_id:      ",
+      journal_header["entry_id"].is_unique)
+print("journal_line unique per entry_id+line_no:",
+      not journal_line.duplicated(["entry_id", "line_no"]).any())
+```
+
+## The ledger balance table
+
+Reports rarely need every line. A balance sheet needs one number per
+account. A department report needs one number per account and
+department. Adding up 10,000 lines every time is slow. Adding up 300
+million lines, as in a large company, is very slow.
+
+So ERPs keep a summary table, often called the **ledger** or
+**ledger balance** table. Its grain is coarser: one row per ledger, per
+account, per period and per dimension combination. When a journal
+posts, the ERP adds its lines to the matching rows.
+
+Let's build Riverbend's actuals ledger balance by account, period and
+department.
+
+```{python}
+ledger_balance = (
+    lines.assign(department=lines["department"].fillna("-"))
+         .groupby(["account", "period", "department"], as_index=False)
+         .agg(debit=("debit", "sum"), credit=("credit", "sum"),
+              line_count=("entry_id", "size"))
+)
+ledger_balance["net"] = (ledger_balance["debit"] - ledger_balance["credit"]).round(2)
+ledger_balance.insert(0, "ledger", "ACTUALS")
+
+print(f"{len(lines):,} journal lines became {len(ledger_balance):,} balance rows")
+ledger_balance.head()
+```
+
+We replaced a missing department with `"-"`, because pandas drops
+missing values from group keys. Without this, every cash and payables
+line would disappear from the summary.
+
+The `line_count` column is a small trick I like. It tells you how many
+journal lines are behind each balance, so you know how big a drill-down
+will be before you start it.
+
+A summary is only useful if it agrees with the detail. Two checks:
+
+```{python}
+print("All rows add up to zero:", round(ledger_balance["net"].sum(), 2) == 0)
+
+cash_summary = ledger_balance.loc[ledger_balance["account"] == "1000", "net"].sum()
+print(f"Cash from summary: {cash_summary:,.2f}")
+print(f"Cash from ledger:  {gl.balance('1000'):,}")
+```
+
+The whole table nets to zero, because every journal balances. And the
+cash balance from the summary matches `gl.balance()`, which reads every
+line.
+
+Notice what this summary *cannot* do. Its grain has no location. If the
+owner asks "rent by cafe", this table has no answer. We must go back to
+the lines. Choosing the grain of a summary is always a trade-off between
+size and the questions it can answer.
+
+## Sub-ledgers and accounting lines
+
+The journal line is still a summary. The green coffee purchase in the
+ledger is one debit to 1200 and one credit to 2000. The supplier's bill
+has much more: several lots of coffee from different countries, the
+kilos of each, the price per kilo, the supplier's invoice number.
+
+That detail lives in the **sub-ledger** of the module that created the
+entry. For purchases, that is Accounts Payable. Each supplier bill is
+called a **voucher** in PeopleSoft (an invoice in most other systems),
+and each row on it is an **accounting line**. Accounting lines are the
+lowest level of financial detail in an ERP.
+
+| Level | Example | Lives in |
+|-------|---------|----------|
+| Ledger balance | Green coffee, March, Roastery: $124,434 of purchases | GL |
+| Journal line | Debit 1200 $22,166.14 on 3 March | GL |
+| Accounting line | 1,174 kg of Guatemalan beans at $7.81 per kg | AP sub-ledger |
+| Source document | The supplier's invoice PDF | Document storage |
+
+The sub-ledger also knows the **party**: the supplier or customer on
+the other side of the deal. The GL line only says "Accounts Payable".
+It does not say *whom* we owe.
+
+`erp_gl` does not have an AP module. That is the job of book 2. So we
+generate a small AP sub-ledger for Riverbend's green coffee purchases.
+
+::: {.callout-note title="This is sample data"}
+The supplier bill details are made up. Supplier names come from Faker,
+the same four importers the sample ledger uses. Each bill has two or
+three lots from different coffee countries, with prices between about
+$6 and $10 per kilogram, close to real green coffee prices. The lots
+always add up exactly to the amount in the journal, as they would in a
+real AP system.
+:::
+
+```{python}
+from erp_gl.sample_data import vendor_names
+
+party = pd.DataFrame({"party_id": [f"V-{1001 + i}" for i in range(4)],
+                      "name": vendor_names()[:4], "party_type": "vendor"})
+party_of = dict(zip(party["name"], party["party_id"]))
+party
+```
+
+Now the accounting lines. For every green coffee journal, we split the
+amount into lots. The last lot takes whatever is left, so the lines add
+up to the cent.
+
+```{python}
+import numpy as np
+from erp_gl import money
+
+PRICE_PER_KG = {"Colombia": 7.8, "Ethiopia": 9.2, "Guatemala": 8.1, "Brazil": 6.4, "Sumatra": 8.6}
+rng = np.random.default_rng(7)
+
+def voucher_lines(entry, voucher_id):
+    vendor = entry.description.removeprefix("Green coffee from ")
+    total, rows = entry.total_debits, []
+    origins = rng.choice(list(PRICE_PER_KG), size=int(rng.integers(2, 4)), replace=False)
+    for n, (origin, w) in enumerate(zip(origins, rng.dirichlet(np.ones(len(origins)))), start=1):
+        price = PRICE_PER_KG[origin] * rng.normal(1, 0.03)
+        amount = money(float(total) * w) if n < len(origins) else total - sum(r["amount"] for r in rows)
+        rows.append({"voucher_id": voucher_id, "voucher_line": n, "entry_id": entry.entry_id,
+                     "party_id": party_of[vendor], "origin": origin,
+                     "quantity_kg": round(float(amount) / price), "amount": amount})
+    return rows
+
+purchases = [e for e in gl.entries if e.description.startswith("Green coffee from")]
+ap_lines = pd.DataFrame([row for n, e in enumerate(purchases, start=1)
+                         for row in voucher_lines(e, f"VCH-{n:05d}")])
+ap_lines["unit_price"] = (ap_lines["amount"].astype(float) / ap_lines["quantity_kg"]).round(4)
+ap_lines.head()
+```
+
+The same rule as before applies: the detail must agree with the
+summary. Let's check that every voucher adds up to its journal line.
+
+```{python}
+voucher_total = ap_lines.groupby("entry_id")["amount"].sum()
+journal_total = pd.Series({e.entry_id: e.total_debits for e in purchases})
+print("Vouchers:", len(purchases), "  accounting lines:", len(ap_lines))
+print("Every voucher matches its journal:", (voucher_total == journal_total).all())
+```
+
+We compare with `Decimal` amounts here, not floats, so "equal" really
+means equal to the cent.
+
+## Drilling down
+
+Now we can answer the owner's question. Each step uses one key to move
+one level down.
+
+```{mermaid}
+%%| label: fig-drill-down
+%%| fig-cap: "Drill-down from a ledger balance to the source document. Each level is joined to the next by a key."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    B["Ledger balance<br/>1200, 2025-03, D100"] -->|account + period<br/>+ department| L["Journal lines"]
+    L -->|entry_id| H["Journal headers<br/>Green coffee from ..."]
+    H -->|entry_id| A["Accounting lines<br/>voucher, lot, kg, price"]
+    A -->|party_id| P["Party<br/>the supplier"]
+    A -->|voucher_id| D["Source document<br/>supplier invoice"]
+```
+
+**Step 1: the balance.** Green coffee inventory, March, Roastery.
+
+```{python}
+key = {"account": "1200", "period": "2025-03", "department": "D100"}
+balance = ledger_balance[(ledger_balance[list(key)] == pd.Series(key)).all(axis=1)]
+balance
+```
+
+The net is zero. That is not a mistake. In the sample ledger, beans are
+roasted the same week they arrive, so every purchase (debit) is matched
+by a move to roasted coffee (credit). The debit column holds the
+purchases. This is a good reminder to look at debits and credits, not
+only the net.
+
+**Step 2: the journal lines** behind the debit side of that balance.
+
+```{python}
+drill_lines = lines[(lines["account"] == key["account"]) & (lines["period"] == key["period"])
+                    & (lines["department"] == key["department"]) & (lines["debit"] > 0)]
+drill_lines[["entry_id", "line_no", "date", "account", "department", "debit"]]
+```
+
+**Step 3: the journal headers**, which tell us where each line came
+from.
+
+```{python}
+journal_header[journal_header["entry_id"].isin(drill_lines["entry_id"])]
+```
+
+All five headers come from the AP module (`source` is AP), one for each
+Monday in March, with a purchase order reference. The roasting batches
+are on the credit side, so they are not in our list. The supplier name
+appears only inside the description text. The GL line itself does not
+know the supplier.
+
+**Step 4: the accounting lines and the party.** Now we join to the AP
+sub-ledger and the party table.
+
+```{python}
+march_detail = (ap_lines[ap_lines["entry_id"].isin(drill_lines["entry_id"])]
+                .merge(party[["party_id", "name"]], on="party_id"))
+march_detail[["voucher_id", "name", "origin", "quantity_kg", "unit_price", "amount"]]
+```
+
+And the answer for the owner, in one small table:
+
+```{python}
+answer = (march_detail.assign(amount=march_detail["amount"].astype(float))
+          .groupby("name")[["quantity_kg", "amount"]].sum()
+          .sort_values("amount", ascending=False))
+print(answer.to_string(formatters={"quantity_kg": "{:,.0f} kg".format, "amount": "${:,.2f}".format}))
+print(f"\nTotal: ${answer['amount'].sum():,.2f}  =  debits in the balance: ${balance['debit'].sum():,.2f}")
+```
+
+The total at the bottom matches the debit side of the balance from
+step 1. The path is complete: from one number on a report to the
+suppliers and the kilos of coffee behind it.
+
+::: {.callout-tip title="In the real world"}
+Every large ERP has the same levels with different table names.
+PeopleSoft keeps balances in `LEDGER`, journals in `JRNL_HEADER` and
+`JRNL_LN`, and AP accounting lines in `VCHR_ACCTG_LINE`. Oracle uses
+`GL_BALANCES`, `GL_JE_HEADERS`, `GL_JE_LINES` and the sub-ledger
+accounting table `XLA_AE_LINES`. SAP S/4HANA merged most of these levels
+into one very large line table, `ACDOCA`, the "universal journal". The
+drill-down path is the same idea in all of them.
+:::
+
+## The shared data model of this series
+
+We now have all the pieces. The diagram below is the data model that
+every book in this series builds on. Some tables we have already used.
+Others arrive in later chapters: `currency` and `exchange_rate` when we
+handle money in other currencies, and `party` when books 2 and 3 add
+suppliers and customers.
+
+```{mermaid}
+%%| label: fig-gl-erd
+%%| fig-cap: "The shared GL data model of the ERP from Scratch series. Lines carry the account and dimensions; headers carry the date and source; ledger balances summarize lines by period."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+erDiagram
+    COMPANY ||--o{ BUSINESS_UNIT : "has"
+    COMPANY ||--o{ FISCAL_PERIOD : "defines"
+    CURRENCY ||--o{ COMPANY : "base currency of"
+    CURRENCY ||--o{ EXCHANGE_RATE : "converted by"
+    BUSINESS_UNIT ||--o{ JOURNAL_HEADER : "records"
+    FISCAL_PERIOD ||--o{ JOURNAL_HEADER : "contains"
+    JOURNAL_HEADER ||--|{ JOURNAL_LINE : "has two or more"
+    ACCOUNT ||--o{ JOURNAL_LINE : "posted to"
+    PARTY |o--o{ JOURNAL_LINE : "owed by or to"
+    ACCOUNT ||--o{ LEDGER_BALANCE : "summarized in"
+    FISCAL_PERIOD ||--o{ LEDGER_BALANCE : "for"
+    BUSINESS_UNIT ||--o{ LEDGER_BALANCE : "of"
+    COMPANY {
+        string company_id PK
+        string name
+        string base_currency FK
+    }
+    BUSINESS_UNIT {
+        string business_unit PK
+        string company_id FK
+        string name
+    }
+    ACCOUNT {
+        string account PK
+        string name
+        string type
+        bool active
+    }
+    FISCAL_PERIOD {
+        string period PK
+        string company_id FK
+        string status
+    }
+    JOURNAL_HEADER {
+        int entry_id PK
+        string business_unit FK
+        date entry_date
+        string period FK
+        string source
+        string reference
+        string status
+    }
+    JOURNAL_LINE {
+        int entry_id PK, FK
+        int line_no PK
+        string account FK
+        string department
+        string location
+        string party_id FK
+        decimal debit
+        decimal credit
+        string currency FK
+    }
+    LEDGER_BALANCE {
+        string ledger PK
+        string business_unit PK, FK
+        string account PK, FK
+        string department PK
+        string period PK, FK
+        decimal debit
+        decimal credit
+        decimal net
+    }
+    PARTY {
+        string party_id PK
+        string name
+        string party_type
+    }
+    CURRENCY {
+        string currency PK
+        string name
+        int decimals
+    }
+    EXCHANGE_RATE {
+        string from_currency PK, FK
+        string to_currency PK
+        date rate_date PK
+        decimal rate
+    }
+```
+
+How to read the lines between boxes: `||--o{` means "one to zero or
+more". One company has zero or more business units. `||--|{` means "one
+to one or more": a journal header has at least one line (in fact at
+least two, but the diagram cannot say that). `|o--o{` means the link is
+optional: a journal line may or may not have a party.
+
+A **business unit** is a part of a company that keeps its own books, for
+example one country or one division. Riverbend has one company and one
+business unit, so `erp_gl` leaves both out for now. Department and
+location from @sec-ch05 are left out of the picture to keep it readable.
+They hang off `JOURNAL_LINE` exactly like `ACCOUNT` does.
+
+Here is the grain of every table in one place:
+
+| Table | Grain: one row per... |
+|-------|-----------------------|
+| company | legal company |
+| business_unit | business unit |
+| account | account (per effective date, if effective-dated) |
+| fiscal_period | company and accounting period |
+| journal_header | journal entry |
+| journal_line | line of a journal entry |
+| ledger_balance | ledger, business unit, account, department and period |
+| party | supplier or customer |
+| currency | currency, such as USD or EUR |
+| exchange_rate | currency pair and day |
+| accounting line (sub-ledger) | line of a source document, such as a voucher line |
+
+Books 2 and 3 add their own documents: purchase orders and supplier
+bills in book 2, customer orders and invoices in book 3. Each of these
+modules keeps its own accounting lines. And each one sends its summary
+to the GL through the same single door: `post_journal()`, which in
+`erp_gl` is `Ledger.post()`. That is why this data model matters. Every
+module speaks to the GL with a journal header and journal lines.
+
+## Reading the model: two examples
+
+### Cash, day by day
+
+The journal lines with their header dates let us follow any account
+over time. Here is Riverbend's operating bank account, day by day.
+
+```{python}
+#| label: fig-cash-daily
+#| fig-cap: "Cumulative balance of account 1000 Cash - Operating Bank by day in 2025 (sample data). The drops are rent and bills on the 1st, payroll twice a month and supplier payments."
+import matplotlib.pyplot as plt
+
+cash = lines[lines["account"] == "1000"]
+daily = (cash["debit"] - cash["credit"]).groupby(cash["date"]).sum()
+running = daily.cumsum()
+
+fig, ax = plt.subplots(figsize=(8, 4))
+ax.plot(running.index, running.values, color="#3b7d6e", linewidth=1.5)
+worst = daily.idxmin()                       # the day with the biggest net outflow
+ax.annotate(f"Biggest outflow: {worst:%d %b}\n${-daily[worst]:,.0f} in one day",
+            xy=(worst, running[worst]), xytext=(worst + pd.Timedelta(days=30), running[worst] - 200_000),
+            arrowprops={"arrowstyle": "->"})
+ax.set_title("Operating bank balance, Riverbend 2025")
+ax.set_ylabel("Balance (USD)")
+ax.yaxis.set_major_formatter(lambda v, _: f"${v/1000:,.0f}k")
+plt.tight_layout()
+plt.show()
+```
+
+The line climbs because Riverbend makes a profit. But look at the small
+steps down every two weeks and on the first of each month. Those are
+payroll, rent and supplier payments. The biggest one-day outflow falls
+on a month end, when payroll, the sales tax payment and loan interest
+all leave on the same day. A treasury team watches this saw
+tooth closely, because the bank balance must never go below zero on the
+day a big payment leaves.
+
+### Actuals against a budget
+
+Now let's use a second ledger. Riverbend's owner made a sales budget in
+December 2024. We load it into the same balance table, with
+`ledger = "BUDGET"`.
+
+::: {.callout-note title="This is sample data"}
+The budget is made up, like the actuals. We generate it with numpy and a
+fixed seed, the way a small company would plan: a yearly target for cafe
+sales spread over the months with a winter peak, a flat amount for
+wholesale, and steady growth for the online store, plus a little noise
+for the manager's own adjustments. A budget is planned before the year
+starts, so it never matches actuals exactly.
+:::
+
+```{python}
+rng = np.random.default_rng(2024)
+periods = [f"2025-{m:02d}" for m in range(1, 13)]
+season = 1 + 0.10 * np.cos(2 * np.pi * np.arange(12) / 12)       # winter peak
+
+plan = {("4000", "D200"): 3_100_000 / 12 * season,
+        ("4100", "D300"): np.full(12, 28_000.0),
+        ("4200", "D400"): 18_000 * 1.03 ** np.arange(12)}
+
+budget = pd.DataFrame([
+    {"ledger": "BUDGET", "account": acct, "period": p, "department": dept,
+     "debit": 0.0, "credit": round(amt * rng.normal(1, 0.02), -2)}
+    for (acct, dept), amounts in plan.items() for p, amt in zip(periods, amounts)])
+budget["net"] = budget["debit"] - budget["credit"]
+
+ledgers = pd.concat([ledger_balance, budget], ignore_index=True)
+ledgers.groupby("ledger").size()
+```
+
+Both ledgers now live in one table with the same columns. Comparing
+them is a filter and a pivot.
+
+```{python}
+#| label: fig-actual-vs-budget
+#| fig-cap: "Cafe sales (account 4000) by month: actuals ledger against budget ledger (sample data)."
+cafe = ledgers[ledgers["account"] == "4000"]
+cmp = cafe.pivot_table(index="period", columns="ledger", values="net", aggfunc="sum") * -1
+
+fig, ax = plt.subplots(figsize=(8, 4))
+ax.bar(cmp.index, cmp["ACTUALS"], color="#6f4e37", label="Actuals")
+ax.plot(cmp.index, cmp["BUDGET"], color="#c8a27c", marker="o", linewidth=2, label="Budget")
+ax.set_title("Cafe sales: actuals against budget")
+ax.set_ylabel("Sales (USD)")
+ax.yaxis.set_major_formatter(lambda v, _: f"${v/1000:,.0f}k")
+ax.legend()
+plt.xticks(rotation=45)
+plt.tight_layout()
+plt.show()
+
+variance = (cmp["ACTUALS"] - cmp["BUDGET"]) / cmp["BUDGET"]
+print(f"Year: actuals ${cmp['ACTUALS'].sum():,.0f}, budget ${cmp['BUDGET'].sum():,.0f}, "
+      f"variance {(cmp['ACTUALS'].sum() / cmp['BUDGET'].sum() - 1):+.1%}")
+```
+
+We multiply by $-1$ because revenue is a credit, and credits are
+negative in our `net` column. The **variance** is the difference
+between actuals and budget, often shown as a percentage:
+
+$$
+\text{variance}\% = \frac{\text{actual} - \text{budget}}{\text{budget}}
+$$
+
+- $\text{actual}$ is the amount in the actuals ledger.
+- $\text{budget}$ is the amount in the budget ledger for the same
+  account, department and period.
+
+In Python this is the `variance` line above. The same code works for
+any account and any department, because both ledgers share one grain.
+That is the payoff of a good data model.
+
+## Summary
+
+- A company keeps several **ledgers** with one design: actuals, budget,
+  forecast and statutory. A `ledger` column tells them apart.
+- A journal is stored as one **journal header** (date, source,
+  reference, status) and two or more **journal lines** (account,
+  dimensions, amounts), joined by `entry_id`.
+- The **grain** of a table answers "one row per what?". Check it in
+  code: the key columns must be unique.
+- The **ledger balance** table summarizes lines by account, period and
+  dimensions. It is fast, but it can only answer questions at its grain.
+- **Sub-ledgers** hold **accounting lines**, the lowest level of detail,
+  with quantities, prices and the **party**.
+- **Drill-down** goes from balance to lines to headers to accounting
+  lines to source documents, one key at a time. Each level must add up
+  to the level above.
+- Every module in this series posts to the GL through one door,
+  `post_journal()` (`Ledger.post()` in `erp_gl`).
+
+## Try it yourself
+
+1. Build a second ledger balance with grain account, period and
+   *location*. Use it to answer "rent by cafe in March". How many rows
+   does it have compared with `ledger_balance`?
+2. Drill down from the balance of account 2000 Accounts Payable in
+   April. Which journals make up the debits, and which make up the
+   credits? Use the `source` column of the headers.
+3. Add a forecast ledger: use actuals for January to June and the budget
+   for July to December. Plot all three ledgers for account 4000.
+4. Change `voucher_lines()` so that each lot also has a `bag_count`
+   (one bag holds 60 kg). Check that the vouchers still add up to their
+   journals.
+
+## Words to remember
+
+| Word | Meaning |
+|------|---------|
+| Ledger type | One version of the books, such as actuals, budget, forecast or statutory |
+| Journal header | The part of a journal that is the same for all its lines: date, source, status |
+| Journal line | One account and amount inside a journal, with its dimensions |
+| Grain | What one row of a table stands for: "one row per ..." |
+| Ledger balance | A summary table with one row per ledger, account, period and dimensions |
+| Sub-ledger | The detailed records kept by a module such as AP or AR |
+| Voucher | PeopleSoft's name for a supplier bill in Accounts Payable |
+| Accounting line | The lowest level of financial detail, such as one lot on a supplier bill |
+| Party | The supplier or customer on the other side of a transaction |
+| Drill-down | Following a number from a summary down to its detail and source document |
+| Business unit | A part of a company that keeps its own set of books |
+| Variance | The difference between actuals and budget |

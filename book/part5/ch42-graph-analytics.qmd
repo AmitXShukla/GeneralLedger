@@ -1,0 +1,1109 @@
+# Graph analytics in Neo4j {#sec-ch42}
+
+**In this chapter**
+
+- What a graph is: nodes, edges and properties, and why connections matter in finance.
+- How we model Riverbend's vendors, invoices, payments, approvers and shipments as a property graph.
+- How to find shared bank accounts, hidden address links, circular money flows and duplicate invoices with networkx.
+- How a late shipment from one supplier travels down the supply chain to customers and revenue.
+- How to run the same questions in Neo4j with Cypher, and how the Python driver talks to it.
+
+## Two vendors, one bank account
+
+It is a quiet Tuesday at Riverbend. The AP team pays two consulting
+firms, Cherry Inc and Duncan PLC. Each firm has its own vendor number,
+its own invoices and its own approval trail. Each invoice is under
+$5,000, so a supervisor can approve it without the controller. On every
+report the two firms look like strangers.
+
+Then an auditor asks one simple question: "Which bank account does each
+vendor's money go to?" Both firms list the same account. Two "different"
+companies are really one wallet.
+
+No single table showed this. Each table looked fine. The problem was
+in the **connection** between rows in different tables, and questions
+about connections are what graphs are good at.
+
+My old Julia book listed the questions this chapter answers. How are
+vendors connected? How does a vendor's delayed shipment affect operating
+revenue? Can we find duplicate or fraudulent vendor invoices? We answer
+all three with Riverbend's data, first with the Python package
+**networkx**, then with **Neo4j**, a database built for graphs.
+
+## Graphs in plain words
+
+A **graph** is a set of things and the links between them.
+
+- A **node** is a thing: a vendor, an invoice, an employee, a bank account.
+- An **edge** (or **relationship**) is a link between two nodes: "this
+  vendor ISSUED this invoice", "this invoice was APPROVED_BY this employee".
+- A **property** is a fact stored on a node or an edge: an invoice's
+  amount, a vendor's name, a shipment's delay in days.
+
+A graph with labels on its nodes, types on its edges and properties on
+both is called a **property graph**. Neo4j stores property graphs.
+
+A relational database joins tables with keys. That works well for
+"all invoices from March". It is awkward for "is there a path of any
+length from this employee to that vendor?", because SQL needs the
+number of joins in advance. A graph simply walks the edges.
+
+Finance is full of connections:
+
+| Question | Why it is about connections |
+|----------|-----------------------------|
+| Do two vendors share a bank account, address or phone? | Shell companies hide behind different names |
+| Does an approver live at a vendor's address? | A conflict of interest is a link between a person and a company |
+| Does money paid out come back as revenue? | Round-tripping is a loop in the flow of money |
+| Which customers lose if one supplier is late? | A delay travels along the supply chain |
+| Which vendor would hurt most if it failed? | Importance comes from how many things depend on it |
+
+## Where the graph fits in our ERP
+
+In @sec-ch12 we made Postgres the **system of record**: the one place
+where journal entries are posted and kept. The graph does not change
+that. Neo4j holds a **copy**, loaded from Postgres on a schedule, and
+**never posts entries**. If an investigation finds a bad invoice, the
+fix (a reversal, a blocked vendor) goes through the ledger's normal
+posting rules, and the next load brings it into the graph.
+
+```{mermaid}
+%%| label: fig-graph-pipeline
+%%| fig-cap: "Postgres stays the system of record. A nightly job copies vendors, invoices, payments and shipments into Neo4j. Analysts query the graph. Corrections go back through the ledger's normal posting rules, never from the graph."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    AP["AP, AR and<br/>shipping modules"] --> PG[("Postgres<br/>system of record")]
+    PG -- "nightly export<br/>CSV or query" --> NEO[("Neo4j<br/>graph copy")]
+    NEO --> Q["Cypher queries<br/>and graph algorithms"]
+    Q --> R["Audit findings<br/>and dashboards"]
+    R -- "reversal or vendor block<br/>through normal posting" --> PG
+```
+
+## Riverbend's property graph
+
+Here is the model. Each box is a node label. Each arrow is a
+relationship type, written in capitals as Neo4j users do.
+
+```{mermaid}
+%%| label: fig-graph-model
+%%| fig-cap: "Riverbend's property graph. Vendors issue invoices; invoices post to accounts, are approved by employees and are paid by payments. Vendors ship shipments that supply wholesale invoices to customers. Bank accounts and addresses are nodes, so that sharing them becomes visible."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    V["Vendor<br/>name, role"] -- ISSUED --> I["Invoice<br/>amount, date"]
+    I -- POSTED_TO --> A["Account<br/>code"]
+    I -- APPROVED_BY --> E["Employee<br/>name, title"]
+    I -- PAID_BY --> P["Payment<br/>amount"]
+    V -- USES_BANK_ACCOUNT --> B["BankAccount<br/>account_no"]
+    C["Customer<br/>name"] -- USES_BANK_ACCOUNT --> B
+    V -- SHIPPED --> S["Shipment<br/>delay_days"]
+    S -- SUPPLIES --> W["Invoice<br/>wholesale"]
+    W -- BILLED_TO --> C
+    V -- LOCATED_AT --> AD["Address<br/>street"]
+    E -- LIVES_AT --> AD
+    C -- LOCATED_AT --> AD
+```
+
+The six main relationships are ISSUED, PAID_BY, POSTED_TO, APPROVED_BY,
+SHIPPED and USES_BANK_ACCOUNT. We add four helpers: BILLED_TO and
+SUPPLIES for the sales side, and LOCATED_AT and LIVES_AT for addresses.
+
+One modelling choice matters a lot. If an address is a plain property
+on the vendor, two vendors with the same address are not connected, and
+the graph cannot see it. So we **promote the property to a node**.
+Everyone at "12 Pine St" points to the same Address node, and sharing
+becomes an edge that algorithms can follow. We do the same for bank
+accounts.
+
+## Building the sample network
+
+We start from the ledger. `build_sample_ledger()` has 52 green coffee
+bills from four importers, monthly marketing and software bills, 104
+wholesale invoices and their customer payments. We pick one line per
+document.
+
+```{python}
+import numpy as np
+import pandas as pd
+import networkx as nx
+import matplotlib.pyplot as plt
+from faker import Faker
+from erp_gl.sample_data import build_sample_ledger, vendor_names
+
+BROWN, TAN, TEAL, RED, GREY, AMBER = ("#6f4e37", "#c8a27c", "#3b7d6e",
+                                      "#b23a48", "#9a9a9a", "#d08c2f")
+lines = build_sample_ledger().lines_frame()
+
+def documents(desc_start, account, side, source):
+    """Pick one line per document from the ledger: date, reference, amount."""
+    rows = lines[(lines.source == source) & (lines.account == account)
+                 & lines.description.str.startswith(desc_start)]
+    return rows[["date", "reference", "description", side]].rename(columns={side: "amount"})
+
+green = documents("Green coffee from", "2000", "credit", "AP")
+green["vendor"] = green.description.str.replace("Green coffee from ", "")
+paid_pos = set(documents("Pay ", "2000", "debit", "AP").reference)
+wholesale = documents("Wholesale invoice", "1100", "debit", "AR")
+receipts = documents("Customer payment", "1100", "credit", "AR")
+print(f"{len(green)} green coffee bills, {len(wholesale)} wholesale invoices, "
+      f"{len(receipts)} customer payments")
+```
+
+The ledger has no bank accounts, addresses, approvers or shipments. In
+a real ERP those live in the vendor master, AP and shipping modules,
+which book 2 builds. Here we generate them.
+
+::: {.callout-note title="This is sample data"}
+Riverbend Coffee Roasters is not a real company, and neither are its
+vendors, customers or employees. The coffee, marketing and software
+bills and the wholesale invoices come from `build_sample_ledger()`. With
+numpy (seed 42) and Faker (seed 2042) we add addresses, bank accounts,
+employees, customers, extra bills and shipments. It mimics a real AP
+department: the AP team approves small bills, the controller big ones,
+the roastery manager coffee; shipments arrive about ten days after the
+order, usually 0 to 2 days late. **We also plant five suspicious
+patterns on purpose**, so we know the right answers. Real fraud is rarer
+and better hidden.
+:::
+
+First the master data: vendors (with the same 12 names the ledger
+uses), customers and employees.
+
+```{python}
+names = vendor_names()          # the same 12 names the ledger uses
+fake = Faker("en_US")
+Faker.seed(2042)
+rng = np.random.default_rng(42)
+place = lambda: fake.street_address() + ", " + fake.city()
+
+roles = ["Green coffee"] * 4 + ["Packaging", "Dairy", "Marketing agency", "Software",
+                                "Consulting", "Cleaning", "Consulting", "Freight"]
+vendors = pd.DataFrame({
+    "vendor_id": [f"V{100 + i}" for i in range(12)], "name": names, "role": roles,
+    "address": [place() for _ in names],
+    "bank_account": [f"BA-{n}" for n in rng.choice(range(1000, 9999), 12, replace=False)]})
+customers = pd.DataFrame({
+    "customer_id": [f"C{200 + i}" for i in range(10)],
+    "name": [fake.company() for _ in range(10)], "address": [place() for _ in range(10)],
+    "bank_account": [f"BA-{n}" for n in rng.choice(range(1000, 9999), 10, replace=False)]})
+employees = pd.DataFrame({
+    "employee_id": ["E101", "E102", "E103", "E104", "E105", "E106"],
+    "name": [fake.name() for _ in range(6)],
+    "title": ["AP Supervisor", "Controller", "Roastery Manager", "AP Specialist",
+              "Cafe Operations Manager", "CFO"],
+    "address": [place() for _ in range(6)]})
+```
+
+Now we plant the first three patterns. Each one copies a single value
+from one row to another.
+
+```{python}
+# Pattern 1: two consulting vendors share one bank account
+vendors.loc[vendors.name == "Duncan PLC", "bank_account"] = \
+    vendors.loc[vendors.name == "Cherry Inc", "bank_account"].item()
+# Pattern 2: an AP specialist lives at the cleaning vendor's address
+employees.loc[employees.employee_id == "E104", "address"] = \
+    vendors.loc[vendors.role == "Cleaning", "address"].item()
+# Pattern 3: the marketing agency's bank account also pays us as a customer
+customers.loc[customers.customer_id == "C207", "bank_account"] = \
+    vendors.loc[vendors.role == "Marketing agency", "bank_account"].item()
+vendors[["vendor_id", "name", "role", "bank_account"]]
+```
+
+Next the supplier bills. The green coffee, marketing and software bills
+come straight from the ledger. The others we generate.
+
+```{python}
+vid = dict(zip(vendors.name, vendors.vendor_id))
+bills = [pd.DataFrame({"invoice_id": green.reference, "vendor_id": green.vendor.map(vid),
+                       "date": green.date, "amount": green.amount, "account": "1200"})]
+for desc, vendor, acct in [("Marketing campaign", "V106", "6300"),
+                           ("Software subscriptions", "V107", "6600")]:
+    d = lines[(lines.description == desc) & (lines.account == acct)]
+    bills.append(pd.DataFrame({"invoice_id": [f"{vendor}-{i:04d}" for i in range(1, len(d) + 1)],
+                               "vendor_id": vendor, "date": d.date.values,
+                               "amount": d.debit.values, "account": acct}))
+
+def extra_bills(vendor, n, mean, sd, account, start_no):
+    """Generate n sample invoices for one vendor, spread over 2025."""
+    days = np.sort(rng.choice(pd.date_range("2025-01-05", "2025-12-20"), n, replace=False))
+    return pd.DataFrame({"invoice_id": [f"{vendor}-{start_no + i}" for i in range(n)],
+                         "vendor_id": vendor, "date": days,
+                         "amount": rng.normal(mean, sd, n).round(2), "account": account})
+```
+
+Cherry Inc and Duncan PLC bill just under the $5,000 approval limit.
+For pattern 4, Duncan PLC sends three of Cherry's invoices again, with
+the same number and amount, one to three days later.
+
+```{python}
+extra = pd.concat([
+    extra_bills("V104", 24, 1_800, 250, "5000", 5100),   # packaging
+    extra_bills("V105", 50, 1_150, 120, "5000", 3300),   # dairy, weekly
+    extra_bills("V109", 12, 2_400, 60, "6600", 7700),    # cleaning, monthly
+    extra_bills("V111", 24, 900, 150, "5000", 9100),     # freight
+    extra_bills("V108", 8, 4_850, 60, "6600", 2280),     # consulting
+    extra_bills("V110", 5, 4_820, 60, "6600", 610),      # consulting
+], ignore_index=True)
+# Pattern 4: three Cherry Inc invoices are billed again by Duncan PLC
+cherry = extra[extra.vendor_id == "V108"].iloc[[1, 4, 6]]
+dupes = cherry.assign(vendor_id="V110",
+                      invoice_id=cherry.invoice_id.str.replace("V108-", "V110-"),
+                      date=cherry.date + pd.to_timedelta(rng.integers(1, 4, 3), unit="D"))
+bills = pd.concat(bills + [extra, dupes], ignore_index=True).sort_values("date", ignore_index=True)
+print(f"{len(bills)} supplier bills from {bills.vendor_id.nunique()} vendors")
+```
+
+Every bill needs an approver and a payment. The planted part: E104
+approves every bill from the cleaning vendor (at their own address) and
+from both consulting firms.
+
+```{python}
+def approver(row):
+    if row.vendor_id in ("V108", "V109", "V110"):
+        return "E104"                         # planted: same person approves them
+    if row.account == "1200":
+        return "E103"                         # green coffee: roastery manager
+    if row.amount >= 5_000:
+        return "E102"                         # controller approves big bills
+    return rng.choice(["E101", "E104"], p=[0.7, 0.3])   # small bills: AP team
+bills["approved_by"] = bills.apply(approver, axis=1)
+unpaid = (bills.account == "1200") & ~bills.invoice_id.isin(paid_pos)
+bills["payment_id"] = [None if u else f"PAY-{i:04d}" for i, u in enumerate(unpaid, 1)]
+
+weights = rng.dirichlet(np.ones(len(customers)) * 2)   # some customers buy more
+wholesale["customer_id"] = rng.choice(customers.customer_id, len(wholesale), p=weights)
+wholesale = wholesale.rename(columns={"reference": "invoice_id"})
+paid = set(receipts.reference)
+wholesale["payment_id"] = [f"RCPT-{i[4:]}" if i in paid else None for i in wholesale.invoice_id]
+bills.approved_by.value_counts()
+```
+
+Last, the shipments. Each green coffee bill has one shipment, planned
+ten days after the order. Pattern 5: from September to November, Diaz
+Inc ships later and later. Each shipment feeds the wholesale orders
+until the next shipment is planned to arrive.
+
+```{python}
+ship = bills[bills.account == "1200"][["invoice_id", "vendor_id", "date"]].reset_index(drop=True)
+ship["shipment_id"] = ship.invoice_id.str.replace("PO-", "SH-")
+ship["planned"] = ship.date + pd.Timedelta(days=10)
+ship["delay_days"] = rng.integers(0, 3, len(ship))          # normal: 0 to 2 days late
+late = (ship.vendor_id == "V102") & ship.date.between("2025-09-01", "2025-11-30")
+ship.loc[late, "delay_days"] = np.linspace(6, 16, late.sum()).round().astype(int)
+ship["next_planned"] = ship.planned.shift(-1).fillna(pd.Timestamp("2026-01-31"))
+supplies = [(s.shipment_id, w.invoice_id) for s in ship.itertuples()
+            for w in wholesale.itertuples() if s.planned <= w.date < s.next_planned]
+ship.loc[late, ["shipment_id", "planned", "delay_days"]]
+```
+
+## Loading the graph into networkx
+
+A networkx `DiGraph` is a **directed graph**: every edge has a
+direction, like "vendor ISSUED invoice". We store the node label and the
+relationship type as properties, so it matches the Neo4j model.
+
+```{python}
+G = nx.DiGraph()
+def node(node_id, label, **props):
+    G.add_node(node_id, label=label, **props)
+def edge(a, b, rel, **props):
+    G.add_edge(a, b, rel=rel, **props)
+
+for kind, frame, key in [("Vendor", vendors, "vendor_id"),
+                         ("Customer", customers, "customer_id")]:
+    for r in frame.itertuples():
+        node(getattr(r, key), kind, name=r.name)
+        node(r.bank_account, "BankAccount")
+        edge(getattr(r, key), r.bank_account, "USES_BANK_ACCOUNT")
+        node(r.address, "Address")
+        edge(getattr(r, key), r.address, "LOCATED_AT")
+for e in employees.itertuples():
+    node(e.employee_id, "Employee", name=e.name, title=e.title)
+    node(e.address, "Address")
+    edge(e.employee_id, e.address, "LIVES_AT")
+```
+
+Then the documents: invoices, payments, accounts and shipments.
+
+```{python}
+for b in bills.itertuples():
+    node(b.invoice_id, "Invoice", kind="AP", amount=b.amount, date=b.date)
+    node(f"ACC-{b.account}", "Account", code=b.account)
+    edge(b.vendor_id, b.invoice_id, "ISSUED")
+    edge(b.invoice_id, f"ACC-{b.account}", "POSTED_TO")
+    edge(b.invoice_id, b.approved_by, "APPROVED_BY")
+    if pd.notna(b.payment_id):
+        node(b.payment_id, "Payment", amount=b.amount)
+        edge(b.invoice_id, b.payment_id, "PAID_BY")
+node("ACC-4100", "Account", code="4100")
+for w in wholesale.itertuples():
+    node(w.invoice_id, "Invoice", kind="AR", amount=w.amount, date=w.date)
+    edge(w.invoice_id, w.customer_id, "BILLED_TO")
+    edge(w.invoice_id, "ACC-4100", "POSTED_TO")
+    if pd.notna(w.payment_id):
+        node(w.payment_id, "Payment", amount=w.amount)
+        edge(w.invoice_id, w.payment_id, "PAID_BY")
+for s in ship.itertuples():
+    node(s.shipment_id, "Shipment", delay_days=s.delay_days)
+    edge(s.vendor_id, s.shipment_id, "SHIPPED")
+for s_id, inv in supplies:
+    edge(s_id, inv, "SUPPLIES")
+print(f"{G.number_of_nodes():,} nodes, {G.number_of_edges():,} edges")
+pd.Series(dict(G.nodes(data="label"))).value_counts()
+```
+
+About 700 nodes and 1,300 edges. A real company has millions, which is
+why it needs a graph database. The ideas are the same.
+
+## Which vendors matter most? Degree and PageRank
+
+The simplest measure of importance is the **degree** of a node: how
+many edges touch it. For many questions direction does not matter, so
+we use an undirected view of the graph.
+
+$$
+k_i = \sum_{j} A_{ij}
+$$
+
+- $k_i$ is the degree of node $i$.
+- $A$ is the **adjacency matrix**: $A_{ij} = 1$ if nodes $i$ and $j$ are linked, else $0$.
+- The sum counts the neighbours of $i$.
+
+Degree counts neighbours, but not how important those neighbours are.
+**PageRank**, the idea behind early web search, fixes that. Imagine a
+person walking the graph at random. At each step they follow a random
+edge, and now and then they jump to a random node. PageRank is the share
+of time they spend at each node:
+
+$$
+PR(i) = \frac{1 - d}{N} + d \sum_{j \in \text{nb}(i)} \frac{PR(j)}{k_j}
+$$
+
+- $PR(i)$ is the PageRank of node $i$. All PageRanks add up to 1.
+- $N$ is the number of nodes.
+- $d$ is the **damping factor**, usually 0.85: the chance the walker follows an edge instead of jumping.
+- $\text{nb}(i)$ is the set of neighbours of $i$.
+- $PR(j)/k_j$ means each neighbour $j$ shares its own rank equally among its $k_j$ edges.
+
+The formula uses PageRank on both sides. We solve it by **power
+iteration**: start with equal ranks, apply the formula again and again,
+and stop when nothing changes. In numpy that is a few lines:
+
+```{python}
+U = G.to_undirected()
+nodes = list(U.nodes)
+A = nx.to_numpy_array(U, nodelist=nodes)
+
+def pagerank(A, d=0.85, tol=1e-10):
+    n = len(A)
+    P = A / A.sum(axis=1, keepdims=True)      # row j: j's rank split over its edges
+    r = np.full(n, 1 / n)
+    for step in range(1, 500):
+        r_new = (1 - d) / n + d * P.T @ r
+        if np.abs(r_new - r).sum() < tol:
+            return r_new, step
+        r = r_new
+
+r, steps = pagerank(A)
+nx_pr = nx.pagerank(U, alpha=0.85, tol=1e-10)
+gap = max(abs(r[i] - nx_pr[n]) for i, n in enumerate(nodes))
+print(f"Our PageRank converged in {steps} steps; largest gap to networkx: {gap:.1e}")
+print("Degree from the matrix equals networkx degree:",
+      all(A[i].sum() == U.degree(n) for i, n in enumerate(nodes)))
+```
+
+Our version and networkx agree to many decimal places. Now we rank the
+vendors.
+
+```{python}
+#| label: fig-vendor-pagerank
+#| fig-cap: "PageRank of Riverbend's vendors in the full graph, with degree written next to each bar. The dairy and green coffee suppliers are the most connected: many invoices, payments and shipments depend on them. The consulting firms sit at the bottom."
+vend = vendors[["vendor_id", "name", "role"]].copy()
+vend["degree"] = [U.degree(v) for v in vend.vendor_id]
+vend["pagerank"] = [nx_pr[v] for v in vend.vendor_id]
+vend = vend.sort_values("pagerank")
+fig, ax = plt.subplots(figsize=(8, 4.5))
+colors = [BROWN if r == "Green coffee" else TAN for r in vend.role]
+ax.barh(vend.name + " (" + vend.role + ")", vend.pagerank * 1000, color=colors)
+for y, (pr, k) in enumerate(zip(vend.pagerank, vend.degree)):
+    ax.text(pr * 1000 + 0.2, y, f"degree {k}", va="center", fontsize=8)
+ax.set_xlabel("PageRank (x 1,000)")
+ax.set_title("Which vendors is Riverbend's network built around?")
+ax.set_xlim(0, vend.pagerank.max() * 1000 * 1.25)
+plt.tight_layout()
+plt.show()
+```
+
+Serrano Inc, the dairy, is at the top with 50 weekly bills, then the
+green coffee importers. This answers "which vendor would hurt most if it
+failed?" It does **not** find fraud: the consulting firms are at the
+bottom, small and quiet. Fraudsters prefer to look unimportant.
+
+## Shared attributes: connected components
+
+To find hidden links, we keep only the **identity** part of the graph:
+vendors, customers, employees, bank accounts and addresses. Invoices
+are left out, because working with a vendor is normal. Sharing a bank
+account with it is not.
+
+A **connected component** is a group of nodes where you can walk from
+any node to any other. In a clean identity graph, each component has
+one party and its own bank account and address. A component with two or
+more parties means they share something.
+
+```{python}
+parties = {n for n, lbl in G.nodes(data="label") if lbl in ("Vendor", "Customer", "Employee")}
+identity = U.subgraph([n for n, lbl in G.nodes(data="label")
+                       if lbl in ("Vendor", "Customer", "Employee", "BankAccount", "Address")])
+findings = []
+for comp in nx.connected_components(identity):
+    who = sorted(comp & parties)
+    if len(who) > 1:
+        shared = [n for n in comp - parties if identity.degree(n) > 1]
+        findings.append({"parties": ", ".join(who), "shared": shared[0],
+                         "type": G.nodes[shared[0]]["label"]})
+pd.DataFrame(findings)
+```
+
+Three groups: exactly the three patterns we planted with a copied
+value.
+
+## Duplicate invoices between related vendors
+
+Every ERP has a duplicate invoice check. It usually looks for the same
+vendor, the same invoice number and the same amount. Pattern 4 slips
+past it, because the copies come from a *different* vendor.
+
+A wider, fuzzy check compares bills from different vendors: amounts
+within 2% and dates within 7 days. We run it on all vendor pairs, then
+only on pairs that the identity graph links.
+
+```{python}
+std_check = (bills.assign(no=bills.invoice_id.str.split("-").str[-1])
+             .duplicated(["vendor_id", "no", "amount"]).sum())
+pairs = bills.merge(bills, how="cross", suffixes=("_a", "_b"))
+pairs = pairs[(pairs.vendor_id_a < pairs.vendor_id_b)
+              & ((pairs.date_a - pairs.date_b).abs() <= pd.Timedelta(days=7))
+              & ((pairs.amount_a - pairs.amount_b).abs() <= 0.02 * pairs.amount_a)]
+comp_of = {n: i for i, c in enumerate(nx.connected_components(identity)) for n in c}
+linked = pairs[pairs.vendor_id_a.map(comp_of) == pairs.vendor_id_b.map(comp_of)]
+print(f"Standard ERP check (same vendor, number, amount): {std_check} found")
+print(f"Fuzzy check on all vendor pairs: {len(pairs)} pairs flagged")
+print(f"Fuzzy check on linked vendors only: {len(linked)} pairs flagged")
+linked[["invoice_id_a", "invoice_id_b", "date_a", "date_b", "amount_a", "amount_b"]].reset_index(drop=True)
+```
+
+The standard check finds none of the planted copies. The fuzzy check
+on all vendors finds all three, buried among 13 innocent pairs of
+similar dairy, packaging and freight bills. Inside linked groups the
+list drops to four pairs: the three copies, plus a real Duncan PLC
+invoice close to a Cherry Inc amount, still worth a look.
+
+## Circular money flows: cycles
+
+**Round-tripping** is a fraud where money leaves the company and comes
+back disguised as revenue. Riverbend pays a "marketing agency" whose
+bank account then pays Riverbend as a wholesale "customer". Revenue
+looks higher, but it is Riverbend's own cash going round.
+
+To see it we build a small **money flow graph**. An edge $a \to b$ means
+money can move from $a$ to $b$:
+
+- Riverbend $\to$ vendor, for every bill we paid.
+- Vendor $\to$ bank account, because the vendor's money lands there.
+- Bank account $\to$ customer, because the customer pays from it.
+- Customer $\to$ Riverbend, for every receipt.
+
+A **cycle** is a path that ends where it starts. Here, a cycle through
+Riverbend means money came back.
+
+```{python}
+M = nx.DiGraph()
+for b in bills.dropna(subset=["payment_id"]).itertuples():
+    w = M.get_edge_data("Riverbend", b.vendor_id, {"amount": 0})["amount"]
+    M.add_edge("Riverbend", b.vendor_id, amount=w + b.amount)
+for v in vendors.itertuples():
+    M.add_edge(v.vendor_id, v.bank_account)
+for c in customers.itertuples():
+    M.add_edge(c.bank_account, c.customer_id)
+for w in wholesale.dropna(subset=["payment_id"]).itertuples():
+    old = M.get_edge_data(w.customer_id, "Riverbend", {"amount": 0})["amount"]
+    M.add_edge(w.customer_id, "Riverbend", amount=old + w.amount)
+cycles = list(nx.simple_cycles(M))
+for cyc in cycles:
+    path = cyc[cyc.index("Riverbend"):] + cyc[:cyc.index("Riverbend")] + ["Riverbend"]
+    print(" -> ".join(path))
+    out_amt = M.edges["Riverbend", path[1]]["amount"]
+    in_amt = M.edges[path[-2], "Riverbend"]["amount"]
+    print(f"Paid out ${out_amt:,.2f}; came back as 'revenue' ${in_amt:,.2f}")
+```
+
+One cycle, the planted one: money goes to the marketing agency, lands
+in a bank account shared with customer C207, and comes back as sales.
+An auditor would ask whether C207's orders were real at all.
+
+## Shortest paths between approvers and vendors
+
+The **shortest path** between two nodes is the path with the fewest
+edges. In the full graph, every approver is two steps from many
+vendors: employee $\to$ invoice $\to$ vendor. That is just their job.
+So we ask the question on the identity graph, where invoices are left
+out. Any path there is a personal link.
+
+```{python}
+for e in employees.employee_id:
+    for v in vendors.vendor_id:
+        if nx.has_path(identity, e, v):
+            print(" -> ".join(nx.shortest_path(identity, e, v)))
+n_approved = (bills.vendor_id.eq("V109") & bills.approved_by.eq("E104")).sum()
+print(f"E104 approved {n_approved} of {bills.vendor_id.eq('V109').sum()} bills from V109")
+```
+
+E104, the AP specialist, lives at the address of V109, the cleaning
+company, and approved every one of its bills. The path is the evidence:
+it says *how* the two are linked. A good investigation report quotes
+the path, not only a score.
+
+## Communities: groups that belong together
+
+A **community** is a group of nodes with many edges inside and few edges
+to the rest of the graph. Community detection finds such groups without
+being told what to look for. The usual score is **modularity**:
+
+$$
+Q = \frac{1}{2m} \sum_{i,j} \left( A_{ij} - \frac{k_i k_j}{2m} \right) \delta(c_i, c_j)
+$$
+
+- $m$ is the number of edges in the graph.
+- $A_{ij}$ is 1 if nodes $i$ and $j$ are linked, else 0.
+- $k_i k_j / 2m$ is how many edges we would expect between $i$ and $j$ if edges were placed at random.
+- $c_i$ is the community of node $i$, and $\delta(c_i, c_j)$ is 1 when $i$ and $j$ are in the same community, else 0.
+- $Q$ is high (towards 1) when communities have many more inside edges than chance would give.
+
+**Greedy modularity** starts with every node alone and keeps merging
+the two communities that raise $Q$ the most. We leave out Account
+nodes, which touch every invoice and would glue everything together.
+
+```{python}
+from networkx.algorithms.community import greedy_modularity_communities, modularity
+H = U.subgraph([n for n, lbl in G.nodes(data="label") if lbl != "Account"])
+comms = greedy_modularity_communities(H)
+labels = dict(G.nodes(data="label"))
+rows = [{"size": len(c), "members": ", ".join(sorted(c & parties))}
+        for c in comms if c & parties]
+print(f"{len(comms)} communities, modularity Q = {modularity(H, comms):.3f}")
+shuffled = list(H.nodes)
+np.random.default_rng(1).shuffle(shuffled)                 # baseline: random groups
+cuts = np.cumsum([len(c) for c in comms])[:-1]
+random_groups = [set(g) for g in np.split(np.array(shuffled), cuts)]
+print(f"Random groups of the same sizes: Q = {modularity(H, random_groups):.3f}")
+pd.DataFrame(rows)
+```
+
+The communities score far above random groups of the same sizes, so the
+structure is real. Most communities make business sense: E101 with the
+packaging, software and freight vendors whose bills they approve, E103
+with two coffee importers, and the other importers grouped with the
+customers whose orders their coffee fed. One stands out: E104 with
+Cherry Inc, Duncan PLC and the cleaning company. The algorithm knew
+nothing about fraud. It simply found that these four parties are tied
+together more tightly than anything around them.
+
+Communities are not a fraud detector, though. Customer C207 sits in a
+community of its own: one shared bank account is a weak tie next to many
+invoice edges. The cycle search found that pattern; communities did not.
+Each method sees a different shape, so investigators run several.
+
+## Drawing the network
+
+A picture shows the whole story at once. We draw the parties, their
+bank accounts and addresses, and an edge from each employee to each
+vendor they approve. Red marks every node our checks flagged; amber
+marks the late supplier we study next.
+
+```{python}
+#| label: fig-network
+#| fig-cap: "Riverbend's vendor network: vendors, approvers, the customer linked to a vendor, bank accounts and addresses. Edge width shows how many bills an employee approved. Red nodes were flagged by our checks: two vendors sharing a bank account, an approver at a vendor's address, and a vendor whose bank account pays us as a customer. Diaz Inc (amber) is the late supplier."
+E = nx.Graph(identity)
+for b in bills.itertuples():                       # who approves whom
+    w = E.get_edge_data(b.approved_by, b.vendor_id, {"weight": 0})["weight"]
+    E.add_edge(b.approved_by, b.vendor_id, weight=w + 1)
+core = E.subgraph(set().union(*[c for c in nx.connected_components(E)
+                                if any(labels[n] == "Vendor" for n in c)]))
+flagged = {n for f in findings for n in f["parties"].split(", ") + [f["shared"]]}
+pos = {}
+for i, comp in enumerate(sorted(nx.connected_components(core), key=len)):
+    pos.update(nx.spring_layout(core.subgraph(comp), seed=3, k=0.7, weight=None,
+                                center=(2.6 * i, 0)))
+style = {"Vendor": (BROWN, 420), "Customer": (TEAL, 420), "Employee": (TAN, 420),
+         "BankAccount": (GREY, 70), "Address": ("#d0d0d0", 70)}
+fig, ax = plt.subplots(figsize=(11, 6))
+nx.draw_networkx_edges(core, pos, ax=ax, edge_color="#bbbbbb",
+                       width=[0.6 + 0.08 * core.edges[e].get("weight", 1) for e in core.edges])
+for lbl, (col, size) in style.items():
+    ns = [n for n in core if labels[n] == lbl]
+    nx.draw_networkx_nodes(core, pos, nodelist=ns, node_size=size, ax=ax, node_color=[
+        RED if n in flagged else AMBER if n == "V102" else col for n in ns])
+    ax.scatter([], [], s=size, color=col, label=lbl)
+ax.scatter([], [], s=200, color=RED, label="Flagged by our checks")
+ax.scatter([], [], s=200, color=AMBER, label="Late supplier")
+nx.draw_networkx_labels(core, pos, ax=ax, font_size=7, font_color="white",
+                        labels={n: n for n in core if n in parties})
+ax.legend(loc="upper center", bbox_to_anchor=(0.5, 0.02), ncol=4, fontsize=8, frameon=False)
+ax.set_title("Who is connected to whom at Riverbend")
+ax.axis("off")
+plt.show()
+```
+
+Two clusters appear. The smaller one holds the roastery manager E103
+and the four coffee importers. The larger one holds the AP team, the
+controller and the other vendors. All the red nodes sit in the AP
+cluster, most of them around E104. Most customers are not drawn: they
+share nothing with anyone, which is exactly what normal looks like.
+
+## Delayed shipments along the supply chain
+
+Now the operational question from my old Julia book: how does a vendor's
+delayed shipment affect operating revenue? The supply chain is a
+directed path in our graph:
+
+Vendor $\to$ Shipment $\to$ wholesale Invoice $\to$ Customer
+
+Riverbend keeps about three days of green coffee as **safety stock**: a
+small reserve that covers short delays. A shipment that is $d$ days late
+delays the orders it feeds by $d$ minus three days, or not at all. For
+each node $i$ we compute its delay from the nodes before it:
+
+$$
+d_i = \max\left(0,\; \max_{p \in \text{pred}(i)} d_p - s_i\right)
+$$
+
+- $d_i$ is the delay in days at node $i$.
+- $\text{pred}(i)$ is the set of nodes with an edge into $i$ (its **predecessors**).
+- $s_i$ is the slack at node $i$: 3 days of safety stock for an order, 0 elsewhere.
+- The outer $\max(0, \dots)$ means a delay can be absorbed, but never becomes negative.
+
+We visit the nodes in **topological order**, which means every node
+comes after all its predecessors. This works for supply chains of any
+depth: shipment, roast batch, blend, order, customer.
+
+```{python}
+SAFETY_DAYS = 3
+S = G.edge_subgraph([(a, b) for a, b, rel in G.edges(data="rel")
+                     if rel in ("SHIPPED", "SUPPLIES", "BILLED_TO")]).copy()
+delay = {}
+for n in nx.topological_sort(S):
+    upstream = max((delay[p] for p in S.predecessors(n)), default=0)
+    if labels[n] == "Shipment":
+        delay[n] = G.nodes[n]["delay_days"]
+    elif labels[n] == "Invoice":
+        delay[n] = max(0, upstream - SAFETY_DAYS)
+    else:
+        delay[n] = upstream
+wholesale["delay_days"] = wholesale.invoice_id.map(delay).fillna(0).astype(int)
+hit = wholesale[wholesale.delay_days > 0]
+from_diaz = hit.invoice_id.isin(nx.descendants(S, "V102"))
+print(f"{len(hit)} wholesale orders delayed, ${hit.amount.sum():,.2f} of revenue at risk; "
+      f"all traced back to Diaz Inc: {from_diaz.all()}")
+```
+
+`nx.descendants` returns every node reachable from Diaz Inc by
+following edges forward, and all delayed orders are in that set.
+
+```{python}
+#| label: fig-shipment-delays
+#| fig-cap: "Left: days late for every green coffee shipment in 2025. Diaz Inc's autumn shipments (red) get later and later. Right: wholesale revenue whose delivery was delayed, by customer, after three days of safety stock."
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10, 4))
+diaz = ship.vendor_id == "V102"
+ax1.scatter(ship.planned[~diaz], ship.delay_days[~diaz], color=GREY, label="Other importers")
+ax1.scatter(ship.planned[diaz], ship.delay_days[diaz], color=RED, label="Diaz Inc")
+ax1.axhline(SAFETY_DAYS, color=BROWN, ls="--", lw=1, label="Safety stock (3 days)")
+ax1.set_xlabel("Planned arrival"); ax1.set_ylabel("Days late")
+ax1.set_title("Green coffee shipments")
+ax1.legend(fontsize=8); ax1.tick_params(axis="x", rotation=45)
+by_cust = hit.groupby("customer_id").amount.sum().sort_values()
+ax2.barh(by_cust.index, by_cust.values, color=TEAL)
+ax2.xaxis.set_major_formatter(lambda x, _: f"${x:,.0f}")
+ax2.set_xlabel("Delayed revenue"); ax2.set_title("Delayed wholesale revenue by customer")
+plt.tight_layout()
+plt.show()
+```
+
+Four late shipments delayed eight wholesale orders worth about
+$24,600, and C203 is hit hardest. Sales knows whom to call, and
+procurement has a number to bring to the supplier.
+
+## How well did we do?
+
+These methods have no training data and no test set, so we cannot score
+them the way we scored models in earlier chapters. We can still be
+honest, because we planted the answers. We compare each graph method
+with the flat table check a typical ERP would run.
+
+| Planted pattern | Typical flat table check | Graph method | Graph result |
+|-----------------|--------------------------|--------------|--------------|
+| Two vendors share a bank account | Possible, if someone thinks to group by bank account | Connected components | Found |
+| Approver lives at a vendor's address | Rarely run: employee and vendor data sit in different modules | Components and shortest path | Found, with the path |
+| Circular money flow | Not possible with one simple query | Cycles | Found, the only cycle |
+| Duplicate invoices to related vendors | Same vendor and number: 0 of 3 found | Fuzzy match inside linked groups | 3 of 3, plus 1 extra pair |
+| Chain of delayed shipments | A late-shipment report per vendor | Topological propagation | Found, with revenue at risk |
+
+All five patterns were found, with one extra flag. Be careful with
+this result: we planted clean patterns in a small company. Real data is
+noisier: office towers full of companies, family members at one
+address, payment firms that collect for many vendors. A flag is a reason
+to look, never proof. Real teams judge these methods by how many flags
+are worth an investigator's time.
+
+::: {.callout-tip title="In the real world"}
+Large ERPs (SAP, Oracle, PeopleSoft) keep vendor bank details, employee
+addresses and approval history in different modules, often owned by
+different teams. Auditors can spend weeks joining them. A graph copy
+that loads all of them nightly turns those weeks into a few queries.
+Many audit and forensic accounting teams now keep exactly such a graph.
+:::
+
+## The same questions in Neo4j
+
+networkx is perfect for learning and for graphs that fit in memory.
+For millions of nodes and many users you want a graph database such as
+**Neo4j**. Its query language, **Cypher**, draws patterns with brackets
+and arrows:
+`(v:Vendor)-[:ISSUED]->(i:Invoice)` means "a node `v` with label Vendor,
+linked by an ISSUED edge to a node `i` with label Invoice".
+
+::: {.callout-warning title="Run this on your own machine"}
+The listings in this section are not run when the book is built, except
+the CSV export. They need Docker, a running Neo4j server and the `neo4j`
+Python package (`pip install neo4j`). Keep the password in an
+environment variable, never in your code or your videos.
+:::
+
+### Start Neo4j with Docker
+
+```bash
+export NEO4J_PASSWORD="choose-a-long-password"
+docker run --name riverbend-neo4j \
+  -p 7474:7474 -p 7687:7687 \
+  -e NEO4J_AUTH="neo4j/$NEO4J_PASSWORD" \
+  -e NEO4J_PLUGINS='["graph-data-science"]' \
+  -v "$PWD/neo4j-import:/var/lib/neo4j/import" \
+  neo4j:5
+```
+
+Port 7474 is the browser screen, port 7687 is for drivers, and
+`neo4j-import` is where `LOAD CSV` looks for files.
+
+### Export CSV files
+
+This cell does run. It writes our tables as CSV files for a first load.
+
+```{python}
+import tempfile, pathlib
+export = pathlib.Path(tempfile.mkdtemp()) / "neo4j-import"
+export.mkdir()
+vendors.to_csv(export / "vendors.csv", index=False)
+customers.to_csv(export / "customers.csv", index=False)
+employees.to_csv(export / "employees.csv", index=False)
+bills.to_csv(export / "supplier_invoices.csv", index=False)
+ship[["shipment_id", "vendor_id", "planned", "delay_days"]].to_csv(
+    export / "shipments.csv", index=False)
+pd.DataFrame(supplies, columns=["shipment_id", "invoice_id"]).to_csv(
+    export / "supplies.csv", index=False)
+sorted(p.name for p in export.iterdir())
+```
+
+### Load with Cypher
+
+**Constraints** make each id unique and give Neo4j an index. `LOAD CSV`
+reads a file row by row, and `MERGE` creates a node or edge only if it
+does not exist yet, so running the load twice makes no duplicates.
+
+```cypher
+CREATE CONSTRAINT vendor_id IF NOT EXISTS FOR (v:Vendor) REQUIRE v.vendor_id IS UNIQUE;
+CREATE CONSTRAINT invoice_id IF NOT EXISTS FOR (i:Invoice) REQUIRE i.invoice_id IS UNIQUE;
+CREATE CONSTRAINT bank_no IF NOT EXISTS FOR (b:BankAccount) REQUIRE b.account_no IS UNIQUE;
+
+LOAD CSV WITH HEADERS FROM 'file:///vendors.csv' AS row
+MERGE (v:Vendor {vendor_id: row.vendor_id})
+  SET v.name = row.name, v.role = row.role
+MERGE (b:BankAccount {account_no: row.bank_account})
+MERGE (a:Address {street: row.address})
+MERGE (v)-[:USES_BANK_ACCOUNT]->(b)
+MERGE (v)-[:LOCATED_AT]->(a);
+
+LOAD CSV WITH HEADERS FROM 'file:///supplier_invoices.csv' AS row
+CALL {
+  WITH row
+  MATCH (v:Vendor {vendor_id: row.vendor_id})
+  MERGE (i:Invoice {invoice_id: row.invoice_id})
+    SET i.amount = toFloat(row.amount), i.date = date(left(row.date, 10)), i.kind = 'AP'
+  MERGE (acc:Account {code: row.account})
+  MERGE (e:Employee {employee_id: row.approved_by})
+  MERGE (v)-[:ISSUED]->(i)
+  MERGE (i)-[:POSTED_TO]->(acc)
+  MERGE (i)-[:APPROVED_BY]->(e)
+  FOREACH (pid IN CASE WHEN row.payment_id IS NULL THEN [] ELSE [row.payment_id] END |
+    MERGE (p:Payment {payment_id: pid}) SET p.amount = toFloat(row.amount)
+    MERGE (i)-[:PAID_BY]->(p))
+} IN TRANSACTIONS OF 1000 ROWS;
+```
+
+Customers, employees and shipments load the same way. `IN TRANSACTIONS
+OF 1000 ROWS` commits in batches, so a huge file does not need one giant
+transaction.
+
+### Load straight from Postgres
+
+A nightly job usually reads the system of record and sends rows with
+`UNWIND`, which turns a list parameter into rows. Here the vendors come
+from the `party` table of @sec-ch12; bank accounts and approvals arrive
+with the AP module in book 2.
+
+```python
+# Run on your own machine: reads Postgres, writes Neo4j. Neo4j never writes back.
+import os
+import pandas as pd
+from sqlalchemy import create_engine
+from neo4j import GraphDatabase
+
+engine = create_engine(os.environ["GL_DATABASE_URL"])
+suppliers = pd.read_sql("SELECT party_id, name FROM party WHERE kind = 'supplier'", engine)
+
+LOAD_VENDORS = """
+UNWIND $rows AS row
+MERGE (v:Vendor {vendor_id: row.party_id})
+  SET v.name = row.name, v.loaded_at = datetime()
+"""
+driver = GraphDatabase.driver(os.environ["NEO4J_URI"],
+                              auth=(os.environ["NEO4J_USER"], os.environ["NEO4J_PASSWORD"]))
+with driver:
+    driver.execute_query(LOAD_VENDORS, rows=suppliers.to_dict("records"), database_="neo4j")
+```
+
+### One Cypher query per pattern
+
+**Two vendors sharing one bank account.** The pattern reads like the
+picture.
+
+```cypher
+MATCH (v1:Vendor)-[:USES_BANK_ACCOUNT]->(b:BankAccount)<-[:USES_BANK_ACCOUNT]-(v2:Vendor)
+WHERE v1.vendor_id < v2.vendor_id
+RETURN v1.name AS vendor_1, v2.name AS vendor_2, b.account_no AS shared_account;
+```
+
+**An employee at a vendor's address, and what they approved.**
+
+```cypher
+MATCH (e:Employee)-[:LIVES_AT]->(a:Address)<-[:LOCATED_AT]-(v:Vendor)
+OPTIONAL MATCH (v)-[:ISSUED]->(i:Invoice)-[:APPROVED_BY]->(e)
+RETURN e.name AS employee, v.name AS vendor, a.street AS address,
+       count(i) AS bills_they_approved, sum(i.amount) AS amount_approved;
+```
+
+**Circular money flow.** A vendor and a customer share a bank account.
+
+```cypher
+MATCH (v:Vendor)-[:USES_BANK_ACCOUNT]->(b:BankAccount)<-[:USES_BANK_ACCOUNT]-(c:Customer)
+CALL { WITH v
+       MATCH (v)-[:ISSUED]->(:Invoice)-[:PAID_BY]->(p:Payment)
+       RETURN sum(p.amount) AS paid_out }
+CALL { WITH c
+       MATCH (c)<-[:BILLED_TO]-(:Invoice)-[:PAID_BY]->(p:Payment)
+       RETURN sum(p.amount) AS came_back }
+RETURN v.name AS vendor, c.name AS customer, b.account_no, paid_out, came_back;
+```
+
+**Duplicate invoices between linked vendors.**
+
+```cypher
+MATCH (v1:Vendor)-[:USES_BANK_ACCOUNT|LOCATED_AT]->(x)<-[:USES_BANK_ACCOUNT|LOCATED_AT]-(v2:Vendor)
+WHERE v1.vendor_id < v2.vendor_id
+MATCH (v1)-[:ISSUED]->(i1:Invoice), (v2)-[:ISSUED]->(i2:Invoice)
+WHERE abs(i1.amount - i2.amount) <= 0.02 * i1.amount
+  AND abs(duration.inDays(i1.date, i2.date).days) <= 7
+RETURN v1.name, i1.invoice_id, i1.amount, v2.name, i2.invoice_id, i2.amount;
+```
+
+**Shortest path from an approver to a vendor**, through identity edges
+only (`*..6` means up to six edges).
+
+```cypher
+MATCH (e:Employee), (v:Vendor)
+MATCH p = shortestPath((e)-[:LIVES_AT|LOCATED_AT|USES_BANK_ACCOUNT*..6]-(v))
+RETURN e.name AS employee, v.name AS vendor,
+       [n IN nodes(p) | coalesce(n.name, n.street, n.account_no)] AS path;
+```
+
+**Revenue at risk from a late supplier.**
+
+```cypher
+MATCH (v:Vendor {name: 'Diaz Inc'})-[:SHIPPED]->(s:Shipment)
+WHERE s.delay_days > 3
+MATCH (s)-[:SUPPLIES]->(i:Invoice)-[:BILLED_TO]->(c:Customer)
+RETURN c.name AS customer, count(i) AS delayed_orders, sum(i.amount) AS revenue_at_risk
+ORDER BY revenue_at_risk DESC;
+```
+
+For a longer chain, a variable-length pattern such as
+`(s)-[:SUPPLIES*1..5]->(i:Invoice)` walks any number of steps.
+
+### Running Cypher from Python
+
+The official driver sends a query and returns records. Connection
+details come from environment variables.
+
+```python
+# Run on your own machine.
+import os
+import pandas as pd
+from neo4j import GraphDatabase
+
+SHARED_BANK = """
+MATCH (v1:Vendor)-[:USES_BANK_ACCOUNT]->(b:BankAccount)<-[:USES_BANK_ACCOUNT]-(v2:Vendor)
+WHERE v1.vendor_id < v2.vendor_id
+RETURN v1.name AS vendor_1, v2.name AS vendor_2, b.account_no AS shared_account
+"""
+uri = os.environ["NEO4J_URI"]                      # for example bolt://localhost:7687
+auth = (os.environ["NEO4J_USER"], os.environ["NEO4J_PASSWORD"])
+with GraphDatabase.driver(uri, auth=auth) as driver:
+    records, summary, keys = driver.execute_query(SHARED_BANK, database_="neo4j")
+    flags = pd.DataFrame([r.data() for r in records], columns=keys)
+print(flags)
+```
+
+### Graph algorithms inside Neo4j
+
+Neo4j's **Graph Data Science** library (GDS) runs our networkx
+algorithms inside the database, on very large graphs. You **project**
+the part of the graph you need into memory, then call an algorithm on
+it:
+
+| What we did in networkx | GDS algorithm |
+|-------------------------|---------------|
+| `U.degree` | Degree centrality (`gds.degree`) |
+| `nx.pagerank` | PageRank (`gds.pageRank`) |
+| `nx.connected_components` | Weakly connected components (`gds.wcc`) |
+| `greedy_modularity_communities` | Louvain or Leiden (`gds.louvain`, `gds.leiden`) |
+| `nx.shortest_path` | Dijkstra shortest path (`gds.shortestPath.dijkstra`) |
+| Shared bank account or address | Node similarity (`gds.nodeSimilarity`) |
+
+GDS can write results back as node properties, such as a `pagerank` on
+every vendor, for dashboards. That writes to the graph copy, never to
+the ledger.
+
+::: {.callout-warning title="Common mistakes"}
+- **Posting from the graph.** The graph is a copy. Fixes go through the
+  ledger's posting rules, or the two will drift apart.
+- **Storing shared facts as properties.** If bank accounts and addresses
+  are plain text on the vendor, the graph cannot see that two vendors
+  share them. Make them nodes.
+- **Treating a flag as proof.** Family members share addresses. Office
+  towers hold many companies. A flag starts an investigation.
+- **CREATE instead of MERGE.** Running a `CREATE` load twice doubles the
+  graph. `MERGE` with constraints keeps loads safe to repeat.
+:::
+
+## Summary
+
+- A **graph** stores nodes, edges and properties, and answers
+  questions about connections that are hard in SQL.
+- Postgres stays the system of record. Neo4j holds a **graph copy** and
+  never posts entries.
+- Promote shared facts, like bank accounts and addresses, to nodes.
+- **Degree** and **PageRank** measure importance, not risk.
+- **Connected components** found shared bank accounts and an approver
+  at a vendor's address. A duplicate check inside **linked groups** found
+  all planted copies with few false flags.
+- **Cycles** reveal round-tripping, **shortest paths** explain links, and
+  **communities** grouped most suspicious nodes unasked.
+- Delays travel in **topological order** and become revenue at risk.
+- Cypher draws the same patterns in Neo4j, and GDS runs the same
+  algorithms at scale.
+
+## Try it yourself
+
+1. Plant a sixth pattern: give vendor V111 (freight) the same phone
+   number as employee E101. Add Phone nodes to the graph and check that
+   the connected components find it.
+2. Change `SAFETY_DAYS` to 0 and to 7. How much revenue is at risk in
+   each case? Plot revenue at risk against safety days from 0 to 15.
+3. Run PageRank on the money flow graph `M` instead of the full graph.
+   Which vendors and customers rank highest now, and why is the answer
+   different?
+4. If you have Docker, start Neo4j, load the CSV files from this
+   chapter, and run the shared bank account query. Do you get the same
+   pair as networkx?
+
+## Words to remember
+
+| Word | Meaning |
+|------|---------|
+| Graph | A set of nodes and the edges that link them |
+| Node | A thing in a graph: a vendor, an invoice, a bank account |
+| Edge (relationship) | A link between two nodes, such as ISSUED or APPROVED_BY |
+| Property | A fact stored on a node or an edge, such as an amount |
+| Property graph | A graph with labels on nodes, types on edges and properties on both |
+| Directed graph | A graph where every edge has a direction |
+| Adjacency matrix | A table with a 1 where two nodes are linked and 0 elsewhere |
+| Degree | The number of edges that touch a node |
+| PageRank | Importance of a node, from a random walk that favours well-linked neighbours |
+| Damping factor | In PageRank, the chance of following an edge instead of jumping |
+| Connected component | A group of nodes where every node can reach every other |
+| Cycle | A path that ends at the node where it started |
+| Round-tripping | Money that leaves a company and returns disguised as revenue |
+| Shortest path | The path between two nodes with the fewest edges |
+| Community | A group of nodes with many links inside and few outside |
+| Modularity | A score for how much more linked communities are than chance would give |
+| Topological order | An order where every node comes after all nodes that point to it |
+| Safety stock | A small reserve of stock that covers short delays |
+| System of record | The one system where the official data is created and kept |
+| Neo4j | A database built to store and query property graphs |
+| Cypher | Neo4j's query language, which draws patterns with brackets and arrows |
+| MERGE | Cypher command that creates a node or edge only if it does not exist |
+| Graph Data Science (GDS) | Neo4j's library of graph algorithms |
+
+## What we built in this book
+
+This was the last chapter of this book. Here is the road we travelled,
+always with the same coffee company and the same ledger.
+
+- **Part 1, accounting and ERP basics** (@sec-ch01 to @sec-ch10):
+  double-entry bookkeeping, the chart of accounts, balanced journal
+  entries, a ledger in SQLite, and closing a period.
+- **Part 2, building the ledger** (@sec-ch11 to @sec-ch17): sub-ledgers,
+  Postgres as the system of record, loading data, ELT and ETL, synthetic
+  data, financial statements, currencies and business units.
+- **Part 3, analytics** (@sec-ch18 to @sec-ch20): self-service analytics
+  and dashboards, so people can read the ledger without SQL.
+- **Part 4, math foundations** (@sec-ch21 to @sec-ch35): probability,
+  statistics, calculus and optimization, all on ledger data.
+- **Part 5, machine learning for the GL** (@sec-ch36 to this chapter):
+  forecasting, anomaly detection, neural networks, text, language
+  models, and graphs of vendors, money and shipments.
+
+The ideas from the old Julia book are still the spine of this one: we
+learn to **read, write and understand** financial data, the GL is the
+core of every ERP, and the devil is in the details, in the sub-ledger
+entries behind every balance.
+
+## What comes next
+
+The ledger we built is the destination of every business process. The
+next books build those processes, and all of them post into this same
+ledger through the same validated journal entries.
+
+- **Book 2, procure to pay.** Purchase requests, purchase orders, goods
+  receipts, three-way matching, supplier invoices and payments. The
+  vendor bank accounts, approvers and shipments that we generated in
+  this chapter become real tables with real controls.
+- **Book 3, e-commerce.** An online store with products, carts, orders,
+  shipments, customer invoices and cash collection: order to cash,
+  posting into accounts receivable and revenue.
+- **Book 4, AI agents.** Agents that read the ledger, prepare journal
+  entries, match bank lines and answer questions in plain English. They
+  post through the same rules as any other module, with a person
+  approving what matters.
+
+Each book adds new detail. The ledger stays the place where it all
+adds up.

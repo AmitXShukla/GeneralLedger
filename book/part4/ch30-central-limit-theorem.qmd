@@ -1,0 +1,625 @@
+# The central limit theorem {#sec-ch30}
+
+**In this chapter**
+
+- The central limit theorem (CLT) in plain words, and why averages are
+  so well behaved.
+- The standard error $\sigma/\sqrt{n}$, and why four times more data
+  only halves the error.
+- A simulation that turns very skewed invoice sizes into a bell curve.
+- A first confidence interval: the average invoice size from an audit
+  sample of 40 invoices.
+- When the CLT does not help: heavy tails, small samples and dependent
+  data.
+
+## The auditor's 40 invoices
+
+Every year, an external auditor visits Riverbend Coffee Roasters. One of
+her tasks is to check the wholesale invoices. She does not check all of
+them. She picks 40 at random, pulls the paper copies, and checks each
+one against the ledger.
+
+At the end of the visit she says something like this: "The average
+invoice in my sample is $3,220. I am 95% confident that the average of
+*all* invoices this year is between $2,820 and $3,620."
+
+How can she say that? In @sec-ch29 we saw that invoice sizes are very
+skewed. Most are around $3,000, and a few are above $9,000. They do not
+look like a bell curve at all. Yet her statement uses the bell curve.
+
+The reason is one of the most useful results in all of statistics: the
+**central limit theorem**. It says that the *average* of many random
+values behaves like a bell curve, even when the values themselves do
+not. In practice, almost every number that finance people trust,
+from audit samples to monthly forecasts, quietly depends on this one
+idea.
+
+## The idea in plain words
+
+Take any population of numbers, for example all of Riverbend's possible
+invoice amounts. Now do this:
+
+1. Pick $n$ invoices at random.
+2. Compute their average. This is one **sample mean**.
+3. Repeat many times, and draw a histogram of the sample means.
+
+The central limit theorem says three things about that histogram:
+
+- Its **centre** is the population mean $\mu$.
+- Its **width** is $\sigma/\sqrt{n}$, so it gets narrower as $n$ grows.
+- Its **shape** becomes a bell curve as $n$ grows, whatever the shape of
+  the population.
+
+```{mermaid}
+%%| label: fig-clt-flow
+%%| fig-cap: "The central limit theorem as a process. Draw a sample, take its mean, repeat. The means form a bell curve around the true mean."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    P[(Population<br/>all invoices<br/>skewed)] --> S1[Sample 1<br/>n invoices] --> M1[mean 1]
+    P --> S2[Sample 2<br/>n invoices] --> M2[mean 2]
+    P --> S3[Sample ...<br/>n invoices] --> M3[mean ...]
+    M1 & M2 & M3 --> H[Histogram<br/>of the means]
+    H --> B[Bell curve<br/>centre mu<br/>width sigma over root n]
+```
+
+Why does this happen? Think of one big invoice. On its own it pulls one
+value far to the right. In a sample of 30, it is one value out of 30, so
+it moves the average only a little. And big and small invoices tend to
+balance each other. The more values we add, the more the extremes cancel
+out, and the more the average settles near the middle.
+
+## The math
+
+The central limit theorem in one line:
+
+$$
+\bar{X}_n \approx \mathcal{N}\left(\mu, \frac{\sigma^2}{n}\right)
+$$
+
+- $\bar{X}_n$ ("X bar n") is the mean of a random sample of $n$ values:
+  $\bar{X}_n = \frac{1}{n}\sum_{i=1}^{n} X_i$.
+- $\approx$ means "is approximately distributed as". It gets better as
+  $n$ grows.
+- $\mathcal{N}(\cdot,\cdot)$ is the normal distribution from @sec-ch29.
+- $\mu$ ("mu") is the mean of the whole population.
+- $\sigma^2$ ("sigma squared") is the variance of the population, and
+  $\sigma$ its standard deviation.
+- $n$ is the sample size.
+
+The standard deviation of the sample mean has its own name, the
+**standard error** (SE):
+
+$$
+\text{SE} = \frac{\sigma}{\sqrt{n}}
+$$
+
+- $\text{SE}$ tells us how far a sample mean typically lands from the
+  true mean $\mu$.
+- $\sqrt{n}$ grows slowly. To halve the standard error, you need four
+  times as many values.
+
+The values must be **independent** (one does not affect another) and
+come from the same population. The population must also have a finite
+variance. We come back to these rules at the end of the chapter.
+
+::: {.callout-tip title="For the curious: the exact statement"}
+The precise version says that the standardised mean
+$Z_n = \dfrac{\bar{X}_n - \mu}{\sigma/\sqrt{n}}$ gets closer and closer
+to the standard normal $\mathcal{N}(0, 1)$ as $n \to \infty$. The
+version above is the same idea, written in money units.
+:::
+
+### A worked example
+
+We use the same population as the generator in @sec-ch15: a lognormal
+with a median of $3,000 and $\sigma_{\ln} = 0.45$. From @sec-ch29 we
+know its mean and standard deviation. Let's compute the standard error
+for an audit sample of 40 invoices.
+
+```{python}
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from math import exp, log, sqrt
+from scipy import stats
+from erp_gl.sample_data import build_sample_ledger
+
+COFFEE, CREMA, TEAL, RED = "#6f4e37", "#c8a27c", "#3b7d6e", "#b4432f"
+MU_LN, SIGMA_LN = log(3_000), 0.45                  # the generator's settings
+population = stats.lognorm(s=SIGMA_LN, scale=exp(MU_LN))
+
+mu = exp(MU_LN + SIGMA_LN**2 / 2)                     # lognormal mean, plain Python
+sigma = sqrt((exp(SIGMA_LN**2) - 1) * exp(2 * MU_LN + SIGMA_LN**2))
+n = 40
+print(f"population mean: plain {mu:,.2f}, scipy {population.mean():,.2f}")
+print(f"population std:  plain {sigma:,.2f}, scipy {population.std():,.2f}")
+print(f"SE for n = {n}: plain {sigma / sqrt(n):,.2f}, numpy {population.std() / np.sqrt(n):,.2f}")
+```
+
+One invoice can be about $1,570 away from the mean. The average of 40
+invoices is typically only about $250 away. That is the power of
+averaging.
+
+## From skewed invoices to a bell curve
+
+Now we test the theorem with a simulation. For each sample size $n$ we
+draw 10,000 samples of $n$ invoices, compute 10,000 sample means, and
+draw their histogram.
+
+```{python}
+rng = np.random.default_rng(30)
+sample_sizes = [1, 5, 30, 100]
+means = {n: rng.lognormal(MU_LN, SIGMA_LN, size=(10_000, n)).mean(axis=1)
+         for n in sample_sizes}
+
+summary = pd.DataFrame({
+    "n": sample_sizes,
+    "mean of means": [means[n].mean() for n in sample_sizes],
+    "std of means": [means[n].std() for n in sample_sizes],
+    "sigma / sqrt(n)": [sigma / sqrt(n) for n in sample_sizes],
+    "skewness": [stats.skew(means[n]) for n in sample_sizes],
+}).round(2)
+summary
+```
+
+::: {.callout-note title="This is sample data"}
+These invoices are not Riverbend's real 104 invoices. They are drawn
+with numpy and a fixed seed from the same lognormal rule that
+`build_sample_ledger()` uses (see @sec-ch15). It mimics a real
+wholesale business over many years: most orders are a few thousand
+dollars, and a few big grocery chain orders make a long right tail. We
+need many invoices to see the theorem at work, so we draw more than one
+year could give us.
+:::
+
+Look at the table. The mean of the means stays at about $3,320 for
+every $n$. The standard deviation of the means follows
+$\sigma/\sqrt{n}$ closely. And the **skewness** (see @sec-ch28) falls
+from about 1.5 towards 0, which is the skewness of a perfect bell.
+
+```{python}
+#| label: fig-clt-grid
+#| fig-cap: "Histograms of 10,000 sample means of lognormal invoice sizes (sample data) for n = 1, 5, 30 and 100. The red curve is the normal approximation N(mu, sigma squared over n). As n grows, the means form a narrower and more symmetric bell."
+fig, axes = plt.subplots(2, 2, figsize=(9, 6))
+for ax, n in zip(axes.flat, sample_sizes):
+    se = sigma / sqrt(n)
+    lo, hi = max(0, mu - 4 * se), mu + 4.5 * se
+    xs = np.linspace(lo, hi, 300)
+    ax.hist(means[n], bins=50, range=(lo, hi), density=True, color=CREMA, edgecolor=COFFEE, lw=0.2)
+    ax.plot(xs, stats.norm.pdf(xs, mu, se), color=RED, lw=1.8)
+    ax.axvline(mu, color=TEAL, ls="--", lw=1)
+    ax.set_title(f"n = {n}: skewness {stats.skew(means[n]):.2f}")
+    ax.xaxis.set_major_formatter(lambda v, _: f"${v:,.0f}")
+    ax.set_yticks([])
+for ax in axes[1]:
+    ax.set_xlabel("Sample mean of invoice size (USD)")
+plt.tight_layout()
+plt.show()
+```
+
+At $n = 1$, a "sample mean" is just one invoice, so we see the skewed
+lognormal itself, and the red normal curve fits badly. It even puts
+some probability below zero. At $n = 5$ the hump moves to the middle,
+but a right tail is still there. At $n = 30$ the bell and the histogram
+almost agree. At $n = 100$ they agree, and the bell is much narrower.
+
+### The standard error shrinks
+
+@fig-standard-error shows the width of the bell for every sample size
+from 1 to 200. The dots come from simulation. The line is the formula
+$\sigma/\sqrt{n}$.
+
+```{python}
+#| label: fig-standard-error
+#| fig-cap: "The standard error of the mean invoice size falls as 1 over the square root of n. Dots: standard deviation of 2,000 simulated sample means (sample data). Line: the formula sigma over root n."
+ns = np.unique(np.geomspace(1, 200, 25).astype(int))
+sim_se = [rng.lognormal(MU_LN, SIGMA_LN, size=(2_000, k)).mean(axis=1).std() for k in ns]
+grid = np.arange(1, 201)
+
+fig, ax = plt.subplots(figsize=(8, 3.5))
+ax.plot(grid, sigma / np.sqrt(grid), color=COFFEE, lw=2, label="formula sigma / sqrt(n)")
+ax.scatter(ns, sim_se, color=RED, s=18, zorder=3, label="simulation")
+for k in (25, 100):
+    ax.annotate(f"n = {k}: ${sigma / sqrt(k):,.0f}", (k, sigma / sqrt(k)),
+                xytext=(k + 15, sigma / sqrt(k) + 250), arrowprops={"arrowstyle": "->"}, fontsize=9)
+ax.set(title="Standard error of the mean invoice", xlabel="Sample size n", ylabel="Standard error (USD)")
+ax.yaxis.set_major_formatter(lambda v, _: f"${v:,.0f}")
+ax.legend(fontsize=8)
+plt.tight_layout()
+plt.show()
+```
+
+Going from 25 invoices to 100 invoices halves the standard error, from
+about $315 to about $157. The first invoices you add help a lot. Later
+ones help less and less. This is why auditors stop at a few dozen
+invoices instead of checking thousands.
+
+### Try it: move n
+
+In the web version of this book, you can move the sample size $n$ with a
+slider. The bars are 1,000 simulated sample means for that $n$. The red
+curve is the normal approximation. Watch the bell get narrower and more
+symmetric.
+
+```{python}
+ojs_rows = []
+for k in range(1, 101):
+    se = sigma / sqrt(k)
+    lo, hi = max(0, mu - 4 * se), min(9_000, mu + 4 * se)
+    m = rng.lognormal(MU_LN, SIGMA_LN, size=(1_000, k)).mean(axis=1)
+    counts, edges = np.histogram(m, bins=40, range=(lo, hi))
+    dens = counts / (1_000 * (edges[1] - edges[0]))
+    ojs_rows += [{"n": k, "x1": round(a), "x2": round(b), "density": d}
+                 for a, b, d in zip(edges[:-1], edges[1:], dens)]
+ojs_define(clt_cols=pd.DataFrame(ojs_rows).to_dict(orient="list"),
+           clt_pop={"mu": mu, "sigma": sigma})
+```
+
+```{ojs}
+cltRows = transpose(clt_cols)
+viewof sampleSize = Inputs.range([1, 100], {value: 1, step: 1, label: "Sample size n"})
+```
+
+```{ojs}
+cltBars = cltRows.filter(d => d.n === sampleSize)
+cltSE = clt_pop.sigma / Math.sqrt(sampleSize)
+cltCurve = d3.range(0, 9001, 30).map(x => ({x: x,
+  y: Math.exp(-((x - clt_pop.mu) ** 2) / (2 * cltSE ** 2)) / (cltSE * Math.sqrt(2 * Math.PI))}))
+```
+
+```{ojs}
+//| label: fig-ojs-clt
+//| fig-cap: "Interactive: 1,000 simulated sample means of invoice size for the chosen n (sample data), with the normal curve N(mu, sigma squared over n)."
+Plot.plot({
+  height: 320, marginLeft: 50,
+  x: {label: "Sample mean of invoice size (USD)", domain: [0, 9000]},
+  y: {label: "Density", grid: true},
+  marks: [
+    Plot.rectY(cltBars, {x1: "x1", x2: "x2", y: "density", fill: "#c8a27c"}),
+    Plot.line(cltCurve, {x: "x", y: "y", stroke: "#b4432f", strokeWidth: 2}),
+    Plot.ruleX([clt_pop.mu], {stroke: "#3b7d6e", strokeDasharray: "4,3"}),
+    Plot.text([`n = ${sampleSize}, standard error = $${Math.round(cltSE)}`],
+              {frameAnchor: "top-right", dx: -8, dy: 8})
+  ]
+})
+```
+
+@fig-clt-twin is the static twin of the slider. It draws the
+distribution of the mean for three fixed values of $n$ on the same axis,
+so you can compare the widths directly.
+
+```{python}
+#| label: fig-clt-twin
+#| fig-cap: "Static twin of the slider: simulated sample means of invoice size (sample data) for n = 1, 10 and 50 on one axis. The bigger n is, the narrower and more bell-shaped the distribution."
+fig, ax = plt.subplots(figsize=(8, 3.5))
+for k, color in [(1, CREMA), (10, TEAL), (50, COFFEE)]:
+    m = rng.lognormal(MU_LN, SIGMA_LN, size=(10_000, k)).mean(axis=1)
+    ax.hist(m, bins=120, range=(0, 9_000), density=True, histtype="step", lw=2,
+            color=color, label=f"n = {k}, SE ${sigma / sqrt(k):,.0f}")
+ax.axvline(mu, color=RED, ls="--", lw=1, label=f"true mean ${mu:,.0f}")
+ax.set(title="Distribution of the sample mean", xlabel="Sample mean (USD)", ylabel="Density")
+ax.xaxis.set_major_formatter(lambda v, _: f"${v:,.0f}")
+ax.legend(fontsize=8)
+plt.tight_layout()
+plt.show()
+```
+
+## Why this matters in finance
+
+### Totals of many transactions are predictable
+
+A cafe sells hundreds of drinks a day. Each ticket is skewed: most are
+one coffee, a few are a big office order. But the **daily total** is a
+sum of hundreds of tickets, and a sum is just $n$ times a mean. So the
+CLT applies to totals too:
+
+$$
+\sum_{i=1}^{n} X_i \approx \mathcal{N}\left(n\mu,\; n\sigma^2\right)
+$$
+
+- $\sum X_i$ is the total of $n$ tickets.
+- $n\mu$ is the expected total. $\sqrt{n}\,\sigma$ is its standard deviation.
+
+This is why the generator in @sec-ch15 could use a simple normal noise
+for daily cafe sales. Let's check it with 365 simulated days of 400
+tickets each.
+
+```{python}
+#| label: fig-tickets-to-days
+#| fig-cap: "Left: single cafe tickets are skewed (sample data, lognormal with a median of $5.40). Right: daily totals of 400 tickets form a bell curve, as the CLT predicts."
+rng_t = np.random.default_rng(54)
+tickets = rng_t.lognormal(log(5.40), 0.6, size=(365, 400))
+daily_total = tickets.sum(axis=1)
+t_mu, t_sd = tickets.mean(), tickets.std()
+
+fig, axes = plt.subplots(1, 2, figsize=(9, 3.5))
+axes[0].hist(tickets[:20].ravel(), bins=60, range=(0, 30), color=CREMA, edgecolor=COFFEE, lw=0.2)
+axes[0].set(title="Single tickets", xlabel="Ticket (USD)", ylabel="Tickets")
+xs = np.linspace(daily_total.min(), daily_total.max(), 200)
+axes[1].hist(daily_total, bins=30, density=True, color=CREMA, edgecolor=COFFEE, lw=0.2)
+axes[1].plot(xs, stats.norm.pdf(xs, 400 * t_mu, sqrt(400) * t_sd), color=RED, lw=2)
+axes[1].set(title="Daily total of 400 tickets", xlabel="Daily total (USD)", yticks=[])
+axes[1].xaxis.set_major_formatter(lambda v, _: f"${v:,.0f}")
+plt.tight_layout()
+plt.show()
+```
+
+::: {.callout-note title="This is sample data"}
+These cafe tickets are made up with numpy and a fixed seed. They mimic a
+real cafe register: most tickets are one drink between $4 and $8, and a
+few are large orders for an office or a meeting. Real POS exports from
+Square or Toast have one row per ticket, just like this.
+:::
+
+### Audit sampling
+
+Auditors cannot check every document. They check a **sample** and draw
+a conclusion about the whole **population** (all documents). The CLT
+tells them how far the sample mean can be from the truth. Because the
+standard error falls with $\sqrt{n}$, a sample of a few dozen items
+often gives a useful answer, even for a company with millions of
+transactions. The population size hardly matters. The sample size does.
+
+```{mermaid}
+%%| label: fig-audit-sampling
+%%| fig-cap: "Audit sampling with the CLT: from a random sample to a statement about all invoices."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    A[(All invoices<br/>in the ledger)] -->|"pick n at random"| B[Sample of 40]
+    B --> C[Sample mean<br/>and sample std]
+    C --> D[Standard error<br/>s over root n]
+    D --> E[95% interval<br/>mean plus or minus 1.96 SE]
+    E --> F[Statement about<br/>all invoices]
+```
+
+### A first confidence interval
+
+Back to the auditor. Here is her method, step by step. She does not know
+$\sigma$, so she uses the sample standard deviation $s$ instead.
+
+$$
+\bar{x} \pm z \cdot \frac{s}{\sqrt{n}}, \qquad z = 1.96 \text{ for } 95\%
+$$
+
+- $\bar{x}$ is the mean of her sample.
+- $s$ is the standard deviation of her sample (with $n-1$ in the
+  bottom, see @sec-ch27).
+- $s/\sqrt{n}$ is the estimated standard error.
+- $z = 1.96$ is the number of standard errors that covers the middle 95%
+  of a normal distribution.
+- The range from $\bar{x} - 1.96\,\text{SE}$ to $\bar{x} + 1.96\,\text{SE}$
+  is a **confidence interval**.
+
+Now we use Riverbend's real 2025 ledger. We pick 40 of the 104
+wholesale invoices at random, as the auditor would.
+
+```{python}
+gl = build_sample_ledger()
+lines = gl.lines_frame()
+wholesale = lines[lines.account == "4100"][["reference", "date", "credit"]]
+audit = wholesale.sample(40, random_state=40)        # the auditor's random pick
+
+x = audit.credit.tolist()
+x_bar = sum(x) / len(x)
+s = sqrt(sum((v - x_bar)**2 for v in x) / (len(x) - 1))
+se = s / sqrt(len(x))
+z = stats.norm.ppf(0.975)                            # 1.96
+print(f"plain Python: mean {x_bar:,.2f}, SE {se:,.2f}, "
+      f"95% CI {x_bar - z * se:,.2f} to {x_bar + z * se:,.2f}")
+lo, hi = stats.norm.interval(0.95, loc=audit.credit.mean(), scale=stats.sem(audit.credit))
+print(f"scipy:        mean {audit.credit.mean():,.2f}, SE {stats.sem(audit.credit):,.2f}, "
+      f"95% CI {lo:,.2f} to {hi:,.2f}")
+print(f"full-year true mean of all {len(wholesale)} invoices: {wholesale.credit.mean():,.2f}")
+```
+
+The interval runs from about $2,820 to $3,620. The true mean of all 104
+invoices is $3,338, inside the interval. The auditor never saw the other
+64 invoices, but her statement was right.
+
+What does "95% confident" mean? It is a promise about the *method*, not
+about one interval. If 100 auditors each took their own sample of 40 and
+built an interval, about 95 of the intervals would contain the true
+mean. @fig-ci-audits shows this with 60 simulated auditors.
+
+```{python}
+#| label: fig-ci-audits
+#| fig-cap: "60 simulated audits, each with a sample of 40 invoices (sample data). Each line is one 95% confidence interval. Red intervals miss the true mean (dashed line)."
+rng_ci = np.random.default_rng(7)
+samples = rng_ci.lognormal(MU_LN, SIGMA_LN, size=(10_000, 40))
+xb = samples.mean(axis=1)
+half = 1.96 * samples.std(axis=1, ddof=1) / sqrt(40)
+hit = (xb - half < mu) & (mu < xb + half)
+
+fig, ax = plt.subplots(figsize=(8, 4.5))
+for i in range(60):
+    ax.plot([xb[i] - half[i], xb[i] + half[i]], [i, i], color=TEAL if hit[i] else RED, lw=2)
+    ax.plot(xb[i], i, "o", color=COFFEE, ms=3)
+ax.axvline(mu, color=COFFEE, ls="--", label=f"true mean ${mu:,.0f}")
+ax.set(title=f"95% intervals: {hit.mean():.1%} of 10,000 audits contain the true mean",
+       xlabel="Average invoice size (USD)", ylabel="Audit number")
+ax.xaxis.set_major_formatter(lambda v, _: f"${v:,.0f}")
+ax.legend(fontsize=8, loc="lower right")
+plt.tight_layout()
+plt.show()
+```
+
+Over 10,000 simulated audits, about 93% of the intervals contain the
+true mean, not quite 95%. The gap comes from two things: the invoices
+are skewed, and 40 is not a very big sample. In @sec-ch31 we meet the
+**t distribution**, which fixes part of this for small samples.
+
+::: {.callout-tip title="In the real world"}
+In practice, audit firms often use sample sizes between 25 and 60 for
+most tests of controls, and they write those numbers in their audit
+manuals. The numbers come from the same $\sigma/\sqrt{n}$ logic. When an
+auditor wants more confidence, they do not double the sample. They
+think about whether the population is too skewed, and often split it:
+check every invoice above a large amount, and sample the rest.
+:::
+
+## When the CLT does not help
+
+The theorem has rules. In finance data, these rules are broken more
+often than people think. @fig-clt-checklist is a quick check before you
+trust a bell curve for an average.
+
+```{mermaid}
+%%| label: fig-clt-checklist
+%%| fig-cap: "Can I trust the CLT for this average? Three questions to ask first."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart TD
+    A{Are the values<br/>independent?} -->|"no, e.g. daily sales<br/>with seasons"| X1[CLT standard error<br/>is too small]
+    A -->|yes| B{Is the tail very heavy?<br/>a few values dominate}
+    B -->|yes| X2[Means jump around<br/>use median or split]
+    B -->|no| C{Is n large enough<br/>for the skew?}
+    C -->|"no, n below about 30"| X3[Bell is still skewed<br/>be careful]
+    C -->|yes| W[CLT works<br/>mean plus or minus 1.96 SE]
+```
+
+### Small n
+
+Look back at @fig-clt-grid. At $n = 5$ the means still have a skewness
+of about 0.6. A normal-based interval would be too short on the right
+side. A common rule says "$n \ge 30$ is enough", but this depends on the
+data. The more skewed the population, the bigger $n$ must be.
+
+### Heavy tails
+
+Some finance amounts have tails much heavier than the lognormal.
+Insurance claims, legal settlements and losses from fraud are examples.
+One single value can be bigger than all the others together. A common
+model for such data is the **Pareto distribution**. With a tail
+parameter $\alpha$ below 2, it has an infinite variance, so
+$\sigma/\sqrt{n}$ makes no sense.
+
+@fig-heavy-tails shows the **running mean**, the average of the first
+$n$ values as $n$ grows. For lognormal invoices, it settles down. For
+Pareto claims with $\alpha = 1.2$, it jumps every time a huge claim
+arrives, even after 20,000 values.
+
+```{python}
+#| label: fig-heavy-tails
+#| fig-cap: "Running mean of 20,000 values (sample data). Left: lognormal invoices settle near the true mean. Right: Pareto claims with alpha = 1.2 (infinite variance) keep jumping when a huge claim arrives."
+rng_h = np.random.default_rng(3)
+invoices_ln = rng_h.lognormal(MU_LN, SIGMA_LN, 20_000)
+claims = (rng_h.pareto(1.2, 20_000) + 1) * 1_000          # minimum claim $1,000
+k = np.arange(1, 20_001)
+
+fig, axes = plt.subplots(1, 2, figsize=(9, 3.5))
+axes[0].plot(k, np.cumsum(invoices_ln) / k, color=COFFEE)
+axes[0].axhline(mu, color=RED, ls="--")
+axes[0].set(title="Lognormal invoices", xlabel="Number of values n", ylabel="Running mean (USD)")
+axes[1].plot(k, np.cumsum(claims) / k, color=COFFEE)
+axes[1].axhline(1.2 * 1_000 / 0.2, color=RED, ls="--")
+axes[1].set(title="Pareto claims, alpha = 1.2", xlabel="Number of values n")
+for ax in axes:
+    ax.set_xscale("log")
+    ax.yaxis.set_major_formatter(lambda v, _: f"${v:,.0f}")
+plt.tight_layout()
+plt.show()
+```
+
+::: {.callout-note title="This is sample data"}
+The claims are drawn from a Pareto distribution with numpy and a fixed
+seed. They mimic claims against a company, such as damaged shipments
+and legal disputes: most are around $1,000 to $3,000, but now and then
+one is worth hundreds of thousands. The true mean of this Pareto is
+$\alpha x_m/(\alpha - 1) = 1.2 \times 1{,}000 / 0.2 = 6{,}000$ dollars
+(the red line). After 20,000 claims the running mean is still well
+below it, and it jumps up each time a huge claim arrives.
+:::
+
+For data like this, report the median, or split the data: treat the
+few huge values one by one, and average only the rest.
+
+### Dependent data
+
+The CLT needs independent values. Daily cafe sales are not independent.
+A cold January day is followed by another cold January day. The yearly
+season from @sec-ch15 makes nearby days similar.
+
+Suppose a manager estimates average daily cafe sales from 30 days. If
+the 30 days are picked at random from the year, the CLT works. If the
+30 days are 30 *consecutive* days, for example "last month", the
+estimate depends on the season, and the spread of the estimate is much
+bigger than $\sigma/\sqrt{30}$.
+
+```{python}
+#| label: fig-dependent
+#| fig-cap: "Average daily cafe sales (all cafes, 2025 ledger, sample data) estimated from 30 days. Random days (left) follow the CLT. Consecutive days (right) are much more spread out, because the season makes nearby days alike."
+cafe = lines[lines.account == "4000"]
+daily = (cafe.credit - cafe.debit).groupby(cafe.date).sum().to_numpy()
+rng_d = np.random.default_rng(5)
+random_days = np.array([rng_d.choice(daily, 30, replace=False).mean() for _ in range(5_000)])
+consecutive = np.array([daily[i:i + 30].mean() for i in range(len(daily) - 29)])
+se_clt = daily.std() / sqrt(30)
+
+fig, axes = plt.subplots(1, 2, figsize=(9, 3.5), sharex=True)
+for ax, data, title in [(axes[0], random_days, "30 random days"),
+                        (axes[1], consecutive, "30 consecutive days")]:
+    ax.hist(data, bins=30, color=CREMA, edgecolor=COFFEE, lw=0.2)
+    ax.axvline(daily.mean(), color=RED, ls="--")
+    ax.set(title=f"{title}: spread ${data.std():,.0f}", xlabel="Estimated average day (USD)")
+    ax.xaxis.set_major_formatter(lambda v, _: f"${v:,.0f}")
+axes[0].set_ylabel("Number of estimates")
+plt.tight_layout()
+plt.show()
+print(f"CLT standard error sigma/sqrt(30): {se_clt:,.0f}")
+```
+
+The CLT promises a spread of about $230. Random days give about $220,
+very close. Consecutive days give about $720, three times more. If you
+use the CLT formula on consecutive days, your interval is far too
+narrow, and you will be confidently wrong. Time series need their own
+tools, which we build in Part 5.
+
+## Summary
+
+- The **central limit theorem** says that the mean of $n$ independent
+  values is close to a normal distribution,
+  $\bar{X}_n \approx \mathcal{N}\left(\mu, \frac{\sigma^2}{n}\right)$,
+  whatever the shape of the values.
+- The **standard error** $\sigma/\sqrt{n}$ is the typical distance
+  between a sample mean and the true mean. Four times more data halves
+  it.
+- Our simulation turned very skewed invoice sizes into a bell curve:
+  skewness fell from about 1.5 at $n = 1$ to about 0.16 at $n = 100$.
+- Totals of many transactions are predictable for the same reason. This
+  is why normal noise works for daily cafe sales.
+- A **95% confidence interval** is $\bar{x} \pm 1.96\, s/\sqrt{n}$. From
+  40 of Riverbend's 104 invoices it ran from about $2,820 to $3,620 and
+  contained the true mean of $3,338.
+- The CLT does not help with very small samples, very heavy tails
+  (Pareto, infinite variance) or dependent data such as daily sales with
+  seasons.
+
+## Try it yourself
+
+1. Change the audit sample in the confidence interval code from 40 to
+   10 invoices. How much wider is the interval? Does it still contain
+   the true mean? Try a few values of `random_state`.
+2. Change $\sigma_{\ln}$ from 0.45 to 1.0 and redraw @fig-clt-grid.
+   Which $n$ do you now need before the bell looks right?
+3. Rerun the 10,000 simulated audits with $n = 100$. Is the share of
+   intervals that contain the true mean closer to 95%?
+4. In @fig-dependent, pick 30 days with one random day from each
+   12-day block of the year. Is the spread closer to the left panel or
+   the right one? Why?
+
+## Words to remember
+
+| Word | Meaning |
+|------|---------|
+| Central limit theorem (CLT) | The mean of many independent values is close to a normal distribution |
+| Population | All the values we care about, such as all invoices of the year |
+| Sample | The values we actually look at, picked from the population |
+| Sample mean | The average of the values in one sample, $\bar{x}$ |
+| Standard error (SE) | The standard deviation of the sample mean, $\sigma/\sqrt{n}$ |
+| Independent | One value does not affect another |
+| Skewness | How lopsided a distribution is; 0 for a perfect bell |
+| Confidence interval | A range built from a sample that, with a given method, contains the true value most of the time |
+| 95% confidence | 95 out of 100 intervals built this way contain the true value |
+| Audit sampling | Checking a random sample of documents to judge all of them |
+| Heavy tail | A few extreme values are so big that they dominate the average |
+| Pareto distribution | A heavy-tailed distribution for claims, losses and other extreme amounts |
+| Running mean | The average of the first $n$ values, updated as each new value arrives |

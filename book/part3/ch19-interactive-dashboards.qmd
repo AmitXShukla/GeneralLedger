@@ -1,0 +1,1011 @@
+# Interactive dashboards {#sec-ch19}
+
+**In this chapter**
+
+- What makes a good dashboard, and the "5-second rule".
+- How sliders and filters can work on a static website, with Quarto's Observable JS (OJS).
+- How to build filters, dynamic roll-ups and a KPI row from Riverbend's ledger.
+- How to ask "what if" questions with sliders: a price increase, a merger of two cafes, a wage rise.
+- How to give every interactive chart a static twin for print, video and readers without JavaScript.
+
+## Monday morning questions
+
+It is a Monday in January 2026. Riverbend's owners meet with the finance
+team to look at 2025. The questions come fast:
+
+- "Show me only Denver. How did it do?"
+- "What if we raise cafe prices by 5%? Do we lose customers?"
+- "What if Denver and Austin were one region, and we cut their rent?"
+- "Wages will go up next year. How much profit does that cost us?"
+
+In @sec-ch16 we built the financial statements, and in @sec-ch18 we
+learned to slice the ledger ourselves. But every new question meant a
+new code cell and a new chart. The owners do not want to wait for a
+developer. They want to move a slider and see the answer.
+
+That is what an **interactive dashboard** does. A **dashboard** is one
+screen with a few charts and numbers that answer the questions a team
+asks again and again. It is **interactive** when the reader can change
+something (a filter, a slider, a button) and the charts change with it.
+
+My old Julia book had a chapter with the title "Would, could, should,
+what if scenarios". It used Pluto notebook sliders. But it carried a
+warning: "Since this documentation is a static web page, these examples
+will NOT update data." The sliders only worked on your own computer. In
+this chapter they work in the book itself. Open the web version and move
+them.
+
+## Would, could, should, what if
+
+Finance teams ask four kinds of question. The old book listed many, and
+they are still the questions finance teams ask. Here they are for Riverbend.
+
+| Kind | Example for Riverbend |
+|------|-----------------------|
+| **What if** | What if the Denver and Austin cafes were merged into one region? What if staff went back to the head office, how much would travel cost rise? |
+| **Would** | Would the online store have grown faster with twice the marketing budget? |
+| **Could** | Could we cut software costs by 5%? Could we use fewer temporary baristas in summer? |
+| **Should** | Should we have paid the green coffee importers early to get a discount? Should we retire the old roaster? |
+
+All four have the same shape. We take the real ledger as a **baseline**,
+change one or two numbers, and compare. We never change the ledger
+itself. A **scenario** is a copy of the numbers with a change applied.
+
+The old book also listed the controls every finance dashboard needs:
+**ledger type** (actual or budget), **region**, **fiscal year**,
+**location**, and **account or location roll-ups**. We build most of
+them in this chapter. Riverbend's sample ledger has only one ledger
+(actuals) and one fiscal year (2025). A select box with one choice is not
+useful, so we skip those two. In a real company you add them in exactly
+the same way.
+
+## What makes a good dashboard
+
+Many dashboards have 20 charts on one page, and often nobody uses
+them. A good dashboard is small and clear. Here are some simple rules.
+
+| Rule | What it means |
+|------|---------------|
+| **One question per view** | Each chart answers one question. "How is revenue trending?" is one chart. "Which cost grew most?" is another. |
+| **Most important number first** | Put the key numbers (revenue, margin, net income) at the top left, large. People read from the top left. |
+| **Filters in one place** | Put all filters in one row above the charts, so the reader always knows what they are looking at. |
+| **Consistent colours** | "Cafe" is always the same blue, in every chart. A filter must never repaint the series that are left. |
+| **One axis per chart** | Never put two different y-axes on one chart. Use two charts instead. |
+| **Show the time** | Every number needs a period: "2025", "January", "year to date". |
+
+### The 5-second rule
+
+A simple test for any dashboard is the **5-second rule**: show the
+screen to a manager for five seconds, then hide it. Can they tell you the
+main answer? "Revenue is up, Denver is behind, wages are the biggest
+cost." If yes, the dashboard works. If they say "There were a lot of
+charts", it does not.
+
+## How sliders work on a static website
+
+This book is a **static website**. A static website is a set of HTML
+files on a server. There is no Python running behind it. So how can a
+slider recalculate anything?
+
+The answer is to split the work into two steps:
+
+1. **At build time**, when we run `quarto render`, Python reads the
+   ledger, groups it, and makes small summary tables.
+2. **In the reader's browser**, a small JavaScript program reads those
+   tables. When the reader moves a slider, the browser does the simple
+   maths again and redraws the chart.
+
+Quarto has this built in. It is called **Observable JS**, or **OJS**. OJS
+is a version of JavaScript made for data and charts. It comes with
+**Inputs** (sliders, select boxes, check boxes) and **Plot** (a chart
+library). The bridge between the two languages is one function:
+`ojs_define()`. It takes our Python data and puts it into the web page.
+
+```{mermaid}
+%%| label: fig-ojs-flow
+%%| fig-cap: "How an interactive chart works on a static website. Python runs once at build time; the browser redraws the chart every time the reader moves a slider."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    subgraph B["Build time: quarto render"]
+        L[(Ledger<br/>build_sample_ledger)] --> P[Python and pandas<br/>group and summarise]
+        P --> D["ojs_define()<br/>data into the page"]
+    end
+    D --> H[Static HTML page<br/>on GitHub Pages]
+    subgraph R["Reader's browser"]
+        H --> O[OJS code runs]
+        S[Reader moves<br/>a slider] --> O
+        O --> C[Chart redraws]
+        C --> S
+    end
+```
+
+OJS is **reactive**. This means: when a value changes, every cell that
+uses that value runs again by itself. You do not write "when the slider
+moves, update the chart". You write "the chart uses the slider value",
+and OJS does the rest. A spreadsheet works the same way. Change cell A1,
+and every formula that uses A1 updates.
+
+::: {.callout-important title="If you read this on paper or in a video"}
+Sliders only move in the web version of this book. So after every
+interactive chart we also draw a static twin with matplotlib, using
+fixed slider values. The text explains what each slider does, so the
+chapter makes sense without clicking.
+:::
+
+## Preparing the data in Python
+
+A browser is not a database. If we send all 9,000 journal lines to the
+page, the page becomes slow and large. So we do the heavy work in Python
+and send a small summary: one row per month, location, department and
+account. We keep only the income statement accounts (revenue and
+expenses), because our dashboard is about profit.
+
+```{python}
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from erp_gl.sample_data import build_sample_ledger, LOCATIONS
+
+gl = build_sample_ledger()                      # Riverbend, January to December 2025
+lines = gl.lines_frame()
+pl = lines[lines.account_type.isin(["revenue", "expense"])].copy()
+# amount on the account's normal side: revenue as credit - debit, expense as debit - credit
+pl["amount"] = np.where(pl.account_type == "revenue",
+                        pl.credit - pl.debit, pl.debit - pl.credit)
+pl["department"] = pl.department.fillna("D900")  # loan interest belongs to head office
+print(f"{len(pl):,} income statement lines")
+print(pl.groupby("account").location.apply(lambda s: s.isna().sum()).loc[lambda s: s > 0])
+```
+
+::: {.callout-note title="This is sample data"}
+Riverbend Coffee Roasters is not a real company. Its ledger comes from
+`build_sample_ledger()` with a fixed seed (see @sec-ch15). It mimics a
+real small business: cafes are busier on weekends and in winter, the
+online store grows each month, payroll runs twice a month and rent is
+paid on the 1st. Real ERP ledgers have the same shape, so the dashboard
+you build here works the same way on real data.
+:::
+
+The last line shows a real problem. Payroll (account 6000) and loan
+interest (6500) have **no location**. The payroll entry is posted by
+department, not by cafe. If we filter the dashboard to "Denver", Denver
+would get its sales and rent but none of its wages. Its profit would look
+far too good.
+
+The fix is an **allocation**: a rule that splits a shared cost over
+locations. We use two simple rules:
+
+- Cafe wages (department D200) are split over the four cafes by their
+  share of cafe sales that month.
+- Everything else without a location (roastery, wholesale, online and
+  head office wages, and the loan interest) goes to Seattle. Those teams
+  all work there.
+
+```{python}
+share = (pl[pl.account == "4000"].groupby(["period", "location"]).amount.sum()
+         .groupby(level="period").transform(lambda s: s / s.sum()).rename("share"))
+cafe_wages = pl[pl.location.isna() & (pl.department == "D200")]
+split = cafe_wages.drop(columns="location").merge(share.reset_index(), on="period")
+split["amount"] = split.amount * split.share      # one line becomes four, one per cafe
+pl = pd.concat([pl.drop(cafe_wages.index), split.drop(columns="share")])
+pl["location"] = pl.location.fillna("SEA")
+share.unstack().round(3).head(3)
+```
+
+In January, Seattle made about 34% of cafe sales, so it takes 34% of the
+cafe wages. Now every line has a location. Next we group the lines into
+one small fact table. We also add the income statement line ("Revenue",
+"Cost of goods sold" and so on), the revenue channel, and a **signed**
+amount: positive for revenue, negative for costs. Adding up the signed
+column gives net income.
+
+```{python}
+LINE_OF = {"4000": "Revenue", "4100": "Revenue", "4200": "Revenue",
+           "5000": "Cost of goods sold", "6500": "Interest"}
+CHANNEL_OF = {"4000": "Cafe", "4100": "Wholesale", "4200": "Online"}
+pl["line"] = pl.account.map(LINE_OF).fillna("Operating expenses")
+pl["channel"] = pl.account.map(CHANNEL_OF).fillna("None")
+facts = (pl.groupby(["period", "location", "department", "account",
+                     "account_name", "line", "channel"])
+           .amount.sum().round(2).reset_index().rename(columns={"period": "month"}))
+facts["signed"] = np.where(facts.line == "Revenue", facts.amount, -facts.amount)
+print(f"{len(facts)} rows for the browser, net income {facts.signed.sum():,.2f}")
+facts.head()
+```
+
+From about 3,700 lines we now have 336 rows. The net income of
+$952,104.72 is the same as the income statement in @sec-ch16, to the
+cent. The allocation moved costs between locations, but it did not
+create or lose a single dollar. Always run this check after an
+allocation.
+
+Finally we send the table and our colours to the page. We fix one colour
+for each channel and use it in every chart, in OJS and in matplotlib.
+
+```{python}
+CHANNEL_COLORS = {"Cafe": "#257de0", "Wholesale": "#f47230", "Online": "#00b894"}
+BASE_GRAY, SCENARIO_BLUE = "#8c8c8c", "#257de0"
+ojs_define(facts_cols=facts.to_dict(orient="list"),
+           channel_colors={"domain": list(CHANNEL_COLORS), "range": list(CHANNEL_COLORS.values())})
+```
+
+`facts.to_dict(orient="list")` turns the table into columns: one list
+of months, one list of locations, and so on. In OJS, `transpose()` turns
+those columns back into rows. Each row is a small object such as
+`{month: "2025-01", location: "AUS", amount: 65675.92, ...}`.
+
+```{ojs}
+rows = transpose(facts_cols)
+fmtUSD = d3.format("$,.0f")
+fmtK = d => d3.format("$,.0f")(d / 1000) + "k"
+```
+
+## View 1: filters for location and channel
+
+Our first view answers one question: "How much revenue did we make each
+month?" Two filters change the view. A **select box** picks one location
+or all of them. A group of **check boxes** picks the revenue channels:
+cafe, wholesale or online.
+
+```{ojs}
+viewof pickLocation = Inputs.select(["All locations", "SEA", "PDX", "DEN", "AUS"],
+  {label: "Location", value: "All locations"})
+viewof pickChannels = Inputs.checkbox(["Cafe", "Wholesale", "Online"],
+  {label: "Revenue channels", value: ["Cafe", "Wholesale", "Online"]})
+```
+
+The filter itself is one line of JavaScript. It keeps a row when it is
+revenue, when its location matches (or "All locations" is picked), and
+when its channel is ticked.
+
+```{ojs}
+revenueRows = rows.filter(d => d.line === "Revenue"
+  && (pickLocation === "All locations" || d.location === pickLocation)
+  && pickChannels.includes(d.channel))
+```
+
+```{ojs}
+//| label: fig-ojs-revenue-filter
+//| fig-cap: "Interactive: monthly revenue in 2025 (sample data). Pick a location and tick the channels; the bars redraw in your browser."
+Plot.plot({
+  height: 320, marginLeft: 60,
+  x: {label: "Month"},
+  y: {label: "Revenue (USD)", grid: true, tickFormat: fmtK},
+  color: {domain: channel_colors.domain, range: channel_colors.range, legend: true},
+  marks: [
+    Plot.barY(revenueRows, Plot.groupX({y: "sum"},
+      {x: "month", y: "amount", fill: "channel", tip: true})),
+    Plot.ruleY([0])
+  ]
+})
+```
+
+`Plot.groupX({y: "sum"}, ...)` adds up all rows with the same month and
+channel, so each bar is one month, split into one coloured part per
+channel. Hover over a bar to see its value.
+
+Try it. Pick "DEN". The orange and green parts disappear, because
+wholesale and online sales are booked in Seattle. Denver is a cafe only.
+Now pick "All locations" and untick "Cafe". Only wholesale and online
+are left, and you can see the online store growing every month. Notice
+that "Online" stays green in every view. We gave Plot a fixed `domain`
+and `range` for the colours, so a filter never repaints the bars that
+are left.
+
+Here is the static twin: the same chart for all locations, and for
+Denver only.
+
+```{python}
+#| label: fig-static-revenue-filter
+#| fig-cap: "Static twin of the filter view: monthly revenue by channel for all locations (left) and for Denver only (right), 2025 sample data."
+def monthly_by_channel(df):
+    rev = df[df.line == "Revenue"]
+    return rev.pivot_table(index="month", columns="channel", values="amount",
+                           aggfunc="sum").reindex(columns=list(CHANNEL_COLORS)).fillna(0)
+
+fig, axes = plt.subplots(1, 2, figsize=(10, 3.8), sharey=True)
+for ax, (title, df) in zip(axes, [("All locations", facts),
+                                  ("Denver (DEN)", facts[facts.location == "DEN"])]):
+    table, bottom = monthly_by_channel(df), np.zeros(12)
+    for channel, color in CHANNEL_COLORS.items():
+        ax.bar(table.index.str[5:], table[channel], bottom=bottom, color=color, label=channel)
+        bottom += table[channel].to_numpy()
+    ax.set_title(title)
+    ax.set_xlabel("Month of 2025")
+axes[0].set_ylabel("Revenue (USD)")
+axes[0].yaxis.set_major_formatter(lambda v, _: f"${v/1000:,.0f}k")
+axes[0].set_ylim(0, 430_000)                    # room for the legend
+axes[0].legend(fontsize=8, ncol=3, loc="upper center")
+plt.tight_layout()
+plt.show()
+```
+
+## View 2: dynamic roll-ups
+
+A **roll-up** adds detailed rows up to a higher level. In @sec-ch05 we
+saw that accounts roll up into account types, and in @sec-ch07 that
+every line also carries a department and a location. A finance team
+wants to switch between these views without new code. That is a
+**dynamic roll-up**: the reader picks the level, and the chart groups by
+it.
+
+We use a **radio button** group. Only one option can be picked at a
+time. Each option maps a friendly label to a column name in our table.
+Here "account type" means the income statement line the account belongs
+to.
+
+```{ojs}
+viewof rollBy = Inputs.radio(new Map([
+  ["Account type", "line"], ["Account", "account_name"],
+  ["Department", "department"], ["Location", "location"]]),
+  {label: "Roll up by", value: "line"})
+```
+
+We add up the signed amount for each group. Revenue is positive and
+costs are negative, so bars above zero add to profit and bars below zero
+reduce it. `d3.rollups` groups the rows and sums each group.
+
+```{ojs}
+rolled = d3.rollups(rows, v => d3.sum(v, d => d.signed), d => d[rollBy])
+  .map(([key, total]) => ({key, total, effect: total >= 0 ? "Adds to profit" : "Reduces profit"}))
+  .sort((a, b) => d3.descending(a.total, b.total))
+```
+
+```{ojs}
+//| label: fig-ojs-rollup
+//| fig-cap: "Interactive: 2025 totals rolled up by the level you pick (sample data). Bars above zero add to profit, bars below zero reduce it."
+Plot.plot({
+  height: 340, marginLeft: 70, marginBottom: 70,
+  x: {label: null, domain: rolled.map(d => d.key), tickRotate: -30},
+  y: {label: "2025 total (USD)", grid: true, tickFormat: fmtK},
+  color: {domain: ["Adds to profit", "Reduces profit"], range: ["#257de0", "#f47230"], legend: true},
+  marks: [
+    Plot.barY(rolled, {x: "key", y: "total", fill: "effect", tip: true}),
+    Plot.ruleY([0])
+  ]
+})
+```
+
+```{ojs}
+Inputs.table(rolled, {format: {total: fmtUSD}})
+```
+
+Click through the four options. "Account type" shows the income
+statement in one picture: $3.87 million of revenue, then cost of goods
+sold, operating expenses and a small interest bar. "Account" shows that
+salaries and wages are the biggest cost, bigger than the coffee itself.
+"Department" shows that the cafes (D200), the online store (D400) and
+wholesale (D300) earn more than they cost. The roastery (D100) and the
+head office (D900) only have costs. We call them **cost centres**. "Location" shows Seattle far behind the other
+cafes. That is not because the Seattle cafe is bad. It is because we put
+the roastery, the head office and the loan interest there in our
+allocation. A dashboard shows the allocation rules you chose, so always
+write them down next to it.
+
+The static twin draws all four roll-ups at once.
+
+```{python}
+#| label: fig-static-rollup
+#| fig-cap: "Static twin of the roll-up view: the same 2025 sample data rolled up four ways. Blue adds to profit, orange reduces it."
+fig, axes = plt.subplots(2, 2, figsize=(10, 7))
+levels = [("Account type", "line"), ("Account", "account_name"),
+          ("Department", "department"), ("Location", "location")]
+for ax, (title, column) in zip(axes.flat, levels):
+    totals = facts.groupby(column).signed.sum().sort_values(ascending=False)
+    colors = ["#257de0" if v >= 0 else "#f47230" for v in totals]
+    ax.bar(totals.index, totals, color=colors)
+    ax.axhline(0, color="black", lw=0.8)
+    ax.set_title(f"Roll up by {title.lower()}")
+    ax.tick_params(axis="x", labelrotation=35, labelsize=8)
+    plt.setp(ax.get_xticklabels(), ha="right")
+    ax.yaxis.set_major_formatter(lambda v, _: f"${v/1000:,.0f}k")
+plt.tight_layout()
+plt.show()
+```
+
+## View 3: what-if scenarios with sliders
+
+Now the owners' real questions. For these we need a small monthly table
+with only the numbers the scenarios change: cafe revenue, cafe cost of
+goods sold, Denver and Austin rent, total wages and net income. We also
+need one row per location for the region question.
+
+```{python}
+def monthly_sum(mask):
+    return facts[mask].groupby("month").amount.sum()
+
+monthly = pd.DataFrame({
+    "cafe_revenue": monthly_sum(facts.account == "4000"),
+    "cafe_cogs": monthly_sum((facts.account == "5000") & (facts.department == "D200")),
+    "rent_den_aus": monthly_sum((facts.account == "6100") & facts.location.isin(["DEN", "AUS"])),
+    "wages": monthly_sum(facts.account == "6000"),
+    "net_income": facts.groupby("month").signed.sum(),
+}).round(2).reset_index()
+monthly.head(3)
+```
+
+```{python}
+by_location = pd.DataFrame({
+    "net_income": facts.groupby("location").signed.sum(),
+    "rent": facts[facts.account == "6100"].groupby("location").amount.sum(),
+}).join(LOCATIONS.set_index("location")["region"]).reset_index()
+by_location["new_region"] = by_location.region.replace({"Mountain": "Central", "South": "Central"})
+by_location["rent_in_scope"] = np.where(by_location.location.isin(["DEN", "AUS"]),
+                                        by_location.rent, 0.0)
+ojs_define(monthly_cols=monthly.to_dict(orient="list"),
+           location_cols=by_location.to_dict(orient="list"))
+by_location
+```
+
+```{ojs}
+monthly = transpose(monthly_cols)
+locs = transpose(location_cols)
+```
+
+::: {.callout-warning title="Scenarios, not forecasts"}
+Every number in this section is a scenario on 2025 sample data. A
+scenario answers "if this one thing had been different, what would the
+numbers be?" It is not a forecast of 2026. Real customers, landlords and
+employees do not follow a simple formula. Use scenarios to compare ideas
+and to see which numbers matter most, not to promise a result.
+:::
+
+### Scenario A: raise cafe prices
+
+If we raise prices, each cup earns more. But some customers buy fewer
+cups. Economists measure this with **price elasticity of demand**, or
+**elasticity** for short. It says how strongly customers react to a
+price change. An elasticity of 1 means a 5% price rise loses 5% of the
+cups. An elasticity of 0.5 means it loses only 2.5%.
+
+$$
+R' = R\,(1 + p)\,(1 - e\,p)
+\qquad
+C' = C\,(1 - e\,p)
+$$
+
+- $R$ is cafe revenue in the baseline, and $R'$ is cafe revenue in the
+  scenario.
+- $p$ is the price increase, as a fraction (5% is 0.05).
+- $e$ is the elasticity. $e\,p$ is the share of cups we lose.
+- $(1 + p)$ makes each cup more expensive. $(1 - e\,p)$ means fewer cups.
+- $C$ is the cost of the coffee and milk sold in the cafes. It goes down
+  with the number of cups, but not with the price. $C'$ is the new cost.
+
+The change in net income is the change in revenue minus the change in
+cost:
+
+$$
+\Delta NI_A = (R' - R) - (C' - C) = R\big[(1 + p)(1 - e\,p) - 1\big] + C\,e\,p
+$$
+
+In Python, as a small function we reuse later:
+
+```{python}
+def price_effect(revenue, cogs, p, e):
+    """Change in net income when cafe prices rise by p and volume falls by e * p."""
+    return revenue * ((1 + p) * (1 - e * p) - 1) + cogs * e * p
+
+R, C = monthly.cafe_revenue.sum(), monthly.cafe_cogs.sum()
+for e in [0.5, 1.0, 1.5]:
+    print(f"p = 5%, e = {e}: net income changes by {price_effect(R, C, 0.05, e):>+12,.0f}")
+```
+
+And the same formula in OJS, driven by two sliders:
+
+```{ojs}
+viewof pricePct = Inputs.range([0, 20], {value: 5, step: 1, label: "Cafe price increase (%)"})
+viewof elasticity = Inputs.range([0, 3], {value: 1, step: 0.1, label: "Elasticity e"})
+```
+
+```{ojs}
+priceRows = monthly.flatMap(d => {
+  const p = pricePct / 100
+  const newRevenue = d.cafe_revenue * (1 + p) * (1 - elasticity * p)
+  return [{month: d.month, series: "Baseline", revenue: d.cafe_revenue},
+          {month: d.month, series: "Scenario", revenue: newRevenue}]
+})
+priceEffectTotal = d3.sum(monthly, d => {
+  const p = pricePct / 100
+  return d.cafe_revenue * ((1 + p) * (1 - elasticity * p) - 1) + d.cafe_cogs * elasticity * p
+})
+```
+
+```{ojs}
+//| label: fig-ojs-price
+//| fig-cap: "Interactive: monthly cafe revenue in the baseline and in the price scenario (2025 sample data). Move the price and elasticity sliders."
+Plot.plot({
+  height: 300, marginLeft: 60,
+  x: {label: "Month"},
+  y: {label: "Cafe revenue (USD)", grid: true, tickFormat: fmtK},
+  color: {domain: ["Baseline", "Scenario"], range: ["#8c8c8c", "#257de0"], legend: true},
+  marks: [
+    Plot.lineY(priceRows, {x: "month", y: "revenue", stroke: "series", strokeWidth: 2}),
+    Plot.dot(priceRows, {x: "month", y: "revenue", fill: "series", tip: true})
+  ]
+})
+```
+
+```{ojs}
+html`<p>Price +${pricePct}%, elasticity ${elasticity}:
+  yearly cafe revenue changes by <b>${fmtUSD(d3.sum(priceRows, d => d.series === "Scenario" ? d.revenue : -d.revenue))}</b>
+  and net income changes by <b>${fmtUSD(priceEffectTotal)}</b>.</p>`
+```
+
+With the default sliders (5% and elasticity 1), revenue barely moves,
+but net income goes up by about $40,000. Why? We sell 5% fewer cups, so
+we also buy 5% less coffee and milk. Now push the elasticity to 1.5. The
+lines cross: revenue falls below the baseline, and net income drops by
+about $20,000. Somewhere between 1 and 1.5 the price rise stops paying.
+
+::: {.callout-tip title="Where is the break-even elasticity?"}
+Set $\Delta NI_A = 0$ and solve for $e$. Divide by $p$ and rearrange:
+
+$$
+e^{*} = \frac{R}{R\,(1 + p) - C}
+$$
+
+- $e^{*}$ is the **break-even elasticity**. If customers react less than
+  this, the price rise adds profit. If they react more, it costs profit.
+
+For Riverbend at $p = 5\%$, $e^{*} = 3{,}233{,}593 \,/\, (3{,}233{,}593 \times 1.05 - 969{,}233) \approx 1.33$.
+Studies of coffee shops often find elasticities below 1, because people
+are loyal to their morning coffee. But that is a question for market
+research, not for the ledger.
+:::
+
+The static twin shows the whole picture in one chart: the change in
+yearly net income for every price increase from 0% to 20%, with one line
+per elasticity. This is a good chart for a video, because you can talk
+along each line.
+
+```{python}
+#| label: fig-static-price
+#| fig-cap: "Static twin of the price scenario: change in 2025 net income for price increases from 0% to 20%, one line per elasticity (sample data)."
+p = np.linspace(0, 0.20, 41)
+fig, ax = plt.subplots(figsize=(8, 4.2))
+for e, color in zip([0.5, 1.0, 1.5, 2.0], ["#257de0", "#f47230", "#00b894", "#f2a600"]):
+    ax.plot(p * 100, price_effect(R, C, p, e), color=color, lw=2, label=f"elasticity {e}")
+ax.axhline(0, color="black", lw=0.8)
+ax.set_xlabel("Cafe price increase (%)")
+ax.set_ylabel("Change in yearly net income (USD)")
+ax.set_title("What if we raise cafe prices?")
+ax.yaxis.set_major_formatter(lambda v, _: f"{'+' if v > 0 else '-' if v < 0 else ''}${abs(v)/1000:,.0f}k")
+ax.legend(fontsize=8)
+plt.tight_layout()
+plt.show()
+```
+
+### Scenario B: merge Denver and Austin, and cut their rent
+
+Today Riverbend has three regions: West (Seattle and Portland), Mountain
+(Denver) and South (Austin). The owners ask: "What if Denver and Austin
+were one region, Central, with one regional manager, and we negotiated
+their rent down by $r\%$?"
+
+$$
+NI'_{\text{Central}} = NI_{\text{DEN}} + NI_{\text{AUS}} + r\,(\text{Rent}_{\text{DEN}} + \text{Rent}_{\text{AUS}})
+$$
+
+- $NI_{\text{DEN}}$ and $NI_{\text{AUS}}$ are the baseline net incomes of the
+  two cafes, after our wage allocation.
+- $\text{Rent}_{\text{DEN}} + \text{Rent}_{\text{AUS}}$ is their yearly rent,
+  $(6{,}800 + 7{,}200) \times 12 = 168{,}000$ dollars.
+- $r$ is the rent cut, as a fraction. A lower rent cost means a higher
+  net income, so we add $r \times \text{Rent}$.
+
+The merger alone does not change profit. It only changes how we group
+the numbers. The rent cut is what changes profit. A dashboard shows both
+ideas at once.
+
+```{python}
+def region_view(rent_cut):
+    today = by_location.groupby("region").net_income.sum()
+    scenario = (by_location.net_income + rent_cut * by_location.rent_in_scope
+                ).groupby(by_location.new_region).sum()
+    return today.loc[["West", "Mountain", "South"]], scenario.loc[["West", "Central"]]
+
+today, scenario = region_view(0.20)
+print(today.round(0).to_dict(), "\n", scenario.round(0).to_dict())
+```
+
+```{ojs}
+viewof rentCut = Inputs.range([0, 50], {value: 20, step: 5, label: "Rent cut for Denver and Austin (%)"})
+```
+
+```{ojs}
+regionRows = {
+  const r = rentCut / 100
+  const today = d3.rollups(locs, v => d3.sum(v, d => d.net_income), d => d.region)
+    .map(([region, value]) => ({view: "Today", region, value}))
+  const merged = d3.rollups(locs, v => d3.sum(v, d => d.net_income + r * d.rent_in_scope), d => d.new_region)
+    .map(([region, value]) => ({view: "Scenario", region, value}))
+  return today.concat(merged)
+}
+```
+
+```{ojs}
+//| label: fig-ojs-region
+//| fig-cap: "Interactive: 2025 net income by region today and in the merger scenario (sample data). Move the rent cut slider; the Central part grows."
+Plot.plot({
+  height: 320, marginLeft: 60,
+  x: {label: null, domain: ["Today", "Scenario"]},
+  y: {label: "Net income (USD)", grid: true, tickFormat: fmtK},
+  color: {domain: ["West", "Mountain", "South", "Central"],
+          range: ["#257de0", "#f47230", "#00b894", "#f2a600"], legend: true},
+  marks: [
+    Plot.barY(regionRows, {x: "view", y: "value", fill: "region", tip: true}),
+    Plot.ruleY([0])
+  ]
+})
+```
+
+```{ojs}
+html`<p>Central region net income: <b>${fmtUSD(d3.sum(regionRows.filter(d => d.region === "Central"), d => d.value))}</b>.
+  The rent cut saves <b>${fmtUSD(rentCut / 100 * d3.sum(locs, d => d.rent_in_scope))}</b> a year.</p>`
+```
+
+Each bar stacks the regions on top of each other, so its total height is
+the company's net income. In the "Scenario" bar, the orange (Mountain)
+and green (South) parts become one yellow part, Central. With a 20% rent
+cut, Central earns about $579,000 instead of $545,000, a saving of
+$33,600. Move the slider to 0% and the two bars have the same height:
+the merger alone moves numbers between boxes, nothing more.
+
+```{python}
+#| label: fig-static-region
+#| fig-cap: "Static twin of the merger scenario with a 20% rent cut: 2025 net income by region, today and in the scenario (sample data)."
+REGION_COLORS = {"West": "#257de0", "Mountain": "#f47230", "South": "#00b894", "Central": "#f2a600"}
+fig, ax = plt.subplots(figsize=(6.5, 4.2))
+for x, view in enumerate([today, scenario]):
+    bottom = 0
+    for region, value in view.items():
+        ax.bar(x, value, bottom=bottom, color=REGION_COLORS[region], width=0.55,
+               label=region if region not in ax.get_legend_handles_labels()[1] else None)
+        ax.text(x, bottom + value / 2, f"{region}\n${value/1000:,.0f}k", ha="center",
+                va="center", fontsize=8, color="white")
+        bottom += value
+ax.set_xticks([0, 1], ["Today", "Scenario: Central, rent -20%"])
+ax.set_ylabel("Net income (USD)")
+ax.yaxis.set_major_formatter(lambda v, _: f"${v/1000:,.0f}k")
+ax.set_title("What if Denver and Austin were one region?")
+ax.legend(bbox_to_anchor=(1.02, 1), loc="upper left", fontsize=8)
+plt.tight_layout()
+plt.show()
+```
+
+### Scenario C: wages rise, and all three together
+
+Wages are Riverbend's biggest single cost, a little bigger than the
+coffee itself. A wage rise
+of $w\%$ costs:
+
+$$
+\Delta NI_C = -\,w\,W
+$$
+
+- $W$ is total wages in the baseline (account 6000), about $1.2 million
+  in 2025.
+- $w$ is the wage rise, as a fraction. The minus sign means higher wages
+  reduce net income.
+
+Now we can put all three scenarios together. For each month $t$:
+
+$$
+NI'_t = NI_t + \underbrace{R_t\big[(1 + p)(1 - e\,p) - 1\big] + C_t\,e\,p}_{\text{price}}
+      + \underbrace{r\,\text{Rent}^{\,\text{DEN+AUS}}_t}_{\text{rent}}
+      - \underbrace{w\,W_t}_{\text{wages}}
+$$
+
+- $NI_t$ is the baseline net income in month $t$, and $NI'_t$ is the
+  scenario net income.
+- The three braces are the three effects from scenarios A, B and C.
+
+```{python}
+def scenario_net_income(df, p=0.0, e=0.0, r=0.0, w=0.0):
+    return (df.net_income + price_effect(df.cafe_revenue, df.cafe_cogs, p, e)
+            + r * df.rent_den_aus - w * df.wages)
+
+combo = scenario_net_income(monthly, p=0.05, e=1.0, r=0.20, w=0.04)
+print(f"Baseline net income: {monthly.net_income.sum():>12,.0f}")
+print(f"Scenario net income: {combo.sum():>12,.0f}")
+```
+
+The OJS version uses the sliders from scenarios A and B, plus one new
+slider for wages. Move any of the four sliders and the chart updates.
+
+```{ojs}
+viewof wageRise = Inputs.range([0, 15], {value: 4, step: 1, label: "Wage rise (%)"})
+```
+
+```{ojs}
+scenarioRows = monthly.flatMap(d => {
+  const p = pricePct / 100, e = elasticity, r = rentCut / 100, w = wageRise / 100
+  const priceEffect = d.cafe_revenue * ((1 + p) * (1 - e * p) - 1) + d.cafe_cogs * e * p
+  const scenario = d.net_income + priceEffect + r * d.rent_den_aus - w * d.wages
+  return [{month: d.month, series: "Baseline", value: d.net_income},
+          {month: d.month, series: "Scenario", value: scenario}]
+})
+baseTotal = d3.sum(monthly, d => d.net_income)
+scenarioTotal = d3.sum(scenarioRows.filter(d => d.series === "Scenario"), d => d.value)
+```
+
+```{ojs}
+//| label: fig-ojs-what-if
+//| fig-cap: "Interactive: monthly net income in the baseline and in the combined scenario (2025 sample data). The price, elasticity, rent and wage sliders all feed this chart."
+Plot.plot({
+  height: 320, marginLeft: 60,
+  x: {label: "Month"},
+  y: {label: "Net income (USD)", grid: true, tickFormat: fmtK},
+  color: {domain: ["Baseline", "Scenario"], range: ["#8c8c8c", "#257de0"], legend: true},
+  marks: [
+    Plot.ruleY([0]),
+    Plot.lineY(scenarioRows, {x: "month", y: "value", stroke: "series", strokeWidth: 2}),
+    Plot.dot(scenarioRows, {x: "month", y: "value", fill: "series", tip: true})
+  ]
+})
+```
+
+```{ojs}
+html`<p>Baseline 2025 net income: <b>${fmtUSD(baseTotal)}</b>.
+  Scenario: <b>${fmtUSD(scenarioTotal)}</b>
+  (${scenarioTotal >= baseTotal ? "+" : ""}${fmtUSD(scenarioTotal - baseTotal)}).
+  Wages alone: <b>${fmtUSD(-wageRise / 100 * d3.sum(monthly, d => d.wages))}</b>.</p>`
+```
+
+To see one effect on its own, set the other sliders to zero. For
+example, set the price increase and the rent cut to 0% and move only
+the wage slider. Every 1% of wage rise costs about $12,000 a year. With
+the default values (price +5%, elasticity 1, rent −20%, wages +4%), the
+three effects nearly cancel: about +$40,000 from prices, +$34,000 from
+rent and −$48,000 from wages. Net income ends about $26,000 higher.
+
+This is the real value of a what-if dashboard. In one meeting the owners
+can see that a 4% pay rise is affordable if the price rise and the rent
+talks both work, and that the price rise is the riskiest of the three,
+because it depends on customers we cannot control.
+
+```{python}
+#| label: fig-static-what-if
+#| fig-cap: "Static twin of the combined scenario (price +5%, elasticity 1, rent -20% in Denver and Austin, wages +4%): monthly net income, 2025 sample data."
+fig, ax = plt.subplots(figsize=(9, 4))
+months = monthly.month.str[5:]
+ax.plot(months, monthly.net_income, color=BASE_GRAY, lw=2, marker="o",
+        label=f"Baseline (total ${monthly.net_income.sum()/1000:,.0f}k)")
+ax.plot(months, combo, color=SCENARIO_BLUE, lw=2, marker="o",
+        label=f"Scenario (total ${combo.sum()/1000:,.0f}k)")
+ax.set_xlabel("Month of 2025")
+ax.set_ylabel("Net income (USD)")
+ax.set_ylim(0, combo.max() * 1.2)
+ax.set_title("Baseline vs scenario net income")
+ax.yaxis.set_major_formatter(lambda v, _: f"${v/1000:,.0f}k")
+ax.legend(fontsize=8, loc="upper center", ncol=2)
+plt.tight_layout()
+plt.show()
+```
+
+## View 4: a KPI row
+
+A **KPI** (key performance indicator) is one number that tells you how
+the business is doing. A **KPI row** puts three or four of them at the
+top of a dashboard, in large type. This is the "most important number
+first" rule. Our KPIs are revenue, gross margin and net income. Gross
+margin, from @sec-ch16, is:
+
+$$
+\text{Gross margin} = \frac{\text{Revenue} - \text{COGS}}{\text{Revenue}} \times 100\%
+$$
+
+- **Revenue** is the sum of the revenue rows.
+- **COGS** is the sum of the cost of goods sold rows.
+
+The KPI row reacts to its own location filter.
+
+```{ojs}
+viewof kpiLocation = Inputs.select(["All locations", "SEA", "PDX", "DEN", "AUS"],
+  {label: "Location", value: "All locations"})
+```
+
+```{ojs}
+kpi = {
+  const picked = rows.filter(d => kpiLocation === "All locations" || d.location === kpiLocation)
+  const revenue = d3.sum(picked.filter(d => d.line === "Revenue"), d => d.amount)
+  const cogs = d3.sum(picked.filter(d => d.line === "Cost of goods sold"), d => d.amount)
+  return {revenue, grossMargin: (revenue - cogs) / revenue, netIncome: d3.sum(picked, d => d.signed)}
+}
+function card(title, value) {
+  return html`<div style="flex: 1; min-width: 150px; border: 1px solid #ddd; border-radius: 8px; padding: 10px 14px;">
+    <div style="font-size: 0.85em; color: #666;">${title}</div>
+    <div style="font-size: 1.6em; font-weight: 600;">${value}</div></div>`
+}
+```
+
+```{ojs}
+html`<div style="display: flex; gap: 12px; flex-wrap: wrap;">
+  ${card("Revenue, 2025", fmtUSD(kpi.revenue))}
+  ${card("Gross margin", d3.format(".1%")(kpi.grossMargin))}
+  ${card("Net income, 2025", fmtUSD(kpi.netIncome))}
+</div>`
+```
+
+`html` is a **tagged template**: a JavaScript string with `${...}`
+holes, which OJS turns into real HTML elements. The `card()` function
+makes one box, and the row holds three of them. Pick "DEN": revenue
+drops to about $664,000, gross margin stays near 70%, and net income is
+about $265,000. Pick "SEA": revenue is the highest, but net income is the
+lowest, again because of our allocation.
+
+In print, a small table does the same job as the KPI row. Here it is for
+every location at once, followed by a static chart.
+
+```{python}
+def kpis(df):
+    revenue = df.loc[df.line == "Revenue", "amount"].sum()
+    cogs = df.loc[df.line == "Cost of goods sold", "amount"].sum()
+    return pd.Series({"Revenue": revenue, "Gross margin %": (revenue - cogs) / revenue * 100,
+                      "Net income": df.signed.sum()})
+
+kpi_table = pd.DataFrame({loc: kpis(facts[facts.location == loc])
+                          for loc in ["SEA", "PDX", "DEN", "AUS"]}).T
+kpi_table.loc["All locations"] = kpis(facts)
+kpi_table.style.format({"Revenue": "${:,.0f}", "Gross margin %": "{:.1f}%", "Net income": "${:,.0f}"})
+```
+
+```{python}
+#| label: fig-static-kpis
+#| fig-cap: "Static twin of the KPI row: revenue, gross margin and net income for each location in 2025 (sample data). Gross margin is drawn as dots on an axis from 68% to 74%."
+fig, axes = plt.subplots(1, 3, figsize=(10, 3.2))
+per_loc = kpi_table.drop(index="All locations")
+for ax, column in zip(axes, per_loc.columns):
+    ax.set_title(column)
+    if column == "Gross margin %":                 # dots, because the axis does not start at 0
+        ax.plot(per_loc.index, per_loc[column], "o", color="#257de0", markersize=10)
+        ax.set_ylim(68, 74)
+        ax.margins(x=0.2)
+        ax.grid(axis="y", alpha=0.3)
+        ax.yaxis.set_major_formatter(lambda v, _: f"{v:.0f}%")
+    else:
+        ax.bar(per_loc.index, per_loc[column], color="#257de0")
+        ax.yaxis.set_major_formatter(lambda v, _: f"${v/1000:,.0f}k")
+plt.tight_layout()
+plt.show()
+```
+
+Notice that gross margin is drawn with dots, not bars, and its axis
+starts at 68%, not 0%. All four cafes are close to 70%, and on a full
+scale you could not see any difference. But the length of a bar is read
+as its size, so a bar must always start at zero. A bar from 68% would
+make Seattle's two-point lead look several times bigger than it is. A dot
+only shows a position, so a cut axis is fine, as long as the axis labels
+say where it starts.
+
+## The same idea in other tools
+
+Everything in this chapter is a pattern, not a product. You will meet
+the same ideas in the tools finance teams already use.
+
+| Tool | Name for the filter | Name for the what-if input |
+|------|---------------------|----------------------------|
+| **Power BI** | Slicer | What-if parameter |
+| **Tableau** | Filter, quick filter | Parameter |
+| **Pluto** (Julia, my old book) | `@bind` with `Select` | `@bind` with `Slider` |
+| **Quarto OJS** (this book) | `Inputs.select`, `Inputs.checkbox` | `Inputs.range` |
+| **Streamlit**, **Dash** (Python apps) | `st.selectbox`, `dcc.Dropdown` | `st.slider`, `dcc.Slider` |
+
+The difference is where the code runs. In OJS, the browser does the
+maths, so the page can live on GitHub Pages for free. In Streamlit or
+Dash, a Python server runs behind the page. That is more work to host,
+but it can read a live database, as in @sec-ch12.
+
+If you want a standalone app, here is the wage and price what-if as a
+Streamlit app. It is not part of the book build. First save the
+`monthly` table with `monthly.to_csv("monthly_scenario_data.csv",
+index=False)`. Then install Streamlit with `pip install streamlit`, save
+the code below as `what_if_app.py`, and run `streamlit run
+what_if_app.py`.
+
+```python
+# what_if_app.py: a small standalone what-if app (not run by the book)
+import pandas as pd
+import streamlit as st
+
+monthly = pd.read_csv("monthly_scenario_data.csv")   # the `monthly` table from this chapter
+
+st.title("Riverbend what-if: prices and wages")
+p = st.slider("Cafe price increase (%)", 0, 20, 5) / 100
+e = st.slider("Elasticity", 0.0, 3.0, 1.0, step=0.1)
+w = st.slider("Wage rise (%)", 0, 15, 4) / 100
+
+price = monthly.cafe_revenue * ((1 + p) * (1 - e * p) - 1) + monthly.cafe_cogs * e * p
+monthly["scenario"] = monthly.net_income + price - w * monthly.wages
+
+st.metric("Scenario net income", f"${monthly.scenario.sum():,.0f}",
+          delta=f"{monthly.scenario.sum() - monthly.net_income.sum():,.0f}")
+st.line_chart(monthly.set_index("month")[["net_income", "scenario"]])
+```
+
+The formula is the same line we wrote in Python and in OJS. Only the
+widgets change.
+
+::: {.callout-tip title="In the real world"}
+In practice, the hardest part of a what-if dashboard is not the
+sliders. It is agreeing on the baseline and the rules. Which costs go
+to which location? Is the elasticity 0.8 or 1.5? Who decides? Write
+every assumption on the dashboard itself, in plain words, next to the
+slider. A number without its assumptions will be quoted in a meeting as
+if it were a promise.
+:::
+
+::: {.callout-warning title="Common mistakes"}
+- **Sending raw ledger lines to the browser.** Summarise in Python
+  first. The page should hold hundreds of rows, not hundreds of thousands.
+- **Forgetting to reconcile after an allocation.** The total must not
+  change. Check it to the cent.
+- **Colours that follow the order, not the name.** If "Online" is green
+  only because it is third in the list, a filter will repaint it. Fix a
+  colour for each name.
+- **Two y-axes on one chart.** Revenue in dollars and margin in percent
+  need two charts.
+- **Calling a scenario a forecast.** Label every what-if as a scenario,
+  and show the baseline next to it.
+:::
+
+## Summary
+
+- A **dashboard** answers a few repeated questions on one screen. Good
+  dashboards have one question per view, the key numbers first, filters
+  in one place and consistent colours. Use the **5-second rule** to test
+  them.
+- Quarto's **OJS** makes sliders work on a static website. Python
+  prepares small tables at build time, `ojs_define()` puts them in the
+  page, and the browser redraws the charts when the reader moves a slider.
+- **Filters** (`Inputs.select`, `Inputs.checkbox`) choose which rows to
+  show. A **dynamic roll-up** (`Inputs.radio`) chooses the level to group by.
+- Shared costs such as payroll need an **allocation** before you can
+  filter by location. Always check that the total does not change.
+- **What-if scenarios** change a few numbers and compare with the
+  baseline: a price rise with elasticity, $R' = R(1+p)(1 - e\,p)$; a
+  rent cut for merged cafes; a wage rise, $\Delta NI = -w\,W$.
+- Every interactive chart has a **static twin** in matplotlib, for print,
+  video and readers without JavaScript.
+- Power BI slicers, Tableau parameters, Pluto `@bind`, Streamlit and Dash
+  all use the same ideas.
+
+## Try it yourself
+
+1. Add a fifth option to the roll-up radio, "Channel", that groups by
+   the `channel` column. Which channel earns the most revenue? (Costs
+   have the channel "None". What does that bar mean?)
+2. Add a month range to View 1: two `Inputs.range([1, 12], ...)` sliders
+   for the first and last month, and filter `revenueRows` with them. (Hint:
+   `Number(d.month.slice(5))` turns "2025-03" into 3.)
+3. Change the allocation so that cafe wages are split by each cafe's
+   rent instead of its sales. Run the reconciliation check again. Which
+   cafe's net income changes most?
+4. Build a "ledger type" select box. Use the budget from @sec-ch16 and
+   `budget_vs_actual()` to make a second table with the same columns, and
+   let the reader switch between actual and budget.
+
+## Words to remember
+
+| Word | Meaning |
+|------|---------|
+| Dashboard | One screen of charts and numbers that answers a team's repeated questions |
+| Interactive | The reader can change a filter or slider and the charts change too |
+| 5-second rule | A good dashboard shows its main answer in five seconds |
+| Static website | HTML files on a server, with no program running behind them |
+| Observable JS (OJS) | A version of JavaScript for data and charts, built into Quarto |
+| Reactive | When a value changes, everything that uses it updates by itself |
+| `ojs_define()` | The function that sends Python data into the OJS part of a page |
+| Filter | A control that chooses which rows to show |
+| Slicer | Power BI's name for a filter control |
+| Roll-up | Adding detailed rows up to a higher level, such as accounts to account types |
+| Dynamic roll-up | A roll-up where the reader picks the level |
+| Allocation | A rule that splits a shared cost over locations or departments |
+| Cost centre | A department that only has costs, such as a head office |
+| Baseline | The real numbers, before any what-if change |
+| Scenario | A copy of the numbers with one or more changes applied |
+| Price elasticity | How strongly customers buy less when the price goes up |
+| Break-even elasticity | The elasticity at which a price rise neither adds nor costs profit |
+| KPI | Key performance indicator: one number that shows how the business is doing |
+| Static twin | A fixed chart of the same idea, for print, video and readers without JavaScript |

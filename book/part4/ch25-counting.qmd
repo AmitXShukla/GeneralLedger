@@ -1,0 +1,597 @@
+# Counting: permutations and combinations {#sec-ch25}
+
+**In this chapter**
+
+- Why counting is the hidden step behind many probabilities.
+- The rule of product, and the factorial $n!$.
+- Permutations (order matters) and combinations (order does not), each with and without repetition.
+- How to list small cases with `itertools` and count big ones with `math.comb` and `math.perm`.
+- How to answer a real audit question: if 8 of 200 invoices are bad, will a sample of 5 find one?
+
+## "Just pick a few invoices"
+
+Every year, Riverbend's outside auditor visits for a week. On the first
+morning, she asks for the list of supplier invoices for the year, then
+picks a small **audit sample**. An audit sample is a small group of
+records that the auditor checks in detail: Is there a purchase order? Was
+the price right? Did the goods arrive? She cannot check every invoice, so
+she checks a few and draws conclusions about all of them.
+
+Two questions always come up in the closing meeting. The controller asks,
+"How many different samples could you have picked?" The answer tells us
+whether anyone could guess the sample in advance and clean up just those
+invoices. And the auditor asks herself, "If some invoices really are
+wrong, how likely is my sample to catch at least one?" The answer tells
+her whether the sample is big enough.
+
+Both questions are **counting** questions. In @sec-ch23 we learned that,
+when all outcomes are equally likely, probability is favourable outcomes
+divided by all outcomes, $\frac{f}{T}$. That is easy when there are 4 or 8
+outcomes and we can list them. With 50 invoices, there are thousands of
+possible samples. We need formulas that count without listing. That is
+what this chapter is about.
+
+## The rule of product
+
+Everything in this chapter grows from one simple rule. If a task has two
+steps, and the first step can be done in $a$ ways and the second in $b$
+ways, then the whole task can be done in $a \times b$ ways. This is the
+**rule of product**.
+
+$$
+\text{ways} = a_1 \times a_2 \times \cdots \times a_k
+$$
+
+- $k$ is the number of steps.
+- $a_1, a_2, \dots, a_k$ are the number of choices at each step.
+- The dots $\cdots$ mean "and so on, for every step".
+
+We already used this rule in @sec-ch23: 3 invoices, each on time or late,
+gives $2 \times 2 \times 2 = 8$ outcomes.
+
+Here is an ERP example. In @sec-ch05 we gave each journal line
+**chartfields**: account, department and location. A chartfield is one
+field of the accounting code that says where an amount belongs. How many
+different chartfield combinations could a line have in Riverbend's
+ledger? There are 25 accounts, 5 departments plus "blank", and 4
+locations plus "blank".
+
+```{python}
+from itertools import product
+from erp_gl import default_chart_of_accounts
+
+accounts = list(default_chart_of_accounts())          # 25 account numbers
+departments = ["D100", "D200", "D300", "D400", "D900", ""]
+locations = ["SEA", "PDX", "DEN", "AUS", ""]
+
+ways_formula = len(accounts) * len(departments) * len(locations)
+ways_listed = sum(1 for _ in product(accounts, departments, locations))
+print(f"Rule of product: {len(accounts)} x {len(departments)} x {len(locations)} = {ways_formula}")
+print(f"Counted with itertools.product: {ways_listed}")
+```
+
+750 possible combinations. A real company with 2,000 accounts, 300
+departments, 50 locations and 400 projects has $2{,}000 \times 300 \times
+50 \times 400 = 12$ billion. That is why large ERPs use
+**combination edit rules**: rules that allow only the combinations that
+make sense, such as "rent can only go to a cafe or the roastery".
+
+## Factorial: lining things up
+
+How many ways can we put $n$ different things in a row? The first place
+has $n$ choices. The second place has $n - 1$ choices (one is already
+used). The third has $n - 2$, and so on, down to 1. By the rule of
+product, the total is the **factorial** of $n$:
+
+$$
+n! = n \times (n-1) \times (n-2) \times \cdots \times 2 \times 1
+$$
+
+- $n$ is the number of things.
+- $n!$ is read "n factorial".
+- By agreement, $0! = 1$ (there is exactly one way to arrange nothing).
+
+At Riverbend, a large purchase order needs four approvals: the buyer's
+manager, the roastery manager, the controller and the CFO. If the system
+let them approve in any order, how many orders are there?
+
+```{python}
+import math
+
+def factorial(n):
+    """n! with a plain loop."""
+    result = 1
+    for i in range(2, n + 1):
+        result *= i
+    return result
+
+print("Plain Python 4! =", factorial(4))
+print("math.factorial(4) =", math.factorial(4))
+print("Agree for n = 0..20?", all(factorial(n) == math.factorial(n) for n in range(21)))
+```
+
+24 orders. Most companies do *not* allow any order. They fix one path
+(manager first, CFO last), so the CFO never signs something the manager
+has not checked. That is one order out of 24.
+
+Factorials grow very fast. $10! = 3{,}628{,}800$ and $20!$ is more than
+two billion billion. Keep that in mind, we come back to it at the end.
+
+## Four ways to choose
+
+When we pick $k$ items from $n$, two questions decide the formula:
+
+1. **Does order matter?** Is "Alice then Bob" different from "Bob then
+   Alice"? If yes, we count **permutations**. If no, we count
+   **combinations**.
+2. **Can an item be picked again?** If yes, it is **with repetition**
+   (also called "with replacement"). If no, it is **without repetition**.
+
+```{mermaid}
+%%| label: fig-counting-decision
+%%| fig-cap: "Which counting formula to use. Ask whether order matters, then whether an item can be picked more than once. n is the number of items to choose from, k is the number we pick."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart TD
+    Q1{"Does the order<br/>of the k picks matter?"}
+    Q1 -->|"Yes: permutation"| Q2{"Can an item<br/>be picked again?"}
+    Q1 -->|"No: combination"| Q3{"Can an item<br/>be picked again?"}
+    Q2 -->|"No"| P1["n! / (n-k)!<br/>approval chains"]
+    Q2 -->|"Yes"| P2["n to the power k<br/>4-digit PINs"]
+    Q3 -->|"No"| C1["n! / (k! (n-k)!)<br/>audit samples"]
+    Q3 -->|"Yes"| C2["(n+k-1)! / (k! (n-1)!)<br/>sample boxes"]
+```
+
+My old Julia book used three stocks to show all four cases. We use
+Riverbend's three coffee blends: **Morning** (M), **Harbor** (H) and
+**Origin** (O). We pick 2 of them, four different ways.
+
+```{python}
+from itertools import permutations, combinations, combinations_with_replacement
+
+blends = ["M", "H", "O"]
+cases = {
+    "Permutations, no repetition": list(permutations(blends, 2)),
+    "Permutations, with repetition": list(product(blends, repeat=2)),
+    "Combinations, no repetition": list(combinations(blends, 2)),
+    "Combinations, with repetition": list(combinations_with_replacement(blends, 2)),
+}
+for name, picks in cases.items():
+    print(f"{name:<31} {len(picks)}: {' '.join(''.join(p) for p in picks)}")
+```
+
+Look at the four lists. `MH` and `HM` are two different permutations but
+the same combination. `MM` only appears when repetition is allowed. Now
+we look at each case with a real business question, and learn the
+formula that counts it without listing.
+
+## Permutations without repetition
+
+Order matters, and each item is used at most once. Riverbend has 6
+managers who can approve purchases. A new rule says that every large
+order needs a chain of 3 *different* approvers: first, second and final.
+How many possible chains are there?
+
+The first place has 6 choices, the second 5, the third 4. So $6 \times 5
+\times 4 = 120$. In general we stop after $k$ steps, which is the same as
+$n!$ divided by the $(n-k)!$ part we did not use:
+
+$$
+P(n, k) = \frac{n!}{(n-k)!}
+$$
+
+- $P(n, k)$ is the number of permutations of $k$ items from $n$. Do not
+  mix it up with a probability $P(A)$; the two use the same letter.
+- $n$ is the number of items to choose from (6 managers).
+- $k$ is the number we pick, in order (3 approval steps).
+
+```{python}
+def perm(n, k):
+    """Ordered picks of k from n, no repetition: n * (n-1) * ... * (n-k+1)."""
+    result = 1
+    for i in range(n, n - k, -1):
+        result *= i
+    return result
+
+print("Plain Python P(6, 3) =", perm(6, 3))
+print("Factorial formula   =", math.factorial(6) // math.factorial(6 - 3))
+print("math.perm(6, 3)     =", math.perm(6, 3))
+```
+
+`itertools.permutations` lists them. Here are the first five chains,
+with Faker giving our 6 managers names.
+
+```{python}
+from faker import Faker
+
+Faker.seed(25)
+fake = Faker("en_US")
+managers = [fake.first_name() for _ in range(6)]
+chains = list(permutations(managers, 3))
+print(f"{len(chains)} approval chains, for example:")
+for chain in chains[:5]:
+    print("  " + " -> ".join(chain))
+```
+
+::: {.callout-note title="This is sample data"}
+The manager names come from Faker with a fixed seed (25). They are not
+real people. They stand in for the list of approvers that a real ERP
+keeps in its approval or workflow setup, which usually has a few
+managers per department.
+:::
+
+## Permutations with repetition
+
+Order matters, and an item can be used again. The classic example is a
+code. Riverbend's payment system asks for a 4-digit **approval PIN**
+before a payment run is released. Each of the 4 places can be any of 10
+digits, and digits can repeat (`0007` is allowed).
+
+$$
+n^k
+$$
+
+- $n$ is the number of choices for each place (10 digits).
+- $k$ is the number of places (4).
+- $n^k$ means $n$ multiplied by itself $k$ times.
+
+```{python}
+def power(n, k):
+    result = 1
+    for _ in range(k):
+        result *= n
+    return result
+
+digits = "0123456789"
+print("Plain Python 10^4 =", power(10, 4))
+print("Python ** operator =", 10 ** 4)
+print("Listed with product =", sum(1 for _ in product(digits, repeat=4)))
+print("First five PINs:", ["".join(p) for p in list(product(digits, repeat=4))[:5]])
+```
+
+10,000 PINs. If someone tries random PINs, the chance of guessing right in
+one try is $\frac{1}{10{,}000}$. That is why systems lock after 3 wrong
+tries, and why a 6-character code with letters and digits ($36^6$, more
+than 2 billion) is much safer.
+
+## Combinations without repetition
+
+Order does not matter, and each item is picked once. This is the
+auditor's question. She picks 3 invoices out of 50. Picking `INV-1001,
+INV-1007, INV-1032` is the same sample as `INV-1032, INV-1001, INV-1007`.
+
+Start with the ordered count, $P(50, 3)$. Each sample of 3 invoices shows
+up there $3! = 6$ times, once for each order. So we divide by $k!$:
+
+$$
+\binom{n}{k} = C(n, k) = \frac{n!}{k!\,(n-k)!}
+$$
+
+- $\binom{n}{k}$ is read "n choose k". It is the number of combinations.
+- $n$ is the number of items (50 invoices).
+- $k$ is the sample size (3 invoices).
+- $k!$ removes the different orders of the same sample.
+
+```{python}
+def comb(n, k):
+    """Unordered picks of k from n: ordered picks divided by k!."""
+    return perm(n, k) // factorial(k)
+
+print("Plain Python C(50, 3) =", comb(50, 3))
+print("math.comb(50, 3)      =", math.comb(50, 3))
+```
+
+19,600 different samples. Nobody can guess which 3 the auditor will
+pick, so nobody can tidy up just those invoices in advance. That is the
+whole point of a **random sample**.
+
+Here is a small case we can list fully: the controller makes a surprise
+cash count in 2 of the 4 cafes. Which pairs are possible?
+
+```{python}
+cafes = ["SEA", "PDX", "DEN", "AUS"]
+pairs = list(combinations(cafes, 2))
+print(f"C(4, 2) = {math.comb(4, 2)}:", pairs)
+```
+
+Combinations also count reports. Riverbend's analysts can group the ledger
+by 5 **dimensions** (account, department, location, period, source; see
+@sec-ch18). How many different two-way pivot tables can they build?
+$\binom{5}{2} = 10$. With the old book's 10 stocks, picking 2 gives
+$\binom{10}{2} = 45$ pairs.
+
+## Combinations with repetition
+
+Order does not matter, and an item can be picked again. Riverbend's
+wholesale team sends a **sample box** of 3 bags to new grocery customers.
+The customer picks from 4 blends and can pick the same blend more than
+once (three bags of Morning is fine). How many different boxes exist?
+
+$$
+\binom{n + k - 1}{k} = \frac{(n + k - 1)!}{k!\,(n-1)!}
+$$
+
+- $n$ is the number of kinds to choose from (4 blends).
+- $k$ is the number of picks (3 bags).
+
+Why $n + k - 1$? Picture the 3 bags as 3 stars, and use 3 bars to split
+them into 4 blend groups. `**|*||` means 2 bags of the first blend, 1 of
+the second, none of the others. Every box is one way to place $k = 3$ stars
+among $n + k - 1 = 6$ positions. So we count combinations of 3 from 6.
+
+```{python}
+blends4 = ["Morning", "Harbor", "Origin", "Decaf"]
+boxes = list(combinations_with_replacement(blends4, 3))
+
+print("Plain Python C(4+3-1, 3) =", comb(4 + 3 - 1, 3))
+print("math.comb(6, 3)          =", math.comb(6, 3))
+print("Listed with itertools    =", len(boxes))
+print("Three examples:", boxes[0], boxes[5], boxes[-1])
+```
+
+scipy has one function that covers both kinds of combinations, with a
+`repetition` switch. We use it as a final check of all our formulas.
+
+```{python}
+from scipy.special import comb as sp_comb, perm as sp_perm
+
+checks = {
+    "P(6, 3)": (perm(6, 3), sp_perm(6, 3, exact=True)),
+    "10^4": (power(10, 4), 10 ** 4),
+    "C(50, 3)": (comb(50, 3), sp_comb(50, 3, exact=True)),
+    "C(4+3-1, 3)": (comb(6, 3), sp_comb(4, 3, exact=True, repetition=True)),
+}
+for name, (plain, library) in checks.items():
+    print(f"{name:<12} plain = {plain:>6,}  library = {library:>6,}  same: {plain == library}")
+```
+
+Here is the whole chapter so far in one table, with $n = 3$ blends and
+$n = 10$ stocks, picking $k = 2$. The numbers match my old book's
+examples.
+
+| Case | Order matters? | Repetition? | Formula | $n=3, k=2$ | $n=10, k=2$ |
+|------|----------------|-------------|---------|-----------|------------|
+| Permutation | Yes | No | $\frac{n!}{(n-k)!}$ | 6 | 90 |
+| Permutation | Yes | Yes | $n^k$ | 9 | 100 |
+| Combination | No | No | $\binom{n}{k}$ | 3 | 45 |
+| Combination | No | Yes | $\binom{n+k-1}{k}$ | 6 | 55 |
+
+## How fast counts grow
+
+Counting numbers grow faster than our intuition expects. The chart below
+fixes $k = 4$ picks and lets the number of items $n$ grow. The y-axis uses
+a **log scale**: each step up is ten times bigger than the last. On a
+normal scale, every line except one would be flat against the bottom.
+
+```{python}
+#| label: fig-count-growth
+#| fig-cap: "How fast counts grow. Left: four ways to pick k = 4 items from n items. Right: factorial n! compared with 2^n and n^2. Both panels use a log scale; each grid line is 10 times the one below."
+import numpy as np
+import matplotlib.pyplot as plt
+
+ns = np.arange(4, 51)
+k = 4
+fig, axes = plt.subplots(1, 2, figsize=(10, 4))
+axes[0].plot(ns, [n ** k for n in ns], color="#6f4e37", label="$n^k$ (PINs)")
+axes[0].plot(ns, [math.perm(n, k) for n in ns], color="#c8a27c", label="$n!/(n-k)!$ (chains)")
+axes[0].plot(ns, [math.comb(n + k - 1, k) for n in ns], color="#2f6f9f", label="$\\binom{n+k-1}{k}$ (boxes)")
+axes[0].plot(ns, [math.comb(n, k) for n in ns], color="#3b7d6e", label="$\\binom{n}{k}$ (samples)")
+axes[0].set(yscale="log", xlabel="Number of items n", ylabel="Number of ways",
+            title="Picking k = 4 from n items")
+axes[0].legend(fontsize=8)
+m = np.arange(1, 21)
+axes[1].plot(m, [math.factorial(i) for i in m], color="#b4432f", label="$n!$")
+axes[1].plot(m, 2.0 ** m, color="#6f4e37", label="$2^n$")
+axes[1].plot(m, m ** 2, color="#3b7d6e", label="$n^2$")
+axes[1].set(yscale="log", xlabel="n", title="Factorial beats everything")
+axes[1].legend()
+plt.tight_layout()
+plt.show()
+```
+
+The right panel matters for programmers. Code that tries every order of
+$n$ items (every permutation) is fine for $n = 8$ (40,320 orders) and
+hopeless for $n = 20$. Picture a "smart" bank reconciliation script
+that tries every combination of open items to find a group that matches
+a deposit. It works in testing with 10 items and runs all weekend in
+production with 40. Counting first would have shown the problem in one
+line: $2^{40}$ is more than a trillion groups.
+
+```{python}
+for n_items in [10, 20, 40]:
+    print(f"{n_items} open items: {2 ** n_items:>20,} possible groups to try")
+```
+
+## Counting meets probability: will the audit sample catch a bad invoice?
+
+Now the auditor's second question. Riverbend entered 200 supplier
+invoices last quarter. Suppose 8 of them are **bad**: no purchase order,
+wrong price, or a missing goods receipt. The auditor picks 5 invoices at
+random. What is the probability that her sample contains at least one bad
+invoice?
+
+We use the complement rule from @sec-ch23: $P(\text{at least one bad}) =
+1 - P(\text{no bad})$. And $P(\text{no bad})$ is just counting:
+
+- All possible samples: choose 5 from 200, $\binom{200}{5}$.
+- Samples with no bad invoice: choose all 5 from the 192 good ones, $\binom{192}{5}$.
+
+$$
+P(\text{at least one bad}) = 1 - \frac{\binom{N-K}{n}}{\binom{N}{n}} = 1 - \frac{\binom{192}{5}}{\binom{200}{5}}
+$$
+
+- $N = 200$ is the number of invoices in the population.
+- $K = 8$ is the number of bad invoices.
+- $n = 5$ is the sample size.
+
+More generally, the probability of finding *exactly* $x$ bad invoices is
+
+$$
+P(X = x) = \frac{\binom{K}{x}\binom{N-K}{n-x}}{\binom{N}{n}}
+$$
+
+- $\binom{K}{x}$ counts the ways to pick $x$ of the bad invoices.
+- $\binom{N-K}{n-x}$ counts the ways to pick the other $n - x$ from the good ones.
+- The bottom counts all samples.
+
+This is called the **hypergeometric** probability. It is the right model
+whenever we sample *without replacement* from a small group, which is
+exactly what auditors do. It is one of the named probability
+distributions, and @sec-ch29 shows more of them.
+
+```{python}
+N, K, n = 200, 8, 5
+
+# Plain Python, with our own comb() from above
+p_none_plain = comb(N - K, n) / comb(N, n)
+p_at_least_one_plain = 1 - p_none_plain
+
+# Library: scipy's hypergeometric distribution
+from scipy.stats import hypergeom
+audit = hypergeom(M=N, n=K, N=n)      # scipy's names: M population, n bad, N sample size
+p_at_least_one_scipy = 1 - audit.pmf(0)
+
+print(f"Samples with no bad invoice: {comb(N - K, n):,} of {comb(N, n):,}")
+print(f"P(at least one bad), plain: {p_at_least_one_plain:.4f}")
+print(f"P(at least one bad), scipy: {p_at_least_one_scipy:.4f}")
+```
+
+Only about 19%. A sample of 5 misses all 8 bad invoices four times out of
+five. Let's check this with a simulation. We build a pretend list of 200
+invoices, mark 8 as bad, and let numpy draw 50,000 random audit samples.
+
+::: {.callout-note title="This is sample data"}
+These 200 supplier invoices are made up with numpy (seed 25). Amounts
+follow a lognormal shape, as real supplier bills do: many small ones and a
+few large ones. We mark 8 invoices as bad at random, which mimics a real
+quarter where a few invoices are missing a purchase order or have a price
+error. Real audit populations look the same, only bigger.
+:::
+
+```{python}
+import pandas as pd
+
+rng = np.random.default_rng(25)
+population = pd.DataFrame({
+    "invoice_id": [f"AP-{2001 + i}" for i in range(N)],
+    "amount": rng.lognormal(np.log(1_500), 0.8, size=N).round(2),
+    "is_bad": False,
+})
+population.loc[rng.choice(N, size=K, replace=False), "is_bad"] = True
+print(population.is_bad.sum(), "bad invoices, for example:")
+print(population[population.is_bad].head(3).to_string(index=False))
+```
+
+```{python}
+bad = population.is_bad.to_numpy()
+n_trials = 50_000
+found = np.array([bad[rng.choice(N, size=n, replace=False)].sum() for _ in range(n_trials)])
+print(f"Simulated P(at least one bad): {np.mean(found >= 1):.4f}")
+print(f"Counting formula:              {p_at_least_one_plain:.4f}")
+```
+
+The simulation agrees with the formula. Now let's see the full picture:
+how many bad invoices a sample of 5 finds, and how the chance of finding
+at least one grows with the sample size.
+
+```{python}
+#| label: fig-audit-sample
+#| fig-cap: "Audit sampling from 200 invoices, 8 of them bad. Left: how many bad invoices a sample of 5 finds, by counting formula (bars) and by 50,000 simulated samples (dots). Right: chance that the sample finds at least one bad invoice, by sample size."
+xs = np.arange(0, 4)
+sim_share = [np.mean(found == x) for x in xs]
+sizes = np.arange(1, 101)
+p_catch = [1 - math.comb(N - K, s) / math.comb(N, s) for s in sizes]
+need_90 = next(s for s, p in zip(sizes, p_catch) if p >= 0.90)
+need_95 = next(s for s, p in zip(sizes, p_catch) if p >= 0.95)
+
+fig, axes = plt.subplots(1, 2, figsize=(10, 4))
+axes[0].bar(xs, audit.pmf(xs), color="#c8a27c", label="Counting formula")
+axes[0].plot(xs, sim_share, "o", color="#6f4e37", label="Simulation")
+axes[0].set(xticks=xs, xlabel="Bad invoices found in a sample of 5",
+            ylabel="Probability", title="What a sample of 5 finds")
+axes[0].legend()
+axes[1].plot(sizes, p_catch, color="#3b7d6e", lw=2)
+for target, need, text_y in [(0.90, need_90, 0.62), (0.95, need_95, 0.78)]:
+    axes[1].axhline(target, color="grey", ls="--", lw=1)
+    axes[1].annotate(f"{target:.0%}: sample {need}", (need, target), xytext=(need + 12, text_y),
+                     arrowprops={"arrowstyle": "->"})
+axes[1].set(xlabel="Sample size n", ylabel="P(at least one bad invoice)",
+            title="Bigger samples catch more", ylim=(0, 1.02))
+plt.tight_layout()
+plt.show()
+```
+
+To be 90% sure of catching at least one bad invoice, the auditor needs a
+sample of 50. For 95%, she needs 62. This is exactly how audit firms set
+sample sizes: they decide how many errors they could accept missing, and
+how sure they need to be, and counting gives the size.
+
+::: {.callout-warning title="Common mistakes"}
+- **Using permutations when order does not matter.** An audit sample has
+  no order. Using $P(n,k)$ instead of $\binom{n}{k}$ counts each sample
+  $k!$ times.
+- **Forgetting that repetition changes the count.** A PIN can repeat
+  digits; an approval chain cannot repeat a person.
+- **Computing huge factorials and then dividing.** $\frac{200!}{195!}$
+  works in Python because its integers have no size limit, but in Excel
+  or with floats it overflows. Use `math.comb` and `math.perm`, which
+  avoid the giant numbers.
+- **Trying every combination in code.** Count first. If the count has
+  more than about ten digits, find a smarter method.
+:::
+
+::: {.callout-tip title="In the real world"}
+Large ERPs use counting in places you might not expect. Oracle and
+PeopleSoft limit chartfield combinations with combination edit rules,
+because the full product is in the billions. SAP's approval workflows
+fix the order of approvers instead of allowing any permutation.
+Reconciliation tools that match one deposit to several open invoices
+limit how many items they try to combine, for the reason we saw in
+@fig-count-growth.
+:::
+
+## Summary
+
+- **Rule of product**: steps with $a_1, a_2, \dots$ choices give
+  $a_1 \times a_2 \times \cdots$ ways. 25 accounts, 6 department options and
+  5 location options give 750 chartfield combinations.
+- **Factorial** $n!$ counts the ways to line up $n$ things. 4 approvers
+  can sign in 24 orders.
+- **Permutations** (order matters): $\frac{n!}{(n-k)!}$ without repetition
+  (approval chains), $n^k$ with repetition (PINs).
+- **Combinations** (order does not matter): $\binom{n}{k}$ without
+  repetition (audit samples), $\binom{n+k-1}{k}$ with repetition (sample
+  boxes).
+- `itertools` lists small cases; `math.comb`, `math.perm` and
+  `scipy.special.comb` count big ones.
+- Counts grow very fast. Count before you write code that tries every case.
+- Counting gives probabilities: a sample of 5 from 200 invoices with 8 bad
+  ones catches at least one bad invoice only 19% of the time.
+
+## Try it yourself
+
+1. Riverbend adds a fifth cafe and a project chartfield with 12 projects
+   plus "blank". How many chartfield combinations are there now?
+2. How many 3-step approval chains are there if the CFO must always be the
+   final approver and the other two steps are any 2 of the other 5
+   managers? List them with `itertools.permutations`.
+3. The auditor picks 10 invoices from 200, and 3 are bad. What is the
+   probability of finding at least one? Check your answer with a
+   simulation.
+4. A payment system uses 6-character codes with digits and capital
+   letters. How many codes are there? If a fraudster can try 3 codes
+   before a lockout, what is the chance of success?
+
+## Words to remember
+
+| Word | Meaning |
+|------|---------|
+| Rule of product | If steps have $a$ and $b$ choices, together they have $a \times b$ |
+| Factorial ($n!$) | $n \times (n-1) \times \cdots \times 1$, the number of ways to line up $n$ things |
+| Permutation | A pick where order matters |
+| Combination | A pick where order does not matter |
+| With repetition | An item can be picked more than once |
+| $\binom{n}{k}$, "n choose k" | The number of combinations of $k$ items from $n$ |
+| Chartfield | One field of the accounting code on a journal line, such as account or department |
+| Audit sample | A small, random group of records that an auditor checks in detail |
+| Hypergeometric probability | The chance of finding $x$ special items in a sample drawn without replacement |
+| Log scale | An axis where each step is ten times bigger than the last |

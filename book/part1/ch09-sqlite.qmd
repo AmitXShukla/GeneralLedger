@@ -1,0 +1,704 @@
+# Storing the ledger in SQLite {#sec-ch09}
+
+**In this chapter**
+
+- Why a ledger needs a database, and not only Python objects in memory.
+- How our four tables look: `account`, `fiscal_period`, `journal_header` and `journal_line`.
+- How primary keys, foreign keys and CHECK constraints protect the data.
+- Why we store money as whole cents, and how transactions make a save all or nothing.
+- How to answer business questions about the ledger with SQL and pandas.
+
+## The day the laptop restarted
+
+Our ledger works. It checks every entry, it refuses bad ones, and it
+gives us a trial balance. But all of it lives in Python's memory. When
+the notebook restarts, the ledger is gone.
+
+For a book example, that is fine. We call `build_sample_ledger()` and
+get the same year back. A real company cannot do that. Riverbend's
+entries come from real sales, real bills and real payroll runs. Nobody
+can "build them again".
+
+Imagine a small distributor that keeps its books in one big
+spreadsheet on one person's laptop. The laptop is stolen, and the
+last backup is six weeks old. The accountant spends a month typing
+invoices back in from paper copies. A database would not have stopped
+the theft, but it would have made the backup a normal, daily habit.
+
+So the next step is to store the ledger in a **database**: a program
+that keeps data safely on disk and lets many people read and write it.
+
+## Why a database?
+
+A Python list of `JournalEntry` objects is fast and easy. A database
+gives us four things that a list cannot:
+
+| Need | Python list in memory | Database |
+|------|----------------------|----------|
+| Data survives a restart | No, it is gone | Yes, it is on disk |
+| Many users at once | Only one program | Many programs and people |
+| Rules on the data | Only in our Python code | Also inside the database itself |
+| Ask any question | Write Python for each one | Write one SQL query |
+
+**SQL** (Structured Query Language) is the language almost every
+database speaks. Every ERP you will meet, from SAP to QuickBooks,
+keeps its ledger in SQL tables. Learning to read the GL with SQL is one
+of the most useful skills a finance developer can have.
+
+### Why SQLite?
+
+There are many databases: Oracle, SQL Server, Postgres, MySQL. Most of
+them run as a separate server that someone must install and manage.
+
+**SQLite** is different. It is a full SQL database that lives in **one
+file**. There is no server and no password. It comes with Python in
+the standard library module `sqlite3`, so there is nothing to install.
+SQLite runs inside phones, browsers and many desktop programs. It is
+the most used database in the world.
+
+For one person learning, SQLite is perfect. For a company with many
+users, we want a server database. In chapter 12 we move the same tables
+to **Postgres**, using a library called SQLAlchemy. The SQL we write
+here will almost all work there too.
+
+## The four tables
+
+Our storage code lives in `src/erp_gl/store.py`. It has four tables.
+Here is how they connect.
+
+```{mermaid}
+%%| label: fig-sqlite-erd
+%%| fig-cap: "The four tables of our SQLite ledger. One header has many lines. Every line points to one account. Every header belongs to one fiscal period."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+erDiagram
+    account ||--o{ journal_line : "is used by"
+    fiscal_period ||--o{ journal_header : "contains"
+    journal_header ||--|{ journal_line : "has"
+    account {
+        TEXT number PK
+        TEXT name
+        TEXT type
+        INTEGER active
+    }
+    fiscal_period {
+        TEXT period PK
+        TEXT status
+    }
+    journal_header {
+        INTEGER entry_id PK
+        TEXT entry_date
+        TEXT period FK
+        TEXT description
+        TEXT source
+        TEXT reference
+        TEXT status
+    }
+    journal_line {
+        INTEGER entry_id PK, FK
+        INTEGER line_no PK
+        TEXT account FK
+        TEXT department
+        TEXT location
+        INTEGER debit_cents
+        INTEGER credit_cents
+        TEXT memo
+    }
+```
+
+This is the same header and lines design from @sec-ch07, now written
+as real tables. In the diagram, `||--o{` means "one to zero or many"
+and `||--|{` means "one to one or many". A header must have lines. An
+account may have no lines yet.
+
+Let's go through the tables one by one.
+
+### Table 1: account
+
+```sql
+CREATE TABLE IF NOT EXISTS account (
+    number      TEXT PRIMARY KEY,
+    name        TEXT NOT NULL,
+    type        TEXT NOT NULL CHECK (type IN ('asset','liability','equity','revenue','expense')),
+    active      INTEGER NOT NULL DEFAULT 1
+);
+```
+
+This is the chart of accounts from @sec-ch05.
+
+- `number TEXT PRIMARY KEY`. A **primary key** is the column (or
+  columns) that names one row. No two rows can have the same primary
+  key. Two accounts called 6200 would make every report wrong.
+- We store the number as `TEXT`, not `INTEGER`. Account "0100" must keep
+  its leading zero, and nobody ever adds two account numbers together.
+- `NOT NULL` means the column must have a value.
+- `CHECK (type IN (...))` is a **CHECK constraint**: a rule the
+  database tests on every insert and update. Only our five account
+  types are allowed.
+- SQLite has no true/false type, so `active` is 1 or 0.
+
+### Table 2: fiscal_period
+
+```sql
+CREATE TABLE IF NOT EXISTS fiscal_period (
+    period      TEXT PRIMARY KEY,          -- like '2025-01'
+    status      TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open','closed'))
+);
+```
+
+A **fiscal period** is one month of the company's accounting year. Each
+period is either open or closed. We study periods and closing in
+@sec-ch10. For now, note that the status lives in the database. If one
+person closes January, every other user sees it closed.
+
+### Table 3: journal_header
+
+```sql
+CREATE TABLE IF NOT EXISTS journal_header (
+    entry_id    INTEGER PRIMARY KEY,
+    entry_date  TEXT NOT NULL,
+    period      TEXT NOT NULL REFERENCES fiscal_period(period),
+    description TEXT NOT NULL,
+    source      TEXT NOT NULL,
+    reference   TEXT,
+    status      TEXT NOT NULL
+);
+```
+
+One row per journal entry, with the header fields from @sec-ch08.
+
+- `REFERENCES fiscal_period(period)` is a **foreign key**. It says: the
+  value in this column must exist as a primary key in the other table.
+  You cannot post an entry into period "2026-13" because that period
+  does not exist.
+- SQLite has no date type. We store dates as text in ISO format,
+  `2025-01-15`. This format sorts correctly as text, so
+  `ORDER BY entry_date` still works.
+- We store `period` next to the date on purpose. It is easy to compute,
+  but almost every ledger report filters by period, so having it ready
+  makes queries simple and fast. Real ERPs do the same.
+
+### Table 4: journal_line
+
+```sql
+CREATE TABLE IF NOT EXISTS journal_line (
+    entry_id    INTEGER NOT NULL REFERENCES journal_header(entry_id),
+    line_no     INTEGER NOT NULL,
+    account     TEXT NOT NULL REFERENCES account(number),
+    department  TEXT,
+    location    TEXT,
+    debit_cents  INTEGER NOT NULL DEFAULT 0 CHECK (debit_cents >= 0),
+    credit_cents INTEGER NOT NULL DEFAULT 0 CHECK (credit_cents >= 0),
+    memo        TEXT,
+    PRIMARY KEY (entry_id, line_no)
+);
+```
+
+This is the biggest table. Riverbend has more lines than entries, and a
+large company can have hundreds of millions of rows here.
+
+- The primary key is two columns, `(entry_id, line_no)`. Line 3 of entry
+  159 is one row. This is called a **composite key**.
+- Two foreign keys: every line belongs to a real header, and uses a
+  real account.
+- Two CHECK constraints: no negative amounts. This is the same rule as
+  in `JournalLine`, now also inside the database.
+- `department` and `location` may be empty, because not every line has
+  them. The bank side of a payment, for example, often has none.
+
+### Money as whole cents
+
+Look at `debit_cents`. We do not store `4310.00`. We store `431000`.
+
+$$
+\text{cents} = 100 \times \text{amount}
+\qquad
+\text{amount} = \frac{\text{cents}}{100}
+$$
+
+- $\text{amount}$ is the money value in dollars, like 4,310.00.
+- $\text{cents}$ is the same value as a whole number of cents, like 431,000.
+
+Why? In @sec-ch08 we used Python's `Decimal` because floats cannot hold
+most decimal fractions exactly. SQLite has no decimal type. It has
+`INTEGER` and `REAL`, and `REAL` is a float with the same problem.
+Whole numbers, on the other hand, are always exact. So we multiply by
+100 on the way in and divide by 100 on the way out.
+
+```{python}
+from decimal import Decimal
+from erp_gl import money
+from erp_gl.store import to_cents
+
+amount = Decimal("4310.00")
+cents = to_cents(amount)
+print(cents, type(cents).__name__)
+print("Back to dollars:", money(Decimal(cents) / 100))
+print("Float sum: ", 0.1 + 0.2, "| cents sum:", (10 + 20) / 100)
+```
+
+Many payment systems, such as Stripe, store money in cents for the same
+reason. Postgres has an exact `NUMERIC` type, so in chapter 12 we can
+choose. In SQLite, cents are the safe choice.
+
+## Connecting and creating the tables
+
+The function `connect()` opens a database file, turns on foreign keys,
+and creates the four tables if they do not exist yet.
+
+```python
+def connect(path=":memory:"):
+    con = sqlite3.connect(path)
+    con.execute("PRAGMA foreign_keys = ON")
+    con.executescript(SCHEMA)
+    return con
+```
+
+One line needs attention. SQLite, for historical reasons, does **not**
+check foreign keys unless you ask. `PRAGMA foreign_keys = ON` asks. A
+**pragma** is a SQLite setting. Forget it, and your foreign keys are
+only decoration.
+
+We put the database file in a temporary folder, so this chapter does
+not leave files behind on your computer. In your own project, you would
+use a fixed path such as `data/riverbend.db`.
+
+```{python}
+import tempfile
+from pathlib import Path
+from erp_gl.store import connect
+
+workdir = tempfile.TemporaryDirectory()          # deleted at the end of the chapter
+db_path = Path(workdir.name) / "riverbend.db"
+
+con = connect(db_path)
+tables = con.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
+print("Tables:", [t[0] for t in tables])
+print("File exists:", db_path.exists())
+```
+
+## Saving the sample ledger
+
+Now we fill the tables with Riverbend's sample year.
+
+::: {.callout-note title="This is sample data"}
+Riverbend Coffee Roasters is not a real company. `build_sample_ledger()`
+creates one year of entries with numpy and Faker, using a fixed seed,
+so your numbers match the book. It mimics a real small business: daily
+cafe sales that rise on weekends and in winter, an online store that
+grows each month, payroll on the 15th and the last day of the month,
+bills on the 1st, and wholesale customers who pay about 30 days after
+the invoice. Real ERP data has the same shape, so every query here
+works on a real ledger too.
+:::
+
+```{python}
+from erp_gl.sample_data import build_sample_ledger
+from erp_gl.store import save_ledger
+
+gl = build_sample_ledger()
+save_ledger(gl, con)
+
+for table in ["account", "fiscal_period", "journal_header", "journal_line"]:
+    n = con.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
+    print(f"{table:<15} {n:>6,} rows")
+print(f"File size: {db_path.stat().st_size / 1024:,.0f} KB")
+```
+
+A full year of a four-cafe company fits in well under one megabyte.
+Here is the heart of `save_ledger()`:
+
+```python
+def save_ledger(gl, con):
+    with con:  # one transaction: all or nothing
+        con.executemany("INSERT OR REPLACE INTO account VALUES (?,?,?,?)", ...)
+        con.executemany("INSERT OR REPLACE INTO fiscal_period VALUES (?,?)", ...)
+        for e in gl.entries:
+            con.execute("INSERT OR REPLACE INTO journal_header VALUES (?,?,?,?,?,?,?)", ...)
+            con.executemany("INSERT OR REPLACE INTO journal_line VALUES (?,?,?,?,?,?,?,?)", ...)
+```
+
+Three details are worth knowing:
+
+1. **The `?` marks.** We never paste values into the SQL text with
+   f-strings. We pass them separately, and `sqlite3` puts them in
+   safely. This protects against **SQL injection**, where a value like
+   a vendor name contains SQL code. A description such as
+   `O'Brien's Dairy` would break a pasted string. With `?` it just works.
+2. **`executemany`** sends many rows in one call. It is much faster
+   than a Python loop of single inserts.
+3. **`INSERT OR REPLACE`** means: if a row with the same primary key
+   exists, replace it. So saving the same ledger twice does not create
+   duplicates.
+
+## Transactions: all or nothing
+
+The line `with con:` starts a **transaction**. A transaction is a group
+of changes that the database treats as one. Either every change is
+saved (a **commit**), or none of them is (a **rollback**).
+
+This matters a lot for a ledger. Saving one journal entry means one
+header row and several line rows. Imagine the computer crashes after
+the header and two of the five lines are saved. The entry in the
+database is now out of balance. With a transaction, that cannot
+happen. If anything fails inside `with con:`, SQLite undoes everything
+since the start of the block.
+
+```{mermaid}
+%%| label: fig-transaction
+%%| fig-cap: "A transaction saves the header and all its lines together, or nothing at all."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    S([BEGIN]) --> H[Insert header] --> L1[Insert line 1] --> L2[Insert line 2]
+    L2 --> OK{All inserts<br/>passed?}
+    OK -- yes --> C([COMMIT: all rows saved])
+    OK -- no --> R([ROLLBACK: no rows saved])
+```
+
+Let's watch a rollback happen. We try to save a utilities bill by hand.
+The header is fine and the first line is fine. The second line uses
+account 6250, which does not exist, so the foreign key fails.
+
+```{python}
+import sqlite3
+
+bad_header = (900001, "2025-03-28", "2025-03", "Utilities bill", "AP", "INV-88214", "posted")
+try:
+    with con:
+        con.execute("INSERT INTO journal_header VALUES (?,?,?,?,?,?,?)", bad_header)
+        con.execute("INSERT INTO journal_line VALUES (900001, 1, '6200', 'D100', 'SEA', 431000, 0, '')")
+        con.execute("INSERT INTO journal_line VALUES (900001, 2, '6250', NULL, NULL, 0, 431000, '')")
+except sqlite3.IntegrityError as err:
+    print("Insert failed:", err)
+
+saved = con.execute("SELECT COUNT(*) FROM journal_header WHERE entry_id = 900001").fetchone()[0]
+print("Headers saved for entry 900001:", saved)
+```
+
+The first two inserts worked on their own. But because the third one
+failed inside the same `with con:` block, SQLite rolled back all three.
+The database is exactly as it was before.
+
+### The database guards its own rules
+
+The constraints we wrote in the schema work even when someone skips our
+Python code, for example with a quick script or a database tool. Let's
+try a few more bad inserts.
+
+```{python}
+attempts = {
+    "negative debit":     "INSERT INTO journal_line VALUES (1, 99, '6200', NULL, NULL, -500, 0, '')",
+    "unknown type":       "INSERT INTO account VALUES ('7000', 'Other income', 'income', 1)",
+    "duplicate account":  "INSERT INTO account VALUES ('6200', 'Utilities again', 'expense', 1)",
+    "period not defined": "INSERT INTO journal_header VALUES (900002, '2026-03-03', '2026-03', "
+                          "'Too early', 'GL', '', 'posted')",
+}
+for name, sql in attempts.items():
+    try:
+        with con:
+            con.execute(sql)
+    except sqlite3.IntegrityError as err:
+        print(f"{name:<20} -> {err}")
+```
+
+Each rule gives a clear error, and nothing is saved. Notice what the
+database does **not** check: that each entry's debits equal its
+credits. A CHECK constraint can only look at one row at a time, and the
+balance rule needs all the lines of an entry. That rule stays in
+`Ledger.post()`, at the door, as we said in @sec-ch08. Large ERPs work
+the same way. The posting program checks the balance, and the database
+checks the simple rules.
+
+We can still *ask* the database whether any entry is out of balance.
+This is a good query to run on any ledger you receive:
+
+```{python}
+import pandas as pd
+
+pd.read_sql("""
+    SELECT entry_id, SUM(debit_cents) - SUM(credit_cents) AS diff_cents
+    FROM journal_line
+    GROUP BY entry_id
+    HAVING SUM(debit_cents) <> SUM(credit_cents)
+""", con)
+```
+
+An empty table is the answer we want.
+
+## The data survives a restart
+
+Now the main reason for this chapter. We close the connection, as if
+the program stopped. Then we open the file again and load the ledger
+back into Python with `load_ledger()`.
+
+```{python}
+from erp_gl.store import load_ledger
+
+con.close()                       # the "restart"
+
+con = connect(db_path)            # open the same file again
+loaded = load_ledger(con)
+
+print("Entries before:", f"{len(gl.entries):,}", "| after:", f"{len(loaded.entries):,}")
+print("Cash before:   ", f"{gl.balance('1000'):,}")
+print("Cash after:    ", f"{loaded.balance('1000'):,}")
+```
+
+`load_ledger()` reads the tables in order: accounts first, then each
+header with its lines, sorted by `line_no`. It turns cents back into
+`Decimal` dollars and builds the same `JournalEntry` objects we had
+before. The ledger is the same, line for line.
+
+## Asking questions with SQL
+
+Now the fun part. With the data in SQL, we can answer business
+questions with one query each. The function `pandas.read_sql` runs a
+query and returns the result as a DataFrame, ready for tables and
+charts.
+
+### The trial balance in SQL
+
+A **trial balance** lists every account with its total debit or credit
+balance. We met it as `Ledger.trial_balance()`. Here it is as one SQL
+query.
+
+```{python}
+tb_sql = pd.read_sql("""
+    SELECT a.number AS account, a.name, a.type,
+           SUM(l.debit_cents) - SUM(l.credit_cents) AS net_cents
+    FROM journal_line AS l
+    JOIN account AS a ON a.number = l.account
+    GROUP BY a.number, a.name, a.type
+    HAVING net_cents <> 0
+    ORDER BY a.number
+""", con)
+
+tb_sql["debit"] = tb_sql.net_cents.clip(lower=0) / 100
+tb_sql["credit"] = (-tb_sql.net_cents).clip(lower=0) / 100
+tb_sql.drop(columns="net_cents").head(8).style.format({"debit": "{:,.2f}", "credit": "{:,.2f}"})
+```
+
+Reading the query from the inside out:
+
+- `JOIN account` adds the account name and type to each line.
+- `GROUP BY` makes one group per account.
+- `SUM(debit) - SUM(credit)` is the signed balance from @sec-ch08.
+- `HAVING` removes accounts with a zero balance, like the sales tax
+  account after the tax is paid.
+
+Then pandas splits the signed number into a debit column and a credit
+column. Do the totals match?
+
+```{python}
+print(f"Total debits:  {tb_sql.debit.sum():>16,.2f}")
+print(f"Total credits: {tb_sql.credit.sum():>16,.2f}")
+```
+
+They do. Now let's compare the SQL result with the Python result, row
+by row. We compare in cents, so float rounding cannot fool us.
+
+```{python}
+tb_py = gl.trial_balance()
+both = tb_py.merge(tb_sql, on="account", suffixes=("_py", "_sql"))
+
+same_debit = (both.debit_py * 100).round() == (both.debit_sql * 100).round()
+same_credit = (both.credit_py * 100).round() == (both.credit_sql * 100).round()
+print("Accounts in Python:", len(tb_py), "| in SQL:", len(tb_sql))
+print("Every row matches:", bool((same_debit & same_credit).all()))
+```
+
+Two different paths, the same answer. This kind of check is called a
+**reconciliation**, and finance teams do it all the time: two reports
+from two systems should agree, and if they do not, someone finds out
+why.
+
+### Monthly revenue
+
+Revenue accounts have a credit normal balance, so revenue is credits
+minus debits. We join the header to get the period.
+
+```{python}
+revenue = pd.read_sql("""
+    SELECT h.period, a.name AS account,
+           SUM(l.credit_cents - l.debit_cents) / 100.0 AS revenue
+    FROM journal_line AS l
+    JOIN journal_header AS h ON h.entry_id = l.entry_id
+    JOIN account AS a ON a.number = l.account
+    WHERE a.type = 'revenue'
+    GROUP BY h.period, a.name
+""", con)
+
+monthly_rev = revenue.pivot(index="period", columns="account", values="revenue")
+monthly_rev.style.format("{:,.0f}")
+```
+
+Cafe sales are the biggest line every month and peak in winter.
+Online sales grow slowly through the year, with some ups and downs. Both patterns come from the
+way the sample data was built, and they match what you would expect
+from a real coffee business.
+
+### Top expenses
+
+Which costs matter most? Expenses have a debit normal balance, so the
+expense is debits minus credits.
+
+```{python}
+pd.read_sql("""
+    SELECT a.number AS account, a.name,
+           SUM(l.debit_cents - l.credit_cents) / 100.0 AS total
+    FROM journal_line AS l
+    JOIN account AS a ON a.number = l.account
+    WHERE a.type = 'expense'
+    GROUP BY a.number, a.name
+    ORDER BY total DESC
+    LIMIT 5
+""", con).style.format({"total": "{:,.2f}"})
+```
+
+Salaries and the cost of the coffee itself are by far the largest
+costs. This is typical for a cafe business: people and product.
+
+### Expenses by department
+
+In @sec-ch05 we added departments to journal lines. Here is why. The
+same question, split by department:
+
+```{python}
+dept = pd.read_sql("""
+    SELECT COALESCE(l.department, '(none)') AS department,
+           SUM(CASE WHEN a.number = '6000' THEN l.debit_cents - l.credit_cents ELSE 0 END) / 100.0 AS salaries,
+           SUM(l.debit_cents - l.credit_cents) / 100.0 AS all_expenses
+    FROM journal_line AS l
+    JOIN account AS a ON a.number = l.account
+    WHERE a.type = 'expense'
+    GROUP BY department
+    ORDER BY all_expenses DESC
+""", con)
+dept.style.format({"salaries": "{:,.0f}", "all_expenses": "{:,.0f}"})
+```
+
+Two SQL words are new here. `COALESCE(x, '(none)')` gives `x`, or
+`'(none)'` when `x` is empty. `CASE WHEN ... END` picks a value only
+for the rows that match, so the `salaries` column adds up only account
+6000. The `(none)` row is the loan interest, which Riverbend does not
+assign to a department.
+
+The Cafes department (D200) carries the largest cost. It has the most
+staff and it carries the cost of every coffee sold in the cafes.
+
+### A chart from SQL
+
+Finally, let's draw monthly expenses by account straight from a query.
+
+```{python}
+#| label: fig-monthly-expenses-sql
+#| fig-cap: "Monthly expenses by account, read from the SQLite database with one SQL query (sample data)."
+import matplotlib.pyplot as plt
+
+exp = pd.read_sql("""
+    SELECT h.period, a.name AS account,
+           SUM(l.debit_cents - l.credit_cents) / 100.0 AS amount
+    FROM journal_line AS l
+    JOIN journal_header AS h ON h.entry_id = l.entry_id
+    JOIN account AS a ON a.number = l.account
+    WHERE a.type = 'expense'
+    GROUP BY h.period, a.name
+""", con).pivot(index="period", columns="account", values="amount")
+
+exp = exp[exp.sum().sort_values(ascending=False).index]     # biggest at the bottom
+ax = exp.plot(kind="bar", stacked=True, figsize=(8, 4.5), colormap="tab10", width=0.8)
+ax.set_xlabel("Month")
+ax.set_ylabel("Expenses (USD)")
+ax.set_title("Riverbend monthly expenses by account")
+ax.yaxis.set_major_formatter(lambda v, _: f"${v/1000:,.0f}k")
+ax.legend(fontsize=8, bbox_to_anchor=(1.01, 1), loc="upper left")
+plt.xticks(rotation=45)
+plt.tight_layout()
+plt.show()
+```
+
+The stack is fairly flat. Salaries and rent are almost fixed. The cost
+of goods sold moves with sales, so it rises a little in the winter
+months and in months with 31 days. Utilities go up in winter and in the
+hottest summer months. When a bar suddenly jumps, that is where an
+analyst starts asking questions.
+
+::: {.callout-tip title="In the real world"}
+In a large ERP you rarely query the raw line table for monthly reports.
+It is too big. ERPs keep a summary table with one row per account, per
+period, per department, often called the **ledger balance** table
+(@sec-ch07). Reports read the summary. Drill-down reads the lines. In
+SQLite, with a few thousand lines, we can afford to read the lines
+directly. In chapter 12, with Postgres and more data, we will build the
+summary.
+:::
+
+## Cleaning up
+
+We close the connection and delete the temporary folder, so the
+chapter leaves nothing behind.
+
+```{python}
+con.close()
+workdir.cleanup()
+print("Database file still exists:", db_path.exists())
+```
+
+::: {.callout-warning title="Common mistakes"}
+- **Forgetting `PRAGMA foreign_keys = ON`.** SQLite then accepts lines
+  for accounts that do not exist. Our `connect()` turns it on for you.
+- **Building SQL with f-strings and user values.** Use `?` marks and
+  pass the values separately.
+- **Storing money as REAL.** You get the same float problems as in
+  Python. Use whole cents (or `NUMERIC` in Postgres).
+- **Saving entries one by one without a transaction.** A crash in the
+  middle leaves half an entry in the database.
+:::
+
+## Summary
+
+- A database keeps the ledger safe on disk, lets many users work at
+  once, and answers questions with SQL.
+- **SQLite** is a full SQL database in one file. It comes with Python.
+- Our ledger uses four tables: `account`, `fiscal_period`,
+  `journal_header` and `journal_line`.
+- **Primary keys** stop duplicates. **Foreign keys** stop lines that
+  point to accounts, headers or periods that do not exist. **CHECK
+  constraints** stop values that break simple rules.
+- We store money as whole cents: $\text{cents} = 100 \times
+  \text{amount}$.
+- A **transaction** saves all of an entry or nothing.
+- `pandas.read_sql` turns any SQL query into a DataFrame. The SQL trial
+  balance matches `Ledger.trial_balance()` exactly.
+
+## Try it yourself
+
+1. Add a rule to `journal_line` that a line cannot have both a debit
+   and a credit: `CHECK (debit_cents = 0 OR credit_cents = 0)`. Copy
+   `SCHEMA`, change it, create a new in-memory database with
+   `sqlite3.connect(":memory:")`, and try a bad insert.
+2. Write a SQL query for monthly cafe sales per location (`SEA`, `PDX`,
+   `DEN`, `AUS`). Which cafe sells the most? Draw it as a line chart.
+3. Write a query that finds the five largest single journal lines of
+   the year. Which module created them?
+4. Use a real file path instead of the temporary folder. Save the
+   ledger, close Python completely, start it again, and load it. Then
+   open the file in a free tool such as DB Browser for SQLite and look
+   at the tables.
+
+## Words to remember
+
+| Word | Meaning |
+|------|---------|
+| Database | A program that keeps data safely on disk and lets many users read and write it |
+| SQL | The language used to create, change and query tables in a database |
+| SQLite | A full SQL database stored in one file, included with Python |
+| Table | A set of rows with the same columns, like one sheet in a spreadsheet |
+| Primary key | The column or columns that name one row; no duplicates allowed |
+| Composite key | A primary key made of more than one column |
+| Foreign key | A column whose value must exist as a primary key in another table |
+| CHECK constraint | A rule the database tests on every row it saves |
+| Transaction | A group of changes saved together, all or nothing |
+| Commit | Saving all changes of a transaction |
+| Rollback | Undoing all changes of a failed transaction |
+| SQL injection | An attack where a value contains SQL code; stopped by using `?` marks |
+| Reconciliation | Checking that two reports or systems give the same numbers |

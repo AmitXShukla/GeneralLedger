@@ -1,0 +1,673 @@
+# Taylor series and Fourier transforms {#sec-ch34}
+
+**In this chapter**
+
+- What a Taylor series is: how to copy a curve near one point with a simple polynomial.
+- Why the "rule of 72" for doubling money works, explained as a Taylor approximation.
+- The idea behind Fourier analysis: any repeating pattern is a sum of waves.
+- How to use the discrete Fourier transform (numpy.fft) to find the weekly and yearly rhythm in Riverbend's daily cafe sales.
+- How to rebuild a clean version of the sales from its strongest waves.
+
+## Two shortcuts from the finance team
+
+Two questions came to Riverbend's finance team in the same week.
+
+The first came from the owner. "The bank offers 8% a year on a deposit.
+How long until our money doubles?" The controller answered in two
+seconds: "About nine years. Divide 72 by the rate." Nobody opened a
+spreadsheet. The answer was almost exactly right. Why does this
+shortcut work?
+
+The second came from the operations manager. "Our daily cafe sales
+jump around a lot. Is there a pattern in all that noise, or is it
+random?" Looking at a year of numbers, you can guess that weekends are
+busier. But how much busier? Is there a monthly pattern too? A yearly
+one?
+
+Both questions have the same kind of answer. In both cases we take
+something complicated and write it as a **sum of simple pieces**:
+
+- A **Taylor series** writes a curve as a sum of simple powers:
+  a number, plus a straight line, plus a parabola, and so on.
+- A **Fourier transform** writes a pattern over time as a sum of simple
+  waves: a slow yearly wave, a faster weekly wave, and so on.
+
+Once we have the pieces, we can keep the big ones and drop the small
+ones. That gives us a shortcut (the rule of 72) or a clean picture of the
+pattern (weekly and yearly rhythms).
+
+```{mermaid}
+%%| label: fig-sum-of-pieces
+%%| fig-cap: "The common idea of this chapter. A Taylor series breaks a curve into powers. A Fourier transform breaks a pattern over time into waves. In both, we keep the biggest pieces."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    CURVE["A curve<br/>growth of a deposit"] --> T["Taylor series"]
+    T --> T1["number + line + parabola + ..."]
+    SERIES["A pattern over time<br/>daily cafe sales"] --> FT["Fourier transform"]
+    FT --> F1["yearly wave + weekly wave + ..."]
+    T1 --> KEEP["Keep the biggest pieces"]
+    F1 --> KEEP
+    KEEP --> USE["Shortcut rules<br/>clean signals<br/>forecasts in Part 5"]
+```
+
+## Taylor series: copying a curve with polynomials
+
+### The idea
+
+In @sec-ch33 we learned that the tangent line touches a curve at one
+point and has the same slope there. Near that point, the tangent line is
+a good copy of the curve. A little further away, the curve bends and the
+straight line falls behind.
+
+The fix is to add a parabola that copies the bending (the second
+derivative). Then add a cubic that copies how the bending changes (the
+third derivative). Each new piece makes the copy good over a wider range.
+This sum of pieces is the **Taylor series**, named after the English
+mathematician Brook Taylor.
+
+In symbols, a Taylor series of a function $f$ around the point $a$ is:
+
+$$
+f(x) \approx f(a) + f'(a)\,(x-a) + \frac{f''(a)}{2!}\,(x-a)^2 + \frac{f'''(a)}{3!}\,(x-a)^3 + \cdots
+= \sum_{n=0}^{\infty} \frac{f^{(n)}(a)}{n!}\,(x-a)^n
+$$
+
+- $a$ is the point where we copy the curve. We know everything about $f$ there.
+- $x$ is the point where we want an answer, not far from $a$.
+- $f^{(n)}(a)$ is the $n$-th derivative of $f$ at $a$. $f^{(0)}$ is $f$ itself.
+- $n!$ ("n factorial") is $1 \times 2 \times \cdots \times n$, with $0! = 1$.
+  It grows very fast, so later pieces get small quickly.
+- $\sum_{n=0}^{\infty}$ means "add up the pieces for $n = 0, 1, 2, \ldots$".
+- The **order** of an approximation is the highest power we keep.
+  Order 1 is the tangent line. Order 2 adds the parabola.
+
+### Growth of a deposit
+
+My old Julia book compared deposits: a "buddy deposit" with simple
+interest and a certificate of deposit (CD) with compound interest. Its
+example was $\$100,000$ at $3.875\%$ for $7.5$ years, compounded daily,
+which grows to $\$133,724.24$. If we compound more and more often, the
+balance gets closer to **continuous compounding**:
+
+$$
+A = P \left(1 + \frac{r}{n}\right)^{n t} \;\longrightarrow\; A = P\,e^{r t} \quad \text{as } n \to \infty
+$$
+
+- $P$ is the deposit, $r$ the yearly rate as a decimal, $t$ the years.
+- $n$ is how many times a year interest is added (1 yearly, 12 monthly, 365 daily).
+- $e^{rt}$ is the growth factor of continuous compounding.
+
+```{python}
+import math
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import sympy as sp
+
+COFFEE, CREMA, TEAL, ORANGE, BLUE = "#6f4e37", "#c8a27c", "#3b7d6e", "#f47230", "#257de0"
+
+P, rate, years = 100_000, 0.03875, 7.5
+rows = [{"compounding": name, "balance": P * (1 + rate / n) ** (n * years)}
+        for name, n in [("yearly", 1), ("quarterly", 4), ("monthly", 12), ("daily", 365)]]
+rows.append({"compounding": "continuous", "balance": P * math.exp(rate * years)})
+pd.DataFrame(rows).style.format({"balance": "${:,.2f}"}).hide(axis="index")
+```
+
+Daily and continuous compounding differ by about two dollars on
+$\$133,000$. So $e^{rt}$ is the natural function for growth, and it is
+a perfect first example for Taylor series.
+
+Every derivative of $e^x$ is $e^x$ again, and $e^0 = 1$. So around
+$a = 0$ every derivative is 1, and the Taylor series is very simple:
+
+$$
+e^{x} = 1 + x + \frac{x^2}{2} + \frac{x^3}{6} + \frac{x^4}{24} + \cdots
+$$
+
+Here $x = r\,t$, the rate times the years. For our CD,
+$x = 0.03875 \times 7.5 = 0.29$. In plain Python, with no library:
+
+```{python}
+def taylor_exp(x, order):
+    """e^x from its Taylor series around 0, keeping powers up to `order`."""
+    return sum(x ** n / math.factorial(n) for n in range(order + 1))
+
+x = rate * years
+for order in range(5):
+    approx = P * taylor_exp(x, order)
+    print(f"order {order}: ${approx:12,.2f}   error ${P * math.exp(x) - approx:10,.2f}")
+print(f"math.exp:  ${P * math.exp(x):12,.2f}")
+```
+
+Order 0 is just "no growth". Order 1 is simple interest, $P(1 + rt)$.
+Its answer, $\$129,062.50$, is exactly the old book's buddy deposit
+figure for the same money, rate and time. So **simple interest is the first-order
+Taylor approximation of compound interest**. Order 2 adds "interest on
+the interest" and the error drops from thousands of dollars to about
+$\$400$. By order 4 the error is a couple of dollars.
+
+sympy can write the series for us, for any function:
+
+```{python}
+z = sp.symbols("x")
+print(sp.series(sp.exp(z), z, 0, 5))
+taylor3 = sp.series(sp.exp(z), z, 0, 4).removeO()
+print("order 3 at x = 0.29:", float(taylor3.subs(z, x)), "| plain Python:", taylor_exp(x, 3))
+```
+
+The `O(x**5)` at the end means "plus pieces of power 5 and higher that
+we did not write". `removeO()` drops it so we can compute with the rest.
+
+@fig-taylor-exp shows how each order copies the true growth curve. All
+of them agree with the curve near $x = 0$ (short times or low rates).
+Higher orders stay close for longer.
+
+```{python}
+#| label: fig-taylor-exp
+#| fig-cap: "Growth of a $100,000 deposit with continuous compounding (brown) and its Taylor approximations of order 1, 2 and 3. Here x = rate × years; x = 1.5 is, for example, 5% for 30 years. Right: the error of each approximation on a log scale."
+xs = np.linspace(0, 1.5, 200)
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10, 4))
+ax1.plot(xs, P * np.exp(xs), color=COFFEE, lw=3, label="true: P e^x")
+for order, col in [(1, CREMA), (2, ORANGE), (3, TEAL)]:
+    approx = P * np.array([taylor_exp(v, order) for v in xs])
+    ax1.plot(xs, approx, color=col, lw=2, ls="--", label=f"order {order}")
+    ax2.semilogy(xs[1:], np.abs(P * np.exp(xs[1:]) - approx[1:]), color=col, lw=2,
+                 label=f"order {order}")
+ax1.set_xlabel("x = rate × years")
+ax1.set_ylabel("Balance ($)")
+ax1.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"${v:,.0f}"))
+ax1.set_title("Taylor approximations of growth")
+ax1.legend()
+ax2.set_xlabel("x = rate × years")
+ax2.set_ylabel("Error ($, log scale)")
+ax2.set_title("Error shrinks with each extra order")
+ax2.legend()
+plt.tight_layout()
+plt.show()
+```
+
+Read the right panel from bottom to top. Near $x = 0$ all errors are
+tiny. Each extra order pushes the error curve down by a large factor.
+The error grows as we move away from the point $a = 0$. This is the
+main lesson of Taylor series: **a Taylor approximation is very good near
+its point and gets worse with distance**.
+
+### The rule of 72 is a Taylor approximation
+
+Back to the owner's question. At yearly rate $r$, with yearly
+compounding, money doubles when $(1 + r)^T = 2$. Take the natural log
+of both sides and solve for $T$:
+
+$$
+T = \frac{\ln 2}{\ln(1 + r)}
+$$
+
+- $T$ is the doubling time in years.
+- $\ln$ is the natural logarithm, the opposite of $e^x$. $\ln 2 \approx 0.6931$.
+- $r$ is the yearly rate as a decimal ($0.08$ for $8\%$).
+
+This formula is exact, but nobody can compute $\ln(1.08)$ in their head.
+Taylor can help. The series of $\ln(1 + r)$ around $r = 0$ is:
+
+$$
+\ln(1 + r) = r - \frac{r^2}{2} + \frac{r^3}{3} - \cdots
+$$
+
+Keep only the first piece, $\ln(1+r) \approx r$, and the doubling time
+becomes $T \approx 0.693 / r$. With the rate in percent, $R = 100\,r$,
+that is $T \approx 69.3 / R$: the "rule of 69.3". A better copy comes
+from the series of the whole fraction $\frac{1}{\ln(1+r)}$:
+
+$$
+T = \ln 2 \cdot \frac{1}{\ln(1 + r)} \approx \ln 2 \left( \frac{1}{r} + \frac{1}{2} - \frac{r}{12} \right)
+\approx \frac{69.3}{R} + 0.35
+$$
+
+Let sympy check both series:
+
+```{python}
+r = sp.symbols("r", positive=True)
+print("ln(1+r)      =", sp.series(sp.log(1 + r), r, 0, 4))
+print("1 / ln(1+r)  =", sp.series(1 / sp.log(1 + r), r, 0, 2))
+```
+
+The second series starts with a $\frac{1}{r}$ piece. It is not a pure
+polynomial, but the idea is the same: a few simple pieces copy a
+complicated function near $r = 0$.
+
+Now the rule of 72. At $8\%$, the Taylor version gives
+$69.3 / 8 + 0.35 = 9.01$ years, and so does $72 / 8 = 9$. The two agree
+when $0.35 \times R \approx 2.7$, that is, at rates around $8\%$. People
+picked 72 because it is close to the Taylor answer for everyday interest
+rates, and because 72 divides evenly by 2, 3, 4, 6, 8, 9 and 12. It is
+a Taylor approximation tuned for mental math.
+
+```{python}
+#| label: fig-rule-of-72
+#| fig-cap: "Years to double money at yearly rates from 1% to 20%. The exact formula (brown), the two-piece Taylor approximation 69.3/R + 0.35 (teal, almost on top of it), the rule of 72 (orange) and the one-piece rule of 69.3 (crema)."
+R = np.linspace(1, 20, 200)
+exact = np.log(2) / np.log(1 + R / 100)
+rules = {"exact ln2 / ln(1+r)": (exact, COFFEE, "-"),
+         "Taylor: 69.3/R + 0.35": (69.3 / R + 0.35, TEAL, "--"),
+         "rule of 72: 72/R": (72 / R, ORANGE, ":"),
+         "rule of 69.3: 69.3/R": (69.3 / R, CREMA, "-.")}
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10, 4))
+for name, (vals, col, ls) in rules.items():
+    ax1.plot(R, vals, color=col, ls=ls, lw=2, label=name)
+    if name != "exact ln2 / ln(1+r)":
+        ax2.plot(R, vals - exact, color=col, ls=ls, lw=2, label=name)
+ax1.set_xlabel("Yearly rate R (%)"); ax1.set_ylabel("Years to double")
+ax1.set_ylim(0, 40); ax1.set_title("Doubling time"); ax1.legend(fontsize=8)
+ax2.axhline(0, color="grey", lw=0.8)
+ax2.set_xlabel("Yearly rate R (%)"); ax2.set_ylabel("Error (years)")
+ax2.set_title("Error of each shortcut"); ax2.legend(fontsize=8)
+plt.tight_layout()
+plt.show()
+```
+
+```{python}
+for R_pct in [4, 8, 12]:
+    exact_T = math.log(2) / math.log(1 + R_pct / 100)
+    print(f"{R_pct:2d}%: exact {exact_T:6.3f} | rule of 72 {72 / R_pct:6.3f} "
+          f"| Taylor {69.3 / R_pct + 0.35:6.3f} years")
+```
+
+The two-piece Taylor rule is right to about a hundredth of a year across
+the whole range. The rule of 72 is very good between 6% and 10%, where
+most deposit and loan rates live.
+
+::: {.callout-tip title="In the real world"}
+Taylor approximations hide inside many finance tools. Bond traders use
+**duration** (a first derivative) and **convexity** (a second derivative)
+to estimate how a bond price moves when interest rates move: that is a
+second-order Taylor series. Risk teams use the same idea, called
+"delta-gamma", for options. In @sec-ch35, gradient descent trusts a
+first-order Taylor copy of the error for one small step at a time.
+:::
+
+## Fourier: any repeating pattern is a sum of waves
+
+### Waves in plain words
+
+Now the operations manager's question. Daily cafe sales go up and down
+for many reasons, but some of the movement repeats:
+
+- every week (weekends are busier),
+- every year (more hot coffee in winter).
+
+In 1807 the French mathematician Joseph Fourier showed that a repeating
+pattern can be written as a sum of simple waves. A **wave** here is a
+cosine curve with three properties:
+
+$$
+w(n) = A \cos\!\left(\frac{2\pi\, k\, n}{N} + \varphi\right)
+$$
+
+- $n$ is the day number: $0, 1, 2, \ldots, N - 1$.
+- $N$ is the number of days we have (365 for one year).
+- $A$ is the **amplitude**: how high the wave goes above its middle, in dollars.
+- $k$ is the **frequency**: how many full waves fit in the $N$ days.
+  $k = 1$ is one wave per year. $k = 52$ is one wave per week.
+- $N / k$ is the **period**: how many days one wave takes.
+- $\varphi$ (the Greek letter "phi") is the **phase**: where in its cycle the wave starts.
+
+@fig-waves-sum builds a sales-like pattern from waves, the same way
+nature (and our sample data) builds real sales.
+
+::: {.callout-note title="This is sample data"}
+The four panels below are pure sample data made with numpy and a fixed
+seed. A yearly wave of $\pm\$1,000$ mimics more hot coffee in winter. A
+weekly pattern of $+\$2,100$ on Saturday and Sunday mimics weekend
+crowds. Random noise mimics weather, events and luck. Riverbend's ledger
+data in the next section is made the same way, so real cafe data has the
+same shape.
+:::
+
+```{python}
+#| label: fig-waves-sum
+#| fig-cap: "Building a sales pattern from pieces (sample data): a yearly wave, a weekly pattern and random noise. Their sum looks like real daily sales."
+rng = np.random.default_rng(34)
+day = np.arange(365)
+yearly = 1_000 * np.cos(2 * np.pi * 1 * (day - 14) / 365)
+weekday = (pd.Timestamp("2025-01-01").dayofweek + day) % 7          # 0 = Monday
+weekly = np.where(weekday >= 5, 2_100, 0) - 600
+noise = rng.normal(0, 500, 365)
+parts = [("Yearly wave", yearly), ("Weekly pattern", weekly), ("Noise", noise),
+         ("Sum + $8,800 average", 8_800 + yearly + weekly + noise)]
+fig, axes = plt.subplots(4, 1, figsize=(8, 7), sharex=True)
+for ax, (name, values), col in zip(axes, parts, [CREMA, ORANGE, "grey", COFFEE]):
+    ax.plot(day, values, color=col, lw=1.2)
+    ax.set_title(name, fontsize=10, loc="left")
+    ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"${v:,.0f}"))
+axes[-1].set_xlabel("Day of the year")
+plt.tight_layout()
+plt.show()
+```
+
+The weekly pattern is not a smooth wave. It is flat on weekdays and
+jumps up on the weekend. Fourier's result says even this blocky shape is
+a sum of smooth waves: one with a 7-day period, plus smaller "helper"
+waves with periods of 3.5 days and 2.33 days. Those helpers are called
+**harmonics**. We will see them in the data.
+
+### The discrete Fourier transform
+
+Fourier analysis runs the building process backward. We start with the
+sum (the sales) and ask: how much of each wave is inside? The tool is
+the **discrete Fourier transform (DFT)**:
+
+$$
+X_k = \sum_{n=0}^{N-1} x_n \, e^{-2\pi i\, k\, n / N}, \qquad k = 0, 1, \ldots, N-1
+$$
+
+- $x_n$ is the sales on day $n$.
+- $X_k$ is the result for frequency $k$: how much of the wave with $k$
+  cycles in $N$ days is inside the data.
+- $i$ is the imaginary unit, $i^2 = -1$. Python writes it as `1j`.
+- $e^{-2\pi i k n / N}$ is a wave written in a compact form, explained below.
+
+This formula looks scary because of $i$. Here is the gentle version.
+**Euler's formula** says:
+
+$$
+e^{i\theta} = \cos\theta + i\,\sin\theta
+$$
+
+Think of $e^{i\theta}$ as a clock hand of length 1 that points at angle
+$\theta$. As $\theta$ grows, the hand turns around the clock. Its
+shadow on the horizontal line is the cosine wave, and its shadow on the
+vertical line is the sine wave. So $e^{-2\pi i k n / N}$ is a hand that
+turns $k$ full circles while $n$ walks through the $N$ days. Python can
+check Euler's formula for us:
+
+```{python}
+import cmath
+theta = 2 * math.pi * 52 * 3 / 365       # the weekly hand (k = 52) on day n = 3
+print("cmath.exp(i theta)   :", cmath.exp(1j * theta))
+print("cos theta + i sin theta:", complex(math.cos(theta), math.sin(theta)))
+```
+
+The DFT multiplies each day's sales by the hand's position on that day,
+and adds everything up. If the sales go up and down in step with the
+hand, the products pile up in one direction and $X_k$ is large. If
+they do not match, the products point in all directions, cancel out, and
+$X_k$ is small. In short, **$X_k$ measures how well the data matches a
+wave of frequency $k$**.
+
+From $X_k$ we read the wave's height in dollars:
+
+$$
+A_k = \frac{2\,|X_k|}{N} \quad (k \ge 1), \qquad A_0 = \frac{|X_0|}{N} = \text{the average}
+$$
+
+- $|X_k|$ is the size (length) of the complex number $X_k$.
+- The factor $2/N$ turns a sum over $N$ days back into dollars. (Half the
+  wave's strength shows up at $k$ and half at $N - k$, hence the 2.)
+
+### Riverbend's daily cafe sales
+
+We take one year of daily cafe sales from the ledger: the credits to
+account 4000 (cafe sales), added across the four cafes.
+
+::: {.callout-note title="This is sample data"}
+Riverbend Coffee Roasters is not a real company. The `erp_gl` package
+generates its 2025 ledger with numpy and Faker, using a fixed random
+seed. Each cafe's daily sales follow the same recipe as above: busier on
+Saturday and Sunday, busier in winter, plus random noise. Real point of
+sale data has the same shape, so these steps work on real data too.
+:::
+
+```{python}
+from erp_gl.sample_data import build_sample_ledger
+
+lines = build_sample_ledger().lines_frame()
+cafe_sales = (lines[lines.account == "4000"]
+              .groupby("date").credit.sum()
+              .asfreq("D"))                       # one row per calendar day
+print(f"{len(cafe_sales)} days, missing days: {cafe_sales.isna().sum()}")
+cafe_sales.head(7).map("${:,.2f}".format)
+```
+
+First, the DFT in plain Python, straight from the formula. Python has
+complex numbers built in, and `cmath.exp` works on them:
+
+```{python}
+def dft(values):
+    N = len(values)
+    return [sum(values[n] * cmath.exp(-2j * math.pi * k * n / N) for n in range(N))
+            for k in range(N)]
+
+x_n = cafe_sales.to_numpy()
+X_plain = dft(list(x_n))
+X_numpy = np.fft.fft(x_n)
+print("same as numpy.fft:", np.allclose(X_plain, X_numpy))
+print(f"average from X_0: ${abs(X_numpy[0]) / len(x_n):,.2f} | pandas mean: ${x_n.mean():,.2f}")
+```
+
+Both agree. The plain version is slow, though: it does $N \times N$
+multiplications. numpy uses the **fast Fourier transform (FFT)**, a
+clever way to compute the same numbers with about $N \log_2 N$ steps.
+For 365 days that is the difference between 133,000 and about 3,100
+steps. For a million rows of sensor or trade data, it is the difference
+between days and a second.
+
+```{python}
+import time
+t0 = time.perf_counter(); dft(list(x_n)); t1 = time.perf_counter()
+np.fft.fft(x_n); t2 = time.perf_counter()
+print(f"plain Python DFT: {1000 * (t1 - t0):8.1f} ms")
+print(f"numpy FFT:        {1000 * (t2 - t1):8.3f} ms")
+```
+
+Your timings will differ, but the FFT is always far faster.
+
+### Reading the periodogram
+
+Sales are real numbers, so the results for $k$ and $N - k$ mirror each
+other. We only need $k = 0$ to $N/2$. numpy's `rfft` ("real FFT")
+returns just that half, and `rfftfreq` gives each frequency. A chart of
+the strength of each frequency is called a **periodogram**. We draw the
+amplitude $A_k$ in dollars, so you can read each wave's height directly.
+
+```{python}
+N = len(x_n)
+X = np.fft.rfft(x_n)
+amplitude = 2 * np.abs(X) / N
+amplitude[0] = abs(X[0]) / N                      # the average
+k = np.arange(len(X))                             # cycles per year
+spectrum = pd.DataFrame({"k": k, "period_days": np.where(k > 0, N / np.maximum(k, 1), np.inf),
+                         "amplitude": amplitude})
+top = spectrum[spectrum.k > 0].nlargest(6, "amplitude")
+top.style.format({"period_days": "{:.2f}", "amplitude": "${:,.0f}"}).hide(axis="index")
+```
+
+```{python}
+#| label: fig-periodogram
+#| fig-cap: "Periodogram of Riverbend's 2025 daily cafe sales (sample data). Each bar is the height of one wave. The peaks are the yearly wave (k = 1), the weekly wave (k = 52, period 7 days) and its harmonics at 3.5 and 2.3 days."
+fig, ax = plt.subplots(figsize=(8, 4))
+ax.vlines(k[1:], 0, amplitude[1:], color=COFFEE, lw=1.2)
+labels = {1: "yearly\n365 days", 52: "weekly\n7.0 days", 104: "harmonic\n3.5 days",
+          156: "harmonic\n2.3 days"}
+for kk, text in labels.items():
+    ax.annotate(text, (kk, amplitude[kk]), textcoords="offset points", xytext=(18, 0),
+                fontsize=9, color=ORANGE, va="center")
+    ax.scatter([kk], [amplitude[kk]], color=ORANGE, zorder=3)
+ax.set_xlabel("Frequency k (cycles per year)")
+ax.set_ylabel("Wave height ($)")
+ax.set_title("Which waves are inside daily cafe sales?")
+ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"${v:,.0f}"))
+plt.show()
+```
+
+Without telling the computer anything about weeks or seasons, the
+Fourier transform found:
+
+- **A yearly wave** ($k = 1$) of about $\$1,080$. Winter days sell about
+  $\$1,000$ more than the average day, summer days about $\$1,000$ less.
+- **A weekly wave** ($k = 52$, period $365 / 52 = 7.02$ days) of about
+  $\$1,050$. The weekend effect.
+- **Harmonics** at $k = 104$ and $k = 156$. They are not new patterns.
+  They sharpen the weekly wave into the blocky "flat weekdays, high
+  weekend" shape we built in @fig-waves-sum.
+
+A year has 52 weeks and one day, so the weekly wave falls between two
+bins, and some of its strength leaks into the neighbours $k = 51$ and
+$k = 105$. This is called **leakage**. It is normal, and it is why you
+see small bars next to the big ones.
+
+Let us check the weekly finding the ordinary way, with an average by
+day of the week:
+
+```{python}
+by_weekday = cafe_sales.groupby(cafe_sales.index.day_name()).mean()
+by_weekday = by_weekday.reindex(["Monday", "Tuesday", "Wednesday", "Thursday",
+                                 "Friday", "Saturday", "Sunday"])
+by_weekday.map("${:,.0f}".format)
+```
+
+Saturday and Sunday are about $\$2,100$ above the weekdays, the same
+weekend jump we used in the sample panels. When you know the cycle
+(weeks), a group-by is enough. Fourier is the tool for when you do not
+know which cycles exist: payment runs, billing cycles, machine
+maintenance, or the cycles inside sensor data.
+
+### Rebuilding sales from the strongest waves
+
+The DFT can be undone. The **inverse DFT** adds the waves back together
+and gives the original data:
+
+$$
+x_n = \frac{1}{N} \sum_{k=0}^{N-1} X_k \, e^{+2\pi i\, k\, n / N}
+$$
+
+The symbols are the same as before. The only changes are the plus sign
+in the exponent (the clock hands turn the other way) and the $\frac{1}{N}$
+in front.
+
+The useful trick: set the small $X_k$ to zero before going back. What is
+left is a clean version of the data built from only the waves we kept.
+Two common choices:
+
+- A **low-pass filter** keeps only the slow waves (small $k$). It shows
+  the season and removes weekly ups and downs.
+- Keeping the **strongest waves** keeps whatever patterns are big,
+  slow or fast, and drops the noise.
+
+```{python}
+def rebuild(X, keep):
+    """Inverse FFT using only the frequencies in `keep` (plus the average)."""
+    kept = np.zeros_like(X)
+    kept[0] = X[0]
+    kept[keep] = X[keep]
+    return np.fft.irfft(kept, n=N)
+
+def share_explained(rebuilt):
+    return 1 - np.var(x_n - rebuilt) / np.var(x_n)
+
+low_pass = rebuild(X, np.arange(1, 5))                       # k = 1..4: slow waves only
+strongest = rebuild(X, top.k.to_numpy())                     # the 6 strongest waves
+for name, rebuilt in [("low-pass, k = 1..4", low_pass), ("6 strongest waves", strongest)]:
+    print(f"{name:20s} explains {share_explained(rebuilt):.0%} of the day-to-day variation")
+```
+
+```{python}
+#| label: fig-fourier-rebuild
+#| fig-cap: "Riverbend's daily cafe sales (grey, sample data) rebuilt from a few waves. Top: a low-pass filter keeps only the slow yearly movement. Bottom: the six strongest waves, zoomed in on January to March, follow the weekly rhythm closely."
+dates = cafe_sales.index
+fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(8, 6.5))
+ax1.plot(dates, x_n, color="grey", lw=0.8, alpha=0.7, label="actual")
+ax1.plot(dates, low_pass, color=COFFEE, lw=2.5, label="low-pass (k = 1 to 4)")
+ax1.set_title("The season: slow waves only", loc="left", fontsize=10)
+first_q = dates < "2025-04-01"
+ax2.plot(dates[first_q], x_n[first_q], color="grey", lw=1, marker="o", ms=2.5, label="actual")
+ax2.plot(dates[first_q], strongest[first_q], color=ORANGE, lw=2, label="6 strongest waves")
+ax2.set_title("The week: strongest waves, January to March", loc="left", fontsize=10)
+for ax in (ax1, ax2):
+    ax.set_ylabel("Daily cafe sales ($)")
+    ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"${v:,.0f}"))
+    ax.legend(loc="upper right", fontsize=8)
+plt.tight_layout()
+plt.show()
+```
+
+The low-pass line is the season on its own, the yearly wave from the
+periodogram. The six strongest waves capture the season *and* the week
+and explain most of the day-to-day movement. What is left over is mostly
+noise, the part no pattern can predict.
+
+This split, **pattern plus noise**, is the starting point of time series
+forecasting. To forecast next month, we extend the waves into the
+future and add a trend. In Part 5 (@sec-ch36) we build forecasts for
+Riverbend's sales this way, and in @sec-ch37 we use what is left over,
+the noise, to spot unusual days.
+
+::: {.callout-warning title="Common mistakes"}
+- **Gaps in the dates.** The DFT assumes one value per equal time step.
+  If a cafe is closed on a holiday and the day is missing, the waves
+  shift. Use `asfreq("D")` and fill gaps (for example with zero sales)
+  before the FFT.
+- **A strong trend.** Online sales grow all year. A growing line looks
+  to the DFT like a mix of many slow waves. Remove the trend first (for
+  example, subtract a fitted straight line) and then look for cycles.
+- **Reading frequency as period.** $k$ counts cycles per $N$ days. The
+  period in days is $N / k$. A peak at $k = 52$ means "every 7 days",
+  not "every 52 days".
+- **Trusting Taylor far from its point.** A Taylor copy around $r = 0$
+  is great for 8% and poor for 80%. Check the error before you use a
+  shortcut outside its comfort zone.
+:::
+
+## Summary
+
+- A **Taylor series** copies a smooth function near one point with a sum
+  of powers. The coefficients come from the derivatives at that point.
+  The copy is best near the point and improves with each extra order.
+- Simple interest is the first-order Taylor copy of compound interest.
+  The **rule of 72** is a tuned version of the Taylor approximation
+  $T \approx 69.3/R + 0.35$.
+- A **Fourier transform** writes a pattern over time as a sum of waves,
+  each with an amplitude, a frequency and a phase.
+- The **DFT** measures how well the data matches each wave. numpy's
+  **FFT** computes it quickly. A **periodogram** shows the strength of
+  each frequency.
+- In Riverbend's cafe sales, the FFT finds a yearly wave, a weekly wave
+  and the weekly wave's harmonics without being told about weeks.
+- Keeping only the strongest waves and running the inverse FFT gives a
+  clean pattern. The rest is noise. Forecasting in Part 5 starts here.
+
+## Try it yourself
+
+1. Write `taylor_log(r, order)` for $\ln(1 + r)$ in plain Python and
+   compare it with `math.log(1 + r)` at $r = 0.08$ and $r = 0.8$. How
+   many orders do you need at each rate for an error below $0.001$?
+2. Find the "rule of N" that is exactly right at 5%. Is it closer to 70
+   or to 72? Use the Taylor formula and then the exact formula.
+3. Run the FFT on daily *online* sales (account 4200). Do you still see
+   a weekly peak? Remove the trend first with
+   `np.polyfit(np.arange(N), y, 1)` and compare the periodograms.
+4. Build a daily series of payroll cash (credits to account 1010, with
+   zero on days with no payroll) and run the FFT. Which period does the
+   biggest peak show, and why?
+
+## Words to remember
+
+| Word | Meaning |
+|------|---------|
+| Taylor series | A sum of powers that copies a function near one point |
+| Order (of an approximation) | The highest power kept in a Taylor approximation |
+| Factorial ($n!$) | $1 \times 2 \times \cdots \times n$; $0! = 1$ |
+| Continuous compounding | Interest added all the time; growth factor $e^{rt}$ |
+| Rule of 72 | Years to double money is about 72 divided by the rate in percent |
+| Wave | A repeating cosine curve with an amplitude, a frequency and a phase |
+| Amplitude | How high a wave goes above its middle |
+| Frequency | How many full waves fit in the data's time span |
+| Period | How long one full wave takes |
+| Phase | Where in its cycle a wave starts |
+| Harmonic | A helper wave at two, three or more times a base frequency |
+| Discrete Fourier transform (DFT) | Measures how much of each wave is inside a series |
+| Fast Fourier transform (FFT) | A fast way to compute the DFT |
+| Euler's formula | $e^{i\theta} = \cos\theta + i\sin\theta$, a turning clock hand |
+| Periodogram | A chart of the strength of each frequency |
+| Leakage | Strength that spills into neighbour frequencies when a cycle does not fit the data length exactly |
+| Low-pass filter | Keeps slow waves and removes fast ones |
+| Inverse DFT | Adds the waves back together to rebuild the data |

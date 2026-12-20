@@ -1,0 +1,1080 @@
+# ELT vs ETL {#sec-ch14}
+
+**In this chapter**
+
+- What extract, transform and load mean, and the two ways to order them: ETL and ELT.
+- Staging tables, and why we often keep a raw copy of the data.
+- Incremental loads with a watermark, and how to make a rerun safe.
+- A tiny ELT pipeline written in SQL, on SQLite or Postgres.
+- Three real sources: a web page, SEC filings (XBRL company facts) and
+  vendor names from two systems, matched with fuzzy matching.
+
+## One dashboard, five sources
+
+Riverbend's chief financial officer (CFO) wants one dashboard. It
+should show cafe sales from the registers, the ledger, the company card
+spend, and how Riverbend compares with Cascade Bean Co., the listed
+coffee chain we met in @sec-ch02. The CFO also wants one clean list of
+suppliers, because the purchasing system and the payables system spell
+the same supplier in different ways.
+
+Every one of these sources is in a different place and a different
+shape. Somebody must take the data out, fix it and put it in one place
+where the dashboard can read it. In data teams, this work has a short
+name: **ETL** or **ELT**.
+
+The ETL versus ELT debate can feel like the old arguments about
+editors or operating systems. People have strong opinions. In the end,
+both lead to the same place. I like to say that data is like a mineral.
+If you handle it with care, clean it and keep it in a safe place, it
+becomes more valuable over time, like gold. ETL and ELT are two ways to
+do that handling.
+
+## Extract, transform, load
+
+The three letters stand for three steps:
+
+| Step | Plain meaning | Riverbend example |
+|------|---------------|-------------------|
+| **Extract** | Take data out of a source system | Read today's sales file from the cafe registers |
+| **Transform** | Clean it, change its shape, join it with other data | Fix store codes, turn `"$3,992.50"` into cents, drop test sales |
+| **Load** | Write it into the place where people will use it | Insert the clean rows into a `pos_sales` table |
+
+In @sec-ch13 we did all three for single files. This chapter is about
+doing them every day, for many sources, without mistakes and without
+duplicates.
+
+### Two orders: ETL and ELT
+
+The steps are the same. The order is different.
+
+```{mermaid}
+%%| label: fig-etl-vs-elt
+%%| fig-cap: "ETL cleans the data before it reaches the warehouse. ELT loads the raw data first and cleans it later, with SQL, inside the database."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    subgraph ETL["ETL: transform, then load"]
+        direction TB
+        S1[(Source<br/>systems)] --> E1[Extract]
+        E1 --> T1[Transform<br/>on an ETL server]
+        T1 --> L1[Load]
+        L1 --> W1[(Data warehouse<br/>clean tables only)]
+    end
+    subgraph ELT["ELT: load, then transform"]
+        direction TB
+        S2[(Source<br/>systems)] --> E2[Extract]
+        E2 --> L2[Load raw]
+        L2 --> R2[(Staging area or<br/>data lake: raw copy)]
+        R2 --> T2[Transform<br/>with SQL in the database]
+        T2 --> W2[(Clean tables)]
+    end
+```
+
+**ETL** (extract, transform, load) is the classic way. A separate
+program, often on its own server, cleans the data and then loads only
+the clean result into a **data warehouse**. A data warehouse is a
+database built for reporting, with clean, well-designed tables. Tools
+such as Informatica and Oracle Data Integrator work this way, and many
+PeopleSoft and SAP reporting projects were built like this.
+
+**ELT** (extract, load, transform) is the newer way. We load the raw
+data first, as it is, into a **staging area** or a **data lake**. A
+data lake is a large store that keeps raw data of any shape: tables,
+CSV files, JSON, even PDFs. Then we transform it with SQL, inside the
+database. Modern cloud warehouses are fast enough to make this cheap.
+
+| Question | ETL | ELT |
+|----------|-----|-----|
+| Where does cleaning happen? | In a program, before loading | In the database, after loading |
+| Is the raw data kept? | Usually not | Yes, in staging or the lake |
+| A cleaning rule was wrong. Can we redo it? | Extract again from the source | Run the SQL again on the raw copy |
+| Language for transforms | Python, Java, a GUI tool | Mostly SQL |
+| Good fit | Small, well-known sources; strict rules on what is stored | Many sources; questions that change; cheap storage |
+
+In practice, real companies use both. The general ledger feed into
+a finance warehouse is often ETL, because the rules are strict and
+well known. Everything around it, like web data, logs and spreadsheets,
+tends to be ELT.
+
+## Staging: to stage or not to stage
+
+A **staging table** is a table that holds raw data exactly as it
+arrived, before any cleaning. All its columns are usually text, so that
+nothing is lost or changed on the way in.
+
+Keeping a raw copy has real benefits:
+
+- If a cleaning rule was wrong, we fix the rule and run it again. We do
+  not need to ask the source system for the data again, which may be
+  impossible months later.
+- An auditor can see exactly what we received.
+- Storage is cheaper than computing. It costs less to store a copy of a
+  company's annual report PDF than to run an AI model on it every time
+  we need one number.
+
+It also has costs. Raw copies grow, and they collect junk that nobody
+cleans. A good habit is to keep the raw copy for a fixed time (for
+example 13 months, to cover one year-end) and then delete it.
+
+## Incremental loads and the watermark
+
+The first load of a table is a **full load**: we copy everything. After
+that, copying everything every day is slow and wasteful. Riverbend's
+registers create hundreds of rows a month. A large retailer creates
+millions per day.
+
+So we do **incremental loads**: each run loads only the rows that are
+new since the last run. To know what "new" means, we store a
+**watermark**: the highest value we have loaded so far. It can be the
+last loaded id or the last loaded date and time.
+
+```{mermaid}
+%%| label: fig-watermark
+%%| fig-cap: "An incremental load. We read the watermark, load only newer rows that are not already there, then move the watermark forward. All of it happens in one transaction."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    W[(etl_watermark<br/>last_value)] -->|read| Q[Rows in staging<br/>with id above watermark]
+    Q --> D{Already in the<br/>clean table?}
+    D -- no --> I[Insert]
+    D -- yes --> S[Skip]
+    I --> U[Move watermark to<br/>the highest id loaded]
+    U --> W
+```
+
+In SQL, an id watermark becomes a simple filter. When we **pull** data
+from a source database ourselves, we put it in the extract query:
+
+```sql
+SELECT * FROM source_pos_sales
+WHERE sale_id > :last_loaded_id;          -- id watermark
+
+SELECT * FROM source_vouchers
+WHERE last_update_dttm > :last_run_dttm;  -- date watermark (change data capture)
+```
+
+Finding only the changed rows is called **change data capture (CDC)**.
+The date version has a trap. Rows can be updated with the same time
+stamp as the last row you loaded. Many teams use `>=` instead of `>` and
+remove the duplicates afterwards.
+
+### Idempotent reruns
+
+Things go wrong. A job fails halfway and someone restarts it. A file is
+sent twice. A system resends the last three days "to be safe". Our load
+must survive all of this.
+
+A load is **idempotent** if running it twice gives the same result as
+running it once. We saw a small example in @sec-ch13. In this chapter
+we use two guards together:
+
+1. The **watermark** skips rows we have already loaded.
+2. A **NOT EXISTS** check against the primary key skips any row that is
+   already in the clean table, even if the watermark is wrong.
+
+## A tiny ELT pipeline in SQL
+
+Let's build it. The cafe registers send a sales file every few days.
+Each row is one register close: one cafe, one day, one **tender type**
+(how the customer paid: card or cash).
+
+First, the database. As in @sec-ch12, we read the URL from the
+environment, so the same code runs on SQLite and on Postgres. We also
+save the sample ledger, because at the end we will check our clean
+table against it.
+
+```{python}
+import os, tempfile
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+from erp_gl.sample_data import build_sample_ledger
+from erp_gl.db import get_engine, create_schema, save_ledger
+
+workdir = tempfile.mkdtemp()
+url = os.environ.get("GL_DATABASE_URL", f"sqlite:///{workdir}/riverbend.db")
+engine = get_engine(url)
+create_schema(engine, drop_first=True)
+gl = build_sample_ledger()
+with Session(engine) as session:
+    save_ledger(gl, session)
+print("Database used:", engine.dialect.name)
+```
+
+### The raw register file
+
+::: {.callout-note title="This is sample data"}
+The register file is made up. We build it from the sample ledger's
+March 2025 cafe sales (account 4000 and sales tax 2200), and split each
+day into card and cash with numpy (fixed seed, 80 to 90 percent card, as
+in most cafes today). Then we make it messy the way real register
+exports are: store codes in mixed case with spaces, amounts with `$`
+and commas, voided closes, two rows from a training register (store
+`TST`), and a few rows sent twice.
+:::
+
+```{python}
+rng = np.random.default_rng(14)
+lines = gl.lines_frame()
+pos = lines[(lines.source == "POS") & (lines.period == "2025-03")]
+daily = (pos.pivot_table(index=["date", "location"], columns="account",
+                         values="credit", aggfunc="sum")
+            .rename(columns={"4000": "gross", "2200": "tax"}).reset_index())
+
+rows = []
+for r in daily.itertuples(index=False):
+    gross, tax, share = round(r.gross * 100), round(r.tax * 100), rng.uniform(0.80, 0.90)
+    for tender, g, t in [("CARD", round(gross * share), round(tax * share)),
+                         ("CASH", gross - round(gross * share), tax - round(tax * share))]:
+        rows.append(dict(business_date=r.date, store=r.location, tender=tender,
+                         gross=g, tax=t, status="OK"))
+for d in pd.to_datetime(["2025-03-07", "2025-03-19", "2025-03-27"]):
+    rows.append(dict(business_date=d, store="DEN", tender="CARD", gross=4_250, tax=340,
+                     status="VOID"))
+for d in pd.to_datetime(["2025-03-04", "2025-03-24"]):
+    rows.append(dict(business_date=d, store="TST", tender="CASH", gross=100, tax=8, status="OK"))
+register = pd.DataFrame(rows).sort_values(["business_date", "store"]).reset_index(drop=True)
+register.insert(0, "sale_id", range(500_001, 500_001 + len(register)))
+print(f"{len(register)} register closes in March")
+```
+
+Now we turn the clean numbers into the messy text that the register
+system really sends.
+
+```{python}
+def messy(r):
+    store = rng.choice([r.store, r.store.lower(), f" {r.store} "])
+    dollars = rng.random() < 0.5
+    fmt = (lambda c: f"${c / 100:,.2f}") if dollars else (lambda c: f"{c / 100:.2f}")
+    return pd.Series({"sale_id": str(r.sale_id),
+                      "business_date": f"{r.business_date:%Y-%m-%d}" + " " * int(rng.integers(0, 2)),
+                      "store": store, "tender": rng.choice([r.tender, r.tender.title()]),
+                      "gross_amount": fmt(r.gross), "tax_amount": fmt(r.tax),
+                      "status": r.status})
+
+raw_file = register.apply(messy, axis=1)
+batch_1 = raw_file[raw_file.business_date.str.strip() <= "2025-03-15"]
+batch_1 = pd.concat([batch_1, batch_1.sample(4, random_state=1)])     # sent twice
+batch_2 = raw_file[raw_file.business_date.str.strip() >= "2025-03-13"]  # 3 days overlap
+print(f"Rows in batch 1: {len(batch_1)}, batch 2: {len(batch_2)}")
+raw_file.head(5)
+```
+
+Notice the two batches overlap on 13, 14 and 15 March. The register
+system resends the last three days in every file, in case a cafe
+closed its register late. This is very common.
+
+### Step 1: load raw into staging
+
+The staging table has only text columns, plus the batch id and the
+time we loaded it. `to_sql(..., if_exists="replace")` empties the table
+and loads the new batch. Staging holds only the current batch.
+
+```{python}
+def stage(batch, batch_id):
+    staged = batch.assign(batch_id=batch_id, loaded_at=pd.Timestamp.now().floor("s"))
+    staged.to_sql("stg_pos_sales", engine, if_exists="replace", index=False)
+    return len(staged)
+
+print("Rows staged:", stage(batch_1, "REG-0315"))
+pd.read_sql("SELECT sale_id, business_date, store, gross_amount, status "
+            "FROM stg_pos_sales ORDER BY sale_id LIMIT 4", engine)
+```
+
+### Step 2: the clean table and the watermark table
+
+The clean table has real types and a primary key. We define both
+tables with SQLAlchemy Core, so the same definition creates the right
+SQL on SQLite and Postgres.
+
+```{python}
+from sqlalchemy import MetaData, Table, Column, Integer, String, Date, DateTime
+
+elt_meta = MetaData()
+pos_sales = Table("pos_sales", elt_meta,
+    Column("sale_id", Integer, primary_key=True, autoincrement=False),
+    Column("business_date", Date, nullable=False),
+    Column("location", String(3), nullable=False),
+    Column("tender", String(4), nullable=False),
+    Column("gross_cents", Integer, nullable=False),
+    Column("tax_cents", Integer, nullable=False),
+    Column("batch_id", String(20), nullable=False))
+etl_watermark = Table("etl_watermark", elt_meta,
+    Column("table_name", String(40), primary_key=True),
+    Column("last_value", Integer, nullable=False),
+    Column("updated_at", DateTime))
+
+elt_meta.drop_all(engine)
+elt_meta.create_all(engine)
+with engine.begin() as con:
+    con.execute(etl_watermark.insert().values(table_name="pos_sales", last_value=0))
+```
+
+### Step 3: transform with SQL
+
+This is the heart of ELT: one `INSERT ... SELECT` statement. It reads
+the raw text from staging, cleans every column, filters out the rows we
+do not want, and writes the result into the clean table.
+
+```{python}
+TRANSFORM_SQL = """
+INSERT INTO pos_sales (sale_id, business_date, location, tender,
+                       gross_cents, tax_cents, batch_id)
+SELECT DISTINCT
+    CAST(s.sale_id AS INTEGER),
+    DATE(TRIM(s.business_date)),
+    UPPER(TRIM(s.store)),
+    UPPER(TRIM(s.tender)),
+    CAST(ROUND(CAST(REPLACE(REPLACE(TRIM(s.gross_amount), '$', ''), ',', '')
+                    AS NUMERIC) * 100) AS INTEGER),
+    CAST(ROUND(CAST(REPLACE(REPLACE(TRIM(s.tax_amount), '$', ''), ',', '')
+                    AS NUMERIC) * 100) AS INTEGER),
+    s.batch_id
+FROM stg_pos_sales s
+WHERE UPPER(TRIM(s.status)) = 'OK'
+  AND UPPER(TRIM(s.store)) IN ('SEA', 'PDX', 'DEN', 'AUS')
+  AND CAST(s.sale_id AS INTEGER) > :watermark
+  AND NOT EXISTS (SELECT 1 FROM pos_sales p
+                  WHERE p.sale_id = CAST(s.sale_id AS INTEGER))
+"""
+```
+
+Let's read it line by line:
+
+- `TRIM` removes spaces at both ends. `UPPER` makes `pdx` into `PDX`.
+- `DATE(TRIM(...))` turns the text `'2025-03-04 '` into a date.
+- `REPLACE` removes the `$` and the commas. `CAST(... AS NUMERIC)`
+  turns the text into an exact number. We multiply by 100, round, and
+  store whole cents, as in @sec-ch09.
+- `SELECT DISTINCT` drops rows that were sent twice in the same file.
+- The `WHERE` part drops voided closes and the training register.
+- `> :watermark` skips rows we loaded in an earlier run.
+  `:watermark` is a **bind parameter**: a value we pass in safely, like
+  the `?` marks in @sec-ch09.
+- `NOT EXISTS` is the second guard: never insert a `sale_id` that is
+  already in the clean table.
+
+All of these functions exist in both SQLite and Postgres, so the same
+SQL runs on both.
+
+### Step 4: one run of the pipeline
+
+A run stages a batch, transforms it and moves the watermark. The
+transform and the watermark update happen in one transaction
+(`engine.begin()`), so they succeed or fail together.
+
+```{python}
+def run_elt(batch, batch_id):
+    staged = stage(batch, batch_id)
+    with engine.begin() as con:
+        wm = con.execute(text("SELECT last_value FROM etl_watermark "
+                              "WHERE table_name = 'pos_sales'")).scalar_one()
+        inserted = con.execute(text(TRANSFORM_SQL), {"watermark": wm}).rowcount
+        con.execute(text("UPDATE etl_watermark SET updated_at = :now, last_value = "
+                         "(SELECT COALESCE(MAX(sale_id), 0) FROM pos_sales) "
+                         "WHERE table_name = 'pos_sales'"),
+                    {"now": pd.Timestamp.now().floor("s").to_pydatetime()})
+    return dict(batch_id=batch_id, staged=staged, watermark_before=wm, inserted=inserted)
+
+runs = pd.DataFrame([run_elt(batch_1, "REG-0315"),
+                     run_elt(batch_2, "REG-0331"),
+                     run_elt(batch_2, "REG-0331")])     # the same file again, by mistake
+runs
+```
+
+Read the table row by row:
+
+- **Run 1** staged the first batch, including four duplicate rows, one
+  training row and one voided close. Only real, unique cafe closes were
+  inserted.
+- **Run 2** staged the second batch, which repeats 13 to 15 March. The
+  watermark skipped the 24 rows of the repeated days.
+- **Run 3** loaded the same file again. It inserted nothing. The
+  pipeline is idempotent.
+
+```{python}
+#| label: fig-elt-runs
+#| fig-cap: "Rows staged and rows inserted in each run of the ELT pipeline. The third run repeats the second file and inserts nothing (sample data)."
+fig, ax = plt.subplots(figsize=(8, 3.6))
+x = np.arange(len(runs))
+ax.bar(x - 0.2, runs.staged, width=0.4, color="#c8a27c", label="Rows staged (raw)")
+ax.bar(x + 0.2, runs.inserted, width=0.4, color="#6f4e37", label="Rows inserted (clean)")
+for i, n in enumerate(runs.inserted):
+    ax.text(i + 0.2, n + 2, f"{n}", ha="center")
+ax.set_xticks(x, [f"Run {i + 1}\n{b}" for i, b in enumerate(runs.batch_id)])
+ax.set_ylabel("Rows")
+ax.set_ylim(0, runs.staged.max() * 1.2)
+ax.set_title("Incremental ELT: staged versus inserted")
+ax.legend()
+plt.tight_layout()
+plt.show()
+```
+
+### Step 5: check the result against the ledger
+
+A pipeline is only finished when we prove its output is right. The
+register sales and the ledger's cafe sales (account 4000) describe the
+same money, so their totals by cafe must match. Both are in the same
+database now, so one SQL query each is enough.
+
+```{python}
+elt_side = pd.read_sql("SELECT location, SUM(gross_cents) AS elt_cents "
+                       "FROM pos_sales GROUP BY location", engine)
+gl_side = pd.read_sql("""
+    SELECT l.location, SUM(l.credit) AS gl_sales
+    FROM journal_line l JOIN journal_header h ON h.id = l.header_id
+    WHERE l.account = '4000' AND h.period = '2025-03'
+    GROUP BY l.location""", engine)
+check = elt_side.merge(gl_side, on="location")
+check["gl_cents"] = (check.gl_sales.astype(float) * 100).round().astype(int)
+check["difference"] = check.elt_cents - check.gl_cents
+check[["location", "elt_cents", "gl_cents", "difference"]]
+```
+
+Every cafe ties to the cent. This is the kind of check that turns a
+pipeline from "it ran" into "it is right".
+
+::: {.callout-tip title="The same transform, the ETL way"}
+In ETL, we would clean the batch in Python *before* loading, and the
+raw text would never reach the database. With the `text_to_cents()`
+helper from @sec-ch13, it looks like this:
+
+```python
+clean = (batch.drop_duplicates()
+              .assign(location=lambda d: d.store.str.strip().str.upper(),
+                      status=lambda d: d.status.str.strip().str.upper())
+              .query("status == 'OK' and location in ['SEA', 'PDX', 'DEN', 'AUS']"))
+clean["gross_cents"] = clean.gross_amount.map(text_to_cents)
+clean[["sale_id", "location", "gross_cents"]].to_sql("pos_sales", engine,
+                                                     if_exists="append", index=False)
+```
+
+The result is the same. The difference is what we keep: with ELT we can
+look at the raw rows in `stg_pos_sales` and run the transform again.
+:::
+
+::: {.callout-note title="In the real world: history and soft deletes"}
+Clean tables often keep extra columns: when a row was created, when it
+was last updated, and whether it is still active. Instead of deleting a
+row (a **hard delete**), many teams set `active = 0` (a **soft
+delete**), so reports can still see history. When a row changes, some
+warehouses keep the old version too, with an `active_row` flag and
+valid-from and valid-to dates. This is called a **type 2** history.
+:::
+
+## Extracting from the web: web scraping
+
+Not every source is a database or a file someone sends us. Some data is
+only on web pages. Reading data out of web pages with a program is
+called **web scraping**. Reading a page and following its links to find
+more pages is called **web crawling**.
+
+Cascade Bean Co. publishes its filings on its investor relations
+website: one row per report, with links to a PDF and an Excel file. The
+CFO's team used to click every link by hand each quarter. We can let a
+script find the links.
+
+First we create Cascade's made-up financial history. We use the same
+numbers for its website here and for its SEC data in the next section.
+
+::: {.callout-note title="This is sample data"}
+Cascade Bean Co. (ticker CSBN) is the made-up listed coffee company
+from @sec-ch02. Its numbers are generated with numpy (fixed seed):
+revenue of about 105 million dollars a quarter, growing about 1.5
+percent per quarter, higher in winter quarters (Q1 and Q4) and lower in
+summer, with a net margin around 6 percent. Its filing dates follow the
+real rhythm of US companies: a quarterly report about 40 days after each
+of the first three quarters, and an annual report in late February.
+Its CIK, 9999999, is made up too. The website address uses `.example`,
+a name reserved for examples.
+:::
+
+```{python}
+rng_c = np.random.default_rng(2)
+quarters = pd.period_range("2022Q1", "2025Q3", freq="Q")
+season = {1: 1.04, 2: 0.96, 3: 0.93, 4: 1.07}
+revenue = {q: round(105e6 * 1.015 ** i * season[q.quarter] * rng_c.normal(1, 0.02), -3)
+           for i, q in enumerate(quarters)}
+net_income = {q: round(revenue[q] * rng_c.normal(0.06, 0.012), -3) for q in quarters}
+
+filings = []
+for q in quarters:
+    if q.quarter < 4:
+        filings.append(dict(form="10-Q", fy=q.year, fp=f"Q{q.quarter}", period=q,
+                            filed=q.end_time.normalize() + pd.Timedelta(days=40)))
+    else:
+        filings.append(dict(form="10-K", fy=q.year, fp="FY", period=q,
+                            filed=pd.Timestamp(q.year + 1, 2, 25)))
+filings = pd.DataFrame(filings)
+filings["accn"] = [f"0009999999-{f:%y}-{i:06d}" for i, f in enumerate(filings.filed, 1)]
+filings.tail(4)
+```
+
+Now the investor relations page. Each table row has the date, the form
+type, a description and two links.
+
+```{python}
+site = "https://investors.cascadebean.example"
+ir_rows = "".join(
+    f"<tr><td>{f.filed:%Y-%m-%d}</td><td>{f.form}</td>"
+    f"<td>{'Annual' if f.form == '10-K' else 'Quarterly'} report {f.fp} {f.fy}</td>"
+    f'<td><a href="/files/csbn-{f.fy}{f.fp.lower()}.pdf">PDF</a> '
+    f'<a href="/files/csbn-{f.fy}{f.fp.lower()}-financials.xlsx">Excel</a></td></tr>'
+    for f in filings.sort_values("filed", ascending=False).itertuples())
+ir_page = f"""<html><body>
+<nav><a href="/">Home</a> <a href="/about">About Cascade</a> <a href="/esg.pdf">ESG</a></nav>
+<h2>SEC filings</h2>
+<table id="filings"><tr><th>Filed</th><th>Form</th><th>Description</th><th>Files</th></tr>
+{ir_rows}</table></body></html>"""
+print(ir_page[:420])
+```
+
+There are two useful tools. `pd.read_html()` reads the table, as in
+@sec-ch13. With `extract_links="body"`, every cell becomes a pair:
+the text and the link (if there is one).
+
+```{python}
+from io import StringIO
+
+table = pd.read_html(StringIO(ir_page), match="Form", extract_links="body")[0]
+table.columns = ["filed", "form", "description", "files"]
+table.head(3)
+```
+
+A cell can give only one link this way, and our "Files" cell has two.
+For all the links on a page, we use `lxml.html` directly. It reads the
+page into a tree of elements. An **XPath** expression such as
+`//a[@href]` means "every `<a>` element, anywhere, that has an `href`".
+
+```{python}
+import lxml.html
+from urllib.parse import urljoin
+
+tree = lxml.html.fromstring(ir_page)
+wanted = (".pdf", ".xlsx", ".csv")
+links = [urljoin(site, a.get("href")) for a in tree.xpath("//table[@id='filings']//a[@href]")
+         if a.get("href").lower().endswith(wanted)]
+download_queue = pd.DataFrame({"url": links, "status": "new"})
+download_queue.to_csv(Path(workdir) / "download_queue.csv", index=False)
+print(f"{len(links)} files to download, for example:")
+print("\n".join(links[:3]))
+```
+
+We look only inside the filings table (`//table[@id='filings']`), so
+the ESG report link in the menu is not included. The queue file is the
+input for a second script that downloads the files. On a real website,
+that script looks like this. It is not executed here, because the book
+is built without internet:
+
+```python
+import time
+import urllib.robotparser
+from pathlib import Path
+import requests
+
+robots = urllib.robotparser.RobotFileParser("https://investors.example.com/robots.txt")
+robots.read()
+headers = {"User-Agent": "Riverbend finance team finance@example.com"}
+
+for row in download_queue.itertuples():
+    if not robots.can_fetch(headers["User-Agent"], row.url):
+        continue                                  # the site asks robots not to read this
+    reply = requests.get(row.url, headers=headers, timeout=30)
+    reply.raise_for_status()
+    Path("downloads", row.url.split("/")[-1]).write_bytes(reply.content)
+    time.sleep(1)                                 # be polite: one request per second
+```
+
+To run it every morning at 10:00 on Linux, add a **cron** job (a
+scheduled task) with `crontab -e`:
+
+```bash
+# minute hour day-of-month month day-of-week command
+0 10 * * * /usr/bin/python3 /opt/riverbend/download_filings.py
+```
+
+::: {.callout-warning title="Scrape politely and legally"}
+Read the website's terms of use and its `robots.txt` file. Send a
+`User-Agent` that says who you are. Wait between requests. Prefer an
+official download or API if there is one. A page layout can change any
+day, so check your row counts after every scrape.
+:::
+
+## SEC filings: structured data instead of PDFs
+
+The PDFs are made for people. For a program, there is a better source.
+In the United States, listed companies must send their reports to the
+**SEC** (Securities and Exchange Commission). The SEC publishes them in
+a public system called **EDGAR**. Every company in EDGAR has a number
+called a **CIK** (Central Index Key).
+
+The most important reports are:
+
+| Form | What it is | When |
+|------|-----------|------|
+| **10-K** | Annual report, with audited financial statements | Once a year, within 60 to 90 days after year end |
+| **10-Q** | Quarterly report, not audited | After each of the first three quarters |
+| **8-K** | News that investors must know now, such as a new CEO | Within a few days of the event |
+
+Since 2009, companies also send their numbers in **XBRL** (eXtensible
+Business Reporting Language). XBRL attaches a standard name, called a
+**tag**, to every number. Revenue is tagged `Revenues`, net profit is
+`NetIncomeLoss`, and so on. The SEC collects all the tagged numbers of
+one company into one JSON document, called **company facts**.
+
+Its shape looks like this (shortened):
+
+```json
+{"cik": 9999999, "entityName": "Cascade Bean Co.",
+ "facts": {"us-gaap": {"Revenues": {"label": "Revenues", "units": {"USD": [
+     {"start": "2025-07-01", "end": "2025-09-30", "val": 117262000,
+      "accn": "0009999999-25-000015", "fy": 2025, "fp": "Q3",
+      "form": "10-Q", "filed": "2025-11-09"}]}}}}}
+```
+
+Each fact has a value (`val`), a period (`start` and `end`), and the
+filing it came from (`accn`, the accession number, plus `form` and
+`filed`).
+
+### Building a sample company facts document
+
+We build a company facts document for Cascade, with the same structure
+as the real one. Like real 10-Qs, each quarterly report includes the
+quarter, the same quarter of last year (for comparison), and the year
+to date. Each 10-K includes this year and last year.
+
+```{python}
+def duration_fact(start, end, val, f):
+    return {"start": f"{start:%Y-%m-%d}", "end": f"{end:%Y-%m-%d}", "val": int(val),
+            "accn": f.accn, "fy": f.fy, "fp": f.fp, "form": f.form,
+            "filed": f"{f.filed:%Y-%m-%d}"}
+
+def facts_for(values):
+    out = []
+    for f in filings.itertuples():
+        q, y = f.period, f.period.year
+        if f.form == "10-Q":   # this quarter, same quarter last year, year to date
+            ranges = [(q, q), (q - 4, q - 4), (pd.Period(f"{y}Q1"), q)]
+        else:                  # this full year, last full year
+            ranges = [(pd.Period(f"{y}Q1"), q), (pd.Period(f"{y - 1}Q1"), q - 4)]
+        for first, last in ranges:
+            if first in values:
+                total = sum(values[p] for p in pd.period_range(first, last, freq="Q"))
+                out.append(duration_fact(first.start_time, last.end_time, total, f))
+    return out
+```
+
+```{python}
+import json
+
+shares = [{"end": f"{f.filed:%Y-%m-%d}", "val": 41_250_000 + 50_000 * i, "accn": f.accn,
+           "fy": f.fy, "fp": f.fp, "form": f.form, "filed": f"{f.filed:%Y-%m-%d}"}
+          for i, f in enumerate(filings.itertuples())]
+companyfacts = {
+    "cik": 9999999, "entityName": "Cascade Bean Co.",
+    "facts": {
+        "dei": {"EntityCommonStockSharesOutstanding": {
+            "label": "Entity Common Stock, Shares Outstanding", "units": {"shares": shares}}},
+        "us-gaap": {
+            "Revenues": {"label": "Revenues", "units": {"USD": facts_for(revenue)}},
+            "NetIncomeLoss": {"label": "Net Income (Loss)",
+                              "units": {"USD": facts_for(net_income)}},
+        }}}
+payload = json.dumps(companyfacts)
+print(f"JSON document: {len(payload):,} characters")
+```
+
+On the real EDGAR, you download the same document with one request.
+The SEC asks every program to send a `User-Agent` header with a name
+and an email address, and to make no more than 10 requests per second.
+This listing is not executed:
+
+```python
+import requests
+
+headers = {"User-Agent": "Your Name your-email@example.com"}   # the SEC asks for this
+cik = "0000320193"                                              # 10 digits, with leading zeros
+url = f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json"
+reply = requests.get(url, headers=headers, timeout=30)
+reply.raise_for_status()
+payload = reply.text
+```
+
+To find a company's CIK from its ticker, the SEC publishes a list at
+`https://www.sec.gov/files/company_tickers.json`.
+
+### ELT for JSON: keep the raw document, then flatten
+
+We follow the ELT idea. First we store the raw JSON document in a
+staging table, as text, with the time we fetched it. Then we transform
+it into a tidy table.
+
+```{python}
+stg = pd.DataFrame({"cik": [9999999], "fetched_at": [pd.Timestamp("2025-12-01 09:00")],
+                    "payload": [payload]})
+stg.to_sql("stg_sec_companyfacts", engine, if_exists="replace", index=False)
+
+doc = json.loads(pd.read_sql("SELECT payload FROM stg_sec_companyfacts", engine).payload[0])
+rows = []
+for taxonomy, tags in doc["facts"].items():
+    for tag, info in tags.items():
+        for unit, facts in info["units"].items():
+            for fact in facts:
+                rows.append({"taxonomy": taxonomy, "tag": tag, "unit": unit, **fact})
+sec_facts = pd.DataFrame(rows)
+print(f"{len(sec_facts)} facts")
+sec_facts.sample(4, random_state=3)
+```
+
+Four nested loops turn the tree into a **tidy table**: one row per
+fact, one column per field. The shares fact has no `start`, because it
+is a number at one moment (an **instant**), not over a period (a
+**duration**).
+
+### Cleaning the facts: duplicates, durations and the missing Q4
+
+Company facts have three traps that catch everyone the first time.
+
+**Trap 1: the same number appears many times.** Q3 2024 revenue is in
+the Q3 2024 report, and again in the Q3 2025 report as last year's
+comparison. We keep one copy per tag and period: the one filed last,
+because a later filing may correct an earlier number.
+
+**Trap 2: different durations.** A 10-Q has the quarter (about 91 days)
+and the year to date (about 182 or 273 days). We keep the quarters and
+the full years by looking at the number of days.
+
+```{python}
+sec_facts["start"] = pd.to_datetime(sec_facts.start)
+sec_facts["end"] = pd.to_datetime(sec_facts.end)
+sec_facts["days"] = (sec_facts.end - sec_facts.start).dt.days
+usd_facts = sec_facts[sec_facts.unit == "USD"]
+latest = usd_facts.sort_values("filed").drop_duplicates(["tag", "start", "end"], keep="last")
+quarterly = latest[latest.days.between(80, 100)].assign(
+    quarter=lambda d: d.end.dt.to_period("Q"))
+annual = latest[latest.days.between(350, 380)].assign(year=lambda d: d.end.dt.year)
+print(f"All USD facts: {len(usd_facts)}, unique: {len(latest)}, "
+      f"quarters: {len(quarterly)}, full years: {len(annual)}")
+```
+
+**Trap 3: there is no Q4 report.** Companies send a 10-K for the full
+year instead of a fourth 10-Q. So we compute the fourth quarter:
+
+$$
+Q_4 = FY - (Q_1 + Q_2 + Q_3)
+$$
+
+- $FY$ is the full-year value from the 10-K.
+- $Q_1$, $Q_2$ and $Q_3$ are the values from the three 10-Q reports.
+- $Q_4$ is the fourth quarter, which no report shows on its own.
+
+```{python}
+wide = quarterly.pivot_table(index="quarter", columns="tag", values="val")
+for year_row in annual.itertuples():
+    q4 = pd.Period(f"{year_row.year}Q4")
+    first_three = [pd.Period(f"{year_row.year}Q{i}") for i in (1, 2, 3)]
+    wide.loc[q4, year_row.tag] = year_row.val - wide.loc[first_three, year_row.tag].sum()
+wide = wide.sort_index()
+wide["derived"] = wide.index.quarter == 4
+
+true_revenue = pd.Series({q: revenue[q] for q in wide.index})
+print("Derived Q4 revenue matches the generator:",
+      bool((wide.Revenues - true_revenue).abs().max() < 1))
+wide.tail(5)
+```
+
+We can check our work here because we generated the numbers. On real
+data, a good check is that the four quarters of each year add up to the
+10-K total, which they do by construction, and that no quarter is
+negative or far from its neighbours.
+
+Finally we load the tidy quarters into a table, ready for the CFO's
+dashboard, and draw them.
+
+```{python}
+#| label: fig-cascade-quarters
+#| fig-cap: "Cascade Bean Co. quarterly revenue and net income, flattened from a sample XBRL company facts document. Hatched bars are fourth quarters, computed as the full year minus Q1 to Q3 (sample data)."
+tidy = wide.reset_index().assign(quarter=lambda d: d.quarter.astype(str))
+tidy.to_sql("sec_quarterly", engine, if_exists="replace", index=False)
+
+fig, ax = plt.subplots(figsize=(8.5, 4))
+x = np.arange(len(wide))
+bars = ax.bar(x, wide.Revenues / 1e6, color="#c8a27c", label="Revenue")
+for b, derived in zip(bars, wide.derived):
+    b.set_hatch("//" if derived else "")
+ax2 = ax.twinx()
+ax2.plot(x, wide.NetIncomeLoss / 1e6, color="#6f4e37", marker="o", label="Net income")
+ax.set_xticks(x, [str(q) for q in wide.index], rotation=45)
+ax.set_ylabel("Revenue (USD millions)")
+ax2.set_ylabel("Net income (USD millions)")
+ax.set_ylim(0, (wide.Revenues / 1e6).max() * 1.25)
+ax2.set_ylim(0, (wide.NetIncomeLoss / 1e6).max() * 1.6)
+ax.set_title("Cascade Bean Co. (CSBN), quarterly results")
+fig.legend(loc="upper left", bbox_to_anchor=(0.1, 0.9), ncols=2)
+plt.tight_layout()
+plt.show()
+```
+
+You can see the winter pattern, the same one we saw in Riverbend's cafe
+sales: Q4 and Q1 are the strongest quarters. Putting a public company's
+numbers next to your own ledger is a simple form of the
+techno-fundamental analysis from @sec-ch02.
+
+## Transform: matching vendor names across two systems
+
+Some transforms are hard to write in SQL. A classic one in finance is
+matching names that are spelled differently in two systems.
+
+Riverbend's payables system (AP) has a clean **vendor master**: one row
+per supplier with a `vendor_id`. The purchasing system was set up
+separately, years ago, and people typed the supplier names again. Now
+the CFO wants spend by supplier across both systems. We need a
+**cross-reference table**: purchasing name to AP `vendor_id`.
+
+::: {.callout-note title="This is sample data"}
+The AP vendor names come from `erp_gl.sample_data.vendor_names()`, the
+same Faker suppliers that appear in Riverbend's ledger. We make the
+purchasing system's names from them with numpy (fixed seed), using the
+mistakes people really make when they type names again: all capitals,
+`&` instead of "and", "Incorporated" instead of "Inc", a swapped pair of
+letters, and names cut to 20 characters by an old system's field
+length. We also add three suppliers that AP does not have yet.
+:::
+
+```{python}
+from faker import Faker
+from erp_gl.sample_data import vendor_names
+
+ap_vendors = pd.DataFrame({"vendor_id": [f"V{n:05d}" for n in range(10010, 10130, 10)],
+                           "vendor_name": vendor_names(12)})
+
+def swap_letters(s):
+    i = int(rng.integers(2, len(s) - 3))
+    return s[:i] + s[i + 1] + s[i] + s[i + 2:]
+
+typing_habits = [str.upper,
+                 lambda s: s.replace(" and ", " & ").replace(",", "").replace("-", " "),
+                 lambda s: s.replace("Inc", "Incorporated").replace("LLC", "L.L.C."),
+                 swap_letters,
+                 lambda s: s[:20].upper()]
+picked = ap_vendors.vendor_name.iloc[:10]
+purchasing = [typing_habits[i % 5](name) for i, name in enumerate(picked)]
+Faker.seed(99)
+purchasing += [Faker().company() for _ in range(3)]          # new suppliers, not in AP
+pd.DataFrame({"ap_name": list(picked) + ["", "", ""], "purchasing_name": purchasing}).head(6)
+```
+
+### Step 1: normalise
+
+Before comparing, we remove differences that never matter: case,
+punctuation, `&` versus "and", and legal endings such as "Inc" or
+"LLC". This step is called **normalisation**.
+
+```{python}
+import re
+
+LEGAL_ENDINGS = r"\b(inc|incorporated|llc|ltd|plc|group|co|corp|company)\b"
+
+def normalise(name):
+    s = name.lower().replace("&", " and ").replace("l.l.c.", "llc")
+    s = re.sub(r"[^a-z0-9 ]", " ", s)          # punctuation becomes a space
+    s = re.sub(LEGAL_ENDINGS, " ", s)
+    return " ".join(s.split())                 # single spaces, no spaces at the ends
+
+for name in ["Smith, Brown and Lee", "SMITH BROWN & LEE INC."]:
+    print(f"{name!r:<28} -> {normalise(name)!r}")
+```
+
+### Step 2: a similarity score
+
+Normalising fixes many differences, but not typing errors or cut names.
+For those we need a **similarity score**: a number between 0 (nothing
+in common) and 1 (the same text). Python's standard library has one in
+the `difflib` module: `SequenceMatcher`. Its score is:
+
+$$
+\text{ratio} = \frac{2M}{|a| + |b|}
+$$
+
+- $a$ and $b$ are the two texts we compare.
+- $|a|$ and $|b|$ are their lengths, in characters.
+- $M$ is the number of **matching characters**. `SequenceMatcher` finds
+  the longest block of text that appears in both, then looks for more
+  blocks to the left and to the right of it, and so on. $M$ is the
+  total length of all these blocks.
+- We multiply by 2 because each matching character is counted once in
+  $a$ and once in $b$.
+
+Let's compute it by hand for a small typing error, and compare with
+`difflib`.
+
+```{python}
+from difflib import SequenceMatcher
+
+a, b = "riverbend coffee", "rivrebend cofee"
+sm = SequenceMatcher(None, a, b)
+blocks = [a[m.a:m.a + m.size] for m in sm.get_matching_blocks() if m.size]
+M = sum(m.size for m in sm.get_matching_blocks())
+print("Matching blocks:", blocks)
+print(f"M = {M}, |a| = {len(a)}, |b| = {len(b)}")
+print(f"By hand: 2*{M}/({len(a)}+{len(b)}) = {2 * M / (len(a) + len(b)):.4f}")
+print(f"difflib: {sm.ratio():.4f}")
+```
+
+### Step 3: best match and a threshold
+
+For each purchasing name, we score it against every AP name and keep
+the best. Then a **threshold** decides what to do:
+
+| Best score | Decision | Why |
+|-----------|----------|-----|
+| 0.90 or more | **Match** automatically | Almost the same text |
+| 0.75 to 0.90 | **Review** by a person | Probably the same, but not sure |
+| below 0.75 | **New** supplier | Nothing close in AP |
+
+```{python}
+ap_norm = ap_vendors.vendor_name.map(normalise)
+results, all_scores = [], []
+for name in purchasing:
+    scores = ap_norm.map(lambda v: SequenceMatcher(None, normalise(name), v).ratio())
+    all_scores.extend(scores)
+    best = scores.idxmax()
+    results.append(dict(purchasing_name=name, ap_name=ap_vendors.vendor_name[best],
+                        vendor_id=ap_vendors.vendor_id[best], score=round(scores[best], 3)))
+
+matches = pd.DataFrame(results)
+matches["decision"] = pd.cut(matches.score, [0, 0.75, 0.90, 1.0001],
+                             labels=["new", "review", "match"], right=False)
+matches.sort_values("score", ascending=False)
+```
+
+Some names were typed correctly, and normalisation fixes most of the
+others. The "review" rows are the interesting ones. A name cut to 20
+characters scores lower because a part of the name is missing, not
+because it is a different company. A swapped pair of letters costs more
+in a short name than in a long one, because each letter is a bigger
+part of the whole. This is why we keep a person in the loop for the
+middle band.
+
+```{python}
+#| label: fig-fuzzy-scores
+#| fig-cap: "Similarity scores between purchasing names and AP vendor names. Grey: every pair. Brown: the best match for each purchasing name. Dashed lines are the review and match thresholds (sample data)."
+fig, ax = plt.subplots(figsize=(8, 3.8))
+bins = np.linspace(0, 1, 41)
+ax.hist(all_scores, bins=bins, color="#d9d9d9", label="All pairs")
+ax.hist(matches.score, bins=bins, color="#6f4e37", label="Best match per name")
+for t, label in [(0.75, "review"), (0.90, "match")]:
+    ax.axvline(t, color="#3b7d6e", linestyle="--")
+    ax.text(t + 0.01, ax.get_ylim()[1] * 0.9, label, color="#3b7d6e")
+ax.set_xlabel("Similarity ratio")
+ax.set_ylabel("Number of name pairs")
+ax.set_title("Fuzzy matching: most pairs are far apart, true matches stand out")
+ax.yaxis.get_major_locator().set_params(integer=True)
+ax.legend(loc="upper center")
+plt.tight_layout()
+plt.show()
+```
+
+The grey mass on the left is pairs of different companies. The true
+matches sit far to the right. Names in the gap between the two groups
+are the ones that need a person.
+
+We load the automatic matches into a cross-reference table, and send
+the rest to a review file, as in @sec-ch13.
+
+```{python}
+xref = matches[matches.decision == "match"][["purchasing_name", "vendor_id", "score"]]
+xref.to_sql("vendor_xref", engine, if_exists="replace", index=False)
+matches[matches.decision != "match"].to_csv(Path(workdir) / "vendor_review.csv", index=False)
+print(f"Auto-matched: {len(xref)}, for review or new: {(matches.decision != 'match').sum()}")
+```
+
+::: {.callout-tip title="In the real world: large vendor lists"}
+Comparing every name with every other name takes $n \times m$
+comparisons. For 50,000 vendors in each system, that is 2.5 billion
+comparisons, which is far too slow with `difflib`. Real projects first
+put names into small groups, for example by the first letters or by
+postcode, and only compare names inside the same group. This is called
+**blocking**. Faster libraries, such as `rapidfuzz`, also help.
+:::
+
+::: {.callout-warning title="Common mistakes"}
+- **Transforming without a raw copy.** If the rule is wrong, you cannot
+  redo it. Keep a staging copy for a fixed time.
+- **Moving the watermark before the load.** Move it in the same
+  transaction as the insert, never before.
+- **Trusting only the watermark.** Add a key check (`NOT EXISTS`) so
+  that a rerun cannot create duplicates.
+- **Mixing durations in SEC data.** Quarter, year to date and full year
+  values all share the same tag. Filter by the number of days.
+- **Auto-matching every fuzzy match.** Use a threshold and a review band.
+  A wrong vendor match sends spend, or even payments, to the wrong supplier.
+:::
+
+## Summary
+
+- **Extract, transform, load** are the three steps that move data from
+  sources to the place where people use it.
+- **ETL** transforms before loading, into a **data warehouse**. **ELT**
+  loads raw data into **staging** or a **data lake** first, then
+  transforms it with SQL inside the database.
+- A **staging table** keeps the raw data, all as text, so transforms
+  can be run again.
+- **Incremental loads** use a **watermark** (the last id or date
+  loaded). Together with a key check, they make reruns **idempotent**.
+- One `INSERT ... SELECT` statement can clean, filter, deduplicate and
+  load, and it runs on both SQLite and Postgres.
+- **Web scraping** reads data from web pages. Use `pd.read_html` for
+  tables and `lxml.html` with XPath for links. Scrape politely.
+- **EDGAR** holds SEC filings: **10-K** (annual), **10-Q** (quarterly),
+  **8-K** (events). **XBRL company facts** give the numbers as JSON.
+  Remove duplicates, filter durations, and compute $Q_4 = FY - (Q_1 + Q_2 + Q_3)$.
+- **Fuzzy matching** finds the same supplier under different spellings:
+  normalise, score with $\text{ratio} = \frac{2M}{|a| + |b|}$, and use
+  thresholds with a human review band.
+
+## Try it yourself
+
+1. Add a fourth run to the ELT pipeline with a new batch where one row
+   has `status` written as `" ok"`. Is it loaded? Why?
+2. Change the watermark to a date watermark (`business_date`) instead of
+   `sale_id`. What happens to the three overlapping days if you use `>`?
+   What if a cafe sends a late close for a day that is already loaded?
+3. In the company facts, add a third tag, `CostOfRevenue`, at about 70
+   percent of revenue. Flatten it and plot the gross margin
+   $\frac{\text{Revenue} - \text{Cost}}{\text{Revenue}}$ by quarter.
+4. Remove the step that drops legal endings from `normalise()`. How do
+   the scores and decisions change? Which names suffer most?
+
+## Words to remember
+
+| Word | Meaning |
+|------|---------|
+| Extract | Take data out of a source system |
+| Transform | Clean data, change its shape or join it with other data |
+| Load | Write data into the place where people use it |
+| ETL | Extract, transform, then load: clean before loading |
+| ELT | Extract, load, then transform: load raw first, clean with SQL later |
+| Data warehouse | A database built for reporting, with clean tables |
+| Data lake | A large store that keeps raw data of any shape |
+| Staging table | A table that holds raw data exactly as it arrived |
+| Full load | Copying all the data from a source |
+| Incremental load | Copying only the rows that are new since the last run |
+| Watermark | The highest id or date loaded so far, used for the next incremental load |
+| Change data capture (CDC) | Finding only the rows that changed in a source |
+| Idempotent | Gives the same result if you run it once or many times |
+| Soft delete | Marking a row as inactive instead of deleting it |
+| Web scraping | Reading data out of web pages with a program |
+| XPath | A short language to find elements in an HTML or XML page |
+| SEC / EDGAR | The US market regulator, and its public system of company filings |
+| CIK | The number EDGAR gives each company |
+| 10-K, 10-Q, 8-K | Annual report, quarterly report, and urgent event report |
+| XBRL | A standard that tags every number in a financial report with a name |
+| Company facts | The SEC's JSON document with all of one company's XBRL numbers |
+| Fuzzy matching | Finding text that is similar, not exactly the same |
+| Normalisation | Removing differences that do not matter before comparing |
+| Similarity ratio | A score from 0 to 1 for how similar two texts are |
+| Blocking | Comparing only names inside small groups, to save time |

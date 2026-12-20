@@ -1,0 +1,670 @@
+# The chart of accounts and ledger dimensions {#sec-ch05}
+
+**In this chapter**
+
+- What a chart of accounts is, and how account numbers are organized.
+- The attributes every account carries: type, status and effective date.
+- How accounts roll up into the lines of a financial statement.
+- What ledger dimensions (chartfields) are, and why they beat creating
+  thousands of accounts.
+- How to reject a journal line that uses an unknown department or location.
+
+## The controller who wanted rent by cafe
+
+Riverbend Coffee Roasters hires a new controller. A **controller** is
+the person who runs the accounting team. On the first day, the owner
+asks a simple question: "How much rent do we pay for each cafe?"
+
+The old bookkeeper had an answer ready. Over the years they had created
+an account for every cafe: "Rent - Seattle", "Rent - Portland", "Rent -
+Denver". Then "Utilities - Seattle", "Utilities - Portland", and so on.
+The list of accounts had grown to more than 300 lines. Nobody could
+find anything, and a new cafe meant creating twenty new accounts.
+
+The new controller did something different. They kept **one** rent
+account, 6100. Every rent line now also carries a **location** code:
+SEA, PDX, DEN or AUS. The question "rent by cafe" became a simple group
+by. The list of accounts shrank back to 25.
+
+This chapter is about that idea. It is one of the most important design
+choices in any general ledger. Get it right, and reports are easy for
+years. Get it wrong, and every report is a fight with the data.
+
+## What is a chart of accounts?
+
+In @sec-ch04 we learned that every amount in the ledger lands on an
+**account**, and that each account has one of five types: asset,
+liability, equity, revenue or expense. A company does not invent
+accounts as it goes. It keeps an official list.
+
+> The **chart of accounts (COA)** is the official list of every account
+> a company may post to, with a number, a name and a type for each one.
+
+The word "chart" is old. It does not mean a picture. It means a table.
+
+Our package `erp_gl` already has Riverbend's chart of accounts. Let's
+load it and look at it as a pandas table.
+
+```{python}
+import pandas as pd
+from erp_gl import default_chart_of_accounts
+
+chart = default_chart_of_accounts()       # a dict: account number -> Account
+
+coa = pd.DataFrame([
+    {"account": a.number, "name": a.name, "type": a.type.value,
+     "normal_balance": a.normal_balance, "active": a.active}
+    for a in chart.values()
+])
+print(f"Riverbend has {len(coa)} accounts")
+coa.head(10)
+```
+
+Each row is one account. The `normal_balance` column comes from the
+account type, as we saw in @sec-ch04. The `active` column tells us
+whether people may still post to the account.
+
+### Numbering ranges
+
+Look at the first digit of each account number. It is not random. Most
+companies group accounts into **numbering ranges**, so that the number
+alone tells you what kind of account it is.
+
+| Range | Type | Riverbend examples |
+|-------|------|--------------------|
+| 1000 - 1999 | Assets | 1000 Cash, 1200 Green coffee inventory |
+| 2000 - 2999 | Liabilities | 2000 Accounts payable, 2500 Bank loan |
+| 3000 - 3999 | Equity | 3000 Owner capital, 3100 Retained earnings |
+| 4000 - 4999 | Revenue | 4000 Cafe sales, 4200 Online sales |
+| 5000 - 5999 | Cost of sales | 5000 Cost of goods sold |
+| 6000 - 6999 | Operating expenses | 6000 Salaries, 6100 Rent |
+
+The order follows the balance sheet first (assets, liabilities, equity)
+and then the income statement (revenue, then costs). This is the same
+order you see in printed financial statements.
+
+Notice also the gaps. Cash is 1000 and the payroll bank is 1010, not
+1001. The gap leaves room. If Riverbend opens a savings account next
+year, it can become 1020 and still sit next to the other cash accounts.
+In practice, a chart without gaps is often the first sign that nobody
+planned it.
+
+Let's add the range to our table and check that every account sits in
+the right range for its type.
+
+```{python}
+RANGES = {"1": "Assets", "2": "Liabilities", "3": "Equity",
+          "4": "Revenue", "5": "Cost of sales", "6": "Operating expenses"}
+EXPECTED_TYPE = {"1": "asset", "2": "liability", "3": "equity",
+                 "4": "revenue", "5": "expense", "6": "expense"}
+
+coa["range"] = coa["account"].str[0].map(RANGES)
+wrong = coa[coa["account"].str[0].map(EXPECTED_TYPE) != coa["type"]]
+print("Accounts in the wrong range:", len(wrong))
+
+coa.groupby("range", sort=False).agg(
+    first=("account", "min"), last=("account", "max"),
+    accounts=("account", "size"))
+```
+
+Zero accounts are in the wrong range. This is a small check, but it is
+worth running every time someone adds an account. A revenue account
+numbered 6450 would confuse every report that filters on the first
+digit.
+
+::: {.callout-note title="A contra account"}
+Account 1510, Accumulated Depreciation, is an asset account that
+normally has a *credit* balance. It reduces the value of the roasting
+equipment. Accountants call this a **contra account**: it sits in a
+range but works against the other accounts there. Our checks treat it
+as an asset because that is its type in the chart.
+:::
+
+## Account attributes
+
+An account is more than a number and a name. In a real ERP, each
+account carries several **attributes**, or extra fields. The most
+common ones are:
+
+| Attribute | Meaning | Example |
+|-----------|---------|---------|
+| Number | The unique key of the account | 6100 |
+| Name (description) | What people read on reports | Rent |
+| Type | Asset, liability, equity, revenue or expense | expense |
+| Status | Active (A) or inactive (I). Only active accounts accept postings. | A |
+| Effective date | The date from which this version of the row is valid | 2025-01-01 |
+
+Our `Account` class in `erp_gl` has number, name, type and `active`. It
+does not have an effective date. Let's see why big ERPs add one.
+
+### Effective dating
+
+Accounts change over time. Marketing gets a new name. An old account is
+closed. But last year's reports must still show last year's names. If
+we simply overwrite the row, we lose history.
+
+PeopleSoft solves this with **effective dating**. Instead of changing a
+row, you add a new row with a new effective date. To find the account as
+it was on a given day, you take the latest row whose effective date is
+on or before that day. The old book used the same idea with an
+`AS_OF_DATE` column on every dimension table.
+
+```{python}
+account_history = pd.DataFrame([
+    ("6300", "Marketing",            "expense", "A", "2025-01-01"),
+    ("6300", "Marketing and Events", "expense", "A", "2025-07-01"),
+    ("6150", "Cafe Repairs",         "expense", "A", "2025-01-01"),
+    ("6150", "Cafe Repairs",         "expense", "I", "2025-10-01"),
+], columns=["account", "name", "type", "status", "effective_date"])
+account_history["effective_date"] = pd.to_datetime(account_history["effective_date"])
+
+def accounts_as_of(history, as_of):
+    """Return the version of each account that was valid on the given date."""
+    valid = history[history["effective_date"] <= pd.Timestamp(as_of)]
+    return valid.sort_values("effective_date").groupby("account").tail(1)
+
+print(accounts_as_of(account_history, "2025-03-31"), "\n")
+print(accounts_as_of(account_history, "2025-12-31"))
+```
+
+In March, 6300 is called "Marketing" and 6150 is active. In December,
+6300 has its new name and 6150 is inactive. Both answers come from the
+same table, and nothing was deleted.
+
+### Inactive accounts reject postings
+
+When an account becomes inactive, the ledger must refuse new entries on
+it. Old entries stay where they are. `JournalEntry.validate()` in
+`erp_gl` already checks this. Let's make account 6300 inactive in a copy
+of the chart and try to post to it.
+
+```{python}
+from dataclasses import replace
+from datetime import date
+from erp_gl import JournalEntry
+
+chart_closed = dict(chart)
+chart_closed["6300"] = replace(chart["6300"], active=False)   # account closed
+
+flyers = (JournalEntry(date(2025, 11, 3), "Flyers for Denver cafe")
+          .debit("6300", 450, department="D200", location="DEN")
+          .credit("1000", 450))
+try:
+    flyers.validate(chart_closed)
+except ValueError as err:
+    print("Rejected:", err)
+```
+
+The entry is balanced, but it is still rejected. That is the point of
+the status attribute.
+
+## Rolling accounts up into statements
+
+A balance sheet does not list 25 accounts. It shows a few lines: Cash,
+Inventory, Fixed assets, and so on. Each of these lines is a **roll-up**
+(also called a **tree** or **hierarchy**). A roll-up groups detail
+accounts under a parent, and parents under bigger parents.
+
+```{mermaid}
+%%| label: fig-account-tree
+%%| fig-cap: "Part of Riverbend's account tree. Detail accounts at the bottom roll up into statement lines, and statement lines roll up into the account types."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart TD
+    A[Assets 1xxx] --> CASH[Cash]
+    A --> INVT[Inventory]
+    A --> FA[Fixed assets]
+    CASH --> A1000[1000 Operating bank]
+    CASH --> A1010[1010 Payroll bank]
+    INVT --> A1200[1200 Green coffee]
+    INVT --> A1210[1210 Roasted coffee]
+    FA --> A1500[1500 Roasting equipment]
+    FA --> A1510[1510 Accumulated depreciation]
+    X[Expenses 5xxx-6xxx] --> PEOPLE[People costs]
+    X --> OCC[Occupancy]
+    PEOPLE --> A6000[6000 Salaries and wages]
+    OCC --> A6100[6100 Rent]
+    OCC --> A6200[6200 Utilities]
+```
+
+In code, a roll-up is just a mapping from account to parent. We keep it
+in its own table, separate from the accounts. This way, finance can
+build a second tree for a different report (for example, a tree for the
+bank) without touching the accounts.
+
+```{python}
+ROLLUP = {
+    "1000": "Cash", "1010": "Cash", "1100": "Receivables",
+    "1200": "Inventory", "1210": "Inventory", "1300": "Prepaid expenses",
+    "1500": "Fixed assets", "1510": "Fixed assets",
+    "2000": "Payables", "2100": "Accrued liabilities", "2200": "Accrued liabilities",
+    "2500": "Long-term debt", "3000": "Equity", "3100": "Equity",
+    "4000": "Sales", "4100": "Sales", "4200": "Sales",
+    "5000": "Cost of goods sold", "6000": "People costs",
+    "6100": "Occupancy", "6200": "Occupancy", "6300": "Marketing",
+    "6400": "Depreciation", "6500": "Finance costs", "6600": "Office and software",
+}
+coa["statement_line"] = coa["account"].map(ROLLUP)
+print("Accounts without a parent:", coa["statement_line"].isna().sum())
+```
+
+Every account has a parent. Now let's use the tree on real balances.
+We build the sample ledger and roll the trial balance up to statement
+lines.
+
+::: {.callout-note title="This is sample data"}
+Riverbend Coffee Roasters is not a real company. `build_sample_ledger()`
+generates one year of entries with numpy and a fixed seed, so you see
+the same numbers as this book. It mimics a real coffee business: cafes
+sell more on weekends and in winter, rent goes out on the 1st, payroll
+runs twice a month, and every cafe line carries its department and
+location. Real ERP data has the same shape, so this code works on real
+data too.
+:::
+
+```{python}
+from erp_gl.sample_data import build_sample_ledger, DEPARTMENTS, LOCATIONS
+
+gl = build_sample_ledger()
+tb = gl.trial_balance()
+tb["net"] = tb["debit"] - tb["credit"]
+tb["statement_line"] = tb["account"].map(ROLLUP)
+tb["range"] = tb["account"].str[0].map(RANGES)
+
+assets = (tb[tb["range"] == "Assets"]
+          .groupby("statement_line")["net"].sum()
+          .sort_values(ascending=False))
+assets.map("{:,.2f}".format)
+```
+
+At year end, five asset accounts have a balance (the payroll bank,
+green coffee and prepaid accounts are at zero). The tree turns them into
+four statement lines. Fixed assets already shows the equipment *minus*
+the accumulated depreciation, because the contra account rolls up into
+the same parent.
+
+## Ledger dimensions, or chartfields
+
+Now back to the controller's question: rent by cafe. The answer is not
+in the account. It is in a second field on the journal line. Fields like
+this are called **ledger dimensions**. A dimension is an extra code on
+every journal line that says *who*, *where* or *what for*.
+
+The old book used three: account, department and location. Different
+ERPs use different names for the same idea:
+
+| ERP | What they call it | Typical examples |
+|-----|-------------------|------------------|
+| PeopleSoft | **Chartfields** | Account, DeptID, Operating Unit, Product, Project |
+| Oracle | **Segments** of the accounting flexfield | Company-Department-Account-Location |
+| SAP | Cost centers and profit centers | Cost center 4100, Profit center PDX |
+| QuickBooks, Xero | Classes and locations, or tracking categories | Class "Cafes", Location "Denver" |
+
+A **department** (or **cost center**) is a part of the company that is
+responsible for costs, such as the Roastery or Head Office. A
+**location** is a physical place, such as the Portland cafe.
+
+Riverbend's dimensions live in two small tables in `erp_gl.sample_data`.
+
+```{python}
+print(DEPARTMENTS, "\n")
+print(LOCATIONS)
+```
+
+Each dimension table has a code (the key), a name, and a grouping
+column. `group` lets us roll departments up (Retail, Sales, Admin), and
+`region` lets us roll locations up (West, Mountain, South). These are
+small trees, just like the account tree.
+
+The journal line only stores the three codes. Everything else is looked
+up in the dimension tables.
+
+```{mermaid}
+%%| label: fig-line-dimensions
+%%| fig-cap: "A journal line stores only codes. The account, department and location tables hold the names, types and groupings."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+erDiagram
+    ACCOUNT ||--o{ JOURNAL_LINE : "account"
+    DEPARTMENT |o--o{ JOURNAL_LINE : "department"
+    LOCATION |o--o{ JOURNAL_LINE : "location"
+    ACCOUNT {
+        string account PK
+        string name
+        string type
+        bool active
+    }
+    DEPARTMENT {
+        string department PK
+        string name
+        string group
+    }
+    LOCATION {
+        string location PK
+        string city
+        string region
+    }
+    JOURNAL_LINE {
+        int entry_id
+        int line_no
+        string account FK
+        string department FK
+        string location FK
+        decimal debit
+        decimal credit
+    }
+```
+
+The line *must* have an account. The department and location are
+optional in our design: a payment to a supplier has no department,
+because it only moves cash and payables.
+
+### Why not one account per cafe?
+
+Let's count. Say a company has $A$ accounts, $D$ departments and $L$
+locations. If we put every combination into the account list, the
+number of accounts becomes a product:
+
+$$
+N_{\text{combined}} = A \times D \times L
+$$
+
+If we keep them as separate dimensions, we only maintain three short
+lists, and the total number of codes is a sum:
+
+$$
+N_{\text{dimensions}} = A + D + L
+$$
+
+- $A$ is the number of natural accounts (cash, rent, salaries...).
+- $D$ is the number of departments.
+- $L$ is the number of locations.
+- $N$ is the number of codes the accounting team must create and maintain.
+
+Here it is in Python, first for Riverbend and then for a typical large
+company.
+
+```{python}
+def code_counts(accounts, departments, locations):
+    combined = accounts * departments * locations
+    separate = accounts + departments + locations
+    return combined, separate
+
+A, D, L = len(chart), len(DEPARTMENTS), len(LOCATIONS)
+print("Riverbend:      combined {:>12,}   separate {:>6,}".format(*code_counts(A, D, L)))
+print("Large company:  combined {:>12,}   separate {:>6,}".format(*code_counts(900, 400, 60)))
+```
+
+For Riverbend, 500 accounts is annoying but possible. For a company with
+900 accounts, 400 departments and 60 locations, it is 21.6 million
+accounts. No one can maintain that. With dimensions, it is 1,360 codes.
+
+The gap grows very fast as you add dimensions. Many companies also track
+a product and a sales channel. The chart below adds one dimension at a
+time for Riverbend.
+
+```{python}
+#| label: fig-explosion
+#| fig-cap: "Number of codes to maintain as Riverbend adds dimensions. Combining dimensions into accounts multiplies; separate dimensions only add. The y-axis is logarithmic."
+import matplotlib.pyplot as plt
+
+steps = [("Account", 25), ("+ Department", 5), ("+ Location", 4),
+         ("+ Product", 30), ("+ Channel", 3)]
+labels, combined, separate = [], [], []
+prod, total = 1, 0
+for name, n in steps:
+    prod, total = prod * n, total + n
+    labels.append(name); combined.append(prod); separate.append(total)
+
+x = range(len(labels))
+fig, ax = plt.subplots()
+ax.bar([i - 0.2 for i in x], combined, width=0.4, label="One account per combination", color="#6f4e37")
+ax.bar([i + 0.2 for i in x], separate, width=0.4, label="Separate dimensions", color="#3b7d6e")
+ax.set_yscale("log")
+ax.set_xticks(list(x), labels)
+ax.set_ylabel("Codes to maintain (log scale)")
+ax.set_title("Why dimensions beat thousands of accounts")
+ax.yaxis.set_major_formatter(lambda v, _: f"{v:,.0f}")
+ax.legend()
+plt.tight_layout()
+plt.show()
+```
+
+With five dimensions, the combined approach needs 45,000 accounts. The
+dimension approach needs 67 codes. And a report by location still works,
+because each line carries its location code.
+
+::: {.callout-warning title="Common mistake: dimensions hidden in names"}
+Account names like "Rent - Portland" or "Salaries - Roastery" are a
+warning sign. The location or department is hidden inside text. To
+report rent by city you must now parse names, and one typo
+("Portand") breaks the report. Keep the account *natural* (what kind of
+money: rent, salaries) and put *who* and *where* in dimensions.
+:::
+
+## Self-service reporting with dimension tables
+
+The old book built self-service reports by joining the ledger to its
+account, department and location tables. **Self-service** means that an
+analyst can answer a new question alone, without asking IT for a new
+report. The trick is a flat table where every line already has all its
+names and groupings. In pandas, that is two `merge` calls.
+
+```{python}
+lines = gl.lines_frame()
+
+depts = DEPARTMENTS.rename(columns={"name": "department_name", "group": "department_group"})
+report = (lines.merge(depts, on="department", how="left")
+               .merge(LOCATIONS, on="location", how="left"))
+
+report[["entry_id", "date", "account_name", "department_name",
+        "department_group", "city", "region", "debit", "credit"]].sample(5, random_state=1)
+```
+
+We use `how="left"` on purpose. A left join keeps every journal line,
+even the ones with no department or location. An inner join would
+silently drop them, and the totals would no longer match the trial
+balance. This exact mistake can make a cash report "lose"
+millions of dollars.
+
+### Expenses by department
+
+Now any question is a group by. First: which department spends what?
+
+```{python}
+#| label: fig-expenses-by-dept
+#| fig-cap: "Riverbend's 2025 expenses by department and account (sample data). Lines with no department show as '(none)'."
+exp = report[report["account_type"] == "expense"].copy()
+exp["amount"] = exp["debit"] - exp["credit"]
+exp["department_name"] = exp["department_name"].fillna("(none)")
+
+by_dept = exp.pivot_table(index="department_name", columns="account_name",
+                          values="amount", aggfunc="sum", fill_value=0)
+by_dept = by_dept.loc[by_dept.sum(axis=1).sort_values().index]
+
+ax = by_dept.plot(kind="barh", stacked=True, figsize=(8, 4.5), colormap="tab20")
+ax.set_xlabel("Expenses in 2025 (USD)")
+ax.set_ylabel("")
+ax.set_title("Where does Riverbend spend its money?")
+ax.xaxis.set_major_formatter(lambda v, _: f"${v/1000:,.0f}k")
+ax.legend(fontsize=7, bbox_to_anchor=(1.01, 1), loc="upper left")
+for y, total in enumerate(by_dept.sum(axis=1)):
+    ax.text(total + 15_000, y, f"${total:,.0f}", va="center", fontsize=8)
+ax.set_xlim(0, by_dept.sum(axis=1).max() * 1.2)
+plt.tight_layout()
+plt.show()
+```
+
+The Cafes department is the biggest, mostly cost of goods sold and
+salaries. Look at the small "(none)" bar. Those are expense lines with
+no department at all. We will come back to them in a moment.
+
+### Revenue by location
+
+Second question: which city brings in the most revenue?
+
+```{python}
+#| label: fig-revenue-by-location
+#| fig-cap: "Riverbend's 2025 revenue by location and sales channel (sample data). Wholesale and online sales are booked in Seattle, where the roastery ships from."
+rev = report[report["account_type"] == "revenue"].copy()
+rev["amount"] = rev["credit"] - rev["debit"]
+
+by_city = rev.pivot_table(index="city", columns="account_name",
+                          values="amount", aggfunc="sum", fill_value=0)
+by_city = by_city.loc[by_city.sum(axis=1).sort_values(ascending=False).index]
+
+ax = by_city.plot(kind="bar", stacked=True, color=["#6f4e37", "#c8a27c", "#3b7d6e"])
+ax.set_xlabel("")
+ax.set_ylabel("Revenue in 2025 (USD)")
+ax.set_title("Riverbend revenue by location")
+ax.yaxis.set_major_formatter(lambda v, _: f"${v/1000:,.0f}k")
+ax.legend(title="Sales channel")
+plt.xticks(rotation=0)
+plt.tight_layout()
+plt.show()
+```
+
+Seattle is far ahead. Part of that is the bigger flagship cafe. But a
+large part of the gap is wholesale and online sales, which ship from the
+Seattle roastery. This is a good example of why you must know *how* a
+dimension is filled before you trust a report on it.
+
+Because the location table has a `region` column, a regional view costs
+one more line:
+
+```{python}
+rev.groupby("region")["amount"].sum().sort_values(ascending=False).map("{:,.2f}".format)
+```
+
+## Validating dimensions
+
+A dimension is only useful if its codes are correct. If a cafe manager
+types `D250` instead of `D200`, or `SFO` for a cafe that does not exist,
+that line falls out of every department and location report. The
+ledger must reject it at the door.
+
+`erp_gl` checks accounts, but not departments or locations. So we write
+the check ourselves. We also add one business rule that many companies
+use: **every expense line needs a department**, because every cost
+belongs to someone.
+
+```{python}
+from erp_gl import AccountType
+
+VALID_DEPARTMENTS = set(DEPARTMENTS["department"])
+VALID_LOCATIONS = set(LOCATIONS["location"])
+
+class DimensionError(ValueError):
+    """Raised when a journal line uses a bad department or location."""
+
+def validate_dimensions(entry, chart):
+    for n, line in enumerate(entry.lines, start=1):
+        if line.department is not None and line.department not in VALID_DEPARTMENTS:
+            raise DimensionError(f"Line {n}: unknown department {line.department!r}")
+        if line.location is not None and line.location not in VALID_LOCATIONS:
+            raise DimensionError(f"Line {n}: unknown location {line.location!r}")
+        if chart[line.account].type is AccountType.EXPENSE and line.department is None:
+            raise DimensionError(f"Line {n}: expense account {line.account} needs a department")
+
+def post_with_dimensions(gl, entry):
+    validate_dimensions(entry, gl.chart)   # our new check first
+    return gl.post(entry)                  # then the normal checks in erp_gl
+```
+
+Now let's try three entries: two with mistakes and one that is correct.
+
+```{python}
+tests = [
+    JournalEntry(date(2025, 12, 5), "Espresso machine repair, Portland")
+        .debit("6200", 380, department="D250", location="PDX").credit("1000", 380),
+    JournalEntry(date(2025, 12, 5), "Window cleaning, new cafe")
+        .debit("6200", 120, department="D200", location="SFO").credit("1000", 120),
+    JournalEntry(date(2025, 12, 5), "Espresso machine repair, Portland")
+        .debit("6200", 380, department="D200", location="PDX").credit("1000", 380),
+]
+for entry in tests:
+    try:
+        post_with_dimensions(gl, entry)
+        print(f"Posted:   {entry.description} (entry {entry.entry_id})")
+    except DimensionError as err:
+        print(f"Rejected: {entry.description}: {err}")
+```
+
+The first two never reach the ledger. The third posts normally.
+
+### Checking the data we already have
+
+A new rule should also be tested against the existing data. Rules that
+look obvious often find surprises. Let's look for expense lines with no
+department in the sample ledger.
+
+```{python}
+no_dept = lines[(lines["account_type"] == "expense") & lines["department"].isna()]
+print(f"Expense lines without a department: {len(no_dept)}")
+no_dept[["date", "description", "account", "account_name", "debit"]].head(4)
+```
+
+There are 12 of them: the monthly loan interest. These are the "(none)"
+bar in @fig-expenses-by-dept. Interest is a real cost, but no single
+department caused it. A company has two choices. It can assign such
+costs to Head Office (D900), or it can allow an exception for finance
+costs. Both are fine. What matters is that the rule is written down and
+the code follows it. If we turned on our rule today, next month's
+interest entry would be rejected, and someone would have to decide.
+
+::: {.callout-tip title="In the real world"}
+Big ERPs call these checks **combination edits** (PeopleSoft) or
+**cross-validation rules** (Oracle). They go further than ours: "account
+4000 Cafe sales is only valid with department D200", or "location AUS
+is only valid from 2024 onward". They are set up as data in tables, not
+written in code, so finance can change them without a developer. The
+idea is the same as our small function.
+:::
+
+## Summary
+
+- The **chart of accounts** is the official list of accounts, each with
+  a number, a name and a type.
+- Numbering ranges (1xxx assets, 2xxx liabilities, 3xxx equity, 4xxx
+  revenue, 5xxx-6xxx expenses) make an account's kind clear from its
+  number. Leave gaps for future accounts.
+- Accounts carry attributes such as status and effective date. Inactive
+  accounts reject new postings, and effective dating keeps history.
+- Roll-ups (trees) group detail accounts into statement lines.
+- **Ledger dimensions** (chartfields, segments, cost centers) add *who*
+  and *where* to each line. They keep the chart small: $A + D + L$ codes
+  instead of $A \times D \times L$ accounts.
+- Dimension codes must be validated on every line, or reports silently
+  lose data.
+
+## Try it yourself
+
+1. Add a new cafe in Seattle's Capitol Hill area with code `SCH` to a
+   copy of `LOCATIONS`. Post a rent entry for it with
+   `post_with_dimensions()`. What do you have to change so it is
+   accepted?
+2. Build a second roll-up tree that groups expenses into "Fixed" (rent,
+   depreciation, software, interest) and "Variable" (cost of goods
+   sold, utilities, marketing, salaries). What share of Riverbend's 2025
+   expenses is fixed?
+3. Extend `validate_dimensions()` with a combination rule: account 4000
+   (Cafe sales) must always use department D200. Run it against every
+   entry in `gl.entries`. Does any entry break the rule?
+4. Use `code_counts()` to find how many locations a company with 300
+   accounts and 50 departments can have before the combined chart passes
+   one million accounts.
+
+## Words to remember
+
+| Word | Meaning |
+|------|---------|
+| Chart of accounts (COA) | The official list of accounts a company may post to |
+| Numbering range | A block of account numbers kept for one kind of account, such as 1xxx for assets |
+| Attribute | An extra field on an account, such as type, status or effective date |
+| Effective dating | Keeping history by adding new rows with a start date instead of changing old rows |
+| Contra account | An account that works against the others in its range, such as accumulated depreciation |
+| Roll-up (tree) | A grouping of detail accounts into parents, used for statement lines |
+| Ledger dimension | An extra code on each journal line, such as department or location |
+| Chartfield | PeopleSoft's name for a ledger dimension |
+| Segment | Oracle's name for one part of the account code string |
+| Cost center | A part of the company responsible for costs; SAP's name for a department |
+| Self-service reporting | Analysts answering new questions alone from a well-prepared flat table |
+| Combination edit | A rule about which dimension values may be used together |

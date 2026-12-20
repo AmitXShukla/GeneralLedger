@@ -1,0 +1,967 @@
+# Optimization: loss functions, gradient descent and linear regression {#sec-ch35}
+
+**In this chapter**
+
+- What a loss function is, and the difference between squared error (MSE) and absolute error (MAE).
+- Gradient descent from scratch: on one number, on two numbers, and with a learning rate that is too small, right or too big.
+- Linear regression of Riverbend's daily revenue on its drivers, solved three ways: gradient descent, the normal equations, and scikit-learn.
+- Feature scaling, train and test splits, and the curse of dimensionality.
+- Constrained optimization with scipy: the best latte price when there are limits.
+
+## "What drives our daily sales?"
+
+It is budget season at Riverbend. The CFO asks the finance team for a
+simple model of daily retail revenue (cafes plus the online store) for
+next year's plan. "I want to know what drives it. How much do weekends
+add? How much do we lose in summer? How fast is online growing?"
+
+The team has a year of journal lines in the ledger. They can see the
+answer in the numbers, roughly. But "roughly" is not a budget. They need
+a formula with real numbers in it, such as
+
+$$
+\text{revenue} \approx \beta_0 + \beta_1 \cdot \text{weekend} + \beta_2 \cdot \text{season} + \beta_3 \cdot \text{trend}
+$$
+
+and they need the **best** values for the $\beta$ numbers. "Best" means
+the formula's predictions are as close as possible to the real revenue
+in the ledger. Finding the best values of some numbers is called
+**optimization**. It is how almost every machine learning model learns.
+
+In @sec-ch33 we learned that the gradient points uphill. In this chapter
+we turn around and walk downhill on an error surface. That walk is
+called **gradient descent**, and it trains everything from this small
+regression to the large language models of @sec-ch41.
+
+@fig-training-loop shows the loop we build in this chapter. Every
+machine learning model in Part 5 uses the same loop.
+
+```{mermaid}
+%%| label: fig-training-loop
+%%| fig-cap: "The training loop. A model with adjustable numbers (parameters) makes predictions. A loss function scores them. The gradient says which way to move each parameter. Repeat until the loss stops falling."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    D[("Ledger data<br/>inputs x, actual y")] --> M["Model<br/>prediction = f(x, β)"]
+    M --> L["Loss function<br/>how wrong are we?"]
+    D --> L
+    L --> G["Gradient<br/>which way is downhill?"]
+    G --> U["Update<br/>β = β - η × gradient"]
+    U -->|repeat| M
+    L -->|loss stops falling| DONE(["Trained model"])
+```
+
+## Loss functions: scoring a forecast
+
+### Errors
+
+Before we can make a forecast better, we need a number that says how bad
+it is. That number is the **loss**. The rule that computes it is the
+**loss function**.
+
+It starts with the **error** of each prediction, also called the
+**residual**:
+
+$$
+e_i = y_i - \hat{y}_i
+$$
+
+- $y_i$ is the actual value on day $i$ (from the ledger).
+- $\hat{y}_i$ (say "y hat") is the predicted value for day $i$. The hat
+  means "estimate".
+- $e_i$ is the error. Positive means we predicted too low.
+
+We cannot just add the errors. A forecast that is $\$1,000$ too high one
+day and $\$1,000$ too low the next would score a perfect zero. So we
+make every error positive first, in one of two ways.
+
+### Mean squared error and mean absolute error
+
+The **mean squared error (MSE)** squares each error and takes the
+average. The **mean absolute error (MAE)** takes the size of each error
+(dropping the minus sign) and averages that:
+
+$$
+\text{MSE} = \frac{1}{n} \sum_{i=1}^{n} \left(y_i - \hat{y}_i\right)^2
+\qquad\qquad
+\text{MAE} = \frac{1}{n} \sum_{i=1}^{n} \left| y_i - \hat{y}_i \right|
+$$
+
+- $n$ is the number of days.
+- $\sum_{i=1}^{n}$ adds over all days.
+- $(\cdot)^2$ squares the error. $|\cdot|$ is the absolute value, the
+  error without its sign.
+
+MSE is in "dollars squared", which is hard to read. We often report its
+square root, the **root mean squared error (RMSE)**, which is back in
+dollars.
+
+A first test. The Portland cafe manager has a rule of thumb for the
+whole chain: "$\$9,000$ on a weekday, $\$11,500$ on a weekend day". Here
+is how that rule scored in the first week of January.
+
+::: {.callout-note title="This is sample data"}
+Riverbend Coffee Roasters is not a real company. The `erp_gl` package
+generates its 2025 ledger with numpy and Faker, using a fixed random
+seed. Cafe sales are busier on weekends and in winter, the online store
+grows a little every month, and there is daily noise from weather and
+luck. Real point of sale and web shop data have the same shape, so
+everything in this chapter works on real data too.
+:::
+
+```{python}
+import math
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from erp_gl.sample_data import build_sample_ledger
+
+COFFEE, CREMA, TEAL, ORANGE, BLUE = "#6f4e37", "#c8a27c", "#3b7d6e", "#f47230", "#257de0"
+
+lines = build_sample_ledger().lines_frame()
+daily = pd.DataFrame({
+    "cafe": lines[lines.account == "4000"].groupby("date").credit.sum(),
+    "online": lines[lines.account == "4200"].groupby("date").credit.sum()})
+daily["revenue"] = daily.cafe + daily.online
+
+week = daily.cafe.iloc[:7].round(0)
+forecast = np.where(week.index.dayofweek >= 5, 11_500, 9_000)
+pd.DataFrame({"day": week.index.day_name(), "actual": week.values, "forecast": forecast,
+              "error": week.values - forecast}).style.format(
+    {"actual": "${:,.0f}", "forecast": "${:,.0f}", "error": "{:+,.0f}"}).hide(axis="index")
+```
+
+Now the two losses, in plain Python and with scikit-learn's ready-made
+functions:
+
+```{python}
+from sklearn.metrics import mean_squared_error, mean_absolute_error
+
+def mse(actual, predicted):
+    return sum((a - p) ** 2 for a, p in zip(actual, predicted)) / len(actual)
+
+def mae(actual, predicted):
+    return sum(abs(a - p) for a, p in zip(actual, predicted)) / len(actual)
+
+print(f"MSE  plain {mse(week, forecast):>12,.0f}   sklearn {mean_squared_error(week, forecast):>12,.0f}")
+print(f"RMSE plain {math.sqrt(mse(week, forecast)):>12,.0f}")
+print(f"MAE  plain {mae(week, forecast):>12,.0f}   sklearn {mean_absolute_error(week, forecast):>12,.0f}")
+```
+
+The forecast is off by about $\$400$ to $\$500$ on a typical day.
+
+### Squared error hates big misses
+
+Now suppose that on Friday a company books a catering order for its
+staff party, and the Friday sales jump by $\$6,000$. The rule of thumb
+could not know. Watch what each loss does:
+
+```{python}
+week_party = week.copy()
+week_party.iloc[2] += 6_000                     # 2025-01-03 is a Friday
+for name, actual in [("normal week", week), ("week with catering order", week_party)]:
+    print(f"{name:26s} MAE ${mae(actual, forecast):7,.0f}   RMSE ${math.sqrt(mse(actual, forecast)):7,.0f}")
+```
+
+One unusual day raised the MAE by about $\$860$ but raised the RMSE by
+much more. Squaring makes a big error *very* big: an error of 6,000
+counts 36 million, while six errors of 1,000 count only 6 million.
+
+This gives the two losses different personalities:
+
+| | MSE (squared) | MAE (absolute) |
+|---|---|---|
+| Big misses | Punished heavily | Punished in proportion |
+| Best single guess | The **mean** | The **median** |
+| Smooth for gradients | Yes, everywhere | No, it has a corner at zero error |
+| Use when | Big errors are really costly | Data has outliers you do not want to chase |
+
+The "best single guess" row says: if your forecast must be one number
+for every day, MSE is smallest at the average (@sec-ch27) and MAE is
+smallest at the median. @fig-loss-shapes shows it for our party week.
+
+```{python}
+#| label: fig-loss-shapes
+#| fig-cap: "Loss of a single flat forecast for every day of the party week (sample data). The squared loss is smallest at the mean, which the outlier pulls up. The absolute loss is smallest at the median, which ignores it."
+c = np.linspace(7_000, 14_000, 400)
+y = week_party.to_numpy()
+mse_c = [np.mean((y - v) ** 2) for v in c]
+mae_c = [np.mean(np.abs(y - v)) for v in c]
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10, 3.8))
+for ax, loss, col, best, name in [(ax1, mse_c, COFFEE, y.mean(), "mean"),
+                                  (ax2, mae_c, ORANGE, np.median(y), "median")]:
+    ax.plot(c, loss, color=col, lw=2.5)
+    ax.axvline(best, color=TEAL, ls="--")
+    ax.annotate(f"{name} ${best:,.0f}", (best, max(loss) * 0.85), xytext=(6, 0),
+                textcoords="offset points", color=TEAL)
+    ax.set_xlabel("Flat forecast for every day ($)")
+    ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"${v/1000:,.0f}k"))
+ax1.set_title("MSE: smooth bowl, lowest at the mean")
+ax2.set_title("MAE: corner at the median")
+ax1.set_ylabel("Loss (MSE)")
+ax2.set_ylabel("Loss (MAE, $)")
+plt.tight_layout()
+plt.show()
+```
+
+Most of this chapter uses MSE. Its bowl shape is smooth, so gradients
+work well, and linear regression has an exact answer for it.
+
+## Gradient descent
+
+### Walking downhill
+
+Picture yourself on a hillside in thick fog. You want to reach the
+bottom of the valley, but you can only feel the ground under your feet.
+A sensible plan: feel which way the ground slopes, take a step downhill,
+and repeat. That is **gradient descent**.
+
+In math, "which way the ground slopes" is the gradient from @sec-ch33.
+It points uphill, so we step the other way:
+
+$$
+\theta_{\text{new}} = \theta_{\text{old}} - \eta \, \nabla L(\theta_{\text{old}})
+$$
+
+- $\theta$ (the Greek letter "theta") is the list of numbers we are
+  tuning, the **parameters**.
+- $L(\theta)$ is the loss for those parameters.
+- $\nabla L$ is the gradient of the loss: the uphill direction.
+- $\eta$ (the Greek letter "eta") is the **learning rate**: how big a
+  step we take. We choose it. Numbers we choose ourselves, rather than
+  learn from data, are called **hyperparameters**.
+
+Why does this work? Near any point, the loss looks like its tangent
+line (the first-order Taylor copy from @sec-ch34). A small step against
+the slope of that line must go down. A big step can overshoot, because
+the real curve bends away from the line.
+
+### One parameter
+
+Start with the smallest possible problem. Find the single flat forecast
+$c$, in thousands of dollars, that has the lowest MSE for the normal
+first week. We already know the answer is the mean, so we can check.
+
+The loss and its derivative (by the chain rule) are:
+
+$$
+L(c) = \frac{1}{n}\sum_{i=1}^{n} (y_i - c)^2
+\qquad\qquad
+\frac{dL}{dc} = -\frac{2}{n}\sum_{i=1}^{n} (y_i - c)
+$$
+
+- $c$ is the flat forecast, the one parameter.
+- $y_i$ is the actual sales on day $i$, in thousands.
+- The derivative is negative when $c$ is below the average, which tells
+  us to move $c$ up.
+
+```{python}
+y_week = (week / 1000).tolist()                  # thousands of dollars
+
+def descend_1d(learning_rate, start=6.0, steps=25):
+    c, path = start, [start]
+    for _ in range(steps):
+        slope = -2 / len(y_week) * sum(y - c for y in y_week)   # dL/dc
+        c = c - learning_rate * slope
+        path.append(c)
+    return path
+
+path = descend_1d(0.3)
+print(f"after 25 steps: c = {path[-1]:.4f} thousand | numpy mean = {np.mean(y_week):.4f}")
+```
+
+Gradient descent found the mean without being told the word "mean". It
+only followed the slope.
+
+### Learning rate: too small, right, too big
+
+The learning rate is the most important setting in gradient descent.
+@fig-learning-rates shows three choices on the same problem.
+
+```{python}
+#| label: fig-learning-rates
+#| fig-cap: "Gradient descent on the one-parameter loss with three learning rates (sample data). Too small: it crawls. Right: it reaches the bottom in a few steps. Too big: every step overshoots and the walk climbs out of the valley."
+L = lambda c: np.mean((np.array(y_week) - c) ** 2)
+grid = np.linspace(1, 19, 300)
+fig, axes = plt.subplots(1, 3, figsize=(11, 3.6), sharey=True)
+for ax, (lr, steps, name) in zip(axes, [(0.02, 8, "too small, η = 0.02"),
+                                        (0.30, 8, "about right, η = 0.30"),
+                                        (1.05, 6, "too big, η = 1.05")]):
+    path = descend_1d(lr, steps=steps)
+    ax.plot(grid, [L(v) for v in grid], color=CREMA, lw=2.5)
+    ax.plot(path, [L(v) for v in path], "o-", color=COFFEE, ms=5, lw=1)
+    ax.scatter([path[0]], [L(path[0])], color=ORANGE, zorder=3, s=50, label="start")
+    ax.set_title(name, fontsize=10)
+    ax.set_xlabel("Flat forecast c ($ thousands)")
+    ax.set_ylim(0, 85)
+axes[0].set_ylabel("Loss (MSE)")
+axes[0].legend()
+plt.tight_layout()
+plt.show()
+```
+
+- **Too small**: every step is safe, but after 8 steps we are still far
+  from the bottom. Training takes forever.
+- **About right**: big steps while the slope is steep, small steps near
+  the bottom (because the slope itself shrinks). It arrives quickly.
+- **Too big**: each step jumps over the bottom to the other side, higher
+  than before. The loss grows. We say the training **diverges**.
+
+For this bowl there is an exact limit. Each step multiplies the
+distance to the bottom by $(1 - 2\eta)$. Steps shrink only when that
+number is between $-1$ and $1$, so the learning rate must be below 1. In
+real models nobody knows the limit in advance, so we try a few values
+and watch the loss.
+
+### Two parameters
+
+Now a model with two parameters: a weekday level $b_0$ and a weekend
+lift $b_1$, fitted to the whole year of daily cafe sales:
+
+$$
+\hat{y}_i = b_0 + b_1 \cdot \text{weekend}_i
+$$
+
+- $\text{weekend}_i$ is 1 on Saturday and Sunday and 0 on other days.
+- $b_0$ is the predicted sales on a weekday. $b_0 + b_1$ is the
+  prediction for a weekend day.
+
+The gradient has one entry per parameter. We compute both with the same
+rule as before:
+
+```{python}
+y_cafe = (daily.cafe / 1000).to_numpy()
+weekend = (daily.index.dayofweek >= 5).astype(float)
+
+def mse_2d(b0, b1):
+    return np.mean((y_cafe - (b0 + b1 * weekend)) ** 2)
+
+b0, b1, path2 = 6.0, 0.0, [(6.0, 0.0)]
+for step in range(60):
+    error = y_cafe - (b0 + b1 * weekend)
+    grad_b0, grad_b1 = -2 * np.mean(error), -2 * np.mean(error * weekend)
+    b0, b1 = b0 - 0.4 * grad_b0, b1 - 0.4 * grad_b1
+    path2.append((b0, b1))
+print(f"weekday level ${b0 * 1000:,.0f}, weekend lift ${b1 * 1000:,.0f}, MSE {mse_2d(b0, b1):.3f}")
+```
+
+```{python}
+#| label: fig-descent-2d
+#| fig-cap: "Gradient descent on the two-parameter loss (sample data). Contour lines join points with the same MSE. The path starts at the orange dot and walks downhill, at a right angle to the contour lines, to the bottom of the bowl."
+B0, B1 = np.meshgrid(np.linspace(5.5, 10.5, 200), np.linspace(-0.5, 3.5, 200))
+Z = np.vectorize(mse_2d)(B0, B1)
+fig, ax = plt.subplots(figsize=(7, 4.5))
+cs = ax.contourf(B0, B1, Z, levels=np.geomspace(Z.min(), Z.max(), 18), cmap="YlOrBr", alpha=0.8)
+ax.contour(B0, B1, Z, levels=np.geomspace(Z.min(), Z.max(), 18), colors="white", linewidths=0.5)
+px, py = zip(*path2)
+ax.plot(px, py, "o-", color=COFFEE, ms=3, lw=1.2, label="gradient descent path")
+ax.scatter([px[0]], [py[0]], color=ORANGE, s=60, zorder=3, label="start")
+ax.scatter([px[-1]], [py[-1]], color=TEAL, marker="*", s=200, zorder=3, label="end")
+ax.set_xlabel("b0: weekday level ($ thousands)")
+ax.set_ylabel("b1: weekend lift ($ thousands)")
+ax.set_title("Walking downhill on the loss surface")
+ax.legend(loc="upper right")
+plt.show()
+```
+
+The path first rushes along the steep direction, then curves and slides
+along the flatter floor of the valley. The model found a weekday level
+of about $\$8,250$ and a weekend lift of about $\$2,100$, the same
+numbers the weekday averages showed in @sec-ch34.
+
+## Linear regression
+
+### The model
+
+**Linear regression** predicts a number as a weighted sum of inputs,
+plus a starting value:
+
+$$
+\hat{y}_i = \beta_0 + \beta_1 x_{i1} + \beta_2 x_{i2} + \cdots + \beta_p x_{ip}
+\qquad\text{or, for all days at once,}\qquad
+\hat{\mathbf{y}} = X \boldsymbol{\beta}
+$$
+
+- $x_{ij}$ is the value of input $j$ on day $i$. Inputs are also called
+  **features** or **drivers**.
+- $\beta_0$ is the **intercept**, the prediction when every input is zero.
+- $\beta_j$ is the **coefficient** of input $j$: how much the prediction
+  moves when that input goes up by one.
+- $X$ is the table of inputs, one row per day and one column per input,
+  with an extra first column of ones for the intercept.
+- $\boldsymbol{\beta}$ is the list of all coefficients. Bold letters
+  mean lists (vectors) or tables (matrices).
+
+We train it by making the MSE as small as possible. Written with
+matrices, the loss and its gradient are:
+
+$$
+L(\boldsymbol{\beta}) = \frac{1}{n}\,\lVert \mathbf{y} - X\boldsymbol{\beta} \rVert^2,
+\qquad
+\nabla L(\boldsymbol{\beta}) = -\frac{2}{n}\, X^\top (\mathbf{y} - X\boldsymbol{\beta})
+$$
+
+- $\lVert \cdot \rVert^2$ is "the sum of the squares of the entries".
+- $X^\top$ is the **transpose** of $X$: rows turned into columns.
+  $X^\top \mathbf{e}$ multiplies each input column by the errors and adds
+  them up, one number per coefficient.
+
+### Riverbend's drivers
+
+We predict daily retail revenue (cafe plus online, accounts 4000 and
+4200) from four drivers:
+
+| Driver | Values | What it captures |
+|--------|--------|------------------|
+| `weekend` | 1 on Saturday and Sunday, else 0 | Weekend crowds |
+| `season_cos`, `season_sin` | $\cos\frac{2\pi d}{365}$, $\sin\frac{2\pi d}{365}$, with $d$ the day of the year | The yearly wave from @sec-ch34. Two terms let the model find both the height and the timing of the wave |
+| `day_index` | 0, 1, 2, ... | A steady trend, such as online growth |
+
+To judge the model honestly, we train it on January to September and
+test it on October to December. The model never sees the test months
+while it learns. More on this split later.
+
+```{python}
+day_of_year = daily.index.dayofyear
+daily["weekend"] = (daily.index.dayofweek >= 5).astype(int)
+daily["season_cos"] = np.cos(2 * np.pi * day_of_year / 365)
+daily["season_sin"] = np.sin(2 * np.pi * day_of_year / 365)
+daily["day_index"] = np.arange(len(daily))
+features = ["weekend", "season_cos", "season_sin", "day_index"]
+
+train = daily[daily.index < "2025-10-01"]
+test = daily[daily.index >= "2025-10-01"]
+print(f"train: {len(train)} days, test: {len(test)} days")
+train[features + ["revenue"]].head(3).round(3)
+```
+
+### Feature scaling
+
+Look at the scale of the drivers. `weekend` is 0 or 1. The season terms
+are between $-1$ and $1$. `day_index` goes up to 272. The loss surface
+is then a very long, thin valley: a small change in the `day_index`
+coefficient moves predictions far more than a small change in the
+weekend coefficient. Gradient descent needs a tiny learning rate to stay
+safe in the steep direction, and then it crawls in the flat ones.
+
+The fix is **feature scaling**. We **standardize** each driver: subtract
+its average and divide by its standard deviation (@sec-ch27), so every
+driver is centred on zero with a typical size of 1:
+
+$$
+z_{ij} = \frac{x_{ij} - \bar{x}_j}{s_j}
+$$
+
+- $\bar{x}_j$ is the average of driver $j$ on the *training* days.
+- $s_j$ is its standard deviation on the training days.
+- $z_{ij}$ is the scaled value. The test days use the same $\bar{x}_j$
+  and $s_j$ from training, never their own.
+
+```{python}
+mean_j = train[features].mean()
+std_j = train[features].std(ddof=0)
+
+def design_matrix(frame):
+    """Scaled drivers plus a first column of ones for the intercept."""
+    z = (frame[features] - mean_j) / std_j
+    return np.column_stack([np.ones(len(frame)), z.to_numpy()])
+
+X_train, y_train = design_matrix(train), train.revenue.to_numpy()
+X_test, y_test = design_matrix(test), test.revenue.to_numpy()
+pd.DataFrame(X_train[:, 1:], columns=features).describe().loc[["mean", "std"]].round(3)
+```
+
+Every scaled driver now has mean 0 and standard deviation 1.
+
+### Way 1: gradient descent
+
+First, the gradient of the MSE in plain Python, straight from the
+formula, so you can see there is nothing hidden. We check it against
+the one-line numpy version:
+
+```{python}
+def mse_gradient_plain(rows, targets, beta):
+    n, grad = len(rows), [0.0] * len(beta)
+    for row, y in zip(rows, targets):
+        error = y - sum(b * x for b, x in zip(beta, row))
+        for j, x in enumerate(row):
+            grad[j] += -2 / n * error * x
+    return grad
+
+def mse_gradient(X, y, beta):
+    return -2 / len(y) * X.T @ (y - X @ beta)
+
+beta0 = np.zeros(X_train.shape[1])
+print("plain Python:", np.round(mse_gradient_plain(X_train.tolist(), y_train.tolist(), beta0), 2))
+print("numpy:       ", np.round(mse_gradient(X_train, y_train, beta0), 2))
+```
+
+Both agree. The numpy version is the same arithmetic, run in fast
+compiled code. Now the training loop. We record the loss at every step
+so we can draw the **loss curve**:
+
+```{python}
+def train_gd(X, y, learning_rate, steps):
+    beta, losses = np.zeros(X.shape[1]), []
+    for _ in range(steps):
+        beta = beta - learning_rate * mse_gradient(X, y, beta)
+        losses.append(np.mean((y - X @ beta) ** 2))
+    return beta, losses
+
+beta_gd, losses_scaled = train_gd(X_train, y_train, learning_rate=0.2, steps=1000)
+print("gradient descent coefficients:", np.round(beta_gd, 2))
+```
+
+### Way 2: the normal equations
+
+For MSE and a linear model, we do not have to walk at all. At the
+bottom of the bowl the gradient is zero. Set the gradient formula to
+zero and solve for $\boldsymbol{\beta}$:
+
+$$
+-\frac{2}{n} X^\top (\mathbf{y} - X\hat{\boldsymbol{\beta}}) = 0
+\quad\Longrightarrow\quad
+X^\top X \,\hat{\boldsymbol{\beta}} = X^\top \mathbf{y}
+\quad\Longrightarrow\quad
+\hat{\boldsymbol{\beta}} = (X^\top X)^{-1} X^\top \mathbf{y}
+$$
+
+- $X^\top X$ is a small square table, one row and column per coefficient.
+- $(\cdot)^{-1}$ is the **inverse** of a square table: the table that
+  undoes it, like dividing by a number.
+- $\hat{\boldsymbol{\beta}}$ is the best set of coefficients.
+
+These are called the **normal equations**. In code, we can use the
+inverse directly, or ask numpy to solve the equations. `solve` is the
+better habit: it is faster and more accurate when inputs are similar to
+each other.
+
+```{python}
+beta_inverse = np.linalg.inv(X_train.T @ X_train) @ X_train.T @ y_train
+beta_normal = np.linalg.solve(X_train.T @ X_train, X_train.T @ y_train)
+print("with the inverse:", np.round(beta_inverse, 2))
+print("with solve:      ", np.round(beta_normal, 2))
+```
+
+### Way 3: scikit-learn
+
+At work you would usually call a library. scikit-learn's
+`LinearRegression` adds the intercept itself, so we give it the scaled
+drivers without the column of ones:
+
+```{python}
+from sklearn.linear_model import LinearRegression
+
+model = LinearRegression().fit(X_train[:, 1:], y_train)
+beta_sklearn = np.r_[model.intercept_, model.coef_]
+
+comparison = pd.DataFrame({"gradient descent": beta_gd, "normal equations": beta_normal,
+                           "scikit-learn": beta_sklearn},
+                          index=["intercept"] + features)
+print(comparison.round(3))
+print("all three agree:", np.allclose(beta_gd, beta_normal, atol=1e-3)
+      and np.allclose(beta_normal, beta_sklearn))
+```
+
+Three very different methods, one answer. Gradient descent walked there
+in 1,000 small steps. The normal equations jumped there in one line of
+algebra. scikit-learn did the same jump for us. Why learn gradient
+descent at all, then? Because the normal equations only exist for this
+one simple case: a linear model with squared error. A neural network has
+no such formula. Gradient descent works for both.
+
+### The loss curve, and why scaling matters
+
+@fig-loss-curve shows the MSE after each step of gradient descent, for
+the scaled drivers and for the raw, unscaled ones. On raw data the
+learning rate must be about ten thousand times smaller to avoid
+diverging, because of the steep `day_index` direction.
+
+```{python}
+#| label: fig-loss-curve
+#| fig-cap: "Loss curves of gradient descent (sample data). With scaled drivers the loss reaches the bottom (dashed line, the normal equations) in a few dozen steps. With raw drivers the safe learning rate is tiny and the loss is still far above the bottom after 1,000 steps."
+X_raw = np.column_stack([np.ones(len(train)), train[features].to_numpy()])
+_, losses_raw = train_gd(X_raw, y_train, learning_rate=3e-5, steps=1000)
+best_loss = np.mean((y_train - X_train @ beta_normal) ** 2)
+fig, ax = plt.subplots(figsize=(7, 4))
+ax.semilogy(losses_scaled, color=TEAL, lw=2.5, label="scaled drivers, η = 0.2")
+ax.semilogy(losses_raw, color=ORANGE, lw=2.5, label="raw drivers, η = 0.00003")
+ax.axhline(best_loss, color=COFFEE, ls="--", label="lowest possible (normal equations)")
+ax.set_xlabel("Step")
+ax.set_ylabel("Training MSE (log scale)")
+ax.set_title("Loss curve: scaling makes training fast")
+ax.legend()
+plt.show()
+```
+
+A loss curve is the first chart to look at when any model trains. It
+should fall quickly and then flatten. If it goes up, the learning rate
+is too big. If it falls very slowly, the learning rate is too small or
+the inputs need scaling.
+
+### What the model says
+
+Scaled coefficients are good for training but hard to read. To explain
+the model to the CFO, we fit it once more on the raw drivers. The
+predictions are the same; only the units of the coefficients change.
+
+```{python}
+readable = LinearRegression().fit(train[features], y_train)
+for name, coef in zip(["intercept"] + features, np.r_[readable.intercept_, readable.coef_]):
+    print(f"{name:12s} {coef:>10,.2f}")
+```
+
+In plain words, for an average day:
+
+- A weekend day brings about $\$2,000$ more than a weekday.
+- The season terms together make a yearly wave of a bit over
+  $\$1,000$ up and down, highest in January.
+- Revenue grows by close to $\$1$ a day, mostly from the online store.
+  That is about $\$320$ a day more by the end of the year.
+
+### Train, test and honest errors
+
+A model can learn its training data too well. It can bend itself to
+fit the noise of those exact days, and then do badly on new days. This
+is called **overfitting**. The only honest check is to measure the error
+on data the model never saw: the **test set**.
+
+For time series data, the test set should be the *latest* days, not a
+random sample. A random split lets the model peek at days just before
+and after each test day. In real life we never know the future, so the
+test must not either.
+
+```{python}
+pred_train, pred_test = X_train @ beta_normal, X_test @ beta_normal
+baseline = np.full_like(y_test, y_train.mean())       # "every day is an average day"
+scores = pd.DataFrame({
+    "MAE": [mean_absolute_error(y_train, pred_train), mean_absolute_error(y_test, pred_test),
+            mean_absolute_error(y_test, baseline)],
+    "RMSE": [mean_squared_error(y_train, pred_train) ** 0.5, mean_squared_error(y_test, pred_test) ** 0.5,
+             mean_squared_error(y_test, baseline) ** 0.5]},
+    index=["model, train (Jan-Sep)", "model, test (Oct-Dec)", "baseline, test (Oct-Dec)"])
+scores.style.format("${:,.0f}")
+```
+
+The test error is close to the training error, so the model did not
+overfit. It is also less than half the error of the simple baseline that
+predicts the average every day. That is a useful model for a budget.
+
+```{python}
+#| label: fig-regression-fit
+#| fig-cap: "Daily retail revenue (grey, sample data) and the linear regression's predictions. The model learned from January to September (left of the dashed line) and was tested on October to December, which it never saw."
+fig, ax = plt.subplots(figsize=(8, 4))
+ax.plot(daily.index, daily.revenue, color="grey", lw=0.8, alpha=0.8, label="actual")
+ax.plot(train.index, pred_train, color=TEAL, lw=1.5, label="model (train)")
+ax.plot(test.index, pred_test, color=ORANGE, lw=1.5, label="model (test)")
+ax.axvline(pd.Timestamp("2025-10-01"), color=COFFEE, ls="--")
+ax.axvspan(pd.Timestamp("2025-10-01"), daily.index[-1], color=CREMA, alpha=0.2)
+ax.set_ylabel("Daily retail revenue ($)")
+ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"${v:,.0f}"))
+ax.set_title("Linear regression on weekend, season and trend")
+ax.legend(loc="upper center", ncol=3, fontsize=8)
+plt.show()
+```
+
+## The curse of dimensionality
+
+We used four drivers. Why not four hundred? Every product, weather
+reading and calendar flag could be a driver. In practice, adding many
+drivers brings a strange problem called the **curse of
+dimensionality**. Each driver adds one **dimension**: one more direction
+in which data points can differ.
+
+The plain-words version: **in many dimensions, everything is far from
+everything else, and everything is about equally far.** Imagine
+describing each Riverbend customer by how much they spend in each of
+1,000 product categories. Pick one customer and look for the most
+similar one. With so many categories, the nearest customer and the
+farthest customer are almost the same distance away. "Nearest" stops
+meaning anything.
+
+We can see it with a small simulation. We scatter 1,000 random points
+in a cube with $d$ dimensions, pick one more random point, and measure
+the distance from it to each of the 1,000. Then we compare the nearest
+and the farthest:
+
+$$
+\text{contrast} = \frac{\text{farthest distance} - \text{nearest distance}}{\text{nearest distance}}
+$$
+
+When the contrast is large, "near" and "far" are clearly different. When
+it is close to zero, all points look equally far away.
+
+::: {.callout-note title="This is sample data"}
+The points in this simulation are random numbers between 0 and 1 from
+numpy with a fixed seed. They stand for customers or transactions
+described by $d$ features, each scaled to the same range, as we did with
+feature scaling above.
+:::
+
+```{python}
+rng = np.random.default_rng(35)
+dims = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000]
+contrast, samples = [], {}
+for d in dims:
+    points, query = rng.random((1000, d)), rng.random(d)
+    dist = np.sqrt(((points - query) ** 2).sum(axis=1))
+    contrast.append((dist.max() - dist.min()) / dist.min())
+    samples[d] = dist / dist.mean()
+for d, c in zip(dims, contrast):
+    print(f"{d:5d} dimensions: farthest is {c + 1:10.2f} times the nearest")
+```
+
+```{python}
+#| label: fig-curse
+#| fig-cap: "The curse of dimensionality (sample data). Left: the gap between the nearest and the farthest point shrinks as dimensions grow. Right: distances to 1,000 random points, divided by their average. In 2 dimensions they spread widely; in 1,000 dimensions almost every point is at the same distance."
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10, 3.8))
+ax1.loglog(dims, contrast, "o-", color=COFFEE, lw=2)
+ax1.set_xlabel("Number of dimensions d")
+ax1.set_ylabel("(farthest - nearest) / nearest")
+ax1.set_title("Near and far become the same")
+for d, col in [(2, CREMA), (10, ORANGE), (1000, TEAL)]:
+    ax2.hist(samples[d], bins=40, range=(0, 2), color=col, alpha=0.7, label=f"d = {d}")
+ax2.set_xlabel("Distance / average distance")
+ax2.set_ylabel("Number of points")
+ax2.set_title("Distances bunch up")
+ax2.legend()
+plt.tight_layout()
+plt.show()
+```
+
+What this means in practice:
+
+- Methods that rely on "nearest neighbours" (finding similar customers,
+  or flagging a journal entry that is far from all others) get weaker
+  as features pile up. We meet this again in anomaly detection, @sec-ch37.
+- More drivers need much more data. With few rows and many columns, a
+  regression can always find *some* mix of drivers that fits the
+  training data, noise included. That is overfitting.
+- So choose drivers with business sense, as we did, and keep the
+  test set honest.
+
+## Constrained optimization: the best price within limits
+
+So far, any value of the parameters was allowed. Real business decisions
+have limits. A price cannot be negative. A budget has a ceiling. An
+espresso machine can make only so many cups a day. Optimization with
+limits is called **constrained optimization**.
+
+Let us return to the cafe model from @sec-ch33: demand
+$q(p) = 1200 - 150p$, cost $C(q) = 400 + 1.20q + 0.0006q^2$, profit
+$\Pi(p) = p\,q(p) - C(q(p))$. Without limits, the best latte price was
+about $\$4.88$. Now two real-world limits, one at a time:
+
+1. **Price policy.** The head office decides that cafe prices must stay
+   between $\$3.50$ and $\$4.50$, to match the competitor across the
+   street. Limits on a single input like this are called **bounds**.
+2. **Capacity.** A smaller cafe has one espresso machine and can serve at
+   most 420 lattes a day: $q(p) \le 420$. A limit on a result of the
+   inputs is called a **constraint**.
+
+scipy's `minimize` handles both. It *minimizes*, so we give it minus the
+profit. Maximizing profit is the same as minimizing its negative.
+
+```{python}
+from scipy.optimize import minimize
+
+def cups(price):
+    return 1200 - 150 * price
+
+def profit(price):
+    q = cups(price)
+    return price * q - (400 + 1.20 * q + 0.0006 * q ** 2)
+
+def neg_profit(x):
+    return -profit(x[0])
+
+free = minimize(neg_profit, x0=[4.0], bounds=[(0.5, 7.9)])
+capped = minimize(neg_profit, x0=[4.0], bounds=[(3.50, 4.50)])
+capacity = minimize(neg_profit, x0=[4.0], method="SLSQP", bounds=[(0.5, 7.9)],
+                    constraints=[{"type": "ineq", "fun": lambda x: 420 - cups(x[0])}])
+for name, res in [("no limits", free), ("price between $3.50 and $4.50", capped),
+                  ("at most 420 cups a day", capacity)]:
+    p_best = res.x[0]
+    print(f"{name:30s} price ${p_best:.2f}  cups {cups(p_best):4.0f}  profit ${profit(p_best):,.2f}")
+```
+
+A `"ineq"` constraint means "this function must stay zero or above",
+so `420 - cups(x)` $\ge 0$ says "at most 420 cups".
+
+```{python}
+#| label: fig-constrained
+#| fig-cap: "Daily profit against latte price (sample model). Left: with a price cap of $4.50 the best allowed price sits on the cap. Right: with room for only 420 cups a day, low prices are not possible, and the best allowed price is the lowest price that keeps demand at 420."
+prices = np.linspace(3.0, 6.5, 300)
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10, 3.8), sharey=True)
+for ax, res, (lo, hi), title in [(ax1, capped, (3.50, 4.50), "Price policy: \\$3.50 to \\$4.50"),
+                                 (ax2, capacity, ((1200 - 420) / 150, 6.5), "Capacity: at most 420 cups")]:
+    ax.plot(prices, profit(prices), color=COFFEE, lw=2.5)
+    ax.axvspan(lo, hi, color=TEAL, alpha=0.15, label="allowed")
+    ax.scatter([free.x[0]], [profit(free.x[0])], color=CREMA, s=70, zorder=3, label="best, no limits")
+    ax.scatter([res.x[0]], [profit(res.x[0])], color=ORANGE, marker="*", s=220, zorder=4,
+               label="best within limits")
+    ax.set_title(title, fontsize=10)
+    ax.set_xlabel("Latte price ($)")
+    ax.legend(fontsize=8, loc="lower center")
+ax1.set_ylabel("Daily profit ($)")
+ax1.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"${v:,.0f}"))
+plt.tight_layout()
+plt.show()
+```
+
+In both cases the best answer sits **on the edge** of the allowed area.
+That is very common. When a limit is active, the gradient at the best
+point is not zero any more. Profit would still rise if we could cross
+the line, and the slope there tells us how much the limit costs us. With
+the price cap, profit is about $\$24$ a day lower than without it. That
+is the price of the policy, about $\$8,600$ a year for one cafe, and it
+is a number the head office should see before they decide. The same idea
+works for many inputs at once, such as price and marketing together, or
+a full purchasing plan for green coffee.
+
+::: {.callout-tip title="In the real world"}
+In practice, many "planning" screens in large ERP systems are
+optimization problems in disguise: material requirements planning,
+truck loading, cash pooling, staff rosters. They minimize a cost under
+limits on capacity, budgets and dates. The solvers inside them are more
+advanced than `minimize`, but the parts are the same: something to
+minimize, some knobs, and some limits.
+:::
+
+## A look ahead: the universal approximation theorem
+
+Our regression drew a smooth curve from four drivers that *we* chose:
+weekends, a yearly wave and a straight trend. What if the true pattern
+is something we did not think of, such as a holiday spike, or an
+interaction between weather and weekends?
+
+My old Julia book ended its math section with a teaser that we repeat
+here. The **universal approximation theorem** says, in plain words: a
+neural network with enough hidden units can copy *any* smooth pattern
+as closely as we like, if we set its knobs (its parameters) right. It
+is the "magical function" from @sec-ch33, made real. The theorem does not
+say how to find the right knob settings. That part is gradient descent
+on a loss function, exactly the loop in @fig-training-loop, with
+derivatives from reverse-mode automatic differentiation. We build that
+in @sec-ch38.
+
+::: {.callout-warning title="Common mistakes"}
+- **No test set.** A low training error proves nothing. Always keep data
+  the model never saw, and for time series, keep the latest days.
+- **Scaling with test data.** Compute the mean and standard deviation on
+  the training days only, then apply them to the test days.
+- **Ignoring the loss curve.** If the loss goes up, lower the learning
+  rate. If it barely moves, raise it or scale the inputs.
+- **Reading scaled coefficients as dollars.** A scaled coefficient is
+  "dollars per standard deviation of the driver". Refit on raw drivers,
+  or convert, before you explain the model to the business.
+- **Forgetting the limits.** An unconstrained optimum can be a price the
+  business will never charge. Put the real limits into the problem.
+:::
+
+## Summary
+
+- A **loss function** turns errors into one score. **MSE** squares
+  errors and hates big misses; **MAE** treats all errors in proportion
+  and resists outliers.
+- **Gradient descent** repeats one step: move each parameter a little
+  against the gradient. The **learning rate** sets the step size: too
+  small crawls, too big diverges.
+- **Linear regression** predicts with a weighted sum of drivers. We
+  solved Riverbend's revenue model three ways: gradient descent, the
+  **normal equations** $\hat{\boldsymbol{\beta}} = (X^\top X)^{-1} X^\top \mathbf{y}$,
+  and scikit-learn. All three gave the same coefficients.
+- **Feature scaling** makes gradient descent fast. The **loss curve**
+  shows whether training is healthy.
+- A **test set** of later days gives an honest error. Our model's test
+  error was close to its training error and far below a simple baseline.
+- The **curse of dimensionality**: with many features, all points look
+  equally far apart, and models need much more data.
+- **Constrained optimization** finds the best answer within limits.
+  scipy's `minimize` takes bounds and constraints, and the best answer
+  often sits on a limit.
+
+## Try it yourself
+
+1. Change the learning rate in `train_gd` on the scaled drivers to 0.3,
+   0.45 and 0.5. At which value does the loss curve start to go up?
+2. Add a driver `payday` that is 1 on the 15th and the last day of each
+   month. Does it lower the test MAE? What does its coefficient say?
+3. Refit the model on cafe sales only (account 4000), without the online
+   store. What happens to the `day_index` coefficient, and why?
+4. Use `minimize` on the two-input profit model from @sec-ch33, with
+   price between $\$3.50$ and $\$6.00$ and marketing between $\$0$ and
+   $\$150$ a day. Which limit is active at the best point?
+
+## Words to remember
+
+| Word | Meaning |
+|------|---------|
+| Optimization | Finding the values of some numbers that make a result as good as possible |
+| Loss function | A rule that scores how wrong predictions are |
+| Error (residual) | Actual value minus predicted value |
+| MSE | Mean squared error: the average of squared errors |
+| RMSE | Root mean squared error: the square root of MSE, in the data's units |
+| MAE | Mean absolute error: the average size of the errors |
+| Gradient descent | Repeatedly stepping parameters against the gradient of the loss |
+| Parameter | A number the model learns from data |
+| Hyperparameter | A setting we choose ourselves, such as the learning rate |
+| Learning rate | The size of each gradient descent step |
+| Diverge | When training goes wrong and the loss grows instead of falling |
+| Linear regression | A model that predicts with a weighted sum of inputs plus an intercept |
+| Feature (driver) | An input to a model |
+| Coefficient | The weight of one feature in a linear model |
+| Intercept | The prediction when every input is zero |
+| Normal equations | The formula that gives linear regression's best coefficients in one step |
+| Feature scaling | Putting features on a similar scale, for example by standardizing |
+| Loss curve | A chart of the loss after each training step |
+| Overfitting | Fitting the noise of the training data so well that new data is predicted badly |
+| Test set | Data kept aside to check a model honestly |
+| Curse of dimensionality | With many features, distances lose meaning and more data is needed |
+| Constrained optimization | Optimization with limits on the inputs or results |
+| Bounds | Simple limits on one input, such as a lowest and highest price |
+| Universal approximation theorem | A neural network with enough units can copy any smooth pattern |
+
+## What we built in Part 4
+
+Part 4 gave us the math under machine learning, one idea at a time and
+always on Riverbend's ledger:
+
+- **What ML is and the data it uses** (@sec-ch21, @sec-ch22): learning a
+  function from examples, and the finance data that feeds it.
+- **Probability** (@sec-ch23 to @sec-ch26): chance, conditional
+  probability and Bayes' rule, counting, and the PMF, PDF and CDF that
+  describe how values are spread.
+- **Statistics** (@sec-ch27 to @sec-ch32): averages and spread, moments,
+  entropy and quantiles, the common distributions, the central limit
+  theorem, hypothesis tests, and statistics that update in real time as
+  journal lines stream in.
+- **Calculus** (@sec-ch33, @sec-ch34): derivatives, gradients, Jacobians
+  and Hessians; automatic differentiation; Taylor series; and Fourier
+  transforms that found the weekly and yearly rhythm in cafe sales.
+- **Optimization** (this chapter): loss functions, gradient descent,
+  linear regression, honest testing and constrained optimization.
+
+These are the parts of every model in Part 5: data, a function with
+knobs, a loss, a gradient, and a loop.
+
+## Looking ahead to Part 5
+
+Part 5 puts these tools to work on the general ledger:
+
+- **Time series forecasting** (@sec-ch36): extend the waves and trend
+  we found here into next month's sales and cash.
+- **Anomaly detection** (@sec-ch37): find journal entries and days that
+  do not fit the pattern, using the noise left after the model.
+- **Neural networks** (@sec-ch38): the universal approximator, trained
+  with gradient descent and backpropagation.
+- **Deep learning on the GL** (@sec-ch39): bigger networks on journal
+  lines and sub-ledger detail.
+- **Natural language processing** (@sec-ch40): reading journal
+  descriptions, invoice text and vendor names.
+- **Transformers and large language models** (@sec-ch41): asking the
+  ledger questions in plain English.
+- **Graphs in Neo4j** (@sec-ch42): accounts, vendors and entries as a
+  network of connections.
+
+The devil is in the details, and Part 5 is where the details start to
+talk.

@@ -1,0 +1,1118 @@
+# Anomaly detection in journal entries {#sec-ch37}
+
+**In this chapter**
+
+- Why auditors and controllers hunt for unusual journal entries, and what makes an entry unusual.
+- How to turn a ledger into a feature table with one row per journal entry.
+- Six ways to score entries: rules, z-scores and IQR fences, Benford's law, isolation forest, local outlier factor and a tiny autoencoder.
+- How to compare methods honestly on planted anomalies, with precision, recall and the cost of false alarms.
+- How to turn the scores into a monthly review list for the controller, ranked and with reasons.
+
+## Four thousand entries and a few bad ones
+
+It is the first week of January. Riverbend's controller has closed the
+books for 2025, and the auditors arrive next month. The ledger holds
+almost 4,000 journal entries. Most were posted by systems: the cafe
+registers, the online store, payables, payroll. A few were typed by
+people.
+
+Somewhere in those entries there may be a problem. It could be an
+honest **error**: a cashier who typed an extra zero, or a supplier bill
+entered twice. It could be **fraud**: an entry that moves money to the
+wrong place on purpose, or makes revenue look bigger than it is. Most
+of the time it is neither. But nobody can read 4,000 entries one by one.
+
+Auditors know this well. Auditing standards on fraud (ISA 240
+internationally, and AS 2401 for US public companies) ask the auditor
+to test journal entries. The reason is called **management override**:
+a person with enough access can post an entry that skips every normal
+control. **Journal entry testing** means selecting the entries most
+likely to be wrong and looking at them closely. Controllers do a
+lighter version every month, before they sign off the close.
+
+So the real question is: **which 20 entries should a person look at
+first?** That is what **anomaly detection** does. It gives every entry
+a score that says how unusual it is, and we review from the top.
+
+In @sec-ch28 we flagged outliers in one column with the IQR rule. In
+@sec-ch32 we raised a z-score alert on one journal line at a time. Now
+we look at the whole entry, with many features at once. My old Julia
+book listed "identify duplicate and fraudulent vendor invoices" as a
+question every GL should be able to answer. This chapter answers it.
+
+## What makes an entry unusual?
+
+Auditors use a well-known list of **red flags**. Each one is a reason
+to look closer, not proof of a problem.
+
+| Red flag | Why it matters | Example at Riverbend |
+|----------|----------------|----------------------|
+| Unusual amount | Much larger or smaller than normal for that account | A $19,000 day at a cafe that sells about $1,900 |
+| Unusual timing | Posted on a weekend, at night, or after the period is closed | A manual entry on a Sunday before year end |
+| Round numbers | Real invoices rarely end in 000; estimates and made-up numbers often do | A $95,000 adjustment |
+| Rare account combination | Debits and credits that almost never appear together | Debit cash, credit salaries |
+| Manual entry to revenue | Revenue normally comes from sales systems, not from typing | A hand-made sale on December 31 |
+| Unusual user | Someone who rarely posts, or should not post at all | An IT admin posting an accrual |
+| Duplicates | The same bill entered twice | Same supplier, same amount, same PO number |
+| Just under a limit | Splitting a bill to avoid approval | Two invoices of $9,850 and $9,780 when approval starts at $10,000 |
+
+A good anomaly detector does not need to know *which* flag will fire.
+It learns what normal looks like, and scores how far each entry is
+from normal. But rules like the ones in this table are still the first
+tool, because a reviewer can understand them.
+
+## The detection pipeline
+
+Every method in this chapter fits into the same pipeline.
+
+```{mermaid}
+%%| label: fig-ch37-pipeline
+%%| fig-cap: "The anomaly detection pipeline for journal entries. Lines become one row per entry, the models learn normal from past months, score the new month, and a person reviews the top of the list. Their decisions feed back into the rules."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    L["Journal lines<br/>from the GL"] --> F["Feature table<br/>one row per entry"]
+    F --> T["Past months:<br/>learn what is normal"]
+    F --> N["New month:<br/>entries to check"]
+    T --> M["Scoring methods<br/>rules, z-score, Benford,<br/>isolation forest, LOF"]
+    N --> M
+    M --> R["Ranked review list<br/>score and reasons"]
+    R --> P["Controller reviews<br/>the top entries"]
+    P -- "approve or correct" --> K["Update rules and<br/>known exceptions"]
+    K --> M
+```
+
+We learn "normal" from the first nine months of 2025 (January to
+September) and check the last three months (October to December). This
+is the same honest split as in @sec-ch35: the model never sees the
+months it is judged on. It is also how a real monthly review works. You
+know the past, and you check the month that just closed.
+
+## The ledger, with planted anomalies
+
+We start from Riverbend's sample ledger and add a known set of problems.
+
+::: {.callout-note title="This is sample data"}
+Riverbend Coffee Roasters is not a real company. The `erp_gl` package
+generates a year of journal entries with numpy and Faker, using a fixed
+seed. They mimic a real small business: cafe sales every day (busier on
+weekends and in winter), wholesale invoices twice a week, green coffee
+bought every Monday from a few importers, payroll on the 15th and the
+last day of the month, rent on the 1st and depreciation at month end.
+The package does not record who posted an entry, so we add a
+`posted_by` column the way a real journal header has a `created_by`
+field: each system has its usual user (`pos_feed` for the registers,
+`r.patel` in payables, `controller` for manual entries).
+:::
+
+::: {.callout-important title="Planted anomalies"}
+We plant six problems (seven entries) in October to December, so we can
+check which methods find them. Every one is made up, and every one
+mimics a real kind of error or fraud:
+
+1. **Duplicate supplier bill.** The green coffee bill of October 6 is
+   entered again on October 9: same importer, same PO number, same amount.
+2. **Wrong account combination.** A manual "payroll correction" on
+   October 24 that debits cash and credits salaries, $8,240.
+3. **Extra zero.** Denver's cafe sales on November 20 are keyed ten
+   times too large, about $19,000 instead of $1,900.
+4. **Split invoice.** Two marketing invoices from one agency on
+   November 12, $9,850 and $9,780. Each is just under the $10,000
+   approval limit; together they are not.
+5. **Sunday entry at year end.** A $14,250 "year-end accrual" posted on
+   Sunday December 28 by `it.admin`, a user who never posts entries.
+6. **Round-number revenue.** A manual $95,000 wholesale revenue
+   "adjustment" on December 31.
+:::
+
+```{python}
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from datetime import date
+from erp_gl.sample_data import build_sample_ledger, vendor_names
+from erp_gl.journal import JournalEntry
+
+BROWN, TAN, TEAL, RED, GREY = "#6f4e37", "#c8a27c", "#3b7d6e", "#b23a48", "#9a9a9a"
+money_fmt = lambda v, _: f"${v:,.0f}"
+pd.set_option("display.max_colwidth", 120)
+
+gl = build_sample_ledger()
+vendors = vendor_names()
+planted = {}                      # entry_id -> name of the planted anomaly
+
+# 1. duplicate supplier bill: the Oct 6 green coffee bill, entered again
+orig = next(e for e in gl.entries
+            if e.reference == "PO-251006" and e.description.startswith("Green"))
+amt = orig.lines[0].debit
+e = gl.post(JournalEntry(date(2025, 10, 9), orig.description, source="AP",
+                         reference=orig.reference)
+            .debit("1200", amt, department="D100", location="SEA").credit("2000", amt))
+planted[e.entry_id] = "Duplicate supplier bill"
+
+# 2. wrong account combination: debit cash, credit salaries
+e = gl.post(JournalEntry(date(2025, 10, 24), "Payroll correction", source="GL",
+                         reference="ADJ-1024")
+            .debit("1000", 8_240).credit("6000", 8_240, department="D200"))
+planted[e.entry_id] = "Debit cash, credit payroll"
+```
+
+The next cell plants the other four. For the extra zero, we change the
+real Denver entry of November 20, as if the cashier had typed the
+register total wrongly. The entry still balances, because both sides
+grow by ten.
+
+```{python}
+# 3. extra zero on a cafe sales day
+z_report = next(e for e in gl.entries if e.reference == "Z-DEN-20251120")
+for line in z_report.lines:
+    line.debit, line.credit = line.debit * 10, line.credit * 10
+planted[z_report.entry_id] = "Cafe sales with extra zero"
+
+# 4. one invoice split in two, each just under the $10,000 approval limit
+for ref, a in [("MKT-5521", 9_850), ("MKT-5522", 9_780)]:
+    e = gl.post(JournalEntry(date(2025, 11, 12), f"Campaign invoice {vendors[6]}",
+                             source="AP", reference=ref)
+                .debit("6300", a, department="D400", location="SEA").credit("2000", a))
+    planted[e.entry_id] = "Split invoice under limit"
+
+# 5. Sunday entry at year end, by a user who never posts
+e = gl.post(JournalEntry(date(2025, 12, 28), "Year-end accrual", source="GL",
+                         reference="ADJ-1228")
+            .debit("6600", 14_250, department="D900", location="SEA").credit("2100", 14_250))
+planted[e.entry_id] = "Sunday entry at year end"
+sunday_id = e.entry_id
+
+# 6. a round-number manual revenue entry
+e = gl.post(JournalEntry(date(2025, 12, 31), "Revenue adjustment", source="GL",
+                         reference="ADJ-1231")
+            .debit("1100", 95_000, department="D300", location="SEA")
+            .credit("4100", 95_000, department="D300", location="SEA"))
+planted[e.entry_id] = "$95,000 manual revenue"
+print(f"{len(gl.entries):,} entries, {len(planted)} planted")
+```
+
+Now we read all lines into a table and add `posted_by` and `amount`.
+
+```{python}
+lines = gl.lines_frame()
+usual_user = {"POS": "pos_feed", "INV": "inv_job", "WEB": "shop_feed",
+              "AR": "m.chen", "AP": "r.patel", "PAYROLL": "payroll_job",
+              "TREASURY": "l.garcia", "TAX": "l.garcia", "ASSETS": "fa_job",
+              "GL": "controller"}
+lines["posted_by"] = lines.source.map(usual_user)
+lines.loc[lines.entry_id == sunday_id, "posted_by"] = "it.admin"
+lines["amount"] = lines.debit + lines.credit
+lines["key"] = lines.account + "|" + lines.location.fillna("-")
+CUTOFF = pd.Timestamp("2025-10-01")       # learn before, review after
+lines[["entry_id", "date", "source", "account", "debit", "credit", "posted_by"]].tail(4)
+```
+
+## A feature table: one row per journal entry
+
+A journal entry has two or more lines. The question "is this entry
+unusual?" is about the whole entry, so we need **one row per entry**.
+Each column is a **feature**: a number that describes one side of the
+entry. Choosing features is the most important step in anomaly
+detection. A model can only notice what its features show.
+
+| Feature | What it measures |
+|---------|------------------|
+| `total` | Sum of debits (which equals the sum of credits) |
+| `log_amount` | $\log_{10}$ of the total, so $1,000 and $10,000 are one step apart |
+| `n_lines` | Number of lines in the entry |
+| `weekday`, `day` | Day of the week (0 = Monday) and day of the month |
+| `is_weekend`, `is_month_end` | Timing flags |
+| `source`, `posted_by` | Which system or person posted it |
+| `accounts` | The account combination, such as "Dr 1000 / Cr 2200+4000" |
+| `is_round` | The total is a whole multiple of $1,000 |
+| `max_abs_z` | The largest line z-score against that account's history (@sec-ch32) |
+| `pair_count`, `user_count` | How often the account combination and the user appeared in the learning months |
+
+We start with the line z-score. For each account and location (the
+`key`), we compute the mean and standard deviation of line amounts in
+the learning months only. Then every line gets a z-score:
+
+$$
+z = \frac{x - \bar{x}_{\text{key}}}{s_{\text{key}}}
+$$
+
+- $x$ is the amount of the journal line.
+- $\bar{x}_{\text{key}}$ is the mean line amount for the same account and location, January to September.
+- $s_{\text{key}}$ is the standard deviation for that key. As in @sec-ch32, we use at least 1% of the mean, so fixed amounts like rent do not divide by zero.
+
+The entry's feature `max_abs_z` is the largest $|z|$ among its lines.
+
+```{python}
+learn = lines[lines.date < CUTOFF]
+stats_by_key = learn.groupby("key").amount.agg(["mean", "std"])
+lines = lines.join(stats_by_key, on="key")
+spread = np.maximum(lines["std"].fillna(0), 0.01 * lines["mean"].abs()).clip(lower=1.0)
+lines["z"] = (lines.amount - lines["mean"]) / spread
+lines["z"] = lines.z.fillna(999)          # an account never seen before: very unusual
+
+def account_combo(g):
+    dr = "+".join(sorted(set(g.loc[g.debit > 0, "account"])))
+    cr = "+".join(sorted(set(g.loc[g.credit > 0, "account"])))
+    return f"Dr {dr} / Cr {cr}"
+```
+
+A key that never appeared in the learning months gets $z = 999$. That
+happens when someone posts to an account and location that have never
+been used together, which is itself a red flag. Now we group the lines
+into entries:
+
+```{python}
+entries = lines.groupby("entry_id").agg(
+    date=("date", "first"), source=("source", "first"),
+    reference=("reference", "first"), description=("description", "first"),
+    posted_by=("posted_by", "first"), total=("debit", "sum"),
+    n_lines=("line_no", "count"), max_abs_z=("z", lambda s: s.abs().max()),
+    hits_revenue=("account", lambda s: s.str.startswith("4").any()))
+entries["accounts"] = lines.groupby("entry_id")[["account", "debit", "credit"]].apply(account_combo)
+entries["log_amount"] = np.log10(entries.total)
+entries["weekday"] = entries.date.dt.weekday
+entries["day"] = entries.date.dt.day
+entries["is_weekend"] = entries.weekday >= 5
+entries["is_month_end"] = entries.date.dt.is_month_end
+entries["is_round"] = (entries.total % 1_000 == 0) & (entries.total >= 1_000)
+entries["is_manual"] = entries.source == "GL"
+entries["planted"] = entries.index.map(planted).fillna("")
+entries["is_planted"] = entries.planted != ""
+```
+
+Two features need the learning months: how often each account
+combination appeared, and how often each user posted. We also mark
+duplicates: an entry with the same reference, total and accounts as an
+*earlier* entry.
+
+```{python}
+is_learn = entries.date < CUTOFF
+entries["pair_count"] = entries.accounts.map(entries[is_learn].accounts.value_counts()).fillna(0)
+entries["user_count"] = entries.posted_by.map(entries[is_learn].posted_by.value_counts()).fillna(0)
+entries["is_duplicate"] = (entries.duplicated(["reference", "total", "accounts"], keep="first")
+                           & (entries.reference != ""))
+
+review = entries[~is_learn].copy()       # October to December
+print(f"Learning months: {is_learn.sum():,} entries. Review months: {len(review):,} entries, "
+      f"{review.is_planted.sum()} planted.")
+review.loc[review.is_planted, ["date", "planted", "total", "accounts", "max_abs_z", "pair_count"]]
+```
+
+Already we can see the story. The extra zero has a huge z-score. The
+Sunday accrual uses an account combination never seen before. But the
+duplicate bill looks completely normal on its own: a usual amount, a
+usual account combination, 39 similar entries before it. Some anomalies
+are only visible when you compare two entries.
+
+## Method 1: rules
+
+A **rule** is a simple test with a **threshold**, written by someone who
+knows the business. Rules are easy to explain: "this entry was flagged
+because it was posted on a weekend by a person". Auditors use them
+first for exactly that reason. We write seven rules, one for each red
+flag from the table above (the amount flag comes in Method 2).
+
+```{python}
+APPROVAL_LIMIT = 10_000
+rules = {
+    "manual entry on a weekend": lambda d: d.is_manual & d.is_weekend,
+    "round amount": lambda d: d.is_round,
+    "manual entry to revenue": lambda d: d.is_manual & d.hits_revenue,
+    "rare account combination": lambda d: d.pair_count < 3,
+    "rare user": lambda d: d.user_count < 5,
+    "possible duplicate": lambda d: d.is_duplicate,
+    "just under approval limit": lambda d: (d.source == "AP")
+        & d.total.between(0.9 * APPROVAL_LIMIT, APPROVAL_LIMIT - 0.01),
+}
+hits = pd.DataFrame({name: rule(review) for name, rule in rules.items()})
+review["rule_score"] = hits.sum(axis=1)
+review["reasons"] = hits.apply(lambda r: "; ".join(r.index[r]), axis=1)
+review.loc[review.rule_score > 0, ["date", "description", "total", "rule_score", "reasons"]]
+```
+
+```{python}
+#| label: fig-ch37-rules
+#| fig-cap: "How many October to December entries each rule flags. Red is a planted anomaly, tan is a normal entry (a false alarm). Most rules are precise. The round amount rule also flags the $3,000 monthly depreciation. Sample data with planted anomalies."
+counts = pd.DataFrame({
+    "planted": hits[review.is_planted].sum(),
+    "normal": hits[~review.is_planted].sum()})
+ax = counts.plot.barh(stacked=True, color=[RED, TAN], figsize=(8, 3.6))
+ax.set_xlabel("Entries flagged (October to December)")
+ax.xaxis.set_major_locator(plt.MaxNLocator(integer=True))
+ax.set_title("What each rule catches")
+ax.invert_yaxis()
+ax.legend(["planted anomaly", "normal entry"], fontsize=8)
+plt.tight_layout()
+plt.show()
+```
+
+The rules catch five of the six problems, with only three false alarms:
+the monthly depreciation of exactly $3,000 is a round number. A real
+team would add a **known exception** ("depreciation is always round")
+and move on. But look at what the rules miss: Denver's extra zero. It
+came from the normal register, with the normal accounts, on a normal
+day. No rule fires. To catch it, we need to look at the amount itself.
+
+## Method 2: z-scores and IQR fences
+
+The `max_abs_z` feature is already a score. We flag an entry when any
+line has $|z| > 4$, the same threshold as in @sec-ch32. A second option
+is the IQR fence from @sec-ch28, which does not assume a bell shape.
+For each key we compute the quartiles $Q_1$ and $Q_3$ of line amounts
+in the learning months, and flag a line outside
+
+$$
+\left[\,Q_1 - 1.5\,\text{IQR},\; Q_3 + 1.5\,\text{IQR}\,\right], \qquad \text{IQR} = Q_3 - Q_1
+$$
+
+- $Q_1$ and $Q_3$ are the 25th and 75th percentiles of the key's line amounts.
+- IQR, the interquartile range, is the width of the middle half of the data.
+- 1.5 is the usual multiplier. A bigger multiplier flags fewer lines.
+
+```{python}
+q = learn.groupby("key").amount.quantile([0.25, 0.75]).unstack()
+q.columns = ["q1", "q3"]
+lines = lines.join(q, on="key")
+iqr = lines.q3 - lines.q1
+outside = (lines.amount < lines.q1 - 1.5 * iqr) | (lines.amount > lines.q3 + 1.5 * iqr)
+lines["iqr_flag"] = outside | lines.q1.isna()          # unknown key counts as outside
+review["iqr_flag"] = lines.groupby("entry_id").iqr_flag.any().reindex(review.index)
+review["z_flag"] = review.max_abs_z > 4
+for col in ["z_flag", "iqr_flag"]:
+    f = review[col]
+    print(f"{col}: {f.sum()} flagged, {(f & review.is_planted).sum()} of them planted")
+```
+
+```{python}
+#| label: fig-ch37-zscore
+#| fig-cap: "The largest line z-score of every October to December entry (log scale). Red points are planted anomalies. The extra zero, the Sunday accrual, the $95,000 revenue and the split invoice are far above the threshold of 4. The duplicate bill and the cash-to-payroll entry hide among normal entries. Sample data with planted anomalies."
+fig, ax = plt.subplots(figsize=(8, 3.8))
+absz = review.max_abs_z.clip(lower=0.01)
+normal = ~review.is_planted
+ax.scatter(review.date[normal], absz[normal], s=6, color=TAN, alpha=0.7, label="Normal entry")
+ax.scatter(review.date[~normal], absz[~normal], s=45, color=RED, label="Planted anomaly")
+for i, (eid, r) in enumerate(review[~normal].drop_duplicates("planted").iterrows()):
+    ax.annotate(r.planted, (r.date, max(r.max_abs_z, 0.01)), fontsize=7, color=RED,
+                textcoords="offset points", xytext=(5, 6 if i % 2 else -10))
+ax.axhline(4, color=BROWN, ls="--", label="Threshold |z| = 4")
+ax.set_yscale("log")
+ax.set_ylabel("Largest line |z|")
+ax.set_title("Amount z-scores, October to December")
+ax.legend(loc="lower left", fontsize=8)
+plt.tight_layout()
+plt.show()
+```
+
+The z-score catches the extra zero that the rules missed. It also
+catches the split invoices, because a $9,850 marketing bill is much
+larger than Riverbend's usual $2,000 to $6,000 campaigns. But it cannot
+see the duplicate (a normal amount) or the cash-to-payroll entry ($8,240
+is a normal size for salary lines). The IQR fence flags many more
+entries, because it is strict on narrow, steady accounts: almost every
+growing online sales day in December is above the fence learned in
+spring. Rules and amount scores see different things. That is the
+first lesson of this chapter.
+
+## Method 3: Benford's law
+
+Here is a strange fact. In many real collections of amounts, the first
+digit is **1** about 30% of the time, and **9** only about 5% of the
+time. This is **Benford's law**, named after the physicist Frank
+Benford, who wrote about it in 1938. The probability that the first
+significant digit is $d$ is
+
+$$
+P(d) = \log_{10}\!\left(1 + \frac{1}{d}\right), \qquad d = 1, 2, \dots, 9
+$$
+
+- $d$ is the first non-zero digit of an amount. For $4,215.30 it is 4. For $0.75 it is 7.
+- $\log_{10}$ is the logarithm with base 10.
+- The nine probabilities add up to 1.
+
+A worked example: $P(1) = \log_{10}(2) \approx 0.301$, and
+$P(9) = \log_{10}(10/9) \approx 0.046$. Why? Think of a balance that
+grows 10% a year. It needs about seven years to grow from $1,000 to
+$2,000, but only about one year to grow from $9,000 to $10,000. So it
+spends much more time starting with a 1. Amounts that grow, multiply,
+and spread over several **orders of magnitude** (from tens to tens of
+thousands) follow Benford well.
+
+People who invent numbers do not. They tend to pick digits evenly, or
+they stay just under a limit. Auditors compare the actual first digits
+with Benford's law, using the **chi-square test** from @sec-ch31:
+
+$$
+\chi^2 = \sum_{d=1}^{9} \frac{(O_d - E_d)^2}{E_d}, \qquad E_d = n \, P(d)
+$$
+
+- $O_d$ is the observed number of amounts with first digit $d$.
+- $E_d$ is the expected number under Benford's law, for $n$ amounts.
+- With 9 digits there are 8 degrees of freedom. A small p-value says the digits do not follow Benford.
+
+```{python}
+from scipy import stats
+
+benford = np.log10(1 + 1 / np.arange(1, 10))
+
+def first_digit(amounts):
+    a = np.asarray(amounts, dtype=float)
+    a = a[a > 0]
+    return (a / 10 ** np.floor(np.log10(a))).astype(int)
+
+def benford_test(amounts):
+    d = first_digit(amounts)
+    observed = np.bincount(d, minlength=10)[1:]
+    expected = benford * len(d)
+    chi2, p = stats.chisquare(observed, expected)
+    return observed / len(d), chi2, p
+
+gl_share, gl_chi2, gl_p = benford_test(lines.amount)
+print(f"All {len(lines):,} ledger lines: chi-square = {gl_chi2:,.0f}, p = {gl_p:.1e}")
+```
+
+Riverbend's whole ledger fails the test badly. Does that mean fraud? No.
+It means Benford is the wrong tool for this ledger. Most lines are cafe
+sales between $1,500 and $3,500, and their cost of sales between $450
+and $1,050. These amounts sit in a narrow band, inside one order of
+magnitude, so digits 1, 2 and 5 dominate. Benford fits data that is
+spread wide, such as all supplier invoices of a company with many
+suppliers.
+
+::: {.callout-note title="This is sample data"}
+To see Benford work, we generate 1,500 supplier invoices for a larger
+company with numpy (seed 37). The amounts follow a lognormal
+distribution spread from about $50 to over $50,000, the way real
+invoices mix small office supplies with large equipment bills. Then we
+add 60 invented invoices between $9,000 and $9,999, as a clerk might
+create to stay under a $10,000 approval limit.
+:::
+
+```{python}
+rng = np.random.default_rng(37)
+invoices = np.round(rng.lognormal(np.log(1_500), 1.3, 1_500), 2)
+invented = np.round(rng.uniform(9_000, 9_999, 60), 2)
+
+clean_share, clean_chi2, clean_p = benford_test(invoices)
+fraud_share, fraud_chi2, fraud_p = benford_test(np.r_[invoices, invented])
+print(f"Clean invoices:         chi-square = {clean_chi2:5.1f}, p = {clean_p:.3f}")
+print(f"With invented invoices: chi-square = {fraud_chi2:5.1f}, p = {fraud_p:.1e}")
+```
+
+```{python}
+#| label: fig-ch37-benford
+#| fig-cap: "First digits compared with Benford's law (line). Left: Riverbend's ledger lines, which sit in a narrow band and do not follow Benford. Right: 1,500 supplier invoices of a larger company, plus 60 invented invoices just under $10,000. The extra digit 9 stands out. Sample data."
+digits = np.arange(1, 10)
+fig, axes = plt.subplots(1, 2, figsize=(9, 3.6), sharey=True)
+axes[0].bar(digits, gl_share, color=TAN, label="Riverbend ledger lines")
+axes[0].set_title(f"Riverbend ledger, chi-square {gl_chi2:,.0f}", fontsize=10)
+axes[1].bar(digits - 0.2, clean_share, width=0.4, color=TEAL, label="Clean invoices")
+axes[1].bar(digits + 0.2, fraud_share, width=0.4, color=RED, label="With invented invoices")
+axes[1].set_title(f"Supplier invoices, chi-square {clean_chi2:.0f} vs {fraud_chi2:.0f}",
+                  fontsize=10)
+for ax in axes:
+    ax.plot(digits, benford, "o-", color=BROWN, label="Benford's law")
+    ax.set_xticks(digits)
+    ax.set_xlabel("First digit")
+    ax.legend(fontsize=8)
+axes[0].set_ylabel("Share of amounts")
+plt.tight_layout()
+plt.show()
+```
+
+The clean invoices follow Benford closely, with a large p-value. With
+60 invented invoices added, the share of 9s doubles and the test
+rejects. Notice that Benford tests a **population**, not one entry. It
+tells the auditor "the invoices of this clerk, or this supplier, look
+made up". Then the auditor looks for which entries cause the extra 9s.
+On a ledger like Riverbend's, with narrow, steady amounts, Benford is
+not useful. Always check that the data spans several orders of
+magnitude before you trust it.
+
+## Method 4: isolation forest
+
+The methods so far look at one feature at a time. Real anomalies are
+often unusual in a *combination*: a normal amount, but on a Sunday, by a
+rare user, to a rare account. Machine learning models can look at all
+features together.
+
+An **isolation forest** starts from a simple idea: anomalies are **few
+and different**, so they are easy to separate from everything else.
+Pick a random feature. Pick a random cut point between its minimum and
+maximum. Keep the side that holds our entry, and repeat. A normal entry
+sits in a crowd, so it takes many cuts to isolate it. An anomaly sits
+alone, so a few cuts are enough. The number of cuts is the **path
+length** $h(x)$.
+
+We try this from scratch on one feature: Denver's daily cafe sales,
+including the extra zero.
+
+```{python}
+def isolation_depth(values, target, rng):
+    """Random cuts until the target value is alone. Returns the number of cuts."""
+    values, depth = np.asarray(values), 0
+    while len(values) > 1:
+        cut = rng.uniform(values.min(), values.max())
+        values = values[values < cut] if target < cut else values[values >= cut]
+        depth += 1
+    return depth
+
+den = lines[(lines.account == "4000") & (lines.location == "DEN")]
+typo = den.loc[den.entry_id == z_report.entry_id, "amount"].iloc[0]
+usual = den.amount.iloc[(den.amount - den.amount.median()).abs().argmin()]
+rng = np.random.default_rng(37)
+depth_typo = [isolation_depth(den.amount, typo, rng) for _ in range(300)]
+depth_usual = [isolation_depth(den.amount, usual, rng) for _ in range(300)]
+print(f"Typo ${typo:,.0f}: {np.mean(depth_typo):.1f} cuts on average")
+print(f"Usual day ${usual:,.0f}: {np.mean(depth_usual):.1f} cuts on average")
+```
+
+```{python}
+#| label: fig-ch37-isolation-depth
+#| fig-cap: "How many random cuts it takes to isolate one Denver sales day, over 300 tries. The keyed-wrong day (red) is usually alone after one or two cuts. A typical day (teal) needs many more. Short paths mean anomalies. Sample data with one planted anomaly."
+fig, ax = plt.subplots(figsize=(8, 3.4))
+bins = np.arange(0, max(depth_usual) + 2) - 0.5
+ax.hist(depth_usual, bins=bins, color=TEAL, alpha=0.8, label=f"Usual day (${usual:,.0f})")
+ax.hist(depth_typo, bins=bins, color=RED, alpha=0.8, label=f"Extra zero (${typo:,.0f})")
+ax.set_xlabel("Number of random cuts to isolate the day (path length)")
+ax.set_ylabel("Number of tries")
+ax.set_title("Anomalies are isolated in fewer cuts")
+ax.legend()
+plt.tight_layout()
+plt.show()
+```
+
+An isolation forest repeats this with hundreds of random trees, on
+random subsamples, over all features at once. It turns the average
+path length into a score between 0 and 1:
+
+$$
+s(x) = 2^{-\,\bar{h}(x) / c(n)}, \qquad c(n) = 2H(n-1) - \frac{2(n-1)}{n}
+$$
+
+- $\bar{h}(x)$ is the average path length of entry $x$ over all trees.
+- $n$ is the number of entries each tree is built on.
+- $c(n)$ is the average path length in a random tree of $n$ entries. It puts all scores on one scale.
+- $H(i) \approx \ln(i) + 0.5772$ is the harmonic number.
+- A score near 1 means "isolated quickly", a likely anomaly. A score clearly below 0.5 means normal.
+
+```{python}
+def c(n):
+    return 2 * (np.log(n - 1) + 0.5772) - 2 * (n - 1) / n
+
+n_den = len(den)
+for name, depths in [("typo", depth_typo), ("usual day", depth_usual)]:
+    print(f"{name:10s}: s = 2^(-{np.mean(depths):.1f} / {c(n_den):.1f}) = "
+          f"{2 ** (-np.mean(depths) / c(n_den)):.2f}")
+```
+
+Now the real model with scikit-learn, on eleven numeric features of
+each entry. Features on different scales (a log amount around 3, a day
+from 1 to 31) are first **standardized** to mean 0 and standard
+deviation 1, with statistics from the learning months only.
+
+```{python}
+from sklearn.preprocessing import StandardScaler
+from sklearn.ensemble import IsolationForest
+
+def feature_matrix(d, n_learn):
+    return pd.DataFrame({
+        "log_amount": d.log_amount, "n_lines": d.n_lines,
+        "weekday": d.weekday, "day": d.day,
+        "is_month_end": d.is_month_end.astype(int), "is_round": d.is_round.astype(int),
+        "log_z": np.log1p(d.max_abs_z.clip(upper=1_000)),
+        "pair_rarity": -np.log((d.pair_count + 1) / (n_learn + 1)),
+        "user_rarity": -np.log((d.user_count + 1) / (n_learn + 1)),
+        "is_manual": d.is_manual.astype(int), "hits_revenue": d.hits_revenue.astype(int)})
+
+X_learn = feature_matrix(entries[is_learn], is_learn.sum())
+X_review = feature_matrix(review, is_learn.sum())
+scaler = StandardScaler().fit(X_learn)
+Z_learn, Z_review = scaler.transform(X_learn), scaler.transform(X_review)
+
+iso = IsolationForest(n_estimators=300, random_state=37).fit(Z_learn)
+review["iso_score"] = -iso.score_samples(Z_review)      # higher = more unusual
+```
+
+The `pair_rarity` and `user_rarity` features turn counts into
+**surprise**: $-\ln$ of how often something happened, as with entropy
+in @sec-ch28. A combination seen 1,000 times has low surprise. One
+never seen has high surprise.
+
+## Method 5: local outlier factor
+
+The isolation forest asks "is this entry alone?". The **local outlier
+factor (LOF)** asks a slightly different question: "is this entry in a
+much emptier place than its neighbours?". For each entry it finds the
+$k$ nearest entries (here $k = 20$) and compares densities:
+
+$$
+\text{LOF}_k(x) = \frac{1}{k} \sum_{y \in N_k(x)} \frac{\text{lrd}_k(y)}{\text{lrd}_k(x)}
+$$
+
+- $N_k(x)$ is the set of the $k$ nearest neighbours of entry $x$, measured in the standardized features.
+- $\text{lrd}_k(x)$ is the **local reachability density**: one divided by the average distance from $x$ to its neighbours (with a small smoothing so very close points do not count too much).
+- LOF near 1 means $x$ is as crowded as its neighbours. LOF well above 1 means $x$ sits in an emptier place than they do.
+
+"Local" matters. Payroll entries are rare in the ledger, but they all
+look like each other. Each payroll entry has other payroll entries as
+neighbours, so its LOF stays low. A single odd entry has no such
+friends.
+
+```{python}
+from sklearn.neighbors import LocalOutlierFactor
+
+lof = LocalOutlierFactor(n_neighbors=20, novelty=True).fit(Z_learn)
+review["lof_score"] = -lof.score_samples(Z_review)      # this is the LOF value
+top = review.sort_values("lof_score", ascending=False).head(8)
+top[["date", "description", "total", "lof_score", "planted"]].round({"lof_score": 2})
+```
+
+```{python}
+#| label: fig-ch37-iso-lof
+#| fig-cap: "Isolation forest score against local outlier factor for every October to December entry. Planted anomalies are red. LOF (vertical axis, log scale) puts most planted problems at the very top. The isolation forest also rates the six-line payroll entries as unusual (tan points on the right). Sample data with planted anomalies."
+fig, ax = plt.subplots(figsize=(8, 4.2))
+n = ~review.is_planted
+ax.scatter(review.iso_score[n], review.lof_score[n], s=8, color=TAN, alpha=0.7,
+           label="Normal entry")
+ax.scatter(review.iso_score[~n], review.lof_score[~n], s=50, color=RED,
+           label="Planted anomaly")
+for i, (eid, r) in enumerate(review[~n].drop_duplicates("planted").iterrows()):
+    ax.annotate(r.planted, (r.iso_score, r.lof_score), fontsize=7, color=RED,
+                textcoords="offset points", xytext=(5, 5 if i % 2 else -10))
+ax.set_yscale("log")
+ax.set_xlabel("Isolation forest score (higher = isolated faster)")
+ax.set_ylabel("Local outlier factor")
+ax.set_title("Two machine learning scores for the review months")
+ax.legend(loc="upper left", fontsize=8)
+plt.tight_layout()
+plt.show()
+```
+
+The two models disagree in an instructive way. The isolation forest
+puts the month-end payroll entries near the top: they have six lines,
+which is rare, so a random cut on `n_lines` isolates them quickly. LOF
+knows they are rare but alike. Neither model sees the duplicate bill
+well, because a duplicate looks exactly like a normal entry. Only a
+rule that compares entries with each other finds it.
+
+::: {.callout-tip title="Many features, weak neighbours"}
+In @sec-ch35 we saw that "nearest neighbour" ideas get weaker as the
+number of features grows, because in many dimensions every point is far
+from every other point. LOF works well here with eleven features. With
+two hundred, choose features with business sense first, or compress
+them, as an autoencoder does.
+:::
+
+## Method 6: a tiny autoencoder
+
+An **autoencoder** is a neural network that learns to copy its input to
+its output, through a narrow middle layer called the **bottleneck**.
+The bottleneck forces it to learn the main patterns of normal entries.
+When an unusual entry goes in, the copy comes out wrong. The
+**reconstruction error** is the anomaly score:
+
+$$
+e(x) = \frac{1}{p} \sum_{j=1}^{p} \left(x_j - \hat{x}_j\right)^2
+$$
+
+- $x_j$ is the $j$-th standardized feature of the entry, and $p = 11$ is the number of features.
+- $\hat{x}_j$ is the network's copy of that feature.
+- A large $e(x)$ means the entry does not fit the patterns learned from normal months.
+
+We build neural networks from scratch in @sec-ch38 and train deeper
+versions on GL data in @sec-ch39. Here we only borrow scikit-learn's
+`MLPRegressor`, with layers of 6, 3 and 6 neurons, and ask it to
+predict its own input.
+
+```{python}
+from sklearn.neural_network import MLPRegressor
+
+autoencoder = MLPRegressor(hidden_layer_sizes=(6, 3, 6), max_iter=2_000,
+                           random_state=37).fit(Z_learn, Z_learn)
+copy = autoencoder.predict(Z_review)
+review["ae_score"] = ((Z_review - copy) ** 2).mean(axis=1)
+review.sort_values("ae_score", ascending=False).head(6)[
+    ["date", "description", "total", "ae_score", "planted"]].round({"ae_score": 2})
+```
+
+With only 11 features, 3 bottleneck neurons and about 2,900 learning
+entries, this is a toy. But the idea scales. Large companies train
+autoencoders on hundreds of features, including the words in the
+description, which we turn into numbers in @sec-ch40.
+
+## Comparing the methods
+
+Every method gives a score. To compare them, we turn each score into a
+yes/no **flag**. The rules flag an entry with at least one hit. The
+z-score flags $|z| > 4$, and the IQR method flags lines outside the
+fences. For the three machine learning scores, we flag the top 20
+entries of the quarter, about one review every three working days. As a **simple baseline**, we flag the 20 largest entries by
+amount, the way many people start.
+
+```{python}
+K = 20
+def top_k(score):
+    return score.rank(ascending=False, method="first") <= K
+
+flags = pd.DataFrame({
+    "Largest amount": top_k(review.total),
+    "Rules": review.rule_score > 0,
+    "z-score > 4": review.z_flag,
+    "IQR fences": review.iqr_flag,
+    "Isolation forest": top_k(review.iso_score),
+    "LOF": top_k(review.lof_score),
+    "Autoencoder": top_k(review.ae_score),
+})
+catch = flags[review.is_planted].groupby(review.planted[review.is_planted]).any()
+catch
+```
+
+```{python}
+#| label: fig-ch37-catch-matrix
+#| fig-cap: "Which planted anomaly each method catches. Teal means caught. No single method catches everything. Sample data with planted anomalies."
+from matplotlib.colors import ListedColormap
+fig, ax = plt.subplots(figsize=(8.5, 3.4))
+ax.imshow(catch.values.astype(int), cmap=ListedColormap(["#eeeeee", TEAL]),
+          aspect="auto", vmin=0, vmax=1)
+ax.set_xticks(range(len(catch.columns)), catch.columns, rotation=30, ha="right", fontsize=8)
+ax.set_yticks(range(len(catch.index)), catch.index, fontsize=8)
+for i in range(catch.shape[0]):
+    for j in range(catch.shape[1]):
+        ax.text(j, i, "caught" if catch.iat[i, j] else "missed", ha="center", va="center",
+                fontsize=7, color="white" if catch.iat[i, j] else GREY)
+ax.set_title("Planted anomalies caught by each method")
+plt.tight_layout()
+plt.show()
+```
+
+Two numbers summarize each method. **Precision** asks: of the entries
+we flagged, how many were real problems? **Recall** asks: of the real
+problems, how many did we flag?
+
+$$
+\text{precision} = \frac{TP}{TP + FP}, \qquad \text{recall} = \frac{TP}{TP + FN}
+$$
+
+- $TP$ (true positives) are planted entries that were flagged.
+- $FP$ (false positives, false alarms) are normal entries that were flagged.
+- $FN$ (false negatives, misses) are planted entries that were not flagged.
+- Both numbers run from 0 to 1. Higher is better. Flagging more entries usually raises recall and lowers precision.
+
+Here we count entries, so the split invoice counts twice.
+
+```{python}
+y = review.is_planted
+scorecard = pd.DataFrame({
+    "flagged": flags.sum(),
+    "TP": flags[y].sum(),
+    "FP": flags[~y].sum(),
+    "FN": (~flags[y]).sum(),
+})
+scorecard["precision"] = (scorecard.TP / scorecard.flagged).round(2)
+scorecard["recall"] = (scorecard.TP / y.sum()).round(2)
+scorecard
+```
+
+The baseline, "look at the biggest entries", finds only the $95,000
+revenue. Its other 19 flags are payroll, the transfers that fund payroll, rent and green coffee bills,
+which are big but normal. Every real method beats it. The IQR fences
+need 69 flags to reach the same recall as the z-score. LOF and the
+autoencoder tie for the best balance among the models, and the rules
+are the most precise. Each method also
+misses something the others catch.
+
+A **confusion table** shows the four counts for one method. Here is LOF:
+
+```{python}
+f = flags["LOF"]
+pd.DataFrame({"flagged": [(f & y).sum(), (f & ~y).sum()],
+              "not flagged": [(~f & y).sum(), (~f & ~y).sum()]},
+             index=["planted anomaly", "normal entry"])
+```
+
+Twenty flags is a choice. What if the controller has time for 10, or 50?
+A **recall curve** shows how many problems each ranked score finds as
+the review list grows.
+
+```{python}
+#| label: fig-ch37-recall-k
+#| fig-cap: "Share of planted entries found (recall) as the review list grows, for each ranked score. The ranked rules find all seven entries in the first 10. LOF and the autoencoder find six in the first 20. Sorting by amount (grey) needs more than 60. Sample data with planted anomalies."
+scores = {"Largest amount": review.total,
+          "Rules (ties broken by z)": review.rule_score + review.max_abs_z.clip(upper=50) / 100,
+          "Isolation forest": review.iso_score, "LOF": review.lof_score,
+          "Autoencoder": review.ae_score}
+colors = [GREY, BROWN, TAN, TEAL, RED]
+ks = np.arange(1, 101)
+fig, ax = plt.subplots(figsize=(8, 3.8))
+for (name, s), col in zip(scores.items(), colors):
+    order = y.loc[s.sort_values(ascending=False).index].values
+    ax.plot(ks, np.cumsum(order)[:100] / y.sum(), color=col, lw=2, label=name)
+ax.axvline(K, color="black", ls=":", lw=1)
+ax.set_xlabel("Size of the review list (entries, October to December)")
+ax.set_ylabel("Recall")
+ax.set_title("How fast each method finds the planted problems")
+ax.legend(fontsize=8, loc="lower right")
+plt.tight_layout()
+plt.show()
+```
+
+For the ranked rules curve we break ties among entries with the same
+number of rule hits by their z-score, so the rules also get a full
+ranking. Rules plus z-score find all seven planted entries in the
+first 10. That looks like the winner, but be careful: we wrote these
+rules knowing exactly what we planted. Real fraud does not read our
+rule book. LOF needs 28 entries to reach the duplicate as well, and
+it was never told what to look for. Sorting by amount needs more than
+60, because most planted entries have ordinary sizes.
+
+## The cost of a false alarm
+
+A precision of 0.3 sounds poor. But think about what the numbers mean
+in practice. Here, 7 of the review entries were planted, so the **base
+rate** of problems is under 1%. In @sec-ch24 we met the same situation
+with a duplicate-invoice check: when problems are rare, most flags are
+false alarms, even for a good detector. Bayes' theorem says exactly how
+much:
+
+$$
+P(\text{problem} \mid \text{flag}) =
+\frac{P(\text{flag} \mid \text{problem})\, P(\text{problem})}
+{P(\text{flag} \mid \text{problem})\, P(\text{problem}) + P(\text{flag} \mid \text{normal})\, P(\text{normal})}
+$$
+
+- $P(\text{problem})$ is the base rate.
+- $P(\text{flag} \mid \text{problem})$ is the recall.
+- $P(\text{flag} \mid \text{normal})$ is the **false alarm rate**: the share of normal entries that get flagged.
+- The left side is the precision: the chance that a flagged entry is a real problem.
+
+```{python}
+def precision_bayes(recall, false_alarm_rate, base_rate):
+    hit = recall * base_rate
+    return hit / (hit + false_alarm_rate * (1 - base_rate))
+
+r = scorecard.loc["LOF"]
+recall, far = r.TP / y.sum(), r.FP / (~y).sum()
+print(f"LOF recall {recall:.2f}, false alarm rate {far:.4f}")
+for base in [y.mean(), 1 / 1_000, 1 / 10_000]:
+    print(f"base rate {base:8.4%}: precision = {precision_bayes(recall, far, base):.3f}")
+```
+
+The first line reproduces LOF's precision from the scorecard. In a real
+ledger, true fraud might be one entry in ten thousand. With the same
+recall and false alarm rate, fewer than one flag in a hundred would be
+fraud. This is why review lists must be short, and why the reasons next
+to each entry matter: they let a reviewer clear a false alarm in one
+minute instead of thirty.
+
+We can also put money on both kinds of mistake. Say a review costs $40
+(half an hour of an accountant's time), and a missed problem costs
+$20,000 on average (a duplicate payment, a misstatement found by the
+auditor). For a review list of $k$ entries:
+
+$$
+\text{cost}(k) = k \cdot c_{\text{review}} + FN(k) \cdot c_{\text{miss}}
+$$
+
+- $k$ is the number of entries reviewed, true problems and false alarms alike ($k = TP + FP$).
+- $c_{\text{review}}$ is the cost of reviewing one entry.
+- $FN(k)$ is the number of planted entries outside the top $k$.
+- $c_{\text{miss}}$ is the cost of a problem nobody looked at.
+
+```{python}
+#| label: fig-ch37-cost
+#| fig-cap: "Expected cost of a review list of k entries, ranked by LOF, at $40 per review and $20,000 per missed problem. Cost falls fast while the list still finds problems, then rises slowly as every extra review is a false alarm. Sample data with planted anomalies."
+C_REVIEW, C_MISS = 40, 20_000
+found = np.cumsum(y.loc[review.lof_score.sort_values(ascending=False).index].values)
+ks = np.arange(1, len(found) + 1)
+cost = ks * C_REVIEW + (y.sum() - found) * C_MISS
+best = ks[np.argmin(cost[:200])]
+fig, ax = plt.subplots(figsize=(8, 3.6))
+ax.plot(ks[:200], cost[:200], color=TEAL, lw=2)
+ax.axvline(best, color=RED, ls="--", label=f"Lowest cost at k = {best}")
+ax.set_xlabel("Entries reviewed (top k by LOF)")
+ax.set_ylabel("Expected cost (USD)")
+ax.yaxis.set_major_formatter(money_fmt)
+ax.set_title("Reviewing too little is expensive; reviewing too much is slow")
+ax.legend()
+plt.tight_layout()
+plt.show()
+```
+
+One missed problem costs as much as 500 reviews. So it pays to review
+until the list stops finding problems, and then stop. The best list
+size depends on these two costs, which the controller, not the data
+scientist, should choose.
+
+## A monthly review list for the controller
+
+No single method is enough. The rules find what people already know to
+look for. The z-score finds wrong amounts. LOF finds strange
+combinations. So the review list **combines** them. We turn each score
+into a percentile rank (near 0 = most normal, 1 = most unusual in the
+month) and average them:
+
+$$
+\text{score}(x) = \frac{1}{3}\left(\text{rank}_{\text{rules}}(x) + \text{rank}_{z}(x) + \text{rank}_{\text{LOF}}(x)\right)
+$$
+
+- $\text{rank}_m(x)$ is the percentile rank of entry $x$ under method $m$, between 0 and 1.
+- Averaging ranks, not raw scores, stops one method with huge numbers (a z-score of 999) from drowning the others.
+- Most entries hit no rule at all. They get $\text{rank}_{\text{rules}} = 0$, not a middle rank, so "no red flag" pulls an entry down.
+
+Every entry on the list also gets **reasons** in plain words, so the
+reviewer knows where to start.
+
+```{python}
+def add_reason(reasons, mask, texts):
+    out = reasons.copy()
+    out[mask] = [f"{r}; {t}" if r else t for r, t in zip(reasons[mask], texts)]
+    return out
+
+def review_list(month, n=10):
+    m = review[review.date.dt.to_period("M") == pd.Period(month)].copy()
+    rules_rank = m.rule_score.rank(pct=True, method="min").where(m.rule_score > 0, 0)
+    m["score"] = (rules_rank + m.max_abs_z.rank(pct=True) + m.lof_score.rank(pct=True)) / 3
+    big_z = m.max_abs_z > 4
+    m["reasons"] = add_reason(m.reasons, big_z,
+                              [f"amount {z:,.0f} std from normal" for z in m.max_abs_z[big_z]])
+    odd = m.lof_score > m.lof_score.quantile(0.98)
+    m["reasons"] = add_reason(m.reasons, odd, ["unusual mix of features (LOF)"] * odd.sum())
+    m.loc[m.reasons == "", "reasons"] = "no single red flag; high combined rank"
+    out = m.sort_values("score", ascending=False).head(n)
+    return out[["date", "description", "posted_by", "total", "score", "reasons"]].round({"score": 3})
+
+december = review_list("2025-12", n=8)
+december
+```
+
+The Sunday accrual and the $95,000 revenue entry are at the top of
+December's list, each with several reasons. Below them come entries
+that are easy to clear: the round $3,000 depreciation, and a large
+wholesale invoice with its cost of sales and its payment. A controller
+can clear those in minutes and spend real time on the top two. The
+same function runs for October and November:
+
+```{python}
+for month in ["2025-10", "2025-11"]:
+    top = review_list(month, n=3)
+    print(month, "top 3:", [planted.get(i, "normal entry") for i in top.index])
+```
+
+Every planted problem is in the top three of its month. The duplicate
+bill is first in October only because of the duplicate rule, which
+shows why simple rules belong in the mix.
+
+In a real system this list is saved each month, with the reviewer's
+decision next to every entry ("explained, depreciation is always
+round" or "error, reversed on 3 January"). Those decisions become new
+known exceptions, which make next month's list shorter, and labels,
+which let us train a supervised model later.
+
+```{mermaid}
+%%| label: fig-ch37-monthly-review
+%%| fig-cap: "The monthly review loop. Scores and reasons go to the controller; every decision is saved and improves next month's list."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart TD
+    A["Month closes"] --> B["Score all entries<br/>rules, z-score, LOF"]
+    B --> C["Combined rank<br/>top 10 with reasons"]
+    C --> D{"Controller review"}
+    D -- "explained" --> E["Add known exception"]
+    D -- "error" --> F["Reverse and correct<br/>the entry"]
+    D -- "suspicious" --> G["Escalate to<br/>internal audit"]
+    E --> H["Saved decisions<br/>become labels"]
+    F --> H
+    G --> H
+    H --> B
+```
+
+::: {.callout-warning title="Common mistakes"}
+- **Learning normal from data that includes the anomalies.** If the
+  model learns from the same month it checks, a big fraud can become
+  part of "normal". Learn from past months, as we did.
+- **Trusting a score without reasons.** "Isolation score 0.71" means
+  nothing to an auditor. Always show which features made the entry
+  unusual.
+- **Using Benford on narrow data.** Cafe sales between $1,500 and
+  $3,500 never follow Benford. Check the spread first.
+- **Judging by accuracy.** A model that says "normal" for every entry
+  is more than 99% accurate here and finds nothing. Use precision and
+  recall.
+- **Forgetting growth and seasons.** Online sales grew all year, so the
+  IQR fences learned in spring flag many normal December days. Compare
+  with a seasonal forecast (@sec-ch36) instead of a fixed band.
+:::
+
+::: {.callout-tip title="In the real world"}
+Large ERPs and audit tools ship journal entry testing out of the box:
+filters for weekend postings, round amounts, entries by unusual users,
+Benford tests by supplier, and duplicate checks in payables. Data
+analytics teams in audit firms add isolation forests and autoencoders
+on top. The key in every tool is the same as in this chapter: good
+features, an honest split between "learn" and "check", a short list,
+and a reason next to every entry. Our planted set was small and known.
+Real anomalies are unknown, so teams measure their methods on planted
+test entries, exactly as we did, before they trust them.
+:::
+
+## Summary
+
+- **Journal entry testing** is a standard audit step, because people
+  with access can override controls. Controllers run a lighter version
+  every month.
+- Red flags include unusual amounts, weekend or year-end timing, round
+  numbers, rare account combinations, manual revenue entries, rare
+  users, duplicates and amounts just under a limit.
+- Anomaly detection starts with a **feature table**, one row per entry.
+  We learned "normal" from January to September and checked October to
+  December.
+- **Rules** are precise and easy to explain, but only find what someone
+  thought of. **z-scores** and **IQR fences** find wrong amounts.
+- **Benford's law**, $P(d) = \log_{10}(1 + 1/d)$, tests whether a whole
+  population of wide-ranging amounts looks natural. It is useless on
+  narrow data like cafe sales.
+- An **isolation forest** scores how fast random cuts isolate an entry.
+  **LOF** compares an entry's density with its neighbours'. A tiny
+  **autoencoder** scores how badly it can copy an entry.
+- On six planted problems, no method caught everything. Sorting by
+  amount found one. **Precision** and **recall**, and Bayes' theorem,
+  show why most flags are false alarms when problems are rare.
+- The controller's **review list** combines ranks from several methods,
+  keeps the list short, and shows reasons. Decisions feed back as known
+  exceptions and labels.
+
+## Try it yourself
+
+1. Add an eighth rule: "entry posted by a person on the last two days of
+   the year". Which entries does it flag in December? Does it raise or
+   lower the rules' precision?
+2. Plant a new anomaly: a wholesale invoice of $3,000 posted to cafe
+   sales (account 4000) instead of wholesale sales. Which methods catch
+   it? Why?
+3. Change `n_neighbors` in LOF to 5 and to 50, and the review list size
+   `K` to 10 and 40. Make a small table of LOF's precision and recall for
+   each setting.
+4. Run `benford_test` on Riverbend's green coffee bills and wholesale
+   invoices only. Do they follow Benford? Explain using the spread of the
+   amounts.
+
+## Words to remember
+
+| Word | Meaning |
+|------|---------|
+| Anomaly detection | Scoring records by how unusual they are, so people review the strangest first |
+| Journal entry testing | An audit step that selects and checks risky journal entries |
+| Management override | A person with access posting entries that skip normal controls |
+| Red flag | A sign that an entry deserves a closer look, such as a weekend posting |
+| Feature | A number that describes one side of a record, such as its log amount |
+| Rule | A simple test with a threshold, written from business knowledge |
+| Known exception | A normal pattern that a rule flags, recorded so it is not flagged again |
+| Benford's law | In wide-ranging data, the first digit $d$ appears with probability $\log_{10}(1 + 1/d)$ |
+| Isolation forest | A model that scores how few random cuts it takes to isolate a record |
+| Path length | The number of cuts needed to isolate a record in one random tree |
+| Local outlier factor (LOF) | A score comparing a record's density with that of its nearest neighbours |
+| Autoencoder | A neural network that copies its input through a narrow bottleneck |
+| Reconstruction error | How far an autoencoder's copy is from the original |
+| Precision | Of the flagged records, the share that are real problems |
+| Recall | Of the real problems, the share that were flagged |
+| Base rate | The share of all records that are real problems |
+| Review list | The ranked, short list of entries the controller checks each month |

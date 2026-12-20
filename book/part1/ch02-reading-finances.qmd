@@ -1,0 +1,562 @@
+# Reading a company's finances {#sec-ch02}
+
+**In this chapter**
+
+- The two classic ways to study a company: technical and fundamental analysis.
+- How to simulate stock prices with a simple formula, and draw a moving average.
+- How to calculate gross margin, operating margin and the current ratio from a ledger.
+- My own idea of a third way, **techno-fundamental analysis**, and why the details matter.
+- Why nobody should promise you a magic prediction.
+
+## Three people look at one coffee company
+
+Imagine a coffee company whose shares trade on the stock market. Three
+people want to know if the company is doing well.
+
+The first person is a trader. The trader never reads the annual report.
+They open a price chart, draw a few lines on it and decide to buy or sell
+from the shape of the chart.
+
+The second person is an analyst at a bank. The analyst downloads the
+company's financial statements for the last five years. They calculate
+margins and ratios, compare them with other coffee companies and write a
+report.
+
+The third person works inside the company, in finance. This person can
+see the general ledger. They can also see every sale, every supplier
+bill and every payroll run behind it. They know that the Denver cafe had
+a bad month before anyone outside the company knows.
+
+Each of them reads the same company. Each one sees a different level of
+detail. This chapter is about these three ways of reading a company's
+finances, and about the third one in particular. It is the reason I
+wrote this book series.
+
+## Three ways to read a company
+
+| Approach | What you study | How often the data changes | Who usually has it |
+|----------|----------------|-----------------------------|--------------------|
+| Technical analysis | Past stock prices and trading volume | Every second | Anyone |
+| Fundamental analysis | Financial statements and ratios | Every quarter or year | Anyone, for listed companies |
+| Techno-fundamental analysis | Prices + general ledger + sub-ledger detail | Every transaction | People inside the company |
+
+**Technical analysis** is the study of past stock prices and trading
+volume to guess where the price goes next. People who use it believe that
+the price already contains everything the market knows. So, they say, the
+chart is enough.
+
+**Fundamental analysis** is the study of a company's financial
+statements, such as the income statement and the balance sheet. People who
+use it believe a share has a true value, based on how much money the
+company makes, owns and owes. If the market price is below that value,
+the share is cheap.
+
+**Techno-fundamental analysis** is my name for a third approach. We apply
+the tools of technical analysis, and of machine learning, not only to
+prices but to the general ledger and its **sub-ledgers**. A sub-ledger is
+the detailed record kept by one module, such as every customer invoice in
+Accounts Receivable or every supplier bill in Accounts Payable. The GL
+holds the summary. The sub-ledger holds the story behind each number.
+
+The diagram below shows how much detail each layer keeps. Each step up
+throws away detail.
+
+```{mermaid}
+%%| label: fig-detail-layers
+%%| fig-cap: "From single transactions up to the stock price. Each layer summarises the one below it."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart TB
+    P["Stock price<br/>(one number per day)"]
+    FS["Financial statements<br/>(a few hundred numbers per quarter)"]
+    GL["General ledger<br/>(thousands of journal entries per month)"]
+    SL["Sub-ledgers<br/>(every sale, bill, payment, payslip)"]
+    SL --> GL --> FS --> P
+    TA[Technical analysis] -.reads.-> P
+    FA[Fundamental analysis] -.reads.-> FS
+    TFA[Techno-fundamental analysis] -.reads.-> P
+    TFA -.reads.-> GL
+    TFA -.reads.-> SL
+```
+
+## A made-up listed coffee company
+
+Riverbend Coffee Roasters is a **private company**. A private company is
+owned by a few people, and its shares are not sold on a stock market. So
+Riverbend has no stock price. To practise technical analysis we need a
+price, so we invent a second company: **Cascade Bean Co.**, ticker
+`CSBN`. It is a made-up coffee chain listed on a made-up stock exchange.
+
+::: {.callout-important title="Cascade Bean Co. is not Riverbend"}
+Cascade Bean Co. does not exist, and neither does its share price. It is
+not Riverbend Coffee Roasters. Riverbend is private and has no share
+price. We use Cascade only to show what technical analysis looks like.
+:::
+
+### Simulating a stock price
+
+Real share prices move up and down in a way that looks random. A common
+model for this is **geometric Brownian motion (GBM)**. It says that each
+day the price changes by a small random percentage. The price can never
+go below zero, and on average it grows at a steady rate.
+
+The formula for the next price is:
+
+$$
+S_{t+1} = S_t \exp\left(\left(\mu - \frac{\sigma^2}{2}\right)\Delta t + \sigma \sqrt{\Delta t}\, Z\right)
+$$
+
+- $S_t$ is the share price today, on day $t$.
+- $S_{t+1}$ is the share price on the next trading day.
+- $\mu$ (the Greek letter "mu") is the **drift**, the average yearly
+  growth rate. We use 0.08, which means 8% a year.
+- $\sigma$ (the Greek letter "sigma") is the **volatility**, how much the
+  price jumps around in a year. We use 0.30, or 30%, which is normal for
+  a small company.
+- $\Delta t$ ("delta t") is the length of one step in years. A year has
+  about 252 trading days, so one day is $\Delta t = 1/252$.
+- $Z$ is a random number from the **standard normal distribution**: a
+  bell curve centred on 0 with a spread of 1. A new $Z$ is drawn each day.
+- $\exp(x)$ is $e^x$, the exponential function. It turns a percentage
+  change into a growth factor that is always positive.
+
+The term $-\sigma^2/2$ is a small correction. Without it, the random jumps
+would make the typical price grow a little faster than $\mu$.
+
+In Python, we calculate all the daily factors at once with numpy, then
+multiply them together with a cumulative product.
+
+```{python}
+import numpy as np
+import pandas as pd
+
+rng = np.random.default_rng(2025)            # fixed seed: same prices every run
+trading_days = pd.bdate_range("2025-01-02", "2025-12-31")   # Monday to Friday
+
+s0, mu, sigma = 40.00, 0.08, 0.30            # start price, drift, volatility
+dt = 1 / 252                                 # one trading day, in years
+z = rng.standard_normal(len(trading_days) - 1)
+
+daily_factor = np.exp((mu - sigma**2 / 2) * dt + sigma * np.sqrt(dt) * z)
+close = s0 * np.concatenate([[1.0], np.cumprod(daily_factor)])
+
+csbn = pd.DataFrame({"close": close.round(2)}, index=trading_days)
+csbn.index.name = "trade_date"
+csbn.head()
+```
+
+::: {.callout-note title="This is sample data"}
+Cascade Bean Co. and its share price are made up. We generate the prices
+with numpy using geometric Brownian motion and a fixed random seed, so
+you get the same numbers as this book. The model mimics a real share in
+a few ways: prices only exist on weekdays, the price never goes below
+zero, small moves are common and big jumps are rare, and the price
+slowly drifts upward over a year. Real prices also jump on news days,
+which this simple model does not do.
+:::
+
+### A moving average: the most common technical tool
+
+Daily prices are noisy. A **moving average** smooths the noise. For each
+day, it takes the average of the last $k$ closing prices:
+
+$$
+\text{MA}^{(k)}_t = \frac{1}{k} \sum_{i=0}^{k-1} S_{t-i}
+$$
+
+- $\text{MA}^{(k)}_t$ is the moving average on day $t$, using a window
+  of $k$ days.
+- $k$ is the window size. Traders like 20 days (about a month) and 50
+  days (about a quarter).
+- $S_{t-i}$ is the closing price $i$ days before day $t$.
+
+In pandas this is one line: `close.rolling(k).mean()`. A classic trading
+rule says: when the short average crosses above the long average, the
+trend is going up. When it crosses below, the trend is going down.
+
+```{python}
+#| label: fig-csbn-moving-average
+#| fig-cap: "Made-up daily share price of Cascade Bean Co. with 20-day and 50-day moving averages (sample data, not Riverbend)."
+import matplotlib.pyplot as plt
+
+csbn["ma_20"] = csbn["close"].rolling(20).mean()
+csbn["ma_50"] = csbn["close"].rolling(50).mean()
+
+fig, ax = plt.subplots(figsize=(8, 4))
+ax.plot(csbn.index, csbn["close"], color="#c8a27c", lw=1, label="Daily close")
+ax.plot(csbn.index, csbn["ma_20"], color="#6f4e37", lw=2, label="20-day average")
+ax.plot(csbn.index, csbn["ma_50"], color="#3b7d6e", lw=2, label="50-day average")
+ax.set_title("Cascade Bean Co. (CSBN), a made-up share price")
+ax.set_xlabel("Trading day, 2025")
+ax.set_ylabel("Share price (USD)")
+ax.yaxis.set_major_formatter(lambda v, _: f"${v:,.0f}")
+ax.legend()
+plt.tight_layout()
+plt.show()
+```
+
+Look at the chart. The averages start later than the price, because a
+20-day average needs 20 days of data first. The 50-day line is smoother
+and slower. Now let's count how many times the two lines crossed.
+
+```{python}
+above = csbn["ma_20"] > csbn["ma_50"]
+valid = csbn["ma_50"].notna()
+crossings = (above != above.shift()) & valid & valid.shift(fill_value=False)
+
+print(f"First close: ${csbn.close.iloc[0]:,.2f}   Last close: ${csbn.close.iloc[-1]:,.2f}")
+print(f"Number of crossings in 2025: {crossings.sum()}")
+csbn.loc[crossings, ["close", "ma_20", "ma_50"]].round(2)
+```
+
+Notice that our made-up price ended the year lower than it started, even
+though the drift $\mu$ is positive. With a volatility of 30%, one year
+of random moves can easily hide a growth rate of 8%.
+
+Here is the important lesson. These prices are pure random numbers. There
+is no company behind them. Yet the chart has trends, crossings and shapes
+that look meaningful. A chart can tell a story even when there is no
+story. Keep this in mind whenever someone shows you a chart and a
+prediction.
+
+## Fundamental analysis with Riverbend's ledger
+
+Fundamental analysis does not look at prices. It looks at the business.
+For a listed company, an analyst gets the numbers from the published
+financial statements. For Riverbend, we have something better: the
+general ledger itself. Every number in the financial statements comes
+from the ledger, as we saw in @sec-ch01.
+
+::: {.callout-note title="This is sample data"}
+Riverbend Coffee Roasters is not a real company. The `erp_gl` package
+generates one year of its journal entries with numpy and Faker, using a
+fixed random seed. The data mimics a real small business: cafes sell
+more on weekends and in winter, coffee costs are about 30% of cafe sales,
+payroll runs twice a month and rent is paid on the 1st. Real ERP data has
+the same shape, so the same code works on real data.
+:::
+
+```{python}
+from erp_gl.sample_data import build_sample_ledger
+
+gl = build_sample_ledger()                 # Riverbend, Jan to Dec 2025
+tb = gl.trial_balance()
+tb.head(8)
+```
+
+The **trial balance** lists every account with its total debit or credit
+balance. Chapter 4 explains debits and credits. For now, we only need to
+know that `gl.balance(account)` gives the balance of an account as a
+positive number in the normal case. We add up groups of accounts and
+calculate three common ratios.
+
+### Three ratios
+
+**Gross margin** tells us how much of each sales dollar is left after
+paying for the coffee itself:
+
+$$
+\text{Gross margin} = \frac{R - C}{R}
+$$
+
+- $R$ is total **revenue**, the money earned from sales (accounts 4000 to 4200).
+- $C$ is the **cost of goods sold (COGS)**, the cost of the beans, milk
+  and cups that were sold (account 5000).
+
+**Operating margin** goes one step further. It also takes away the cost
+of running the business: salaries, rent, utilities, marketing and so on.
+
+$$
+\text{Operating margin} = \frac{R - C - O}{R}
+$$
+
+- $O$ is **operating expenses**, accounts 6000 to 6600. We leave out bank
+  interest (account 6500), because interest depends on how the company is
+  financed, not on how well it runs its cafes.
+
+The **current ratio** tells us if the company can pay the bills that are
+due soon:
+
+$$
+\text{Current ratio} = \frac{CA}{CL}
+$$
+
+- $CA$ is **current assets**: cash, money customers owe us and inventory.
+  These turn into cash within a year.
+- $CL$ is **current liabilities**: supplier bills, payroll owed and sales
+  tax owed. These must be paid within a year.
+
+A current ratio above 1 means the company has more short-term assets than
+short-term debts. Now the same formulas in Python:
+
+```{python}
+def total(accounts):
+    return sum(float(gl.balance(a)) for a in accounts)
+
+revenue = total(["4000", "4100", "4200"])
+cogs = total(["5000"])
+opex = total(["6000", "6100", "6200", "6300", "6400", "6600"])
+current_assets = total(["1000", "1010", "1100", "1200", "1210", "1300"])
+current_liabilities = total(["2000", "2100", "2200"])
+
+ratios = pd.Series({
+    "Gross margin": (revenue - cogs) / revenue,
+    "Operating margin": (revenue - cogs - opex) / revenue,
+    "Current ratio": current_assets / current_liabilities,
+})
+print(f"Revenue 2025: ${revenue:,.0f}")
+ratios.round(3)
+```
+
+About 70 cents of each sales dollar is left after the cost of coffee.
+After salaries and rent, a much smaller part is left. This is typical for
+cafes: people and rent are the biggest costs, not the beans.
+
+The current ratio is very high. Riverbend keeps all its profit as cash in
+the bank and never pays the owners. A banker would be happy. An owner
+might ask why so much cash is sitting idle. A ratio is a question, not an
+answer.
+
+### Ratios month by month
+
+An outside analyst sees these ratios four times a year at best. We have
+the ledger, so we can calculate them for every month.
+
+```{python}
+#| label: fig-monthly-margins
+#| fig-cap: "Riverbend's gross margin and operating margin for each month of 2025, calculated from the general ledger (sample data)."
+lines = gl.lines_frame()
+lines["net_credit"] = lines.credit - lines.debit
+
+by_month = lines.pivot_table(index="period", columns="account",
+                             values="net_credit", aggfunc="sum").fillna(0)
+rev_m = by_month[["4000", "4100", "4200"]].sum(axis=1)
+cogs_m = -by_month["5000"]
+opex_m = -by_month[["6000", "6100", "6200", "6300", "6400", "6600"]].sum(axis=1)
+
+margins = pd.DataFrame({"Gross margin": (rev_m - cogs_m) / rev_m,
+                        "Operating margin": (rev_m - cogs_m - opex_m) / rev_m})
+ax = margins.plot(marker="o", figsize=(8, 4), color=["#6f4e37", "#3b7d6e"])
+ax.set_title("Riverbend margins by month")
+ax.set_xlabel("Month")
+ax.set_ylabel("Margin")
+ax.yaxis.set_major_formatter(lambda v, _: f"{v:.0%}")
+plt.tight_layout()
+plt.show()
+```
+
+The gross margin is steady, because coffee cost is always about the same
+share of a sale. The operating margin moves much more. Rent and salaries
+are fixed costs: they stay the same when sales drop in summer. So profit
+falls faster than sales. This effect is called **operating leverage**,
+and you can see it here in twelve dots.
+
+## Techno-fundamental analysis
+
+Now we come to the idea behind this whole series.
+
+Technical analysis uses one number per day, the price. Fundamental
+analysis uses a few hundred numbers per quarter. But inside every
+company, the ERP records thousands of journal entries every month, and
+millions of sub-ledger rows behind them. Each sale, each supplier bill,
+each refund and each payroll line is there, with a date, an amount, a
+department and a location.
+
+Techno-fundamental analysis means using all three layers together:
+
+1. Market data: prices and volume, if the company is listed.
+2. General ledger data: balances and entries, by account, period,
+   department and location.
+3. Sub-ledger data: the individual transactions behind each GL entry.
+
+Then we apply the tools of technical analysis, statistics and machine
+learning to this combined data. Moving averages, trends and forecasts
+work just as well on daily cafe sales as on daily share prices.
+
+::: {.callout-warning title="No magic predictions"}
+I make no claim that anything in this book will predict a company's
+growth or its share price. Nobody can promise that, and you should be
+careful with anyone who does.
+:::
+
+Here is what I do believe:
+
+- **A.** Predicting a company's growth or share price is **very hard**
+  if you only use past prices, or only use general ledger totals.
+- **B.** It becomes **much easier** when you combine past prices, the
+  general ledger and the sub-ledger detail behind it.
+
+The reason is simple. The devil is in the details. A share price tells
+you that something changed. A financial statement tells you, months
+later, that profit went down. The sub-ledger tells you which cafe, which
+product, which customer and which supplier caused it, and when. Many
+large companies already use their own detailed data this way to forecast
+sales and cash.
+
+So why does everyone not do it? Because it is hard work. Big ERP systems
+are difficult to read. In practice, getting one clean year of
+sub-ledger data out of a large ERP can take a team several weeks. Then
+someone has to understand it. This book series tries to make that work
+smaller: we build the ledger ourselves, so we know every column in it.
+
+```{mermaid}
+%%| label: fig-techno-fundamental
+%%| fig-cap: "Techno-fundamental analysis combines market data, the general ledger and sub-ledger detail into one table for analysis."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    M["Market data<br/>price, volume"] --> J{{"Join by date"}}
+    G["General ledger<br/>monthly balances"] --> J
+    S["Sub-ledgers<br/>sales, bills, payroll"] --> J
+    J --> T["One analysis table<br/>(one row per day or month)"]
+    T --> C[Charts]
+    T --> ST[Statistics]
+    T --> ML[Machine learning]
+```
+
+### Putting a ledger signal next to a price
+
+Let's build the first, very small version of the analysis table in
+@fig-techno-fundamental. We take a **ledger signal**, a number from the
+ledger that changes over time. Here it is Riverbend's monthly cafe sales.
+We put it next to the monthly closing price of Cascade Bean Co.
+
+Remember: these are two different made-up companies. We do this only to
+show what the table and the chart look like. In a real project, the
+ledger and the price would belong to the same company.
+
+```{python}
+cafe_sales = (lines[lines.account == "4000"]
+              .set_index("date")["net_credit"]
+              .resample("ME").sum())
+month_end_price = csbn["close"].resample("ME").last()
+
+analysis = pd.DataFrame({"cafe_sales": cafe_sales,
+                         "csbn_close": month_end_price})
+analysis.index = analysis.index.strftime("%Y-%m")
+analysis.round(2).head(6)
+```
+
+```{python}
+#| label: fig-signal-vs-price
+#| fig-cap: "Riverbend's monthly cafe sales from the ledger (bars) next to the made-up share price of Cascade Bean Co. (line). Two different made-up companies, shown together only to illustrate the idea."
+fig, ax1 = plt.subplots(figsize=(8, 4))
+ax1.bar(analysis.index, analysis.cafe_sales, color="#c8a27c", label="Riverbend cafe sales")
+ax1.set_xlabel("Month")
+ax1.set_ylabel("Cafe sales (USD)")
+ax1.yaxis.set_major_formatter(lambda v, _: f"${v/1000:,.0f}k")
+ax1.tick_params(axis="x", rotation=45)
+
+ax2 = ax1.twinx()                               # second y-axis on the right
+ax2.plot(analysis.index, analysis.csbn_close, color="#3b7d6e", marker="o",
+         lw=2, label="CSBN month-end price")
+ax2.set_ylabel("Share price (USD)")
+ax2.yaxis.set_major_formatter(lambda v, _: f"${v:,.0f}")
+
+fig.legend(loc="lower center", ncol=2)          # legend under the chart
+ax1.set_title("A ledger signal next to a share price")
+plt.tight_layout(rect=(0, 0.07, 1, 1))
+plt.show()
+```
+
+You may want to calculate a correlation between the two columns. Let's do
+it, and then read the number carefully.
+
+```{python}
+corr = analysis["cafe_sales"].corr(analysis["csbn_close"])
+print(f"Correlation between cafe sales and CSBN price: {corr:.2f}")
+```
+
+The two series come from separate random number generators. They have
+nothing to do with each other. Any correlation you see here is an
+accident of twelve data points. With only twelve months, two unrelated
+series can easily look connected. This is called a **spurious
+correlation**. In Part 5 we will learn to test whether a relationship is
+real before we trust it.
+
+### The details hide in the sub-ledger
+
+The monthly total is already a summary. Let's go one level down. The
+ledger has one cafe sales entry per cafe per day. That lets us ask a
+question no financial statement can answer: which day of the week sells
+the most coffee?
+
+```{python}
+#| label: fig-weekday-sales
+#| fig-cap: "Average daily cafe sales by day of the week, across all four Riverbend cafes in 2025 (sample data)."
+daily = (lines[lines.account == "4000"]
+         .groupby("date")["net_credit"].sum())
+order = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+by_weekday = daily.groupby(daily.index.day_name()).mean().reindex(order)
+
+fig, ax = plt.subplots(figsize=(8, 3.5))
+colors = ["#6f4e37" if d in ("Saturday", "Sunday") else "#c8a27c" for d in order]
+ax.bar([d[:3] for d in order], by_weekday.values, color=colors)
+ax.set_title("Average daily cafe sales by weekday")
+ax.set_xlabel("Day of the week")
+ax.set_ylabel("Sales per day (USD)")
+ax.yaxis.set_major_formatter(lambda v, _: f"${v:,.0f}")
+plt.tight_layout()
+plt.show()
+```
+
+Weekends sell about a quarter more than weekdays. A cafe manager would
+use this to plan staff. A forecaster would use it to explain why a month
+with five weekends looks better than a month with four. An outside
+analyst, with only quarterly statements, would never see it. This is
+what I mean by "the devil is in the details."
+
+::: {.callout-tip title="In the real world"}
+Retail chains, airlines and banks already forecast with their own
+detailed data. They look at daily sales by store, bookings by route and
+payments by customer. This is techno-fundamental analysis, even if they
+call it something else. What is rare is a small or medium company doing
+it, because their data is locked inside the ERP. That is the gap this
+book series wants to close.
+:::
+
+## Summary
+
+- **Technical analysis** studies past prices and volume. It needs only a
+  price chart, but a chart can show patterns even in random data.
+- **Geometric Brownian motion** is a simple model for share prices: each
+  day the price moves by a small random percentage.
+- A **moving average** smooths noisy daily data. It works on prices and
+  on ledger data alike.
+- **Fundamental analysis** studies financial statements. Gross margin,
+  operating margin and the current ratio all come straight from the
+  general ledger.
+- **Techno-fundamental analysis** combines prices, the general ledger and
+  sub-ledger detail. Prediction is very hard with any one of them alone,
+  and much easier with all three.
+- There is no magic. The value is in the details, and in the work to get
+  them out of the ERP.
+
+## Try it yourself
+
+1. Change the volatility `sigma` from 0.30 to 0.60 and render the chart
+   again. How many moving average crossings do you get now? Try a few
+   different seeds too.
+2. Calculate the gross margin for each cafe location. (Hint: filter
+   `lines` by `location` and use accounts 4000 and 5000 only.)
+3. Change the ledger signal in @fig-signal-vs-price from cafe sales to
+   online sales (account 4200). Does the online store grow during the
+   year?
+4. Add a 7-day moving average to the daily cafe sales in `daily` and plot
+   it. Why does a 7-day window remove the weekend pattern?
+
+## Words to remember
+
+| Word | Meaning |
+|------|---------|
+| Technical analysis | Studying past prices and volume to guess future prices |
+| Fundamental analysis | Studying financial statements to find a company's true value |
+| Techno-fundamental analysis | Using prices, the general ledger and sub-ledger detail together |
+| Sub-ledger | The detailed record of one module, such as every customer invoice |
+| Private company | A company whose shares are not sold on a stock market |
+| Geometric Brownian motion | A model where the price moves by a random percentage each day |
+| Drift ($\mu$) | The average yearly growth rate in the price model |
+| Volatility ($\sigma$) | How much the price jumps around in a year |
+| Moving average | The average of the last $k$ values, recalculated every day |
+| Gross margin | Share of revenue left after the cost of goods sold |
+| Operating margin | Share of revenue left after all running costs |
+| Current ratio | Current assets divided by current liabilities |
+| Spurious correlation | Two series that look related but are not |

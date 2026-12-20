@@ -1,0 +1,1004 @@
+# Derivatives, gradients, Jacobians, Hessians and automatic differentiation {#sec-ch33}
+
+**In this chapter**
+
+- What a derivative is: the speed at which one number changes when we move another.
+- How to compute a derivative three ways: with rules, with small steps (numerically), and with sympy.
+- Partial derivatives and the gradient, using a profit function of price and marketing spend.
+- The Jacobian and the Hessian, and how the Hessian tells a hill top from a valley.
+- Automatic differentiation: we build forward mode from scratch with dual numbers, and we walk through reverse mode, the idea behind every deep learning library.
+
+## Ten cents on a latte
+
+It is a Monday morning meeting at Riverbend's Portland cafe. The cafe
+manager has a question for finance: "If we raise the latte price by ten
+cents, do we make more money or less?"
+
+It sounds simple. A higher price brings more money for each cup. But a
+higher price also means some customers walk to the cafe across the
+street. Fewer cups are sold. The answer depends on which effect is
+bigger, *at the current price*.
+
+This is a question about **change**. We do not want the total profit.
+We want to know how fast profit moves when we move the price a little.
+In math, that speed of change is called a **derivative**.
+
+Derivatives are the most important tool in this part of the book. Every
+machine learning model in Part 5 learns by asking the same question
+millions of times: "If I move this knob a little, does my error go up or
+down, and how fast?" In @sec-ch35 we use the answer to train models. In
+this chapter we learn what the answer is and how a computer finds it.
+
+## Functions are machines with knobs
+
+My old Julia book started its machine learning chapter with a simple
+idea. A **function** is a machine. You put a number in, and a number
+comes out:
+
+$$
+y = f(x)
+$$
+
+- $x$ is the **input**, the knob we can turn (the latte price).
+- $f$ is the rule inside the machine.
+- $y$ is the **output** (the daily profit).
+
+When we know the rule, we can predict the output for any input. Machine
+learning is the art of finding a good rule when we do *not* know it, and
+only have examples of inputs and outputs. The old book called it "the
+magical function". Derivatives tell us how to adjust the knobs of that
+magical function until it fits the data.
+
+@fig-calculus-map shows where this chapter fits. Each idea builds on the
+one before it.
+
+```{mermaid}
+%%| label: fig-calculus-map
+%%| fig-cap: "The ideas of this chapter. Each one grows out of the one before, and all of them feed optimization in the next chapter."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    F["Function<br/>y = f(x)"] --> D["Derivative<br/>speed of change"]
+    D --> P["Partial derivatives<br/>many inputs"]
+    P --> G["Gradient<br/>uphill direction"]
+    G --> J["Jacobian<br/>many outputs"]
+    G --> H["Hessian<br/>curvature"]
+    D --> AD["Automatic<br/>differentiation"]
+    AD --> O["Optimization<br/>next chapter"]
+    G --> O
+    H --> O
+```
+
+## A made-up demand curve for Riverbend
+
+We need a function to study. Riverbend's finance team builds a small
+model of one cafe day. It has three parts.
+
+1. **Demand.** At a higher price, fewer customers buy. We use a straight
+   line: at $\$4.00$ the cafe sells 600 lattes a day, and every extra
+   dollar of price loses 150 cups.
+2. **Cost.** Each cup needs coffee, milk and a paper cup, about
+   $\$1.20$. There is also $\$400$ a day of fixed cost (part of the rent
+   and the opening shift). On busy days the cafe needs overtime and
+   throws away more milk, so each extra cup costs a little more than the
+   one before.
+3. **Profit.** Revenue (price times cups) minus cost.
+
+In symbols:
+
+$$
+q(p) = 1200 - 150\,p, \qquad
+C(q) = 400 + 1.20\,q + 0.0006\,q^2, \qquad
+\Pi(p) = p \cdot q(p) - C\big(q(p)\big)
+$$
+
+- $p$ is the latte price in dollars.
+- $q(p)$ is the number of cups sold per day at price $p$ (the **demand curve**).
+- $C(q)$ is the total daily cost of making $q$ cups.
+- $\Pi(p)$ (the Greek capital letter "pi") is the daily profit. Economists
+  use $\Pi$ for profit so that it does not clash with $p$ for price.
+
+::: {.callout-note title="This is sample data"}
+Riverbend Coffee Roasters is not a real company, and this demand curve
+is made up. We chose the numbers so they look like a real cafe: at
+$\$4.80$ a latte the cafe sells 480 cups and takes in about $\$2,300$ a
+day, close to the Portland cafe's daily sales in the sample ledger. The
+average cost of a cup comes to about a third of the price, close to the
+share the ledger books as cost of sales. Real demand curves are not
+straight lines, but near today's price a straight line is usually a good
+guess, and every method in this chapter works the same on a curvy one.
+:::
+
+Here is the model in plain Python. We add a second input, the daily
+marketing spend, now. We will need it later for the gradient. For now it
+is zero.
+
+```{python}
+import math
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import sympy as sp
+
+COFFEE, CREMA, TEAL, ORANGE, BLUE = "#6f4e37", "#c8a27c", "#3b7d6e", "#f47230", "#257de0"
+
+def cups_sold(price, marketing=0.0):
+    """Lattes sold per day. Marketing lifts demand, with diminishing returns."""
+    lift = 1 + 0.4 * (1 - np.exp(-marketing / 250))
+    return (1200 - 150 * price) * lift
+
+def daily_cost(cups):
+    """Fixed cost, plus a cup cost that rises a little on busy days."""
+    return 400 + 1.20 * cups + 0.0006 * cups ** 2
+
+def daily_profit(price, marketing=0.0):
+    cups = cups_sold(price, marketing)
+    return price * cups - daily_cost(cups) - marketing
+
+for price in [4.00, 4.50, 5.00, 5.50]:
+    print(f"price ${price:.2f}: {cups_sold(price):5.0f} cups, profit ${daily_profit(price):,.2f}")
+```
+
+Profit goes up from $\$4.00$ to $\$5.00$ and then down again. Somewhere
+in between there is a best price. To find it, and to answer the
+manager's question, we need the speed of change.
+
+## The derivative: speed of change
+
+### Marginal cost: what does one more cup cost?
+
+Start with the cost function. Today the cafe sells 450 cups. What does
+the 451st cup cost? We can just subtract:
+
+```{python}
+one_more_cup = daily_cost(451) - daily_cost(450)
+print(f"Cost of cup number 451: ${one_more_cup:.4f}")
+```
+
+Accountants and economists call this the **marginal cost**: the cost of
+one more unit. "Marginal" means "at the edge", the next unit on top of
+what we already make. Here it is about $\$1.74$, more than the $\$1.20$
+base cost, because the cafe is busy and each extra cup is more expensive
+to make.
+
+If the latte sells for $\$4.80$, the **marginal profit** of that one
+extra cup is the price minus the marginal cost:
+$\$4.80 - \$1.74 = \$3.06$. Selling one more cup at this price is
+clearly worth it. The catch is that we usually cannot sell more cups
+without lowering the price. That is why we need the derivative of profit
+with respect to price, not just the cost of one cup.
+
+### The limit definition
+
+"One more cup" is a step of size 1. A derivative uses a step that is as
+small as we like. The idea in words: move the input by a tiny amount
+$h$, see how much the output moves, and divide. Then make $h$ smaller
+and smaller and watch where the answer settles.
+
+$$
+f'(x) = \frac{df}{dx} = \lim_{h \to 0} \frac{f(x + h) - f(x)}{h}
+$$
+
+- $f'(x)$ (say "f prime of x") and $\frac{df}{dx}$ (say "d f by d x")
+  are two ways to write the derivative of $f$ at the point $x$.
+- $h$ is a small step in the input.
+- $f(x+h) - f(x)$ is how much the output changed.
+- $\lim_{h \to 0}$ means "the value this fraction gets closer and closer
+  to, as $h$ shrinks toward zero".
+
+The fraction is the slope of a straight line through two points on the
+curve. This line is called a **secant**. As $h$ shrinks, the two points
+come together and the secant becomes the **tangent line**: the straight
+line that just touches the curve at $x$. The derivative is the slope of
+the tangent line.
+
+A computer cannot let $h$ go all the way to zero, but it can use a very
+small $h$. This is called a **numerical derivative** or **finite
+difference**. Here it is in plain Python, for profit at $\$4.00$:
+
+```{python}
+def forward_difference(f, x, h):
+    return (f(x + h) - f(x)) / h
+
+def central_difference(f, x, h):
+    """Step both ways and use the middle. Much more accurate for the same h."""
+    return (f(x + h) - f(x - h)) / (2 * h)
+
+rows = []
+for h in [1.0, 0.1, 0.01, 0.001, 1e-6, 1e-10, 1e-13]:
+    rows.append({"h": h,
+                 "forward": forward_difference(daily_profit, 4.0, h),
+                 "central": central_difference(daily_profit, 4.0, h)})
+pd.DataFrame(rows).style.format({"h": "{:g}", "forward": "{:.6f}", "central": "{:.6f}"})
+```
+
+Read the table from top to bottom. With $h = 1$ the forward difference
+is far off. As $h$ shrinks, both columns settle on **288**. So at
+$\$4.00$, each extra dollar of price adds profit at a speed of about
+$\$288$ a day. Ten cents would add about $\$28.80$. The manager's answer
+at $\$4.00$ is: raise the price.
+
+Look at the last rows too. With $h = 10^{-13}$ the answer gets *worse*.
+The computer stores numbers with about 16 digits. When we subtract two
+almost equal profits, most of those digits cancel and only rounding
+noise is left. This is the main weakness of numerical derivatives. You
+must pick $h$ "small, but not too small". Keep this in mind. Automatic
+differentiation, at the end of this chapter, has no such problem.
+
+numpy has a ready-made finite difference, `np.gradient`, which works on a
+whole array of values at once. It uses the central difference inside:
+
+```{python}
+prices = np.linspace(3.5, 6.5, 301)            # a price every 1 cent
+profits = daily_profit(prices)
+slopes = np.gradient(profits, prices)
+i = np.argmin(np.abs(prices - 4.0))
+print(f"np.gradient at $4.00:            {slopes[i]:.4f}")
+print(f"plain Python central difference: {central_difference(daily_profit, 4.0, 0.01):.4f}")
+```
+
+Both agree on 288. @fig-tangent-line draws the profit curve with three
+tangent lines. Where the curve goes up, the slope is positive. At the
+top it is flat, slope zero. Past the top, the slope is negative and a
+price increase loses money.
+
+```{python}
+#| label: fig-tangent-line
+#| fig-cap: "Daily profit of one cafe against latte price (sample model). Each orange line is a tangent. Its slope is the derivative: positive before the best price, zero at the top, negative after it."
+fig, ax = plt.subplots(figsize=(7, 4))
+ax.plot(prices, profits, color=COFFEE, lw=2.5, label="daily profit")
+for p0, offset, align in [(4.0, (14, -18), "left"), (1596 / 327, (0, 10), "center"),
+                          (6.0, (-14, -22), "right")]:
+    y0, s0 = daily_profit(p0), central_difference(daily_profit, p0, 1e-4)
+    xs = np.array([p0 - 0.45, p0 + 0.45])
+    ax.plot(xs, y0 + s0 * (xs - p0), color=ORANGE, lw=1.8)
+    ax.scatter([p0], [y0], color=ORANGE, zorder=3)
+    ax.annotate(f"slope = {abs(s0) if abs(s0) < 0.5 else s0:,.0f}", (p0, y0),
+                textcoords="offset points", xytext=offset, ha=align,
+                bbox=dict(boxstyle="round,pad=0.2", fc="white", ec="none", alpha=0.9))
+ax.set_ylim(top=1250)
+ax.set_xlabel("Latte price ($)")
+ax.set_ylabel("Daily profit ($)")
+ax.set_title("The derivative is the slope of the tangent line")
+ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"${v:,.0f}"))
+ax.legend(loc="lower center")
+plt.show()
+```
+
+If you read the web version, the chart below is interactive. Move the
+slider to choose a price and watch the tangent line roll along the curve.
+@fig-tangent-line is its static twin for print and video.
+
+```{python}
+#| echo: false
+ojs_define(profit_curve={"price": [round(float(x), 2) for x in prices],
+                         "profit": [round(float(y), 2) for y in profits],
+                         "slope": [round(float(s), 2) for s in slopes]})
+```
+
+```{ojs}
+viewof price_pick = Inputs.range([3.5, 6.5], {value: 4.0, step: 0.05, label: "Latte price ($)"})
+```
+
+```{ojs}
+curve_rows = transpose(profit_curve)
+```
+
+```{ojs}
+here = curve_rows.reduce((a, b) => Math.abs(b.price - price_pick) < Math.abs(a.price - price_pick) ? b : a)
+```
+
+```{ojs}
+tangent = [-0.6, 0.6].map(d => ({price: here.price + d, profit: here.profit + here.slope * d}))
+```
+
+```{ojs}
+//| label: fig-ojs-tangent
+//| fig-cap: "Interactive: the tangent line at the chosen latte price (sample model). The label shows the derivative."
+Plot.plot({
+  x: {label: "Latte price ($)"},
+  y: {label: "Daily profit ($)", grid: true},
+  marks: [
+    Plot.line(curve_rows, {x: "price", y: "profit", stroke: "#6f4e37", strokeWidth: 2.5}),
+    Plot.line(tangent, {x: "price", y: "profit", stroke: "#f47230", strokeWidth: 2}),
+    Plot.dot([here], {x: "price", y: "profit", r: 5, fill: "#f47230"}),
+    Plot.text([here], {x: "price", y: "profit", dy: -14, text: d => `slope ${d.slope.toFixed(0)}`})
+  ]
+})
+```
+
+## Rules that save us from limits
+
+Nobody computes limits by hand every day. Mathematicians worked out a
+few rules once, and we reuse them. Here are the ones we need.
+
+| Rule | Formula | In words |
+|------|---------|----------|
+| Constant | $\frac{d}{dx}\,c = 0$ | A fixed number does not change |
+| Power | $\frac{d}{dx}\,x^n = n\,x^{n-1}$ | Bring the power down, lower it by one |
+| Constant multiple | $\frac{d}{dx}\,c\,f(x) = c\,f'(x)$ | Scaling a function scales its speed |
+| Sum | $\frac{d}{dx}\,[f(x) + g(x)] = f'(x) + g'(x)$ | Speeds add up |
+| Product | $\frac{d}{dx}\,[f(x)\,g(x)] = f'(x)\,g(x) + f(x)\,g'(x)$ | Change one part at a time, then add |
+| Chain | $\frac{d}{dx}\,f\big(g(x)\big) = f'\big(g(x)\big)\cdot g'(x)$ | Multiply the speeds along the chain |
+| Exponential | $\frac{d}{dx}\,e^{x} = e^{x}$ | $e^x$ grows at a speed equal to itself |
+
+In every row, $x$ is the input, $c$ is a fixed number, $n$ is a fixed
+power, and $f$ and $g$ are functions. We check the important rules on
+Riverbend functions, with plain Python numbers and with **sympy**. sympy
+is a Python library for **symbolic math**: it works with letters and
+formulas, like a student with pen and paper, instead of with numbers.
+
+### Power rule: marginal cost again
+
+With the power rule and the sum rule, the cost function's derivative is:
+
+$$
+C(q) = 400 + 1.20\,q + 0.0006\,q^2
+\quad\Longrightarrow\quad
+C'(q) = 0 + 1.20 + 2 \times 0.0006\,q = 1.20 + 0.0012\,q
+$$
+
+At $q = 450$ this gives $1.20 + 0.54 = 1.74$, the marginal cost we found
+by subtracting. Let sympy do the same work:
+
+```{python}
+q, p, m = sp.symbols("q p m", positive=True)
+cost = 400 + sp.Rational(6, 5) * q + sp.Rational(6, 10000) * q**2
+marginal_cost = sp.diff(cost, q)
+print("C'(q) =", marginal_cost)
+print("sympy at 450 cups:", float(marginal_cost.subs(q, 450)))
+print(f"plain Python:      {1.20 + 0.0012 * 450:.2f}")
+```
+
+We write $1.20$ as `Rational(6, 5)` so that sympy keeps exact fractions
+instead of rounded decimals.
+
+### Product rule: revenue
+
+Revenue is price times cups, and *both* depend on price. The product
+rule says: change the price but keep cups fixed, then change cups but
+keep the price fixed, and add the two effects.
+
+$$
+R(p) = p \cdot q(p)
+\quad\Longrightarrow\quad
+R'(p) = 1 \cdot q(p) + p \cdot q'(p) = (1200 - 150p) + p\,(-150) = 1200 - 300p
+$$
+
+- The first part, $q(p)$, is the extra money from a higher price on every cup we still sell.
+- The second part, $p \cdot q'(p)$, is the money lost on cups we no longer sell. It is negative.
+
+```{python}
+demand = 1200 - 150 * p
+revenue = p * demand
+print("R'(p) =", sp.expand(sp.diff(revenue, p)))
+revenue_py = lambda x: x * (1200 - 150 * x)
+for x0 in [4.00, 4.50]:
+    print(f"at ${x0:.2f}: sympy {float(sp.diff(revenue, p).subs(p, x0)):8.2f}"
+          f" | finite difference {central_difference(revenue_py, x0, 1e-5):8.2f}")
+```
+
+At $\$4.00$ the revenue slope is exactly zero. The two effects cancel:
+the money from a higher price on each cup equals the money lost on cups
+we no longer sell. At $\$4.50$ the slope is negative, so a price rise
+now *lowers* revenue. Yet we saw that profit still rises up to about
+$\$4.88$. The reason is cost: fewer cups also means less cost. Profit
+needs both parts, and that is where the chain rule comes in.
+
+### Chain rule: profit
+
+Cost depends on cups, and cups depend on price. To find how cost moves
+when price moves, we multiply the two speeds. This is the **chain rule**,
+and it is the single most important rule for machine learning. A neural
+network is a long chain of small functions, and its training uses the
+chain rule over and over.
+
+$$
+\frac{dC}{dp} = \frac{dC}{dq} \cdot \frac{dq}{dp} = (1.20 + 0.0012\,q) \cdot (-150)
+$$
+
+- $\frac{dC}{dq}$ is the marginal cost, in dollars per cup.
+- $\frac{dq}{dp}$ is how many cups we lose per dollar of price.
+- Their product is in dollars of cost per dollar of price. The units chain together too.
+
+Profit is revenue minus cost, so its derivative is
+$\Pi'(p) = R'(p) - \frac{dC}{dp}$. sympy applies all the rules for us:
+
+```{python}
+profit = revenue - cost.subs(q, demand)
+profit_slope = sp.expand(sp.diff(profit, p))
+best_price = sp.solve(sp.Eq(profit_slope, 0), p)[0]
+print("Profit'(p) =", profit_slope)
+print("slope at $4.00:", profit_slope.subs(p, 4))
+print(f"best price (slope = 0): ${float(best_price):.4f}")
+```
+
+The exact derivative is $\Pi'(p) = 1596 - 327p$. At $\$4.00$ it is
+exactly 288, the number our finite differences approached. Setting it to
+zero gives the best price, about $\$4.88$. At the top of a hill the
+tangent is flat. This "set the derivative to zero" trick is the oldest
+optimization method there is.
+
+### Exponential: money that grows by itself
+
+The old book compared a "buddy deposit" (simple interest) with a
+certificate of deposit (compound interest). With **continuous
+compounding**, a deposit $P$ at yearly rate $r$ grows to
+$A(t) = P\,e^{rt}$ after $t$ years. By the exponential rule and the
+chain rule:
+
+$$
+\frac{dA}{dt} = P \cdot e^{rt} \cdot r = r \cdot A(t)
+$$
+
+- $P$ is the starting deposit, $r$ the yearly rate as a decimal, $t$ the time in years.
+- $e \approx 2.71828$ is the base of natural growth.
+
+In words: the balance grows at a speed equal to the rate times the
+balance. A bigger balance grows faster. That is what compounding means.
+
+```{python}
+P, r, t = sp.symbols("P r t", positive=True)
+balance = P * sp.exp(r * t)
+print("dA/dt =", sp.diff(balance, t))
+A = lambda years: 100_000 * math.exp(0.03875 * years)
+print(f"after 7.5 years: speed ${central_difference(A, 7.5, 1e-4):,.2f}/year "
+      f"= r * A = ${0.03875 * A(7.5):,.2f}/year")
+```
+
+We meet this function again in @sec-ch34, where we approximate it with
+polynomials.
+
+## Many inputs: partial derivatives and the gradient
+
+Real decisions have more than one knob. The cafe manager can change the
+price *and* the marketing budget (local ads, loyalty offers). Our model
+already has both: `daily_profit(price, marketing)`. The old book called
+this moving from **univariate** (one input) to **multivariate** (many
+inputs) analysis.
+
+A **partial derivative** is a derivative with respect to one input while
+all the other inputs stay fixed. We write it with a curly $\partial$
+instead of $d$:
+
+$$
+\frac{\partial \Pi}{\partial p} \approx \frac{\Pi(p + h,\, m) - \Pi(p - h,\, m)}{2h},
+\qquad
+\frac{\partial \Pi}{\partial m} \approx \frac{\Pi(p,\, m + h) - \Pi(p,\, m - h)}{2h}
+$$
+
+- $\frac{\partial \Pi}{\partial p}$: how fast profit changes with price, marketing fixed.
+- $\frac{\partial \Pi}{\partial m}$: how fast profit changes with marketing, price fixed.
+- $m$ is the daily marketing spend in dollars.
+
+Put all the partial derivatives in one list and you get the
+**gradient**, written with the symbol $\nabla$ ("nabla"):
+
+$$
+\nabla \Pi(p, m) = \begin{bmatrix} \dfrac{\partial \Pi}{\partial p} \\[2mm] \dfrac{\partial \Pi}{\partial m} \end{bmatrix}
+$$
+
+The gradient is an arrow. It has one important property: **it points in
+the direction where the function goes up fastest**, and its length says
+how steep that climb is. If you stand on a hill in fog, the gradient
+points to the steepest way up.
+
+```{python}
+def gradient_fd(f, point, h=1e-5):
+    """Numerical gradient: one central difference per input."""
+    grad = []
+    for i in range(len(point)):
+        up, down = list(point), list(point)
+        up[i] += h
+        down[i] -= h
+        grad.append((f(*up) - f(*down)) / (2 * h))
+    return grad
+
+demand_2d = (1200 - 150 * p) * (1 + sp.Rational(2, 5) * (1 - sp.exp(-m / 250)))
+profit_2d = p * demand_2d - cost.subs(q, demand_2d) - m
+grad_sym = [sp.diff(profit_2d, v) for v in (p, m)]
+g_num = gradient_fd(daily_profit, [4.0, 100.0])
+g_sym = [float(g.subs({p: 4, m: 100})) for g in grad_sym]
+print(f"numerical gradient at ($4.00, $100): [{g_num[0]:.4f}, {g_num[1]:.4f}]")
+print(f"sympy gradient at ($4.00, $100):     [{g_sym[0]:.4f}, {g_sym[1]:.4f}]")
+```
+
+At a price of $\$4.00$ and $\$100$ of marketing, profit rises about
+$\$342$ per dollar of price and about $\$0.28$ per dollar of marketing.
+The second number says: one more marketing dollar pays for itself and
+brings 28 cents of extra profit on top. Marketing still pays at this
+point, but less and less as we spend more. The best point is where both
+partial derivatives are zero at the same time:
+
+```{python}
+best = sp.nsolve(grad_sym, (p, m), (4.9, 200))
+best_p, best_m = float(best[0]), float(best[1])
+print(f"best price ${best_p:.2f}, best marketing ${best_m:.0f}/day, "
+      f"profit ${daily_profit(best_p, best_m):,.0f}/day")
+```
+
+@fig-profit-contour shows profit as a map. Each curve joins the points
+with the same profit, like height lines on a hiking map. These are
+called **contour lines**. The arrows are gradients. They cross the
+contour lines at a right angle and point uphill, toward the best point.
+
+```{python}
+#| label: fig-profit-contour
+#| fig-cap: "Daily profit for each mix of latte price and marketing spend (sample model). Arrows show the gradient direction (all drawn the same length). They point uphill to the best point, marked with a star."
+P_grid, M_grid = np.meshgrid(np.linspace(3.5, 6.5, 200), np.linspace(0, 600, 200))
+Z = daily_profit(P_grid, M_grid)
+fig, ax = plt.subplots(figsize=(7, 5))
+cs = ax.contourf(P_grid, M_grid, Z, levels=20, cmap="YlOrBr", alpha=0.75)
+ax.contour(P_grid, M_grid, Z, levels=20, colors="white", linewidths=0.5)
+fig.colorbar(cs, ax=ax, label="Daily profit ($)")
+rp, rm = 3.0, 600.0                  # axis ranges, so arrows meet contours at a right angle
+for pa in np.linspace(3.8, 6.2, 7):
+    for ma in np.linspace(50, 550, 6):
+        gp, gm = gradient_fd(daily_profit, [pa, ma])
+        n = math.hypot(gp * rp, gm * rm)
+        ax.annotate("", xy=(pa + 0.07 * gp * rp / n * rp, ma + 0.07 * gm * rm / n * rm),
+                    xytext=(pa, ma), arrowprops=dict(arrowstyle="->", color="#2b2622", lw=1.3))
+ax.scatter([best_p], [best_m], marker="*", s=250, color=TEAL, zorder=4, label="best point")
+ax.set_xlabel("Latte price ($)")
+ax.set_ylabel("Marketing spend ($ per day)")
+ax.set_title("The gradient points uphill")
+ax.legend(loc="upper right")
+plt.show()
+```
+
+In @sec-ch35 we turn this picture upside down. We will have an *error*
+instead of a profit, and we will walk *against* the gradient, downhill,
+to make the error as small as possible. That walk is called gradient
+descent.
+
+## Many outputs: the Jacobian
+
+So far our function had many inputs but one output. Some functions give
+back several outputs at once. A cafe budget, for example, gives both a
+revenue and a cost figure for each choice of price and marketing:
+
+$$
+\mathbf{F}(p, m) = \begin{bmatrix} R(p, m) \\ C(p, m) \end{bmatrix}
+= \begin{bmatrix} p \cdot q(p, m) \\ C\big(q(p, m)\big) + m \end{bmatrix}
+$$
+
+The **Jacobian** is the table of all partial derivatives of all outputs
+with respect to all inputs. Each row is the gradient of one output:
+
+$$
+J = \begin{bmatrix}
+\dfrac{\partial R}{\partial p} & \dfrac{\partial R}{\partial m} \\[3mm]
+\dfrac{\partial C}{\partial p} & \dfrac{\partial C}{\partial m}
+\end{bmatrix}
+$$
+
+- Rows are outputs (revenue, cost). Columns are inputs (price, marketing).
+- The entry in row $i$, column $j$ says how fast output $i$ moves when input $j$ moves.
+
+A finance analyst reads the Jacobian as a **sensitivity table**. It
+answers "what moves what" in one view. Here it is in plain Python with
+finite differences, checked against sympy:
+
+```{python}
+def revenue_and_cost(price, marketing):
+    cups = cups_sold(price, marketing)
+    return [price * cups, daily_cost(cups) + marketing]
+
+def jacobian_fd(F, point, h=1e-5):
+    columns = []
+    for j in range(len(point)):
+        up, down = list(point), list(point)
+        up[j] += h
+        down[j] -= h
+        columns.append([(a - b) / (2 * h) for a, b in zip(F(*up), F(*down))])
+    return np.array(columns).T                     # rows = outputs, columns = inputs
+
+F_sym = sp.Matrix([p * demand_2d, cost.subs(q, demand_2d) + m])
+J_at = np.array(F_sym.jacobian([p, m]).subs({p: 4, m: 100}).evalf(), dtype=float)
+J_fd = jacobian_fd(revenue_and_cost, [4.0, 100.0])
+print(pd.DataFrame(J_fd, index=["revenue", "cost"],
+                   columns=["d/d price", "d/d marketing"]).round(3))
+print("same as sympy:", np.allclose(J_fd, J_at))
+```
+
+Profit is revenue minus cost, so the profit gradient is the first row
+minus the second row. Check it against the gradient we printed earlier:
+about $\$342$ and $\$0.28$. Notice the zero in the top left. At
+$\$4.00$ revenue does not move with price (we saw why in the product
+rule section), so all of the profit gain from a price rise comes from
+lower cost. In deep learning, Jacobians appear every time
+one layer of a network passes a whole list of numbers to the next layer.
+
+## Curvature: the Hessian
+
+The derivative tells us the slope. The **second derivative** tells us how
+the slope itself changes. It measures **curvature**: is the curve bending
+down like a hill or up like a bowl?
+
+For our one-input profit, $\Pi'(p) = 1596 - 327p$, so
+$\Pi''(p) = -327$. It is negative everywhere. The curve always bends
+down, so the flat point at $\$4.88$ is a hill top, a **maximum**. A
+positive second derivative would mean a valley, a **minimum**.
+
+With many inputs, there is one second derivative for every pair of
+inputs. They form a square table called the **Hessian**:
+
+$$
+H = \begin{bmatrix}
+\dfrac{\partial^2 \Pi}{\partial p^2} & \dfrac{\partial^2 \Pi}{\partial p\, \partial m} \\[3mm]
+\dfrac{\partial^2 \Pi}{\partial m\, \partial p} & \dfrac{\partial^2 \Pi}{\partial m^2}
+\end{bmatrix}
+$$
+
+- $\frac{\partial^2 \Pi}{\partial p^2}$: how the price slope changes as price changes.
+- $\frac{\partial^2 \Pi}{\partial m^2}$: how the marketing slope changes as marketing changes.
+- $\frac{\partial^2 \Pi}{\partial p\,\partial m}$: how the price slope changes as marketing changes.
+  The two entries off the diagonal are always equal for smooth functions.
+
+To read a Hessian at a flat point (where the gradient is zero), we look
+at its **eigenvalues**. For now, think of them as "the curvature along
+the two main directions of the surface". The rule:
+
+| Eigenvalues of $H$ | Shape | Meaning |
+|--------------------|-------|---------|
+| All negative | Hill top | Maximum |
+| All positive | Bowl | Minimum |
+| Some positive, some negative | Horse saddle | Neither. Up in one direction, down in another |
+
+@fig-hessian-shapes shows the three shapes.
+
+```{python}
+#| label: fig-hessian-shapes
+#| fig-cap: "Three flat points with three different Hessians. A maximum curves down in every direction, a minimum curves up, and a saddle does both."
+x = y = np.linspace(-2, 2, 60)
+X, Y = np.meshgrid(x, y)
+shapes = [("Maximum: -x² - y²", -X**2 - Y**2, "H eigenvalues: -2, -2"),
+          ("Minimum: x² + y²", X**2 + Y**2, "H eigenvalues: 2, 2"),
+          ("Saddle: x² - y²", X**2 - Y**2, "H eigenvalues: 2, -2")]
+fig = plt.figure(figsize=(10, 3.6))
+for k, (title, Zs, note) in enumerate(shapes, start=1):
+    ax = fig.add_subplot(1, 3, k, projection="3d")
+    ax.plot_surface(X, Y, Zs, cmap="YlOrBr", edgecolor="none", alpha=0.95)
+    ax.scatter([0], [0], [0], color=TEAL, s=40)
+    ax.set_title(f"{title}\n{note}", fontsize=10)
+    ax.set_xticks([]); ax.set_yticks([]); ax.set_zticks([])
+plt.tight_layout()
+plt.show()
+```
+
+Now the Hessian of Riverbend's profit at the best point:
+
+```{python}
+H_sym = sp.hessian(profit_2d, (p, m))
+H_best = np.array(H_sym.subs({p: best_p, m: best_m}).evalf(), dtype=float)
+print(pd.DataFrame(H_best, index=["price", "marketing"], columns=["price", "marketing"]).round(4))
+print("eigenvalues:", [f"{v:.4f}" for v in np.linalg.eigvalsh(H_best)])
+# plain Python check of one entry: the price slope of the price slope
+d2 = (daily_profit(best_p + 1e-3, best_m) - 2 * daily_profit(best_p, best_m)
+      + daily_profit(best_p - 1e-3, best_m)) / 1e-3**2
+print(f"d2 profit / d price2: sympy {H_best[0, 0]:.3f}, finite difference {d2:.3f}")
+```
+
+Both eigenvalues are negative, so our flat point is a real maximum, not
+a saddle. One eigenvalue is much smaller than the other. That means the
+hill is very flat in the marketing direction. Spending $\$180$ or $\$230$
+a day makes little difference to profit, but a few cents on the price
+matter a lot. This is useful business advice, and it came straight out
+of a second derivative.
+
+## Automatic differentiation
+
+We now have two ways to get derivatives with a computer. There is a
+third:
+
+| Method | How it works | Good | Bad |
+|--------|--------------|------|-----|
+| Symbolic (sympy) | Applies the rules to formulas | Exact | Formulas can grow huge; needs a formula, not just code |
+| Numerical (finite differences) | Tiny steps and subtraction | Works on any code | Rounding errors; one or two runs per input |
+| **Automatic** | Applies the rules to each step of running code | Exact *and* works on code | Needs a special number type or a library |
+
+**Automatic differentiation** (often shortened to **autodiff** or **AD**)
+is what PyTorch, TensorFlow and JAX use to train every neural network. It
+is not magic. Every program, however long, is built from small steps:
+add, multiply, divide, `exp`. We know the derivative of each small step.
+Autodiff carries the derivative along with the value, step by step,
+using the chain rule.
+
+There are two flavours: **forward mode** and **reverse mode**. We build
+forward mode from scratch, because it fits in one small class.
+
+### Forward mode with dual numbers
+
+The trick is a new kind of number, called a **dual number**:
+
+$$
+a + b\,\varepsilon, \qquad \text{where } \varepsilon^2 = 0
+$$
+
+- $a$ is the ordinary value.
+- $b$ is the derivative we carry along.
+- $\varepsilon$ (the Greek letter "epsilon") is a made-up tiny number. It
+  is not zero, but its square is zero. You can think of it as "a step so
+  small that its square does not matter".
+
+Watch what happens when we multiply two dual numbers:
+
+$$
+(a + b\,\varepsilon)(c + d\,\varepsilon) = ac + (ad + bc)\,\varepsilon + bd\,\varepsilon^2 = ac + (ad + bc)\,\varepsilon
+$$
+
+The second part, $ad + bc$, is exactly the product rule. The arithmetic
+does the calculus for us. The same happens for division,
+$\frac{a + b\varepsilon}{c + d\varepsilon} = \frac{a}{c} + \frac{bc - ad}{c^2}\varepsilon$
+(the quotient rule), and for the exponential,
+$e^{a + b\varepsilon} = e^a + b\,e^a\,\varepsilon$ (the chain rule). In
+general, if we feed $x + 1\varepsilon$ into any function $f$ built from
+these steps, out comes $f(x) + f'(x)\,\varepsilon$: the value *and* the
+exact derivative.
+
+Here is the idea in Python. A class can define what `+`, `-`, `*` and
+`/` mean through special methods such as `__add__`.
+
+```{python}
+class Dual:
+    """A number with a value and a derivative: value + deriv * eps, where eps**2 = 0."""
+    def __init__(self, value, deriv=0.0):
+        self.value, self.deriv = value, deriv
+
+    @staticmethod
+    def lift(x):
+        return x if isinstance(x, Dual) else Dual(x, 0.0)   # plain numbers have slope 0
+
+    def __add__(self, other):
+        o = Dual.lift(other)
+        return Dual(self.value + o.value, self.deriv + o.deriv)
+
+    def __sub__(self, other):
+        o = Dual.lift(other)
+        return Dual(self.value - o.value, self.deriv - o.deriv)
+
+    def __mul__(self, other):                                 # product rule
+        o = Dual.lift(other)
+        return Dual(self.value * o.value, self.deriv * o.value + self.value * o.deriv)
+
+    def __truediv__(self, other):                             # quotient rule
+        o = Dual.lift(other)
+        return Dual(self.value / o.value,
+                    (self.deriv * o.value - self.value * o.deriv) / o.value ** 2)
+```
+
+A few more methods let plain numbers stand on the left (`2 * x` as well
+as `x * 2`), and add powers, negation and `exp`:
+
+```{python}
+Dual.__radd__ = Dual.__add__
+Dual.__rmul__ = Dual.__mul__
+Dual.__rsub__ = lambda self, other: Dual.lift(other) - self
+Dual.__rtruediv__ = lambda self, other: Dual.lift(other) / self
+Dual.__neg__ = lambda self: Dual(-self.value, -self.deriv)
+Dual.__pow__ = lambda self, n: Dual(self.value ** n, n * self.value ** (n - 1) * self.deriv)
+Dual.__repr__ = lambda self: f"Dual(value={self.value:.6f}, deriv={self.deriv:.6f})"
+
+def exp(x):
+    """exp that understands Dual numbers: e^(a + b eps) = e^a + b e^a eps."""
+    if isinstance(x, Dual):
+        return Dual(math.exp(x.value), x.deriv * math.exp(x.value))
+    return math.exp(x)
+```
+
+Now we write the profit model once more, the same as before but with our
+own `exp`. Nothing else changes. That is the beauty of forward mode:
+ordinary business code becomes differentiable just by feeding it a
+different kind of number.
+
+```{python}
+def profit_ad(price, marketing=0.0):
+    cups = (1200 - 150 * price) * (1 + 0.4 * (1 - exp(-marketing / 250)))
+    cost = 400 + 1.20 * cups + 0.0006 * cups ** 2
+    return price * cups - cost - marketing
+
+result = profit_ad(Dual(4.0, 1.0))          # seed: d price / d price = 1
+print(result)
+print("sympy exact slope:", profit_slope.subs(p, 4))
+print(f"error of autodiff:             {abs(result.deriv - 288):.2e}")
+print(f"error of forward diff, h=1e-6: {abs(forward_difference(daily_profit, 4.0, 1e-6) - 288):.2e}")
+```
+
+The dual number gives 288 to the last digit the computer can store, with
+no step size to choose. The finite difference with $h = 10^{-6}$ is off
+by a small but real amount.
+
+For two inputs, forward mode runs once per input. We **seed** the input
+we care about with derivative 1 and the others with 0:
+
+```{python}
+d_price = profit_ad(Dual(4.0, 1.0), Dual(100.0, 0.0)).deriv
+d_marketing = profit_ad(Dual(4.0, 0.0), Dual(100.0, 1.0)).deriv
+print(f"gradient by forward-mode autodiff: [{d_price:.4f}, {d_marketing:.4f}]")
+print(f"gradient by sympy:                 [{g_sym[0]:.4f}, {g_sym[1]:.4f}]")
+```
+
+Two inputs, two runs. That is fine for a cafe. But a neural network can
+have a hundred million inputs (its weights) and one output (its error).
+Forward mode would need a hundred million runs. This is where reverse
+mode comes in.
+
+### Reverse mode in plain words
+
+Reverse mode turns the work around. It runs the program forward once and
+remembers every small step in a **computation graph**. Then it walks
+the graph *backward*, from the output to the inputs, and applies the
+chain rule at each node. One backward walk gives the partial derivative
+of the output with respect to *every* input at once.
+
+@fig-reverse-graph shows the computation graph of our profit model.
+The forward pass computes values from left to right. The backward pass
+starts at profit with "d profit / d profit = 1" and pushes derivatives
+from right to left. Each node multiplies what it receives by its own
+local derivative and passes it on. Where two paths meet at an input, the
+contributions are added.
+
+```{mermaid}
+%%| label: fig-reverse-graph
+%%| fig-cap: "The computation graph of daily profit. The forward pass computes values left to right. Reverse-mode autodiff then sends derivatives right to left along the same arrows, and one backward pass gives the derivative with respect to every input."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    P(("price p")) --> A["a = 1200 - 150 p<br/>base demand"]
+    M(("marketing m")) --> L["L = 1 + 0.4 (1 - e^(-m/250))<br/>marketing lift"]
+    A --> Q["q = a × L<br/>cups"]
+    L --> Q
+    P --> R["R = p × q<br/>revenue"]
+    Q --> R
+    Q --> C["C = 400 + 1.2 q + 0.0006 q²<br/>cost"]
+    R --> PI(("profit<br/>R - C - m"))
+    C --> PI
+    M --> PI
+```
+
+Here is one backward pass done by hand, step by step, for the point
+($\$4.00$, $\$100$). The name `bar_x` stands for "d profit / d x". This
+is a common way to write it in reverse mode.
+
+```{python}
+price, marketing = 4.0, 100.0
+# forward pass: compute and remember every value
+a = 1200 - 150 * price
+L = 1 + 0.4 * (1 - math.exp(-marketing / 250))
+cups = a * L
+R = price * cups
+C = 400 + 1.20 * cups + 0.0006 * cups ** 2
+
+# backward pass: start at the output and apply the chain rule node by node
+bar_R, bar_C = 1.0, -1.0                       # profit = R - C - m
+bar_cups = bar_R * price + bar_C * (1.20 + 0.0012 * cups)
+bar_a, bar_L = bar_cups * L, bar_cups * a
+bar_price = bar_R * cups + bar_a * (-150)      # two paths reach price: add them
+bar_marketing = bar_L * 0.4 * math.exp(-marketing / 250) / 250 - 1.0
+print(f"reverse mode, one backward pass: [{bar_price:.4f}, {bar_marketing:.4f}]")
+```
+
+We get the same gradient from one forward and one backward pass, however
+many inputs there are. Training a neural network with reverse mode is
+called **backpropagation**. We use it in @sec-ch38, in Part 5.
+
+### Autodiff in real libraries
+
+You will rarely write your own `Dual` class at work. Deep learning
+libraries do reverse mode for you. The listing below shows the same
+gradient in PyTorch and in JAX. It is for reading only. This book does
+not install these libraries yet.
+
+```python
+# PyTorch: mark the inputs, run the code, call backward()
+import torch
+price = torch.tensor(4.0, requires_grad=True)
+marketing = torch.tensor(100.0, requires_grad=True)
+cups = (1200 - 150 * price) * (1 + 0.4 * (1 - torch.exp(-marketing / 250)))
+profit = price * cups - (400 + 1.2 * cups + 0.0006 * cups ** 2) - marketing
+profit.backward()
+print(price.grad, marketing.grad)          # about 342.10 and 0.2774
+
+# JAX: grad() turns a Python function into its gradient function
+import jax
+import jax.numpy as jnp
+
+def profit_fn(x):
+    price, marketing = x
+    cups = (1200 - 150 * price) * (1 + 0.4 * (1 - jnp.exp(-marketing / 250)))
+    return price * cups - (400 + 1.2 * cups + 0.0006 * cups ** 2) - marketing
+
+print(jax.grad(profit_fn)(jnp.array([4.0, 100.0])))
+```
+
+My old Julia book used the Julia packages ForwardDiff.jl and
+ReverseDiff.jl for the same two modes, and ChainRules.jl, which stores
+the derivative rule of each small step. The ideas are the same in every
+language:
+
+| Idea | Julia (old book) | Python |
+|------|------------------|--------|
+| Forward mode | ForwardDiff.jl (dual numbers) | Our `Dual` class, `jax.jvp` |
+| Reverse mode | ReverseDiff.jl, Zygote.jl | PyTorch `backward()`, `jax.grad` |
+| Rules for each small step | ChainRules.jl | Built into PyTorch and JAX |
+
+::: {.callout-warning title="Common mistakes"}
+- **Mixing up the derivative and the value.** A slope of 288 does not
+  mean profit is $\$288$. It means profit changes by about $\$288$ for
+  each dollar of price, and only near this price.
+- **Trusting a derivative far from the point.** The tangent line is a
+  good guide for small moves. Ten cents, yes. Three dollars, no.
+- **Picking a bad step size.** For finite differences, an $h$ that is
+  too big gives a rough answer, and an $h$ that is too small gives
+  rounding noise. Central differences with $h$ around $10^{-5}$ times the
+  size of $x$ are a safe start.
+- **Forgetting units.** $\frac{\partial \Pi}{\partial p}$ is in dollars
+  of profit per dollar of price. $\frac{\partial \Pi}{\partial m}$ is in
+  dollars per marketing dollar. Arrows on a chart depend on the units of
+  the axes.
+:::
+
+::: {.callout-tip title="In the real world"}
+In practice, finance teams use derivatives every month without
+calling them that. A **sensitivity analysis** ("what if green coffee
+prices go up 5%?", "what if the dollar falls 2%?") is a table of partial
+derivatives, a Jacobian. FP&A teams build it in spreadsheets by changing
+one cell at a time, which is a finite difference done by hand.
+:::
+
+## Summary
+
+- A **derivative** is the speed of change of an output when we move an
+  input. It is the slope of the tangent line, defined by a limit.
+- **Finite differences** estimate derivatives with small steps. Central
+  differences are more accurate. Very small steps suffer from rounding.
+- The power, product, chain and exponential rules give exact
+  derivatives. sympy applies them for us. The **chain rule** is the heart
+  of machine learning.
+- With many inputs we take **partial derivatives**. Together they form
+  the **gradient**, an arrow that points uphill. At the best point the
+  gradient is zero.
+- The **Jacobian** holds the gradients of many outputs: a sensitivity
+  table. The **Hessian** holds second derivatives and tells a maximum,
+  a minimum and a saddle apart.
+- **Automatic differentiation** gives exact derivatives of running code.
+  Forward mode carries dual numbers through the code, one run per input.
+  Reverse mode walks the computation graph backward and gets every
+  partial derivative in one pass. Deep learning uses reverse mode.
+
+## Try it yourself
+
+1. Change the demand curve to $q(p) = 1500 - 200p$. Use sympy to find
+   the new best price, and check with `central_difference` that the
+   slope is close to zero there.
+2. Find the marginal cost of cup number 600 with plain subtraction and
+   with `sp.diff`. Why is it higher than for cup number 450?
+3. Add a `log` function for dual numbers, using
+   $\ln(a + b\varepsilon) = \ln a + \frac{b}{a}\varepsilon$. Use it to
+   find the derivative of the doubling time $T(r) = \frac{\ln 2}{\ln(1 + r)}$
+   at $r = 0.08$, and compare with sympy.
+4. Compute the Hessian of profit at $p = 4$, $m = 600$. Are both
+   eigenvalues still negative? Is the gradient zero there? What does the
+   marketing part of the gradient tell you about spending that much?
+
+## Words to remember
+
+| Word | Meaning |
+|------|---------|
+| Function | A rule that turns an input into an output, $y = f(x)$ |
+| Derivative | The speed of change of a function's output when its input moves |
+| Marginal cost | The cost of making one more unit |
+| Marginal profit | The extra profit from one more unit |
+| Tangent line | The straight line that just touches a curve at one point; its slope is the derivative |
+| Secant | A straight line through two points of a curve |
+| Finite difference | A numerical derivative from a small step $h$ |
+| Chain rule | Multiply the speeds of change along a chain of functions |
+| Symbolic math | Math with letters and formulas, as sympy does |
+| Partial derivative | A derivative with respect to one input, all others fixed |
+| Gradient | The list of all partial derivatives; it points uphill |
+| Contour line | A line that joins points with the same value of a function |
+| Jacobian | The table of partial derivatives of many outputs by many inputs |
+| Hessian | The table of second derivatives; it measures curvature |
+| Saddle point | A flat point that goes up in one direction and down in another |
+| Automatic differentiation | Exact derivatives of running code, step by step with the chain rule |
+| Dual number | A number $a + b\varepsilon$ with $\varepsilon^2 = 0$ that carries a derivative |
+| Computation graph | The steps of a calculation drawn as connected nodes |
+| Backpropagation | Reverse-mode autodiff used to train neural networks |

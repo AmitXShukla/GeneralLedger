@@ -1,0 +1,864 @@
+# Hypothesis tests and p-values on ledger data {#sec-ch31}
+
+**In this chapter**
+
+- What a hypothesis test is: a null hypothesis, an alternative, a test statistic and a p-value.
+- What a p-value tells you, and the common things it does *not* tell you.
+- Type I and type II errors, explained as false alarms and missed problems in the ledger.
+- One-sample and two-sample t-tests, a chi-square test and a permutation test, all on Riverbend data.
+- How to turn the old "is operating expense within 10%?" question into a proper test, and why testing 100 accounts at once needs extra care.
+
+## "Is Denver really selling less?"
+
+It is the first week of April. The regional manager looks at the March
+numbers and sees that the Denver cafe sold about $100 less per day than
+the Austin cafe. The manager sends head office a simple question:
+
+> "Is Denver really weaker than Austin, or was March just a bad month?"
+
+This is a very common question in finance. Numbers always move a little.
+Sales go up and down with the weather, a holiday, a road closed for
+repairs. The real question is: **is this difference bigger than the
+normal noise?**
+
+In @sec-ch27 we described data with averages and spreads. In @sec-ch30
+we saw that an average of many days follows a bell curve. A
+**hypothesis test** puts these two ideas together. It is a fixed recipe
+that tells us how surprised we should be by a difference, if in truth
+nothing special is going on.
+
+In practice, finance teams make these calls every month by feel.
+"Ten percent up? Probably fine." "Twenty percent down? Call the cafe."
+A test does not replace that judgment. It gives the judgment a number,
+and the same rule for every account.
+
+## The idea in plain words
+
+Every test has the same five parts.
+
+1. **Null hypothesis**, written $H_0$. This is the boring story: "nothing
+   special is happening". For example, "Denver and Austin have the same
+   average daily sales".
+2. **Alternative hypothesis**, written $H_1$. This is the story we want to
+   check: "the averages are different".
+3. **Test statistic**. One number, computed from the data, that measures
+   how far the data is from the boring story. A bigger number means more
+   surprise.
+4. **p-value**. The probability of seeing a test statistic at least this
+   extreme *if the null hypothesis were true*.
+5. **Significance level**, written $\alpha$ (alpha). A cut-off we choose
+   *before* we look at the data, usually 0.05. If the p-value is smaller
+   than $\alpha$, we **reject** $H_0$.
+
+A court case is a good picture. The null hypothesis is "the person is
+innocent". We only say "guilty" when the evidence is strong. If the
+evidence is weak, the verdict is "not guilty", which is not the same as
+"proven innocent". In the same way, a test never proves $H_0$. It only
+says "reject $H_0$" or "not enough evidence to reject $H_0$".
+
+The flow below is the recipe we follow in every example of this chapter.
+
+```{mermaid}
+%%| label: fig-test-recipe
+%%| fig-cap: "How to run a hypothesis test. Choose the hypotheses and the significance level first, then look at the data."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart TD
+    Q[Business question] --> H["Write H0 (nothing special)<br/>and H1 (what we want to check)"]
+    H --> A["Choose alpha, for example 0.05,<br/>before looking at the data"]
+    A --> T[Pick a test that fits the data]
+    T --> S[Compute the test statistic]
+    S --> P[Compute the p-value]
+    P --> D{"Is p smaller<br/>than alpha?"}
+    D -- yes --> R["Reject H0:<br/>evidence of a difference"]
+    D -- no --> F["Do not reject H0:<br/>not enough evidence"]
+    R --> E["Report the size of the difference<br/>and what it means for the business"]
+    F --> E
+```
+
+### What a p-value is not
+
+The p-value is the most misunderstood number in statistics. Keep this
+table close.
+
+| A p-value of 0.03 means... | Correct? |
+|----------------------------|----------|
+| If nothing special were happening, data this extreme would appear about 3% of the time | Yes |
+| There is a 3% chance that $H_0$ is true | No |
+| There is a 97% chance that our finding is real | No |
+| The difference is big and important for the business | No. A tiny difference can have a tiny p-value with enough data |
+| A p-value of 0.20 proves the two groups are the same | No. It only means "not enough evidence" |
+
+We can write the definition in one line. For a two-sided test:
+
+$$
+p = P\left(|T| \ge |t_{\text{obs}}| \;\middle|\; H_0 \text{ is true}\right)
+$$
+
+- $T$ is the test statistic as a random quantity, before we see data.
+- $t_{\text{obs}}$ is the value we actually computed from our data.
+- $|\cdot|$ means "size, ignoring the sign", so we count surprises in both directions.
+- The bar $\mid$ means "given that", so we compute the probability in a world where $H_0$ is true (@sec-ch24).
+
+We will compute this probability in three ways in this chapter: with a
+formula by hand, with scipy, and by simply shuffling data and counting.
+
+## Type I and type II errors
+
+A test can be wrong in two ways. Statisticians gave them dull names,
+type I and type II. Finance people use better names: false alarm and
+missed problem.
+
+|  | $H_0$ is really true (nothing changed) | $H_0$ is really false (something changed) |
+|--|--------------------------------------|-----------------------------------------|
+| **We reject $H_0$** | **Type I error**: a false alarm. Probability $\alpha$ | Correct: we caught it. Probability $1-\beta$, called **power** |
+| **We do not reject $H_0$** | Correct: no alarm | **Type II error**: a missed problem. Probability $\beta$ |
+
+In the ledger:
+
+- A **type I error** is when we flag a normal month as unusual. An
+  accountant spends half a day checking invoices and finds nothing.
+- A **type II error** is when a real problem, for example a duplicated
+  vendor payment, slips through because the test was not sensitive enough.
+
+You cannot push both errors to zero at the same time. A smaller $\alpha$
+gives fewer false alarms but more missed problems. More data is the only
+free way to reduce both. Remember this trade-off. We meet it again in
+anomaly detection in Part 5.
+
+## Getting the data
+
+We use Riverbend's daily cafe sales. Each cafe posts one sales entry per
+day to account 4000 (Cafe Sales), so one credit line is one day of sales.
+
+::: {.callout-note title="This is sample data"}
+Riverbend Coffee Roasters is not a real company. The `erp_gl` package
+generates its ledger with numpy and a fixed seed. The cafe sales mimic a
+real coffee shop: weekends are about 25% busier, winter is busier than
+summer, and each cafe has its own size (Seattle is the biggest, Denver
+the smallest). Because we *wrote* the generator, we know the true
+answers. That is very useful in this chapter: we can check whether each
+test finds the truth.
+:::
+
+```{python}
+import math
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from scipy import stats
+from erp_gl.sample_data import build_sample_ledger
+
+BROWN, TAN, TEAL, RED = "#6f4e37", "#c8a27c", "#3b7d6e", "#b23a48"
+
+lines = build_sample_ledger().lines_frame()
+cafe = (lines[lines.account == "4000"]
+        .loc[:, ["date", "location", "credit"]]
+        .rename(columns={"credit": "sales"}))
+cafe["weekend"] = cafe.date.dt.weekday >= 5
+march = cafe[cafe.date.dt.month == 3]
+
+march.groupby("location").sales.agg(["count", "mean", "std"]).round(0)
+```
+
+Each cafe has 31 days in March. Seattle sells the most, as we expect.
+Now let's ask our questions one by one.
+
+## One-sample t-test: did Denver meet its budget?
+
+The Denver manager budgeted $1,800 of sales per day for March. The
+actual average was higher. Is that just luck, or did Denver really beat
+the budget?
+
+- $H_0$: Denver's true average daily sales in March is $1,800.
+- $H_1$: the true average is different from $1,800.
+
+The **one-sample t statistic** measures how far the sample average is
+from the budget, in units of "normal wobble of an average":
+
+$$
+t = \frac{\bar{x} - \mu_0}{s / \sqrt{n}}
+$$
+
+- $\bar{x}$ is the sample mean, here Denver's average daily sales in March.
+- $\mu_0$ (said "mu zero") is the value in the null hypothesis, here the $1,800 budget.
+- $s$ is the sample standard deviation of the daily sales (@sec-ch27).
+- $n$ is the number of days.
+- $s / \sqrt{n}$ is the **standard error**: how much an average of $n$ days moves around (@sec-ch30).
+
+First in plain Python, with nothing but loops and `math`:
+
+```{python}
+den = march.loc[march.location == "DEN", "sales"].tolist()
+budget = 1_800
+
+n = len(den)
+mean = sum(den) / n
+s = math.sqrt(sum((x - mean) ** 2 for x in den) / (n - 1))
+t_plain = (mean - budget) / (s / math.sqrt(n))
+print(f"n = {n}, mean = ${mean:,.2f}, s = ${s:,.2f}")
+print(f"t (plain Python) = {t_plain:.4f}")
+```
+
+Now with scipy. `ttest_1samp` gives the same statistic, plus the p-value:
+
+```{python}
+res = stats.ttest_1samp(den, popmean=budget)
+print(f"t (scipy)        = {res.statistic:.4f}")
+print(f"p-value          = {res.pvalue:.4f}")
+print("Same t?", math.isclose(t_plain, res.statistic))
+```
+
+The p-value is about 0.016, smaller than $\alpha = 0.05$. We reject
+$H_0$: Denver's March average is very likely above the budget, not just
+by luck. The average was about $120 above budget per day. That is the
+number the manager cares about. The p-value only tells us that the
+$120 is not noise.
+
+::: {.callout-tip title="Why not plain Python for the p-value too?"}
+The t statistic is easy to compute by hand. Its p-value needs the area
+under the **t distribution**, a bell curve with fatter tails (@sec-ch29).
+That area needs a special function, so we let scipy do it. Later in
+this chapter, the permutation test finds a p-value with nothing but
+shuffling and counting.
+:::
+
+## Two-sample t-test: are weekends busier?
+
+The cafe staff say weekends are busier. Can the data show it? This time
+we only care about one direction. We do not want to know whether
+weekends are *different*. We want to know whether they are *higher*.
+This is a **one-sided** test.
+
+- $H_0$: weekend and weekday average sales are the same.
+- $H_1$: weekend average sales are higher.
+
+```{python}
+#| label: fig-weekend-days
+#| fig-cap: "Denver cafe sales for each day of March 2025. Weekend days (teal) are clearly above weekdays (brown). Sample data."
+den_march = march[march.location == "DEN"]
+colors = np.where(den_march.weekend, TEAL, BROWN)
+
+fig, ax = plt.subplots(figsize=(8, 3.6))
+ax.bar(den_march.date.dt.day, den_march.sales, color=colors)
+ax.set_xlabel("Day of March 2025")
+ax.set_ylabel("Daily sales (USD)")
+ax.set_title("Denver cafe: weekend days stand out")
+ax.yaxis.set_major_formatter(lambda v, _: f"${v:,.0f}")
+ax.bar(0, 0, color=TEAL, label="Weekend")
+ax.bar(0, 0, color=BROWN, label="Weekday")
+ax.legend(loc="upper right")
+plt.tight_layout()
+plt.show()
+```
+
+The chart already tells the story. To give it a number we use the
+**two-sample t statistic**. We use the version called **Welch's t-test**,
+which does not assume the two groups have the same spread:
+
+$$
+t = \frac{\bar{x}_1 - \bar{x}_2}{\sqrt{s_1^2/n_1 + s_2^2/n_2}}
+$$
+
+- $\bar{x}_1, \bar{x}_2$ are the averages of group 1 (weekend) and group 2 (weekday).
+- $s_1^2, s_2^2$ are their sample variances (standard deviation squared).
+- $n_1, n_2$ are the number of days in each group.
+- The bottom of the fraction is the standard error of the *difference* between two averages.
+
+Here is a small helper in plain Python, so we can reuse it:
+
+```{python}
+def welch_t(a, b):
+    """Welch's two-sample t statistic, written with plain Python only."""
+    n1, n2 = len(a), len(b)
+    m1, m2 = sum(a) / n1, sum(b) / n2
+    v1 = sum((x - m1) ** 2 for x in a) / (n1 - 1)
+    v2 = sum((x - m2) ** 2 for x in b) / (n2 - 1)
+    return (m1 - m2) / math.sqrt(v1 / n1 + v2 / n2)
+
+weekend = den_march.loc[den_march.weekend, "sales"].tolist()
+weekday = den_march.loc[~den_march.weekend, "sales"].tolist()
+t_plain = welch_t(weekend, weekday)
+
+res = stats.ttest_ind(weekend, weekday, equal_var=False, alternative="greater")
+print(f"{len(weekend)} weekend days, {len(weekday)} weekdays")
+print(f"t plain = {t_plain:.4f}, t scipy = {res.statistic:.4f}")
+print(f"one-sided p-value = {res.pvalue:.2e}")
+```
+
+The t statistic is above 8 and the p-value is tiny, far below 0.05.
+We reject $H_0$. Weekends are busier. This is also the truth: the
+generator adds 25% on weekends.
+
+## Two-sample t-test: Denver against Austin
+
+Now the manager's real question. This time we do not know the direction
+in advance, so we use a **two-sided** test.
+
+- $H_0$: Denver and Austin have the same average daily sales.
+- $H_1$: their averages are different.
+
+```{python}
+den = march.loc[march.location == "DEN", "sales"].to_numpy()
+aus = march.loc[march.location == "AUS", "sales"].to_numpy()
+
+t_plain = welch_t(list(den), list(aus))
+res = stats.ttest_ind(den, aus, equal_var=False)
+print(f"Denver mean ${den.mean():,.0f}, Austin mean ${aus.mean():,.0f}")
+print(f"t plain = {t_plain:.4f}, t scipy = {res.statistic:.4f}")
+print(f"degrees of freedom = {res.df:.1f}, p-value = {res.pvalue:.3f}")
+```
+
+The p-value is about 0.13. That is bigger than 0.05, so we do **not**
+reject $H_0$. With only one month of data, a $100 difference is within
+the normal noise. (scipy also works out the **degrees of freedom**, a
+number that sets the exact shape of the t curve. It grows with the
+number of days.)
+
+The picture below shows what the p-value means. The curve is the
+**null distribution**: the values the t statistic takes when $H_0$ is
+true. The shaded tails are the area beyond our observed value, on both
+sides. That area is the p-value.
+
+```{python}
+#| label: fig-null-distribution
+#| fig-cap: "The t distribution under the null hypothesis (Denver and Austin are the same). The red dashed line is our observed t from March. The shaded tails add up to the p-value, about 0.13. Sample data."
+t_obs, df = res.statistic, res.df
+xs = np.linspace(-4.5, 4.5, 400)
+ys = stats.t.pdf(xs, df)
+
+fig, ax = plt.subplots(figsize=(8, 3.8))
+ax.plot(xs, ys, color=BROWN, lw=2, label=f"t distribution, df = {df:.0f}")
+tail = np.abs(xs) >= abs(t_obs)
+ax.fill_between(xs, ys, where=tail, color=RED, alpha=0.35,
+                label=f"p-value area = {res.pvalue:.3f}")
+ax.axvline(t_obs, color=RED, lw=2, ls="--")
+ax.axvline(-t_obs, color=RED, lw=1, ls=":")
+ax.text(t_obs - 0.1, 0.36, f"observed t = {t_obs:.2f}", ha="right", color=RED)
+ax.set_xlabel("t statistic")
+ax.set_ylabel("Probability density")
+ax.set_title("How surprising is March, if Denver and Austin were the same?")
+ax.legend(loc="upper right")
+plt.tight_layout()
+plt.show()
+```
+
+Here is the interesting part. We *know* the truth, because we wrote the
+generator: Denver's cafe size is 0.85 and Austin's is 0.90. They really
+are different. So the test made a **type II error**. It missed a real
+difference, because one month is not enough data to see a 6% gap.
+
+What happens with the whole year?
+
+```{python}
+den_year = cafe.loc[cafe.location == "DEN", "sales"]
+aus_year = cafe.loc[cafe.location == "AUS", "sales"]
+res_year = stats.ttest_ind(den_year, aus_year, equal_var=False)
+print(f"{len(den_year)} days each")
+print(f"Difference: {den_year.mean() - aus_year.mean():,.0f} USD per day")
+print(f"t = {res_year.statistic:.2f}, p-value = {res_year.pvalue:.1e}")
+```
+
+With 365 days, the p-value drops below one in a million. The difference
+did not change much. Our *evidence* did. This is the most important
+lesson about p-values: **they depend on the size of the difference and
+on the amount of data**. A small p-value with millions of rows can come
+from a difference too small to matter. Always report the difference
+itself, in dollars or percent, next to the p-value.
+
+## Permutation test: a p-value from shuffling
+
+The t-test needs a formula and the t distribution. There is a second
+way to get a p-value that needs neither. It is called a **permutation
+test**, and I like it because you can explain it to anyone in finance.
+
+The idea: if $H_0$ is true, the labels "Denver" and "Austin" do not
+matter. Any day could have come from either cafe. So we:
+
+1. Put all 62 March days in one pile.
+2. Shuffle the pile and deal 31 days to "Denver" and 31 to "Austin" at random.
+3. Compute the difference between the two averages.
+4. Repeat 10,000 times.
+5. Count how often a shuffled difference is at least as big as the real one.
+
+That count, divided by 10,000, is the p-value. It is exactly the
+definition we wrote earlier, computed by brute force.
+
+```{python}
+def permutation_test(a, b, n_shuffles=10_000, seed=31):
+    """Two-sided permutation test for a difference in means."""
+    rng = np.random.default_rng(seed)
+    observed = a.mean() - b.mean()
+    pooled = np.concatenate([a, b])
+    diffs = np.empty(n_shuffles)
+    for i in range(n_shuffles):
+        shuffled = rng.permutation(pooled)
+        diffs[i] = shuffled[:len(a)].mean() - shuffled[len(a):].mean()
+    p = np.mean(np.abs(diffs) >= abs(observed))
+    return observed, diffs, p
+
+observed, diffs, p_perm = permutation_test(den, aus)
+print(f"Observed difference: {observed:,.2f} USD per day")
+print(f"Permutation p-value: {p_perm:.4f}")
+print(f"Welch t-test p-value: {res.pvalue:.4f}")
+```
+
+The two p-values are very close, about 0.13 each. Two very different
+methods, one with a formula and one with only shuffling, agree. This
+gives us confidence in both.
+
+```{python}
+#| label: fig-permutation
+#| fig-cap: "Differences between the Denver and Austin averages after 10,000 random shuffles of the cafe labels. The red lines mark the real March difference. The red bars are shuffles at least as extreme; their share is the permutation p-value. Sample data."
+fig, ax = plt.subplots(figsize=(8, 3.8))
+bins = np.linspace(diffs.min(), diffs.max(), 60)
+counts, edges, patches = ax.hist(diffs, bins=bins, color=TAN, edgecolor="white")
+for patch, left, right in zip(patches, edges[:-1], edges[1:]):
+    if max(abs(left), abs(right)) >= abs(observed):
+        patch.set_facecolor(RED)
+ax.axvline(observed, color=RED, lw=2, ls="--",
+           label=f"real difference = {observed:,.0f} USD")
+ax.axvline(-observed, color=RED, lw=1, ls=":")
+ax.set_xlabel("Denver average minus Austin average after shuffling (USD per day)")
+ax.set_ylabel("Number of shuffles")
+ax.set_title(f"Permutation test: p = {p_perm:.3f}")
+ax.legend(loc="upper right")
+plt.tight_layout()
+plt.show()
+```
+
+When should you use which?
+
+| | t-test | Permutation test |
+|--|--------|------------------|
+| Needs a formula | Yes | No |
+| Speed | Instant | Slower (many shuffles) |
+| Assumes a bell-shaped average | Yes, roughly | No |
+| Works for medians, ratios, anything | No, only means | Yes, swap `.mean()` for any statistic |
+
+For skewed finance data, such as invoice amounts with a few very large
+ones, the permutation test is often the safer choice.
+
+## Chi-square test: do some customers pay late more often?
+
+So far we compared averages of numbers. Sometimes the data is made of
+**categories**. Riverbend's credit controller wants to know whether late
+payment depends on the type of wholesale customer. Hotels and
+restaurants feel slower, but is that real?
+
+The ledger records invoices and payments, but not a customer segment.
+For this question we generate a small accounts receivable sample.
+
+::: {.callout-note title="This is sample data"}
+These 480 wholesale invoices are made up with numpy (seed 31) and Faker
+(seed 31). They mimic a real accounts receivable aging report: most
+customers are grocery stores, invoices are due in 30 days, and about one
+invoice in five is paid late. We built in a higher late rate for hotels
+and restaurants, because in real life their cash flow is seasonal. Real
+AR data from any ERP has the same shape: one row per invoice, with a
+customer, a segment and a paid-late flag.
+:::
+
+```{python}
+from faker import Faker
+
+rng = np.random.default_rng(31)
+fake = Faker("en_US")
+Faker.seed(31)
+
+segments = ["Grocery", "Office", "Hotel and restaurant", "University"]
+late_rate = {"Grocery": 0.16, "Office": 0.20,
+             "Hotel and restaurant": 0.30, "University": 0.22}
+n_inv = 480
+seg = rng.choice(segments, size=n_inv, p=[0.35, 0.25, 0.25, 0.15])
+ar = pd.DataFrame({
+    "invoice": [f"INV-{2001 + i}" for i in range(n_inv)],
+    "customer": [fake.company() for _ in range(n_inv)],
+    "segment": seg,
+    "paid_late": rng.random(n_inv) < np.array([late_rate[s] for s in seg]),
+})
+ar.head()
+```
+
+The hypotheses:
+
+- $H_0$: paying late is **independent** of the segment. Every segment has the same late rate.
+- $H_1$: the late rate depends on the segment.
+
+We first count invoices in a **contingency table**: one row per segment,
+one column per outcome.
+
+```{python}
+observed_tab = pd.crosstab(ar.segment, ar.paid_late)
+observed_tab.columns = ["On time", "Late"]
+observed_tab["Late %"] = (100 * observed_tab["Late"]
+                          / observed_tab.sum(axis=1)).round(1)
+observed_tab
+```
+
+If $H_0$ were true, each cell would hold an **expected count**: the
+segment's share of invoices times the overall number of late (or on
+time) invoices. The **chi-square statistic** adds up how far each
+observed count is from its expected count:
+
+$$
+E_{ij} = \frac{R_i \times C_j}{N}, \qquad
+\chi^2 = \sum_{i}\sum_{j} \frac{(O_{ij} - E_{ij})^2}{E_{ij}}
+$$
+
+- $O_{ij}$ is the observed count in row $i$ (segment) and column $j$ (on time or late).
+- $R_i$ is the total of row $i$, $C_j$ the total of column $j$, and $N$ the grand total.
+- $E_{ij}$ is the count we would expect in that cell if segment and lateness were independent.
+- $\chi^2$ (chi-square, said "kai square") is zero when observed equals expected, and it grows with every difference.
+- The test has $(\text{rows} - 1) \times (\text{columns} - 1)$ **degrees of freedom**, here $3 \times 1 = 3$.
+
+In plain Python:
+
+```{python}
+table = observed_tab[["On time", "Late"]].to_numpy().tolist()
+row_tot = [sum(r) for r in table]
+col_tot = [sum(r[j] for r in table) for j in range(2)]
+N = sum(row_tot)
+
+chi2_plain = 0.0
+for i, row in enumerate(table):
+    for j, obs in enumerate(row):
+        exp = row_tot[i] * col_tot[j] / N
+        chi2_plain += (obs - exp) ** 2 / exp
+print(f"chi-square (plain Python) = {chi2_plain:.4f}")
+```
+
+And with scipy, which also gives the p-value and the expected table:
+
+```{python}
+chi2, p_chi, dof, expected = stats.chi2_contingency(table, correction=False)
+print(f"chi-square (scipy) = {chi2:.4f}, degrees of freedom = {dof}")
+print(f"p-value = {p_chi:.4f}")
+print("Same statistic?", math.isclose(chi2_plain, chi2))
+```
+
+The p-value is about 0.02. We reject independence: in this sample, the
+late rate really does depend on the segment.
+
+```{python}
+#| label: fig-late-by-segment
+#| fig-cap: "Share of invoices paid late in each wholesale customer segment. The dashed line is the overall late rate. Hotels and restaurants pay late most often. Sample data."
+rates = observed_tab["Late %"].sort_values()
+overall = 100 * ar.paid_late.mean()
+
+fig, ax = plt.subplots(figsize=(8, 3.4))
+bar_colors = [RED if s == "Hotel and restaurant" else TAN for s in rates.index]
+ax.barh(rates.index, rates.values, color=bar_colors)
+ax.axvline(overall, color=BROWN, ls="--", label=f"All customers: {overall:.1f}%")
+for y, v in enumerate(rates.values):
+    ax.text(v + 0.4, y, f"{v:.1f}%", va="center")
+ax.set_xlabel("Invoices paid late (%)")
+ax.set_title(f"Late payment by segment (chi-square p = {p_chi:.3f})")
+ax.legend(loc="lower right")
+plt.tight_layout()
+plt.show()
+```
+
+The test says "the segments differ". The chart says *how*. Together
+they give the credit controller a clear action: ask hotels and
+restaurants for shorter terms or a deposit.
+
+## The old book's question: is operating expense within 10%?
+
+My old Julia book asked this question about a ledger:
+
+> For a given fiscal year and period, are operating expenses within a
+> 10% tolerance compared with the period before or after?
+
+Every controller asks this during month-end close. It is a simple
+**variance check**. Let's first answer it the simple way, then turn it
+into a test.
+
+Riverbend's operating expenses are the 6xxx accounts: salaries, rent,
+utilities, marketing, depreciation, interest and software.
+
+```{python}
+opex = (lines[lines.account.str.startswith("6")]
+        .assign(amount=lambda d: d.debit - d.credit)
+        .groupby("period").amount.sum())
+
+check = pd.DataFrame({"opex": opex})
+check["vs_before_%"] = 100 * (opex / opex.shift(1) - 1)
+check["vs_after_%"] = 100 * (opex / opex.shift(-1) - 1)
+check["within_10%"] = check[["vs_before_%", "vs_after_%"]].abs().max(axis=1) <= 10
+check.round(1).head(6)
+```
+
+```{python}
+print("Months outside the 10% tolerance:", (~check["within_10%"]).sum())
+```
+
+Every month is within 10% of its neighbours. Riverbend has very stable
+costs, because payroll and rent are most of it. (January has no month
+before it and December no month after it in our data, so pandas
+compares them with the one neighbour they have.)
+
+This simple check has two weaknesses. It compares with only *one*
+month, which may itself be unusual. And 10% is the same for every
+account, whether that account normally moves 1% or 30%. A test fixes
+both by comparing with the **recent average and its normal spread**.
+
+### A z-test against the recent months
+
+Suppose it is the December close. We compare December with the six
+months before it, June to November. The test statistic is a **z-score**:
+how many "normal wobbles" December is away from the recent average.
+
+$$
+z = \frac{x - \bar{x}}{s\sqrt{1 + 1/n}}
+$$
+
+- $x$ is the new month's operating expense (December).
+- $\bar{x}$ and $s$ are the mean and standard deviation of the $n$ recent months.
+- $\sqrt{1 + 1/n}$ makes the spread a little wider, because our recent average is itself only an estimate from $n$ months.
+- If $|z|$ is large, December does not look like the recent months.
+
+For a two-sided p-value we need the area of the normal curve beyond
+$|z|$ on both sides. Python's `math.erfc` function gives it directly,
+so here we can stay in plain Python:
+$p = \operatorname{erfc}\left(|z| / \sqrt{2}\right)$.
+
+```{python}
+def opex_z_test(history, x):
+    """z-score and two-sided p-value of a new month against history."""
+    n = len(history)
+    m = sum(history) / n
+    s = math.sqrt(sum((h - m) ** 2 for h in history) / (n - 1))
+    z = (x - m) / (s * math.sqrt(1 + 1 / n))
+    p = math.erfc(abs(z) / math.sqrt(2))
+    return m, z, p
+
+recent = opex.loc["2025-06":"2025-11"].tolist()
+december = opex.loc["2025-12"]
+m, z, p = opex_z_test(recent, december)
+print(f"Recent average ${m:,.0f}, December ${december:,.0f}")
+print(f"z = {z:.2f}, p-value (plain Python) = {p:.4f}")
+print(f"p-value (scipy)        = {2 * stats.norm.sf(abs(z)):.4f}")
+```
+
+December sits almost exactly on the recent average, and the p-value
+is close to 1. Nothing to see.
+
+Now let's do what auditors do and plant a problem. Suppose a vendor
+invoice of $18,000 was paid twice in December, once from the scanned
+PDF and once from the email. This is one of the most common errors
+in accounts payable.
+
+::: {.callout-note title="This is sample data"}
+The duplicate invoice is an anomaly we add on purpose. It mimics a real
+duplicate payment: same vendor, same amount, posted twice in the same
+month. We add it to the December total only, so the rest of the ledger
+stays as generated.
+:::
+
+```{python}
+december_bad = december + 18_000
+m, z_bad, p_bad = opex_z_test(recent, december_bad)
+change = 100 * (december_bad / opex.loc["2025-11"] - 1)
+print(f"December with duplicate: ${december_bad:,.0f} ({change:+.1f}% vs November)")
+print(f"z = {z_bad:.1f}, p-value = {p_bad:.1e}")
+```
+
+The simple 10% rule only just catches this (about 13%). A $12,000
+duplicate would have passed it. The z-test is far more certain, because
+it knows that Riverbend's operating expense normally moves by less than
+2% from month to month.
+
+### Equivalence: showing "close enough"
+
+There is a subtle point here. The z-test asks "is December
+*different*?". A big p-value does not prove December is fine. It only
+says we found no difference. But the controller's real question is the
+opposite: "is December *close enough*?".
+
+An **equivalence test** flips the hypotheses:
+
+- $H_0$: December is more than 10% away from the recent average (a problem).
+- $H_1$: December is within 10% (fine).
+
+We run two one-sided tests, one against the lower edge (90% of the
+average) and one against the upper edge (110%). If *both* reject, we
+have evidence that December is inside the band. The p-value is the
+larger of the two. This method is called **TOST** (two one-sided tests).
+
+```{python}
+def tost_within(history, x, tolerance=0.10):
+    """Equivalence test: is x within +/- tolerance of the recent average?"""
+    n = len(history)
+    m = sum(history) / n
+    s = math.sqrt(sum((h - m) ** 2 for h in history) / (n - 1))
+    se = s * math.sqrt(1 + 1 / n)
+    z_low = (x - (1 - tolerance) * m) / se     # is x above the lower edge?
+    z_high = ((1 + tolerance) * m - x) / se    # is x below the upper edge?
+    p_low = stats.norm.sf(z_low)
+    p_high = stats.norm.sf(z_high)
+    return max(p_low, p_high)
+
+for label, value in [("December as posted", december),
+                     ("December with duplicate", december_bad)]:
+    p_eq = tost_within(recent, value)
+    verdict = "within 10%" if p_eq < 0.05 else "NOT shown to be within 10%"
+    print(f"{label:<25} TOST p = {p_eq:.3g} -> {verdict}")
+```
+
+```{python}
+#| label: fig-opex-band
+#| fig-cap: "Riverbend's monthly operating expense with a band of plus or minus 10% around the June to November average. December as posted sits well inside the band. December with a duplicate invoice is outside it. Sample data."
+fig, ax = plt.subplots(figsize=(8, 3.8))
+months = list(opex.index)
+ax.bar(months, opex.values, color=TAN, label="Operating expense")
+ax.bar(["2025-12"], [december_bad], color="none", edgecolor=RED, lw=2,
+       ls="--", label="December with duplicate")
+ax.axhspan(0.9 * m, 1.1 * m, color=TEAL, alpha=0.15, label="Recent average +/- 10%")
+ax.axhline(m, color=TEAL, lw=1.5)
+ax.set_ylim(100_000, 195_000)
+ax.set_ylabel("Operating expense (USD)")
+ax.set_title("Month-end check: is operating expense within tolerance?")
+ax.yaxis.set_major_formatter(lambda v, _: f"${v/1000:,.0f}k")
+plt.xticks(rotation=45)
+ax.legend(loc="upper center", ncol=3, fontsize=8)
+plt.tight_layout()
+plt.show()
+```
+
+The posted December is shown to be within tolerance, with a tiny
+p-value. The duplicated December is not. This is the old book's
+question, answered properly: not just "is it different?", but "do we
+have evidence that it is fine?".
+
+## Many tests at once: a warning
+
+Our ledger has 25 accounts. A large ERP has thousands of account,
+department and location combinations. It is tempting to run a test on
+every one and look at the small p-values. Be careful.
+
+At $\alpha = 0.05$, each test has a 5% chance of a false alarm *when
+nothing is wrong*. Test 100 accounts where nothing is wrong, and you
+should expect about 5 false alarms. Let's see it happen.
+
+::: {.callout-note title="This is sample data"}
+We generate 100 made-up expense accounts, each with 12 months of costs
+around $5,000 and normal month-to-month noise (numpy, seed 12). For every
+account, the first six months and the last six months come from the
+*same* distribution. Nothing changed in any account. Real expense
+accounts look like this in a quiet year.
+:::
+
+```{python}
+rng = np.random.default_rng(12)
+p_values = []
+for acct in range(100):
+    first_half = rng.normal(5_000, 600, size=6)
+    second_half = rng.normal(5_000, 600, size=6)
+    p_values.append(stats.ttest_ind(first_half, second_half).pvalue)
+p_values = np.array(p_values)
+
+print("Accounts flagged at p < 0.05:", (p_values < 0.05).sum())
+print("Accounts flagged with Bonferroni (p < 0.05/100):",
+      (p_values < 0.05 / 100).sum())
+```
+
+```{python}
+#| label: fig-multiple-testing
+#| fig-cap: "p-values of 100 accounts where nothing changed, sorted from smallest to largest. Several fall below 0.05 by pure chance. The stricter Bonferroni line (0.0005) flags none. Sample data."
+order = np.sort(p_values)
+fig, ax = plt.subplots(figsize=(8, 3.6))
+ax.scatter(range(1, 101), order, s=14,
+           color=np.where(order < 0.05, RED, BROWN))
+ax.axhline(0.05, color=RED, ls="--", label="alpha = 0.05")
+ax.axhline(0.0005, color=TEAL, ls=":", label="Bonferroni: 0.05 / 100")
+ax.set_yscale("log")
+ax.set_xlabel("Account (sorted by p-value)")
+ax.set_ylabel("p-value (log scale)")
+ax.set_title("Test 100 quiet accounts, get false alarms anyway")
+ax.legend(loc="lower right")
+plt.tight_layout()
+plt.show()
+```
+
+Two simple rules protect you:
+
+- **Bonferroni correction**: divide $\alpha$ by the number of tests. With
+  100 tests, use 0.0005 instead of 0.05. It is strict, but simple and safe.
+- **Rank, then review**: treat small p-values as a list of places to look
+  first, not as proof of problems.
+
+::: {.callout-warning title="Do not p-hack"}
+**p-hacking** means trying many things until a p-value drops below 0.05,
+then reporting only that one. For example: test March, no result. Try
+Q1. Try weekends only. Try without Seattle. Finally, "Denver is weaker
+on weekends in Q1, p = 0.04". Each try is another test, so a false
+alarm becomes very likely. Write down the question, the data and
+$\alpha$ *before* you look, and report every test you ran.
+:::
+
+::: {.callout-tip title="In the real world"}
+Audit firms use this exact thinking. Their analytics tools score every
+journal entry or account, then auditors review the top of the list.
+They know that with millions of lines, "unusual" is not the same as
+"wrong". In Part 5 we build anomaly detection models that follow the
+same idea, with more than one number at a time.
+:::
+
+## Summary
+
+- A hypothesis test compares the data with a boring story, the **null
+  hypothesis** $H_0$, and measures surprise with a **test statistic**.
+- The **p-value** is the chance of data this extreme *if $H_0$ were true*.
+  It is not the chance that $H_0$ is true, and it says nothing about how
+  big or important a difference is.
+- We choose the **significance level** $\alpha$ before looking. Rejecting
+  a true $H_0$ is a **type I error** (false alarm). Missing a real effect
+  is a **type II error** (missed problem).
+- t-tests compare averages: one sample against a budget, or two groups
+  such as weekends and weekdays, or Denver and Austin.
+- With little data, a real difference can hide (Denver and Austin in
+  March). With lots of data, a tiny difference becomes "significant".
+- A **permutation test** gets a p-value by shuffling labels. It needs no
+  formula, and it agreed closely with the t-test.
+- A **chi-square test** checks whether two categories, such as customer
+  segment and late payment, are independent.
+- The old 10% tolerance check becomes a z-test against recent months,
+  and an **equivalence test** (TOST) shows that a month is "close enough".
+- Testing many accounts gives false alarms by chance. Use Bonferroni or
+  treat results as a review list, and never p-hack.
+
+## Try it yourself
+
+1. Repeat the Denver against Austin test for each month of 2025. In how
+   many months is $p < 0.05$? What does this tell you about the type II
+   error rate for a 6% difference with 30 days of data?
+2. Change the permutation test to compare **medians** instead of means.
+   (Hint: replace `.mean()` with `np.median(...)`.) Is the p-value similar?
+3. Change the late rate of "Hotel and restaurant" to 0.22 and run the
+   chi-square test again. What happens to the p-value? Try a few seeds.
+4. Run `opex_z_test` for the utilities account (6200) alone. Utilities
+   are higher in winter and summer. Why might a comparison with the
+   previous six months give a false alarm in December? What history would
+   you compare with instead?
+
+## Words to remember
+
+| Word | Meaning |
+|------|---------|
+| Hypothesis test | A fixed recipe to decide whether data is surprising under a boring story |
+| Null hypothesis ($H_0$) | The "nothing special" story we look for evidence against |
+| Alternative hypothesis ($H_1$) | The story we want to check |
+| Test statistic | One number that measures how far the data is from $H_0$ |
+| p-value | The chance of data at least this extreme if $H_0$ were true |
+| Significance level ($\alpha$) | The cut-off for the p-value, chosen before looking, often 0.05 |
+| Type I error | Rejecting a true $H_0$: a false alarm |
+| Type II error | Not rejecting a false $H_0$: a missed problem |
+| Power | The chance of catching a real effect, $1 - \beta$ |
+| One-sided / two-sided | Testing one direction ("higher") or both ("different") |
+| Standard error | How much an average moves around from sample to sample |
+| t-test | A test that compares averages, using the t distribution |
+| Permutation test | A test that finds the p-value by shuffling group labels |
+| Chi-square test | A test of whether two categories are independent |
+| Equivalence test (TOST) | A test that shows a value is inside a tolerance band |
+| Bonferroni correction | Dividing $\alpha$ by the number of tests to limit false alarms |
+| p-hacking | Trying many tests and reporting only the one that "worked" |

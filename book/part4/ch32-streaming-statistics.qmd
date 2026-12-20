@@ -1,0 +1,770 @@
+# Real-time ledger analytics with streaming statistics {#sec-ch32}
+
+**In this chapter**
+
+- Why a live ledger needs statistics that update one line at a time.
+- Running count, sum and mean, and Welford's method for a running variance that stays correct.
+- Exponentially weighted averages that "forget" old data, and how to choose the decay factor.
+- Streaming minimum, maximum and approximate quantiles with reservoir sampling and a fixed-bin histogram.
+- A streaming alert that flags an unusual journal line the moment it arrives.
+
+## A ledger that never stops
+
+At Riverbend, journal lines arrive all day. The cafe registers post
+sales. The online store posts orders. Payables posts vendor bills.
+Payroll posts twice a month. In a large company this is thousands of
+lines per minute, from many systems, 24 hours a day.
+
+The controller wants two things:
+
+1. A live screen that shows the average and spread of each account
+   **right now**, not as of last night.
+2. An alert when a line looks wrong, for example a cafe day of $18,124
+   when the cafe normally sells about $1,800. Somebody typed an extra
+   digit.
+
+In @sec-ch27 and @sec-ch28 we computed means and standard deviations
+with pandas. pandas needs the whole table in memory. To update the
+average after one new line, we would reload a year of data and compute
+everything again. For 9,000 lines that is fine. For 200 million lines
+it is not. And the new line arrives again a second later.
+
+We need **streaming statistics**, also called **online statistics**.
+An online algorithm looks at each value once, updates a few small
+numbers, and then forgets the value. Its memory does not grow with the
+data. My old Julia book used the package `OnlineStats.jl` for exactly
+this. In this chapter we write the same ideas ourselves in Python, so
+we understand every step.
+
+In practice, month-end close is often slow because problems are
+found late. A wrong posting on the 3rd is found on the 30th, when
+somebody runs a report. A streaming check finds it on the 3rd, while
+the person who made it still remembers why.
+
+## The idea: carry a small summary, not the data
+
+Think of a cashier counting the day's takings. The cashier does not
+keep every receipt in their head. They keep a running total. Each new
+sale changes the total, and the receipt goes in the drawer.
+
+Streaming statistics work the same way. For each account we keep a tiny
+**state**: a count, a mean, and one or two more numbers. Each new
+journal line goes through four steps.
+
+```{mermaid}
+%%| label: fig-stream-flow
+%%| fig-cap: "The streaming loop. Each new journal line is checked against the running statistics of its account, then it updates them. The full history is never reloaded."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    S["Stream of<br/>journal lines"] --> K["Find the running<br/>stats for this account"]
+    K --> W{"Enough history<br/>yet?"}
+    W -- no --> U["Update stats:<br/>count, mean, variance"]
+    W -- yes --> Z["Compute z-score<br/>against running stats"]
+    Z --> C{"Is the z-score<br/>above the threshold?"}
+    C -- no --> U
+    C -- yes --> A["Raise alert and<br/>hold line for review"]
+    U --> N["Wait for the next line"]
+    N --> S
+```
+
+The state per account is a handful of numbers, whether the account has
+ten lines or ten million. This is the whole trick.
+
+## Getting the stream
+
+We simulate a live stream with Riverbend's ledger. We sort all lines by
+date and feed them to our code one at a time, as if they were arriving.
+
+::: {.callout-note title="This is sample data"}
+Riverbend Coffee Roasters is not a real company. The `erp_gl` package
+generates a year of journal lines with numpy and a fixed seed. They
+mimic a real small business: cafes post sales every day (busier on
+weekends and in winter), the online store grows a little every month,
+payroll runs on the 15th and the last day of the month, and rent is
+paid on the 1st. Playing these lines back in date order mimics the way
+a real ERP sends postings to a stream, one after another.
+:::
+
+```{python}
+import math
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from erp_gl.sample_data import build_sample_ledger
+
+BROWN, TAN, TEAL, RED = "#6f4e37", "#c8a27c", "#3b7d6e", "#b23a48"
+
+lines = build_sample_ledger().lines_frame()
+lines = lines.sort_values(["date", "entry_id", "line_no"]).reset_index(drop=True)
+
+def journal_stream(frame):
+    """Yield journal lines one by one, like a live feed from the ERP."""
+    for row in frame.itertuples(index=False):
+        yield row
+
+den_sales = [r.credit for r in journal_stream(lines)
+             if r.account == "4000" and r.location == "DEN"]
+print(f"{len(lines):,} lines in the stream; {len(den_sales)} are Denver cafe sales")
+```
+
+`journal_stream` is a Python **generator**. It hands out one row each
+time we ask, and it never builds a second copy of the table. A real
+stream reader (from a message queue or a database) has the same shape.
+
+## Running count, sum and mean
+
+The easy part first. The count and the sum update with one addition
+each. The mean is the sum divided by the count. But there is a neater
+way to update the mean directly. When a new value $x_n$ arrives, the
+new mean moves a little towards it:
+
+$$
+\bar{x}_n = \bar{x}_{n-1} + \frac{x_n - \bar{x}_{n-1}}{n}
+$$
+
+- $n$ is the number of values seen so far, including the new one.
+- $x_n$ is the new value, for example today's cafe sales.
+- $\bar{x}_{n-1}$ is the mean before the new value arrived.
+- $\bar{x}_n$ is the mean after it.
+- $x_n - \bar{x}_{n-1}$ is the "surprise": how far the new value is from what we expected. We move $1/n$ of the way towards it.
+
+When $n$ is small, each new day moves the mean a lot. When $n$ is
+large, a new day barely moves it. That matches common sense. In plain
+Python:
+
+```{python}
+count, mean = 0, 0.0
+running_means = []
+for x in den_sales:
+    count += 1
+    mean += (x - mean) / count
+    running_means.append(mean)
+
+print(f"Days seen: {count}, running mean: ${mean:,.2f}")
+print(f"numpy mean on the full list: ${np.mean(den_sales):,.2f}")
+expanding = pd.Series(den_sales).expanding().mean()
+print("Equal to pandas at every step?", np.allclose(running_means, expanding))
+```
+
+Our one-line update gives the same mean as numpy on the full data. It
+also matches pandas' `expanding().mean()` at *every* step of the stream.
+
+## Running variance: the trap and Welford's fix
+
+The mean was easy. The variance (@sec-ch27) is harder. You might
+remember a shortcut formula: the variance is "the mean of the squares
+minus the square of the mean". It looks perfect for streaming. We only
+need to keep a running sum and a running sum of squares:
+
+$$
+s^2 = \frac{\sum x_i^2 - \left(\sum x_i\right)^2 / n}{n - 1}
+$$
+
+On paper this is correct. On a computer it can fail badly. Let's see why.
+
+::: {.callout-note title="This is sample data"}
+Here we pretend to be the treasury team of a large group. Its pooled
+bank account holds about $1 billion, and the system records the
+balance every minute. Between readings the balance moves by only a few
+dollars. We generate 10,000 readings with numpy (seed 32). Real treasury
+and inventory data often looks like this: a huge level with small
+changes on top.
+:::
+
+```{python}
+rng = np.random.default_rng(32)
+balances = (1_000_000_000 + rng.normal(0, 2.5, 10_000)).round(2).tolist()
+
+n, total, total_sq = 0, 0.0, 0.0
+for x in balances:
+    n += 1
+    total += x
+    total_sq += x * x
+naive_var = (total_sq - total * total / n) / (n - 1)
+
+print(f"Naive shortcut variance: {naive_var:,.2f}")
+print(f"numpy variance:          {np.var(balances, ddof=1):,.2f}")
+```
+
+The shortcut says the variance is *negative*. That is impossible, since
+a variance is an average of squares. What went wrong?
+
+Each $x^2$ is about $10^{18}$. A Python float keeps only about 16
+significant digits. So the sum of squares is stored to the nearest few
+hundred, and the small variance we want is lost in the rounding. When
+we subtract two huge, almost equal numbers, only the rounding error is
+left. This is called **catastrophic cancellation**.
+
+In 1962, B. P. Welford published a fix. It keeps the running mean and
+a running sum of squared differences from the mean, called $M_2$. The
+differences are small numbers, so nothing gets lost. **Welford's
+algorithm** updates three numbers for each new value:
+
+$$
+\begin{aligned}
+\delta &= x_n - \bar{x}_{n-1} \\
+\bar{x}_n &= \bar{x}_{n-1} + \frac{\delta}{n} \\
+M_{2,n} &= M_{2,n-1} + \delta \,\left(x_n - \bar{x}_n\right) \\
+s_n^2 &= \frac{M_{2,n}}{n-1}
+\end{aligned}
+$$
+
+- $\delta$ (delta) is the surprise: the new value minus the *old* mean.
+- $\bar{x}_n$ is the new mean, updated exactly as before.
+- $M_{2,n}$ is the running sum of squared differences from the mean. It starts at 0.
+- $x_n - \bar{x}_n$ is the new value minus the *new* mean. Using the old mean in one factor and the new mean in the other is what makes the update exact.
+- $s_n^2$ is the sample variance after $n$ values, with $n - 1$ at the bottom as in @sec-ch27.
+
+We wrap this in a small class. It also keeps the streaming **minimum**
+and **maximum**, which are the easiest streaming statistics of all: we
+compare each new value with the smallest and largest seen so far.
+
+```{python}
+class RunningStats:
+    """Count, mean, variance, min and max, updated one value at a time."""
+    def __init__(self):
+        self.n, self.mean, self.m2 = 0, 0.0, 0.0
+        self.min, self.max = math.inf, -math.inf
+
+    def update(self, x):
+        self.n += 1
+        delta = x - self.mean
+        self.mean += delta / self.n
+        self.m2 += delta * (x - self.mean)
+        self.min, self.max = min(self.min, x), max(self.max, x)
+
+    @property
+    def var(self):
+        return self.m2 / (self.n - 1) if self.n > 1 else 0.0
+
+    @property
+    def std(self):
+        return math.sqrt(self.var)
+```
+
+Now we feed it the same billion-dollar balances, and then Denver's
+cafe sales, and compare with numpy on the full data:
+
+```{python}
+treasury = RunningStats()
+for x in balances:
+    treasury.update(x)
+print(f"Welford variance: {treasury.var:,.4f}")
+print(f"numpy variance:   {np.var(balances, ddof=1):,.4f}")
+
+den = RunningStats()
+for x in den_sales:
+    den.update(x)
+print(f"\nDenver: n={den.n}, mean=${den.mean:,.2f}, std=${den.std:,.2f}, "
+      f"min=${den.min:,.2f}, max=${den.max:,.2f}")
+print("Same as numpy?",
+      math.isclose(den.mean, np.mean(den_sales)),
+      math.isclose(den.std, np.std(den_sales, ddof=1)),
+      den.min == min(den_sales), den.max == max(den_sales))
+```
+
+Welford gets the treasury variance right, and Denver's mean, standard
+deviation, minimum and maximum all match numpy exactly. We never kept
+the list inside the class: only five numbers.
+
+::: {.callout-tip title="Merging two summaries"}
+Riverbend has four cafes. Each cafe's register could keep its own
+`RunningStats`, and head office could **merge** them without seeing a
+single sale. For two summaries $A$ and $B$, with $\delta = \bar{x}_B - \bar{x}_A$:
+
+$$
+n = n_A + n_B, \qquad
+\bar{x} = \bar{x}_A + \delta \frac{n_B}{n}, \qquad
+M_2 = M_{2,A} + M_{2,B} + \delta^2 \frac{n_A n_B}{n}
+$$
+
+Here $n_A, n_B$ are the two counts, $\bar{x}_A, \bar{x}_B$ the two means,
+and $M_{2,A}, M_{2,B}$ the two sums of squared differences. This is how
+big streaming systems split work across many machines and then add the
+results together.
+:::
+
+```{python}
+def merge(a, b):
+    """Combine two RunningStats into one, as if all values were in one stream."""
+    out = RunningStats()
+    out.n = a.n + b.n
+    delta = b.mean - a.mean
+    out.mean = a.mean + delta * b.n / out.n
+    out.m2 = a.m2 + b.m2 + delta ** 2 * a.n * b.n / out.n
+    out.min, out.max = min(a.min, b.min), max(a.max, b.max)
+    return out
+
+per_cafe = {}
+for r in journal_stream(lines):
+    if r.account == "4000":
+        per_cafe.setdefault(r.location, RunningStats()).update(r.credit)
+
+company = per_cafe["SEA"]
+for loc in ["PDX", "DEN", "AUS"]:
+    company = merge(company, per_cafe[loc])
+all_sales = lines.loc[lines.account == "4000", "credit"]
+print(f"Merged:  n={company.n}, mean=${company.mean:,.2f}, std=${company.std:,.2f}")
+print(f"pandas:  n={len(all_sales)}, mean=${all_sales.mean():,.2f}, std=${all_sales.std():,.2f}")
+```
+
+## Exponentially weighted mean: a memory that fades
+
+The running mean has one weakness for a live business: it never
+forgets. After a year, a day in January counts as much as yesterday.
+But Denver's sales in July are lower than in January (summer is quiet
+for hot coffee). The running mean is still pulled up by the winter.
+
+An **exponentially weighted moving average (EWMA)** fixes this. Each
+new value gets a fixed share $\alpha$ of the weight, and everything
+older shrinks a little:
+
+$$
+m_t = \alpha \, x_t + (1 - \alpha)\, m_{t-1}
+$$
+
+- $x_t$ is the new value at step $t$.
+- $m_{t-1}$ is the old weighted mean, and $m_t$ is the new one. We start with $m_1 = x_1$.
+- $\alpha$ (alpha) is the **decay factor**, between 0 and 1. A big $\alpha$ reacts fast and forgets fast. A small $\alpha$ is smooth and slow.
+
+A value from $k$ steps ago ends up with weight $\alpha(1-\alpha)^k$. The
+weights shrink by the same factor every step, which is why we call it
+*exponential*. People often choose $\alpha$ through a **half-life** $h$:
+the number of steps after which a value has lost half of its weight.
+
+$$
+\alpha = 1 - 2^{-1/h}
+$$
+
+- $h$ is the half-life, here in days. For $h = 14$, a sale from two weeks ago counts half as much as today's.
+
+The same idea gives a weighted variance. With $\delta = x_t - m_{t-1}$:
+
+$$
+v_t = (1 - \alpha)\left(v_{t-1} + \alpha\, \delta^2\right)
+$$
+
+- $v_t$ is the exponentially weighted variance, starting at $v_1 = 0$. Its square root is a standard deviation that also adapts to recent days.
+
+```{python}
+half_life = 14
+alpha = 1 - 2 ** (-1 / half_life)
+
+m, v = den_sales[0], 0.0
+ew_mean, ew_var = [m], [v]
+for x in den_sales[1:]:
+    delta = x - m
+    m += alpha * delta
+    v = (1 - alpha) * (v + alpha * delta ** 2)
+    ew_mean.append(m)
+    ew_var.append(v)
+
+s = pd.Series(den_sales)
+print(f"alpha for a {half_life}-day half-life: {alpha:.4f}")
+print("Mean equal to pandas ewm?",
+      np.allclose(ew_mean, s.ewm(alpha=alpha, adjust=False).mean()))
+print("Variance equal to pandas ewm?",
+      np.allclose(ew_var, s.ewm(alpha=alpha, adjust=False).var(bias=True)))
+```
+
+Our plain Python loop matches pandas' `ewm` with `adjust=False`, which
+is pandas' name for exactly this recursive formula.
+
+```{python}
+#| label: fig-ewma-weights
+#| fig-cap: "How much weight a day from k days ago gets in an exponentially weighted mean, for three half-lives. A short half-life looks mostly at the last few days. Sample calculation."
+ks = np.arange(0, 60)
+fig, ax = plt.subplots(figsize=(8, 3.4))
+for h, color in [(3, RED), (14, BROWN), (30, TEAL)]:
+    a = 1 - 2 ** (-1 / h)
+    ax.plot(ks, a * (1 - a) ** ks, color=color, lw=2, label=f"half-life {h} days")
+ax.set_xlabel("Days ago (k)")
+ax.set_ylabel("Weight of that day")
+ax.set_title("Exponential weights fade with age")
+ax.legend()
+plt.tight_layout()
+plt.show()
+```
+
+Now compare the two kinds of average on Denver's daily sales over the
+year:
+
+```{python}
+#| label: fig-running-vs-ewma
+#| fig-cap: "Denver cafe daily sales (light), the running mean over all days so far (brown), and a 14-day exponentially weighted mean (teal). The running mean settles and stops reacting. The EWMA follows the winter peak and the summer dip. Sample data."
+den_dates = lines.loc[(lines.account == "4000") & (lines.location == "DEN"), "date"]
+fig, ax = plt.subplots(figsize=(8, 3.8))
+ax.plot(den_dates, den_sales, color=TAN, lw=0.8, label="Daily sales")
+ax.plot(den_dates, running_means, color=BROWN, lw=2, label="Running mean (never forgets)")
+ax.plot(den_dates, ew_mean, color=TEAL, lw=2, label="EWMA, half-life 14 days")
+ax.set_ylabel("Sales (USD)")
+ax.set_title("Denver cafe: two ways to keep a live average")
+ax.yaxis.set_major_formatter(lambda v, _: f"${v:,.0f}")
+ax.legend(loc="upper center", ncol=3, fontsize=8)
+plt.tight_layout()
+plt.show()
+```
+
+The running mean is the right tool for "what is the average of the
+year?". The EWMA is the right tool for "what is normal *lately*?". For
+alerts, "lately" is usually what we want.
+
+## Streaming quantiles: reservoir sampling and a fixed-bin histogram
+
+Means and variances have exact one-pass formulas. **Quantiles** do not.
+To know the exact median (@sec-ch28), you must keep every value, or at
+least sort them all. In a stream that is not possible. So we
+**approximate**.
+
+**Reservoir sampling** keeps a random sample of fixed size $k$ from a
+stream of unknown length, where every value has the same chance to be
+in the sample. The rule, called Algorithm R, is short:
+
+1. Put the first $k$ values in the reservoir.
+2. For value number $n$ (with $n > k$), pick a random whole number $j$ from 1 to $n$.
+3. If $j \le k$, replace slot $j$ of the reservoir with the new value. Otherwise ignore it.
+
+Each value ends up in the reservoir with probability $k/n$, the same for
+all. Then we compute quantiles from the small reservoir.
+
+A second, simpler idea is a **fixed-bin histogram**. We decide bins in
+advance, for example $50-wide bins from $0 to $5,000, and only count
+how many values fall in each bin. A quantile is then the bin where the
+running count passes the right share. It needs to know a sensible range
+in advance, and its answer is only as precise as the bin width.
+
+```{python}
+def reservoir_sample(stream, k, seed=32):
+    rng = np.random.default_rng(seed)
+    reservoir = []
+    for n, x in enumerate(stream, start=1):
+        if n <= k:
+            reservoir.append(x)
+        else:
+            j = rng.integers(1, n + 1)        # 1 .. n
+            if j <= k:
+                reservoir[j - 1] = x
+    return reservoir
+
+class BinCounter:
+    """Fixed-bin histogram: counts per bin, quantiles from the counts."""
+    def __init__(self, low, high, width):
+        self.low, self.width = low, width
+        self.counts = [0] * int((high - low) / width)
+    def update(self, x):
+        i = int((x - self.low) // self.width)
+        self.counts[min(max(i, 0), len(self.counts) - 1)] += 1
+    def quantile(self, q):
+        target, running = q * sum(self.counts), 0
+        for i, c in enumerate(self.counts):
+            running += c
+            if running >= target:
+                return self.low + (i + 0.5) * self.width   # middle of the bin
+```
+
+We run both over all four cafes' daily sales (1,460 days) and compare
+with numpy's exact quantiles on the full data:
+
+```{python}
+cafe_sales = [r.credit for r in journal_stream(lines) if r.account == "4000"]
+sample = reservoir_sample(cafe_sales, k=200)
+bins = BinCounter(0, 5_000, 50)
+for x in cafe_sales:
+    bins.update(x)
+
+qs = [0.10, 0.50, 0.90, 0.99]
+compare = pd.DataFrame({
+    "exact (numpy, all data)": np.quantile(cafe_sales, qs),
+    "reservoir (200 values)": np.quantile(sample, qs),
+    "fixed bins ($50 wide)": [bins.quantile(q) for q in qs],
+}, index=[f"p{int(q * 100)}" for q in qs]).round(0)
+compare
+```
+
+```{python}
+#| label: fig-stream-quantiles
+#| fig-cap: "Quantiles of daily cafe sales: exact values from all 1,460 days, compared with a 200-value reservoir sample and a $50-bin histogram. Both approximations are close in the middle. The small reservoir misses the 99th percentile. Sample data."
+ax = compare.plot(kind="bar", figsize=(8, 3.6), color=[BROWN, TAN, TEAL], rot=0)
+ax.set_ylabel("Daily cafe sales (USD)")
+ax.set_xlabel("Quantile")
+ax.set_title("Streaming quantiles are close to the exact answer")
+ax.yaxis.set_major_formatter(lambda v, _: f"${v:,.0f}")
+ax.legend(fontsize=8)
+plt.tight_layout()
+plt.show()
+```
+
+Both methods get the 10th, 50th and 90th percentiles within about $30.
+The 99th percentile is harder for the reservoir, because only about 2
+of its 200 values are that high. The fixed bins do better there,
+because they counted every value. Rare events need more data. Production
+systems use smarter sketches, such as t-digest, but the idea is the
+same: keep a small summary that answers quantile questions well enough.
+
+## A streaming alert on journal lines
+
+Now we put everything together. For every new journal line we compute
+a **z-score** against the running statistics of the same account
+(@sec-ch27):
+
+$$
+z = \frac{x - \bar{x}}{s}
+$$
+
+- $x$ is the amount of the new journal line.
+- $\bar{x}$ and $s$ are the running mean and standard deviation of earlier lines for the same account, department and location.
+- $|z|$ tells us how many standard deviations the new line is from normal. We raise an alert when $|z|$ is above a **threshold**, here 4.
+
+Some practical rules make this work on a real ledger:
+
+- **Watch income statement accounts.** Cash account 1000 mixes cafe
+  deposits, rent, payroll funding and customer payments. One mean for
+  all of them means nothing. Revenue and expense accounts, split by
+  department and location, are much more uniform.
+- **Use one key per account, department and location.** Denver's sales
+  should be compared with Denver's history, not Seattle's.
+- **Warm up first.** With three lines, the standard deviation is a
+  guess. We only check after 10 lines for that key.
+- **Put a floor under the spread.** Rent is the same every month, so
+  its standard deviation is 0 and $z$ would divide by zero. We use at
+  least 1% of the mean.
+- **Check first, then update.** The new line is compared with history
+  that does not include itself. If it raises an alert, we hold it for
+  review and do not add it to the statistics, so one bad line does not
+  widen the "normal" band for everyone after it.
+
+To test the alert, we hide a few mistakes in the stream.
+
+::: {.callout-note title="This is sample data"}
+We add four made-up anomalies to the generated ledger. Each mimics an
+error that is common in real ledgers: a cafe sales day typed with an extra
+digit ($18,124 instead of about $1,812), a payroll line for the
+wholesale team with an extra zero, an online order total that is far
+too large (a test order left in production), and a cost of sales line
+posted at several times its normal size. They are clearly marked
+with `injected=True`, so we can check whether the alert finds them.
+:::
+
+```{python}
+pl = lines[lines.account_type.isin(["revenue", "expense"])].copy()
+pl["amount"] = pl.debit + pl.credit
+pl["injected"] = False
+
+anomalies = pd.DataFrame([
+    ("2025-04-17", "4000", "D200", "DEN", 18_124.00, "Daily cafe sales DEN"),
+    ("2025-08-15", "6000", "D300", None, 55_120.00, "Payroll"),
+    ("2025-10-22", "4200", "D400", "SEA", 9_850.00, "Online store orders"),
+    ("2025-11-03", "5000", "D200", "PDX", 2_950.00, "Cost of sales PDX"),
+], columns=["date", "account", "department", "location", "amount", "description"])
+anomalies["date"] = pd.to_datetime(anomalies.date)
+anomalies["injected"] = True
+
+stream = (pd.concat([pl, anomalies], ignore_index=True)
+          .sort_values("date", kind="stable").reset_index(drop=True))
+stream["key"] = (stream.account + " " + stream.department.fillna("-")
+                 + " " + stream.location.fillna("-"))
+print(f"{len(stream):,} income statement lines, {stream.key.nunique()} keys")
+```
+
+Now the alert loop itself. It is the Mermaid diagram from
+@fig-stream-flow, written in Python:
+
+```{python}
+def run_alerts(rows, threshold=4.0, warm_up=10, floor_pct=0.01):
+    stats_by_key, checked, alerts = {}, [], []
+    for r in journal_stream(rows):
+        st = stats_by_key.setdefault(r.key, RunningStats())
+        is_alert = False
+        if st.n >= warm_up:
+            spread = max(st.std, floor_pct * abs(st.mean), 1.0)
+            z = (r.amount - st.mean) / spread
+            checked.append((r.date, r.key, r.amount, z, st.mean, spread))
+            is_alert = abs(z) > threshold
+            if is_alert:
+                alerts.append((r.date.date(), r.key, r.amount, round(z, 1),
+                               round(st.mean, 2), r.injected))
+        if not is_alert:
+            st.update(r.amount)        # held lines do not change "normal"
+    cols = ["date", "key", "amount", "z", "mean_before", "spread"]
+    return pd.DataFrame(checked, columns=cols), pd.DataFrame(
+        alerts, columns=["date", "key", "amount", "z", "running_mean", "injected"])
+
+checked, alerts = run_alerts(stream)
+print(f"Lines checked: {len(checked):,}, alerts: {len(alerts)}")
+alerts
+```
+
+The alert found all four planted anomalies, each with a z-score far
+above 4. It also raised two alerts we did not plant: two online store
+days, in July and November, that were unusually large. Are they false
+alarms? In a sense, yes: the generator made them. But online order
+totals have a long right tail (a few very big days) and they grow over
+the year, so a big day is less surprising than a z-score assumes. These
+are **type I errors** from @sec-ch31. In real life somebody would look
+at them, find a busy promotion day, and approve them. Notice also the
+cost of "hold, do not update": the July day never entered the
+statistics, so the band stayed a little narrow and November's big day
+was flagged too. Once a reviewer approves a held line, a real system
+adds it to the statistics.
+
+Let's see what the alert "sees" for Denver's cafe sales. The bands are
+the running mean plus and minus four running standard deviations, the
+same numbers the alert uses at each moment.
+
+```{python}
+#| label: fig-stream-bands
+#| fig-cap: "Denver cafe sales checked one by one. The teal band is the running mean plus or minus 4 running standard deviations, known before each line arrives. The red point is the planted $18,124 typo; it is far outside the band. Sample data with one injected anomaly."
+d = checked[checked.key == "4000 D200 DEN"]
+upper, lower = d.mean_before + 4 * d.spread, d.mean_before - 4 * d.spread
+bad = d[(d.amount - d.mean_before).abs() > 4 * d.spread]
+
+fig, ax = plt.subplots(figsize=(8, 3.8))
+ax.fill_between(d.date, lower, upper, color=TEAL, alpha=0.2, label="Normal band (4 std)")
+ax.plot(d.date, d.mean_before, color=TEAL, lw=1.5, label="Running mean")
+ax.plot(d.date, d.amount.clip(upper=4_000), color=BROWN, lw=0.8, label="Daily sales")
+ax.scatter(bad.date, [3_950] * len(bad), color=RED, zorder=3, s=40,
+           label=f"Alert: ${bad.amount.iloc[0]:,.0f} (off the chart)")
+ax.set_ylim(0, 4_100)
+ax.set_ylabel("Sales (USD)")
+ax.set_title("Denver cafe sales against the live normal band")
+ax.yaxis.set_major_formatter(lambda v, _: f"${v:,.0f}")
+ax.legend(loc="lower right", fontsize=8, ncol=2)
+plt.tight_layout()
+plt.show()
+```
+
+The band is wide in the first days, when we know little, and becomes
+steady as the history grows. The typo is so far outside the band that
+we had to clip the chart. Finally, a view of every check in the year:
+
+```{python}
+#| label: fig-alert-timeline
+#| fig-cap: "The size of every z-score computed during the year, for all income statement keys (log scale). Almost all lines sit below the threshold of 4 (dashed). The red points are alerts: four planted anomalies and two large online sales days. Sample data with injected anomalies."
+fig, ax = plt.subplots(figsize=(8, 3.8))
+absz = checked.z.abs().clip(lower=0.01)
+is_alert = absz > 4
+ax.scatter(checked.date[~is_alert], absz[~is_alert], s=4, color=TAN, alpha=0.6,
+           label="Normal line")
+ax.scatter(checked.date[is_alert], absz[is_alert], s=40, color=RED, label="Alert")
+for i, a in alerts.reset_index(drop=True).iterrows():
+    account, dept, loc = a.key.split()
+    ax.annotate(f"{account} {loc if loc != '-' else dept}",
+                (pd.Timestamp(a.date), abs(a.z)), textcoords="offset points",
+                xytext=(6, 6 if i % 2 == 0 else -12), fontsize=8, color=RED)
+ax.axhline(4, color=BROWN, ls="--", label="Threshold |z| = 4")
+ax.set_yscale("log")
+ax.set_ylim(top=5_000)
+ax.set_ylabel("|z| against running stats")
+ax.set_title("A year of streaming checks on Riverbend's ledger")
+ax.legend(loc="upper left", fontsize=8)
+plt.tight_layout()
+plt.show()
+```
+
+::: {.callout-warning title="Common mistakes"}
+- **Updating before checking.** If the new line goes into the mean
+  first, it pulls the mean towards itself and hides its own surprise.
+- **One statistic for a mixed account.** A z-score on the cash account
+  mixes $600 online order days and $35,500 rent payments. Split by key, or watch a cleaner account.
+- **Forgetting seasonality.** A running mean over the year is pulled by
+  winter. Use an EWMA or compare with the same weekday or month.
+- **A threshold that is too low.** With 9,000 checks, $|z| > 2$ would
+  raise hundreds of alerts by chance. People stop reading alerts that
+  are usually wrong. This is the multiple testing problem from
+  @sec-ch31, in a new form.
+:::
+
+## In the real world
+
+Our loop runs inside one Python program. A real company spreads the
+same idea over several systems.
+
+- The ERP or the point-of-sale system publishes each posting as a
+  message to a **message queue**. Apache Kafka is the most common one.
+  Cloud versions exist from every large cloud provider.
+- A **stream processor**, such as Apache Flink, Kafka Streams or Spark
+  Structured Streaming, reads the messages, keeps one running summary
+  per key (exactly our `stats_by_key` dictionary) and writes alerts to
+  another queue. The summaries are merged across machines with the
+  merge formula we saw earlier.
+- A smaller company can do the same with **database triggers**: a
+  small function in Postgres (@sec-ch12) that runs on every insert into
+  the journal line table, updates a summary table and writes an alert row.
+- In Julia, my old book used `OnlineStats.jl`, which has ready-made
+  streaming means, variances, quantiles and histograms that can be
+  merged in the same way.
+
+Whatever the tool, the core is the few lines of Welford and EWMA code
+in this chapter.
+
+```{mermaid}
+%%| label: fig-stream-architecture
+%%| fig-cap: "A typical streaming setup. Postings flow from the source systems through a message queue to a stream processor that keeps running statistics per key and sends alerts to people and dashboards."
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    POS[Cafe registers] --> Q[(Message queue)]
+    WEB[Online store] --> Q
+    AP[Payables] --> Q
+    Q --> SP["Stream processor<br/>running stats per key"]
+    SP --> ST[(Summary store)]
+    SP --> AL[Alert queue]
+    AL --> R[Reviewer in finance]
+    ST --> D[Live dashboard]
+```
+
+A z-score on one number is the simplest possible anomaly detector. In
+Part 5 we go further: anomaly detection models that look at many
+features of a journal entry at once (amount, account, time of day, who
+posted it), and time series models that know about weekends and
+seasons, so busy online sales days would not raise alerts.
+
+## Summary
+
+- A live ledger needs **streaming (online) statistics**: each new line
+  updates a small summary, and the full history is never reloaded.
+- The running mean updates with $\bar{x}_n = \bar{x}_{n-1} + (x_n - \bar{x}_{n-1})/n$
+  and matches numpy and pandas exactly.
+- The shortcut variance formula fails on large numbers because of
+  **catastrophic cancellation**. **Welford's algorithm** stays correct,
+  and it matched numpy on all our data.
+- Two running summaries can be **merged**, so cafes or machines can
+  each keep their own and head office adds them up.
+- An **EWMA** forgets old data at a rate set by the **decay factor**
+  $\alpha$ or the half-life. It follows seasons that a running mean misses.
+- Exact quantiles need all the data. **Reservoir sampling** and a
+  **fixed-bin histogram** give close approximations with fixed memory.
+- A streaming alert computes a **z-score** for each new line against
+  its key's running statistics. With a warm-up, a floor on the spread
+  and "check first, then update", it found all four planted anomalies.
+
+## Try it yourself
+
+1. Change the alert threshold to 3 and then to 5. How many alerts do
+   you get each time? Which planted anomalies are still found at 5?
+2. Replace the running mean and standard deviation in `run_alerts` with
+   an EWMA mean and variance (half-life 30 lines). Do the two online
+   sales alerts go away? Why?
+3. Run `reservoir_sample` with `k=50`, `k=200` and `k=1000`. Plot how
+   far the 90th percentile is from the exact value for each size.
+4. Split `cafe_sales` into two halves, build a `RunningStats` for each,
+   `merge` them, and check that the result equals one `RunningStats`
+   over all values.
+
+## Words to remember
+
+| Word | Meaning |
+|------|---------|
+| Streaming (online) statistics | Statistics updated one value at a time, without keeping all the data |
+| State | The few numbers an online algorithm keeps, such as count, mean and $M_2$ |
+| Generator | A Python function that hands out one item at a time with `yield` |
+| Catastrophic cancellation | Losing accuracy when subtracting two huge, almost equal numbers |
+| Welford's algorithm | A stable one-pass method for the running mean and variance |
+| Merge | Combining two running summaries into one, as if from one stream |
+| EWMA | Exponentially weighted moving average: recent values count more |
+| Decay factor ($\alpha$) | The share of weight a new value gets in an EWMA |
+| Half-life | The number of steps after which a value's weight is halved |
+| Reservoir sampling | Keeping a fixed-size random sample from a stream of unknown length |
+| Fixed-bin histogram | Counting values in bins chosen in advance, to estimate quantiles |
+| z-score | How many standard deviations a value is from the mean |
+| Warm-up | The first values of a key, used to learn "normal" before alerting |
+| Message queue | A system, such as Kafka, that carries events from one system to another |
