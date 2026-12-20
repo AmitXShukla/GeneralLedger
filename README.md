@@ -1,5 +1,7 @@
 # General Ledger from Scratch
 
+## Start here -> [eBook](https://amitxshukla.github.io/GeneralLedger/)
+
 > **About this edition (version 2.0)**
 >
 > This book is a revised edition of my earlier General Ledger book, which was written in Julia in 2023. The original book and code are at https://github.com/AmitXShukla/GeneralLedger/tree/v1-julia.
