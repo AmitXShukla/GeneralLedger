@@ -6,7 +6,7 @@
 >
 > Version 2.0 is rewritten in Python. It keeps the core ideas of the first edition and adds new topics that reflect how far AI has come since then, such as transformers, large language models and graph analytics.
 
-Part of the **ERP from Scratch** series: build a working general ledger in Python,
+Part of the **ERP from Scratch** series ([General ledger](https://amitxshukla.github.io/GeneralLedger/), [Procure to pay](https://amitxshukla.github.io/P2P/), [E-commerce](https://amitxshukla.github.io/ecommerce/), [AI agents](https://amitxshukla.github.io/erpagents/)): build a working general ledger in Python,
 then use statistics and machine learning on ledger data. 42 chapters in five parts.
 
 The book is written in simple English for developers who know basic Python
