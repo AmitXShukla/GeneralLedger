@@ -1,0 +1,2316 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.6.40">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>29&nbsp; Discrete and continuous distributions – General Ledger from Scratch</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js" integrity="sha512-bLT0Qm9VnAYZDflyKcBaQ2gg0hSYNQrJ8RilYldYQ1FxQYoCLtUjuuRuZo+fjqhx/qtq/1itJ0C2ejDxltZVFg==" crossorigin="anonymous"></script><script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../part4/ch30-central-limit-theorem.html" rel="next">
+<link href="../part4/ch28-moments-entropy-quantiles.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-7542c3b3bfb46e5d3b7604853742ac02.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-96b2c36e5d297639c4f7a73bccf00ef7.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<script type="module" src="../site_libs/quarto-ojs/quarto-ojs-runtime.js"></script>
+<link href="../site_libs/quarto-ojs/quarto-ojs.css" rel="stylesheet">
+<script src="../site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="../site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="../site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" integrity="sha512-c3Nl8+7g4LMSTdrm621y7kf9v3SDPnhxLNhcjFJbKECVnmZHTdo+IRO05sNLTH/D3vA6u1X32ehoLC7WFVdheg==" crossorigin="anonymous"></script>
+
+<script type="application/javascript">define('jquery', [],function() {return window.jQuery;})</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN") {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="nav-sidebar floating">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part4/ch21-what-is-ml.html">Part 4: Math foundations for ML4GL</a></li><li class="breadcrumb-item"><a href="../part4/ch29-distributions.html"><span class="chapter-number">29</span>&nbsp; <span class="chapter-title">Discrete and continuous distributions</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">General Ledger from Scratch</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/AmitXShukla/GeneralLedger" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 1: Accounting and ERP basics</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch01-what-is-erp.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">What an ERP is, and why the ledger sits at its core</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch02-reading-finances.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Reading a company’s finances</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch03-setting-up-python.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Setting up Python</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch04-double-entry.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Double-entry bookkeeping in plain Python</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch05-chart-of-accounts.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">The chart of accounts and ledger dimensions</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch06-gl-processes.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">GL processes: journals, templates, uploads and allocations</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch07-gl-data-model.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">The GL data model</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch08-journal-entries.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Journal entries and the rule that debits equal credits</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch09-sqlite.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Storing the ledger in SQLite</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch10-periods-closing.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Periods, trial balance and closing</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 2: Building the ledger</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch11-subledgers.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Sub-ledgers and source documents</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch12-postgres.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Moving the ledger from SQLite to Postgres with SQLAlchemy</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch13-loading-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Loading data: CSV, Excel, web pages and ERP extracts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch14-elt-etl.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">ELT vs ETL</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch15-synthetic-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">Generating a synthetic company’s data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch16-financial-statements.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">Financial statements</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch17-currencies-business-units.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">Multiple currencies and business units</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 3: Analytics and visualization</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch18-self-service-analytics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">Self-service analytics</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch19-interactive-dashboards.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Interactive dashboards</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch20-operational-dashboards.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Operational dashboards</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 4: Math foundations for ML4GL</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch21-what-is-ml.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">What machine learning is</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch22-finance-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">Finance data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch23-probability-basics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">Probability: sample space, axioms and consequences</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch24-conditional-probability-bayes.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">Joint, marginal and conditional probability, and Bayes’ theorem</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch25-counting.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Counting: permutations and combinations</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch26-pmf-pdf-cdf.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Probability distribution functions: PMF, PDF and CDF</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch27-descriptive-statistics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Descriptive statistics</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch28-moments-entropy-quantiles.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">28</span>&nbsp; <span class="chapter-title">Moments, skewness, kurtosis, entropy and quantiles</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch29-distributions.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">29</span>&nbsp; <span class="chapter-title">Discrete and continuous distributions</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch30-central-limit-theorem.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">30</span>&nbsp; <span class="chapter-title">The central limit theorem</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch31-hypothesis-tests.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">31</span>&nbsp; <span class="chapter-title">Hypothesis tests and p-values on ledger data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch32-streaming-statistics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">32</span>&nbsp; <span class="chapter-title">Real-time ledger analytics with streaming statistics</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch33-derivatives-autodiff.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">33</span>&nbsp; <span class="chapter-title">Derivatives, gradients, Jacobians, Hessians and automatic differentiation</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch34-taylor-fourier.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">34</span>&nbsp; <span class="chapter-title">Taylor series and Fourier transforms</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch35-optimization.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">35</span>&nbsp; <span class="chapter-title">Optimization: loss functions, gradient descent and linear regression</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 5: ML for GL</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch36-time-series.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">36</span>&nbsp; <span class="chapter-title">Time series: forecasting balances, statements and spend</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch37-anomaly-detection.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">37</span>&nbsp; <span class="chapter-title">Anomaly detection in journal entries</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch38-neural-networks.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">38</span>&nbsp; <span class="chapter-title">Neural networks</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch39-deep-learning-gl.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">39</span>&nbsp; <span class="chapter-title">Training and predicting with deep learning on GL data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch40-nlp-for-gl.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">40</span>&nbsp; <span class="chapter-title">NLP for GL</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch41-transformers-llms.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">41</span>&nbsp; <span class="chapter-title">Transformers and LLMs for finance text</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch42-graph-analytics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">42</span>&nbsp; <span class="chapter-title">Graph analytics in Neo4j</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true">
+ <span class="menu-text">Appendices</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-6" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../appendix-julia.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">A</span>&nbsp; <span class="chapter-title">The same ledger in Julia</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#nine-questions-from-the-finance-team" id="toc-nine-questions-from-the-finance-team" class="nav-link active" data-scroll-target="#nine-questions-from-the-finance-team"><span class="header-section-number">29.1</span> Nine questions from the finance team</a></li>
+  <li><a href="#a-distribution-is-a-story" id="toc-a-distribution-is-a-story" class="nav-link" data-scroll-target="#a-distribution-is-a-story"><span class="header-section-number">29.2</span> A distribution is a story</a></li>
+  <li><a href="#setting-up" id="toc-setting-up" class="nav-link" data-scroll-target="#setting-up"><span class="header-section-number">29.3</span> Setting up</a></li>
+  <li><a href="#discrete-distributions" id="toc-discrete-distributions" class="nav-link" data-scroll-target="#discrete-distributions"><span class="header-section-number">29.4</span> Discrete distributions</a>
+  <ul class="collapse">
+  <li><a href="#bernoulli-is-this-invoice-paid-late" id="toc-bernoulli-is-this-invoice-paid-late" class="nav-link" data-scroll-target="#bernoulli-is-this-invoice-paid-late"><span class="header-section-number">29.4.1</span> Bernoulli: is this invoice paid late?</a></li>
+  <li><a href="#binomial-late-invoices-out-of-20" id="toc-binomial-late-invoices-out-of-20" class="nav-link" data-scroll-target="#binomial-late-invoices-out-of-20"><span class="header-section-number">29.4.2</span> Binomial: late invoices out of 20</a></li>
+  <li><a href="#geometric-invoices-until-the-first-error" id="toc-geometric-invoices-until-the-first-error" class="nav-link" data-scroll-target="#geometric-invoices-until-the-first-error"><span class="header-section-number">29.4.3</span> Geometric: invoices until the first error</a></li>
+  <li><a href="#negative-binomial-invoices-until-the-third-error" id="toc-negative-binomial-invoices-until-the-third-error" class="nav-link" data-scroll-target="#negative-binomial-invoices-until-the-third-error"><span class="header-section-number">29.4.4</span> Negative binomial: invoices until the third error</a></li>
+  <li><a href="#poisson-online-orders-per-hour" id="toc-poisson-online-orders-per-hour" class="nav-link" data-scroll-target="#poisson-online-orders-per-hour"><span class="header-section-number">29.4.5</span> Poisson: online orders per hour</a></li>
+  <li><a href="#multinomial-which-cafe-does-a-customer-visit" id="toc-multinomial-which-cafe-does-a-customer-visit" class="nav-link" data-scroll-target="#multinomial-which-cafe-does-a-customer-visit"><span class="header-section-number">29.4.6</span> Multinomial: which cafe does a customer visit?</a></li>
+  </ul></li>
+  <li><a href="#continuous-distributions" id="toc-continuous-distributions" class="nav-link" data-scroll-target="#continuous-distributions"><span class="header-section-number">29.5</span> Continuous distributions</a>
+  <ul class="collapse">
+  <li><a href="#normal-noise-in-daily-sales" id="toc-normal-noise-in-daily-sales" class="nav-link" data-scroll-target="#normal-noise-in-daily-sales"><span class="header-section-number">29.5.1</span> Normal: noise in daily sales</a></li>
+  <li><a href="#lognormal-invoice-sizes" id="toc-lognormal-invoice-sizes" class="nav-link" data-scroll-target="#lognormal-invoice-sizes"><span class="header-section-number">29.5.2</span> Lognormal: invoice sizes</a></li>
+  <li><a href="#exponential-time-between-online-orders" id="toc-exponential-time-between-online-orders" class="nav-link" data-scroll-target="#exponential-time-between-online-orders"><span class="header-section-number">29.5.3</span> Exponential: time between online orders</a></li>
+  </ul></li>
+  <li><a href="#fitting-a-distribution-to-data" id="toc-fitting-a-distribution-to-data" class="nav-link" data-scroll-target="#fitting-a-distribution-to-data"><span class="header-section-number">29.6</span> Fitting a distribution to data</a>
+  <ul class="collapse">
+  <li><a href="#lognormal-fit-to-wholesale-invoices" id="toc-lognormal-fit-to-wholesale-invoices" class="nav-link" data-scroll-target="#lognormal-fit-to-wholesale-invoices"><span class="header-section-number">29.6.1</span> Lognormal fit to wholesale invoices</a></li>
+  <li><a href="#poisson-fit-to-order-counts" id="toc-poisson-fit-to-order-counts" class="nav-link" data-scroll-target="#poisson-fit-to-order-counts"><span class="header-section-number">29.6.2</span> Poisson fit to order counts</a></li>
+  <li><a href="#checking-a-fit-with-a-qq-plot" id="toc-checking-a-fit-with-a-qq-plot" class="nav-link" data-scroll-target="#checking-a-fit-with-a-qq-plot"><span class="header-section-number">29.6.3</span> Checking a fit with a QQ plot</a></li>
+  </ul></li>
+  <li><a href="#which-distribution-should-i-use" id="toc-which-distribution-should-i-use" class="nav-link" data-scroll-target="#which-distribution-should-i-use"><span class="header-section-number">29.7</span> Which distribution should I use?</a></li>
+  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary"><span class="header-section-number">29.8</span> Summary</a></li>
+  <li><a href="#try-it-yourself" id="toc-try-it-yourself" class="nav-link" data-scroll-target="#try-it-yourself"><span class="header-section-number">29.9</span> Try it yourself</a></li>
+  <li><a href="#words-to-remember" id="toc-words-to-remember" class="nav-link" data-scroll-target="#words-to-remember"><span class="header-section-number">29.10</span> Words to remember</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part4/ch21-what-is-ml.html">Part 4: Math foundations for ML4GL</a></li><li class="breadcrumb-item"><a href="../part4/ch29-distributions.html"><span class="chapter-number">29</span>&nbsp; <span class="chapter-title">Discrete and continuous distributions</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span id="sec-ch29" class="quarto-section-identifier"><span class="chapter-number">29</span>&nbsp; <span class="chapter-title">Discrete and continuous distributions</span></span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p><strong>In this chapter</strong></p>
+<ul>
+<li>What a probability distribution is, told as a short business story.</li>
+<li>Six discrete distributions: Bernoulli, binomial, geometric, negative binomial, Poisson and multinomial.</li>
+<li>Three continuous distributions: normal, lognormal and exponential.</li>
+<li>How to fit a distribution to Riverbend’s data and check the fit with a QQ plot.</li>
+<li>A simple chart that helps you pick the right distribution.</li>
+</ul>
+<section id="nine-questions-from-the-finance-team" class="level2" data-number="29.1">
+<h2 data-number="29.1" class="anchored" data-anchor-id="nine-questions-from-the-finance-team"><span class="header-section-number">29.1</span> Nine questions from the finance team</h2>
+<p>It is the first Monday of the month at Riverbend Coffee Roasters. The finance team meets for coffee, and the questions start.</p>
+<p>The credit controller asks: “If we send 20 wholesale invoices this month, how many will be paid late?” The billing lead asks: “How many invoices can we send before the next billing error?” The online store manager asks: “How many orders should we expect between 7 pm and 8 pm, and how long do we wait between two orders?” The controller asks: “Is this $9,800 wholesale invoice strange, or normal for us?”</p>
+<p>These sound like different problems. They are not. Each one is a question about a <strong>random variable</strong>, a number whose value we do not know in advance. And for each one, there is a well-known shape that describes which values are likely. That shape is called a <strong>probability distribution</strong>.</p>
+<p>In <a href="ch26-pmf-pdf-cdf.html" class="quarto-xref"><span>Chapter 26</span></a> we met PMFs, PDFs and CDFs. In <a href="ch27-descriptive-statistics.html" class="quarto-xref"><span>Chapter 27</span></a> and <a href="ch28-moments-entropy-quantiles.html" class="quarto-xref"><span>Chapter 28</span></a> we measured the centre, the spread and the shape of data. In this chapter we put names on the shapes. Once you know the name, you get the formula, the mean, the variance and ready-made Python tools for free.</p>
+<p>In practice, most finance questions need only a handful of distributions. The nine in this chapter cover almost everything you will meet in AP, AR, sales and treasury work.</p>
+</section>
+<section id="a-distribution-is-a-story" class="level2" data-number="29.2">
+<h2 data-number="29.2" class="anchored" data-anchor-id="a-distribution-is-a-story"><span class="header-section-number">29.2</span> A distribution is a story</h2>
+<p>A distribution is easier to remember as a story than as a formula. Each one answers a typical question:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 28%">
+<col style="width: 12%">
+<col style="width: 22%">
+<col style="width: 38%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Distribution</th>
+<th>Kind</th>
+<th>The story</th>
+<th>Riverbend example</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Bernoulli</td>
+<td>discrete</td>
+<td>One yes/no event</td>
+<td>Is this invoice paid late?</td>
+</tr>
+<tr class="even">
+<td>Binomial</td>
+<td>discrete</td>
+<td>Number of yes in <span class="math inline">\(n\)</span> tries</td>
+<td>Late invoices out of 20</td>
+</tr>
+<tr class="odd">
+<td>Geometric</td>
+<td>discrete</td>
+<td>Tries until the first yes</td>
+<td>Invoices until the first error</td>
+</tr>
+<tr class="even">
+<td>Negative binomial</td>
+<td>discrete</td>
+<td>Tries until the <span class="math inline">\(r\)</span>-th yes</td>
+<td>Invoices until the third error</td>
+</tr>
+<tr class="odd">
+<td>Poisson</td>
+<td>discrete</td>
+<td>Events in a time window</td>
+<td>Online orders in one hour</td>
+</tr>
+<tr class="even">
+<td>Multinomial</td>
+<td>discrete</td>
+<td>Counts over more than 2 outcomes</td>
+<td>Which of 4 cafes a customer visits</td>
+</tr>
+<tr class="odd">
+<td>Normal</td>
+<td>continuous</td>
+<td>Many small effects added up</td>
+<td>Noise in daily cafe sales</td>
+</tr>
+<tr class="even">
+<td>Lognormal</td>
+<td>continuous</td>
+<td>Many small effects multiplied</td>
+<td>Wholesale invoice sizes</td>
+</tr>
+<tr class="odd">
+<td>Exponential</td>
+<td>continuous</td>
+<td>Time until the next event</td>
+<td>Minutes between online orders</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Discrete</strong> distributions give whole numbers: 0, 1, 2 and so on. We describe them with a <strong>PMF</strong> (probability mass function), which gives the probability of each exact value. <strong>Continuous</strong> distributions give any number on a scale, like 12.37 minutes. We describe them with a <strong>PDF</strong> (probability density function). The area under the PDF between two values is the probability of landing between them.</p>
+<p>Each distribution also has <strong>parameters</strong>. A parameter is a setting that picks one member of the family. For example, “the chance an invoice is late” is the parameter <span class="math inline">\(p\)</span> of a Bernoulli distribution.</p>
+<p>The distributions are not strangers. They are one family. <a href="#fig-family-map" class="quarto-xref">Figure&nbsp;<span>29.1</span></a> shows how they grow out of each other.</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div id="fig-family-map" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-family-map-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div>
+<pre class="mermaid mermaid-js" data-label="fig-family-map">%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    B[Bernoulli&lt;br/&gt;one yes or no] --&gt;|"add up n of them"| BI[Binomial]
+    B --&gt;|"wait for the first yes"| G[Geometric]
+    G --&gt;|"wait for the r-th yes"| NB[Negative binomial]
+    BI --&gt;|"more than 2 outcomes"| M[Multinomial]
+    BI --&gt;|"n large, p small"| P[Poisson]
+    P --&gt;|"time between events"| E[Exponential]
+    BI --&gt;|"n large"| N[Normal]
+    N --&gt;|"e to the power"| LN[Lognormal]
+</pre>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-family-map-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;29.1: The distribution family. Most of them grow from a single yes/no event (Bernoulli) or from a stream of events in time (Poisson).
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="setting-up" class="level2" data-number="29.3">
+<h2 data-number="29.3" class="anchored" data-anchor-id="setting-up"><span class="header-section-number">29.3</span> Setting up</h2>
+<p>We load Riverbend’s 2025 ledger and build a small accounts receivable table. Each wholesale invoice (credit to account 4100) has a reference like <code>INV-1042</code>. When the customer pays, the payment entry uses the same reference. So we can match them and count the days to pay.</p>
+<div id="5c3e2689" class="cell" data-execution_count="1">
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> math <span class="im">import</span> comb, erf, exp, factorial, log, pi, sqrt</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> scipy <span class="im">import</span> stats</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_gl.sample_data <span class="im">import</span> build_sample_ledger, CAFES</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>COFFEE, CREMA, TEAL, RED <span class="op">=</span> <span class="st">"#6f4e37"</span>, <span class="st">"#c8a27c"</span>, <span class="st">"#3b7d6e"</span>, <span class="st">"#b4432f"</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>gl <span class="op">=</span> build_sample_ledger()</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>lines <span class="op">=</span> gl.lines_frame()</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>invoices <span class="op">=</span> (lines[lines.account <span class="op">==</span> <span class="st">"4100"</span>][[<span class="st">"reference"</span>, <span class="st">"date"</span>, <span class="st">"credit"</span>]]</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>            .rename(columns<span class="op">=</span>{<span class="st">"date"</span>: <span class="st">"invoice_date"</span>, <span class="st">"credit"</span>: <span class="st">"amount"</span>}))</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>payments <span class="op">=</span> (lines[(lines.description <span class="op">==</span> <span class="st">"Customer payment"</span>) <span class="op">&amp;</span> (lines.account <span class="op">==</span> <span class="st">"1100"</span>)]</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>            [[<span class="st">"reference"</span>, <span class="st">"date"</span>]].rename(columns<span class="op">=</span>{<span class="st">"date"</span>: <span class="st">"paid_date"</span>}))</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>ar <span class="op">=</span> invoices.merge(payments, on<span class="op">=</span><span class="st">"reference"</span>, how<span class="op">=</span><span class="st">"left"</span>)</span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>ar[<span class="st">"days_to_pay"</span>] <span class="op">=</span> (ar.paid_date <span class="op">-</span> ar.invoice_date).dt.days</span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>ar.head()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="1">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">reference</th>
+<th data-quarto-table-cell-role="th">invoice_date</th>
+<th data-quarto-table-cell-role="th">amount</th>
+<th data-quarto-table-cell-role="th">paid_date</th>
+<th data-quarto-table-cell-role="th">days_to_pay</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>INV-1001</td>
+<td>2025-01-02</td>
+<td>2760.53</td>
+<td>2025-02-08</td>
+<td>37.0</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>INV-1002</td>
+<td>2025-01-07</td>
+<td>3752.17</td>
+<td>2025-02-18</td>
+<td>42.0</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>INV-1003</td>
+<td>2025-01-09</td>
+<td>1564.26</td>
+<td>2025-02-05</td>
+<td>27.0</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>INV-1004</td>
+<td>2025-01-14</td>
+<td>4846.73</td>
+<td>2025-02-15</td>
+<td>32.0</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>INV-1005</td>
+<td>2025-01-16</td>
+<td>1687.99</td>
+<td>2025-02-08</td>
+<td>23.0</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="This is sample data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This is sample data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Riverbend Coffee Roasters is not a real company. The ledger comes from <code>build_sample_ledger()</code> (see <a href="../part2/ch15-synthetic-data.html" class="quarto-xref"><span>Chapter 15</span></a>). It mimics a real wholesale business: two invoices a week, invoice sizes with a few very big orders, and customers who pay 20 to 44 days later, even though the terms say 30 days. Real AR data from SAP or NetSuite has the same columns, so everything here works on real data too.</p>
+</div>
+</div>
+<p>We also write one small helper. It draws a PMF from the formula as dots, and the share of sample draws as bars. If the dots sit on the bars, the formula and the simulation agree.</p>
+<div id="03e84b19" class="cell" data-execution_count="2">
+<div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> plot_pmf(ax, ks, pmf, sample, title, xlabel,</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>             sample_label<span class="op">=</span><span class="st">"10,000 sample draws"</span>, pmf_label<span class="op">=</span><span class="st">"formula (PMF)"</span>):</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    share <span class="op">=</span> np.array([(sample <span class="op">==</span> k).mean() <span class="cf">for</span> k <span class="kw">in</span> ks])</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    ax.bar(ks, share, color<span class="op">=</span>CREMA, label<span class="op">=</span>sample_label)</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    ax.plot(ks, pmf, <span class="st">"o"</span>, color<span class="op">=</span>COFFEE, ms<span class="op">=</span><span class="dv">4</span>, label<span class="op">=</span>pmf_label)</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    ax.set_title(title)</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>    ax.set_xlabel(xlabel)</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>    ax.set_ylabel(<span class="st">"Probability"</span>)</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>    ax.legend(fontsize<span class="op">=</span><span class="dv">8</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+</section>
+<section id="discrete-distributions" class="level2" data-number="29.4">
+<h2 data-number="29.4" class="anchored" data-anchor-id="discrete-distributions"><span class="header-section-number">29.4</span> Discrete distributions</h2>
+<section id="bernoulli-is-this-invoice-paid-late" class="level3" data-number="29.4.1">
+<h3 data-number="29.4.1" class="anchored" data-anchor-id="bernoulli-is-this-invoice-paid-late"><span class="header-section-number">29.4.1</span> Bernoulli: is this invoice paid late?</h3>
+<p>The simplest random event has two outcomes: yes or no. An invoice is paid late, or it is not. A coin lands heads, or it does not. This is a <strong>Bernoulli</strong> trial. We write “yes” as 1 and “no” as 0.</p>
+<p><span class="math display">\[
+P(X = x) = p^{x}(1-p)^{1-x}, \quad x \in \{0, 1\}, \qquad
+E[X] = p, \qquad \text{Var}(X) = p(1-p)
+\]</span></p>
+<ul>
+<li><span class="math inline">\(X\)</span> is 1 if the invoice is late, 0 if it is on time.</li>
+<li><span class="math inline">\(p\)</span> is the probability of “late”.</li>
+<li><span class="math inline">\(E[X]\)</span> is the mean (expected value). <span class="math inline">\(\text{Var}(X)\)</span> is the variance.</li>
+<li>When <span class="math inline">\(x = 1\)</span> the formula gives <span class="math inline">\(p\)</span>. When <span class="math inline">\(x = 0\)</span> it gives <span class="math inline">\(1 - p\)</span>.</li>
+</ul>
+<p>What is <span class="math inline">\(p\)</span> for Riverbend? We count the paid invoices that took more than 30 days.</p>
+<div id="61bd3063" class="cell" data-execution_count="3">
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>paid <span class="op">=</span> ar.dropna(subset<span class="op">=</span>[<span class="st">"days_to_pay"</span>])</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>is_late <span class="op">=</span> (paid.days_to_pay <span class="op">&gt;</span> <span class="dv">30</span>).astype(<span class="bu">int</span>)</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>p_late <span class="op">=</span> is_late.mean()</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Paid invoices: </span><span class="sc">{</span><span class="bu">len</span>(paid)<span class="sc">}</span><span class="ss">, late: </span><span class="sc">{</span>is_late<span class="sc">.</span><span class="bu">sum</span>()<span class="sc">}</span><span class="ss">, p = </span><span class="sc">{</span>p_late<span class="sc">:.3f}</span><span class="ss">"</span>)</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> bernoulli_pmf(x, p):</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> p<span class="op">**</span>x <span class="op">*</span> (<span class="dv">1</span> <span class="op">-</span> p)<span class="op">**</span>(<span class="dv">1</span> <span class="op">-</span> x)</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"plain Python P(late) = </span><span class="sc">{</span>bernoulli_pmf(<span class="dv">1</span>, p_late)<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"scipy        P(late) = </span><span class="sc">{</span>stats<span class="sc">.</span>bernoulli<span class="sc">.</span>pmf(<span class="dv">1</span>, p_late)<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"variance: formula </span><span class="sc">{</span>p_late <span class="op">*</span> (<span class="dv">1</span> <span class="op">-</span> p_late)<span class="sc">:.4f}</span><span class="ss">, data </span><span class="sc">{</span>is_late<span class="sc">.</span>var(ddof<span class="op">=</span><span class="dv">0</span>)<span class="sc">:.4f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Paid invoices: 96, late: 57, p = 0.594
+plain Python P(late) = 0.5938
+scipy        P(late) = 0.5938
+variance: formula 0.2412, data 0.2412</code></pre>
+</div>
+</div>
+<p>About 59% of Riverbend’s wholesale invoices are paid late. That is high, but some real companies are worse. The mean of a 0/1 column is simply the share of ones, which is why <code>is_late.mean()</code> gives <span class="math inline">\(p\)</span>.</p>
+<div id="cell-fig-bernoulli" class="cell" data-execution_count="4">
+<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="dv">9</span>, <span class="fl">3.5</span>))</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].hist(paid.days_to_pay, bins<span class="op">=</span><span class="bu">range</span>(<span class="dv">20</span>, <span class="dv">46</span>), color<span class="op">=</span>CREMA, edgecolor<span class="op">=</span>COFFEE)</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].axvline(<span class="fl">30.5</span>, color<span class="op">=</span>RED, ls<span class="op">=</span><span class="st">"--"</span>, label<span class="op">=</span><span class="st">"30-day terms"</span>)</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].<span class="bu">set</span>(title<span class="op">=</span><span class="st">"Days to pay"</span>, xlabel<span class="op">=</span><span class="st">"Days"</span>, ylabel<span class="op">=</span><span class="st">"Invoices"</span>)</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].legend(fontsize<span class="op">=</span><span class="dv">8</span>)</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">1</span>].bar([<span class="st">"On time (0)"</span>, <span class="st">"Late (1)"</span>], [<span class="dv">1</span> <span class="op">-</span> p_late, p_late], color<span class="op">=</span>[TEAL, RED])</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">1</span>].<span class="bu">set</span>(title<span class="op">=</span><span class="ss">f"Bernoulli with p = </span><span class="sc">{</span>p_late<span class="sc">:.2f}</span><span class="ss">"</span>, ylabel<span class="op">=</span><span class="st">"Probability"</span>)</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-bernoulli" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-bernoulli-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch29-distributions_files/figure-html/fig-bernoulli-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-bernoulli-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;29.2: Left: days to pay for Riverbend’s 96 paid wholesale invoices in 2025 (sample data). Right: the same invoices as a Bernoulli variable, late (1) or on time (0).
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="binomial-late-invoices-out-of-20" class="level3" data-number="29.4.2">
+<h3 data-number="29.4.2" class="anchored" data-anchor-id="binomial-late-invoices-out-of-20"><span class="header-section-number">29.4.2</span> Binomial: late invoices out of 20</h3>
+<p>Next month Riverbend will send about 20 wholesale invoices. Each one is a Bernoulli trial with the same <span class="math inline">\(p\)</span>. If the invoices do not affect each other, the number of late ones follows a <strong>binomial</strong> distribution.</p>
+<p><span class="math display">\[
+P(K = k) = \binom{n}{k} p^{k} (1-p)^{n-k}, \qquad
+E[K] = np, \qquad \text{Var}(K) = np(1-p)
+\]</span></p>
+<ul>
+<li><span class="math inline">\(K\)</span> is the number of late invoices.</li>
+<li><span class="math inline">\(n\)</span> is the number of invoices, here 20.</li>
+<li><span class="math inline">\(k\)</span> is one possible count, from 0 to 20.</li>
+<li><span class="math inline">\(\binom{n}{k}\)</span> (“n choose k”) is the number of ways to pick which <span class="math inline">\(k\)</span> invoices are late. We met it in <a href="ch25-counting.html" class="quarto-xref"><span>Chapter 25</span></a>.</li>
+<li><span class="math inline">\(p^{k}(1-p)^{n-k}\)</span> is the chance of one such pattern.</li>
+</ul>
+<p>The credit controller wants to know: “What is the chance that 15 or more of the 20 are late?” That would hurt cash flow.</p>
+<div id="61f2e954" class="cell" data-execution_count="5">
+<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>n <span class="op">=</span> <span class="dv">20</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> binom_pmf(k, n, p):</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> comb(n, k) <span class="op">*</span> p<span class="op">**</span>k <span class="op">*</span> (<span class="dv">1</span> <span class="op">-</span> p)<span class="op">**</span>(n <span class="op">-</span> k)</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>plain <span class="op">=</span> <span class="bu">sum</span>(binom_pmf(k, n, p_late) <span class="cf">for</span> k <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">15</span>, n <span class="op">+</span> <span class="dv">1</span>))</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>lib <span class="op">=</span> stats.binom.sf(<span class="dv">14</span>, n, p_late)           <span class="co"># sf(14) = P(K &gt; 14) = P(K &gt;= 15)</span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"P(15 or more late): plain </span><span class="sc">{</span>plain<span class="sc">:.4f}</span><span class="ss">, scipy </span><span class="sc">{</span>lib<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">29</span>)</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>late_counts <span class="op">=</span> rng.binomial(n, p_late, <span class="dv">10_000</span>)</span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"mean:     formula </span><span class="sc">{</span>n <span class="op">*</span> p_late<span class="sc">:.2f}</span><span class="ss">, sample </span><span class="sc">{</span>late_counts<span class="sc">.</span>mean()<span class="sc">:.2f}</span><span class="ss">"</span>)</span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"variance: formula </span><span class="sc">{</span>n <span class="op">*</span> p_late <span class="op">*</span> (<span class="dv">1</span> <span class="op">-</span> p_late)<span class="sc">:.2f}</span><span class="ss">, sample </span><span class="sc">{</span>late_counts<span class="sc">.</span>var()<span class="sc">:.2f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>P(15 or more late): plain 0.1143, scipy 0.1143
+mean:     formula 11.88, sample 11.89
+variance: formula 4.82, sample 4.85</code></pre>
+</div>
+</div>
+<p>So in about 11 months out of 100, 15 or more invoices will be late. The expected number is <span class="math inline">\(20 \times 0.59 \approx 12\)</span>.</p>
+<div id="cell-fig-binomial" class="cell" data-execution_count="6">
+<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>ks <span class="op">=</span> np.arange(<span class="dv">0</span>, n <span class="op">+</span> <span class="dv">1</span>)</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">8</span>, <span class="fl">3.5</span>))</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>plot_pmf(ax, ks, stats.binom.pmf(ks, n, p_late), late_counts,</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>         <span class="ss">f"Late invoices out of </span><span class="sc">{</span>n<span class="sc">}</span><span class="ss"> (p = </span><span class="sc">{</span>p_late<span class="sc">:.2f}</span><span class="ss">)"</span>, <span class="st">"Number of late invoices"</span>,</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>         sample_label<span class="op">=</span><span class="st">"10,000 simulated months"</span>)</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>ax.axvspan(<span class="fl">14.5</span>, <span class="fl">20.5</span>, color<span class="op">=</span>RED, alpha<span class="op">=</span><span class="fl">0.1</span>)</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>ax.text(<span class="fl">17.5</span>, <span class="fl">0.12</span>, <span class="st">"15 or more</span><span class="ch">\n</span><span class="st">late"</span>, ha<span class="op">=</span><span class="st">"center"</span>, color<span class="op">=</span>RED, fontsize<span class="op">=</span><span class="dv">9</span>)</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-binomial" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-binomial-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch29-distributions_files/figure-html/fig-binomial-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-binomial-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;29.3: Binomial distribution: number of late invoices out of 20, with p taken from Riverbend’s ledger. Dots are the formula, bars are 10,000 simulated months.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="geometric-invoices-until-the-first-error" class="level3" data-number="29.4.3">
+<h3 data-number="29.4.3" class="anchored" data-anchor-id="geometric-invoices-until-the-first-error"><span class="header-section-number">29.4.3</span> Geometric: invoices until the first error</h3>
+<p>Billing errors happen. A wrong price, a wrong quantity, a missing discount. Each one needs a <strong>credit note</strong>, a document that cancels all or part of an invoice. Suppose 1 invoice in 25 has an error, so <span class="math inline">\(p = 0.04\)</span>. How many invoices do we send until the first error?</p>
+<p>The <strong>geometric</strong> distribution counts the tries until the first “yes”.</p>
+<p><span class="math display">\[
+P(X = k) = (1-p)^{k-1}\,p, \quad k = 1, 2, 3, \dots \qquad
+E[X] = \frac{1}{p}, \qquad \text{Var}(X) = \frac{1-p}{p^{2}}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(X\)</span> is the number of the invoice that has the first error.</li>
+<li><span class="math inline">\((1-p)^{k-1}\)</span> is the chance that the first <span class="math inline">\(k-1\)</span> invoices are fine.</li>
+<li><span class="math inline">\(p\)</span> is the chance that invoice <span class="math inline">\(k\)</span> is wrong.</li>
+<li>The mean <span class="math inline">\(1/p = 25\)</span>: on average the 25th invoice is the first bad one.</li>
+</ul>
+<div id="90f03de5" class="cell" data-execution_count="7">
+<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>p_err <span class="op">=</span> <span class="fl">0.04</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> geom_pmf(k, p):</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> (<span class="dv">1</span> <span class="op">-</span> p)<span class="op">**</span>(k <span class="op">-</span> <span class="dv">1</span>) <span class="op">*</span> p</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"P(first error on invoice 10): plain </span><span class="sc">{</span>geom_pmf(<span class="dv">10</span>, p_err)<span class="sc">:.4f}</span><span class="ss">, "</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"scipy </span><span class="sc">{</span>stats<span class="sc">.</span>geom<span class="sc">.</span>pmf(<span class="dv">10</span>, p_err)<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>first_error <span class="op">=</span> rng.geometric(p_err, <span class="dv">10_000</span>)</span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"mean:     formula </span><span class="sc">{</span><span class="dv">1</span> <span class="op">/</span> p_err<span class="sc">:.1f}</span><span class="ss">, sample </span><span class="sc">{</span>first_error<span class="sc">.</span>mean()<span class="sc">:.1f}</span><span class="ss">"</span>)</span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"variance: formula </span><span class="sc">{</span>(<span class="dv">1</span> <span class="op">-</span> p_err) <span class="op">/</span> p_err<span class="op">**</span><span class="dv">2</span><span class="sc">:.0f}</span><span class="ss">, sample </span><span class="sc">{</span>first_error<span class="sc">.</span>var()<span class="sc">:.0f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>P(first error on invoice 10): plain 0.0277, scipy 0.0277
+mean:     formula 25.0, sample 24.9
+variance: formula 600, sample 620</code></pre>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="This is sample data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This is sample data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>The error rate of 4% is a made-up but realistic number. Small companies that type invoices by hand often see 2% to 5% of invoices corrected later. We simulate the errors with numpy and a fixed seed.</p>
+</div>
+</div>
+</section>
+<section id="negative-binomial-invoices-until-the-third-error" class="level3" data-number="29.4.4">
+<h3 data-number="29.4.4" class="anchored" data-anchor-id="negative-binomial-invoices-until-the-third-error"><span class="header-section-number">29.4.4</span> Negative binomial: invoices until the third error</h3>
+<p>The auditors have a rule: “After three billing errors, we review the whole billing process.” How many invoices until the third error? The <strong>negative binomial</strong> distribution counts the tries until the <span class="math inline">\(r\)</span>-th “yes”. The geometric is the special case <span class="math inline">\(r = 1\)</span>.</p>
+<p><span class="math display">\[
+P(X = k) = \binom{k-1}{r-1} p^{r} (1-p)^{k-r}, \quad k = r, r+1, \dots \qquad
+E[X] = \frac{r}{p}, \qquad \text{Var}(X) = \frac{r(1-p)}{p^{2}}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(X\)</span> is the number of the invoice with the <span class="math inline">\(r\)</span>-th error.</li>
+<li><span class="math inline">\(r\)</span> is the number of errors we wait for, here 3.</li>
+<li><span class="math inline">\(\binom{k-1}{r-1}\)</span> counts where the first <span class="math inline">\(r-1\)</span> errors can be among the first <span class="math inline">\(k-1\)</span> invoices. The <span class="math inline">\(k\)</span>-th invoice must be the <span class="math inline">\(r\)</span>-th error.</li>
+</ul>
+<p>There is one trap. scipy and numpy count the <em>good</em> invoices before the <span class="math inline">\(r\)</span>-th error, not all invoices. So we add <span class="math inline">\(r\)</span> back.</p>
+<div id="3ad934ad" class="cell" data-execution_count="8">
+<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>r <span class="op">=</span> <span class="dv">3</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> nbinom_pmf(k, r, p):</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> comb(k <span class="op">-</span> <span class="dv">1</span>, r <span class="op">-</span> <span class="dv">1</span>) <span class="op">*</span> p<span class="op">**</span>r <span class="op">*</span> (<span class="dv">1</span> <span class="op">-</span> p)<span class="op">**</span>(k <span class="op">-</span> r)</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>k <span class="op">=</span> <span class="dv">60</span></span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"P(third error on invoice </span><span class="sc">{</span>k<span class="sc">}</span><span class="ss">): plain </span><span class="sc">{</span>nbinom_pmf(k, r, p_err)<span class="sc">:.5f}</span><span class="ss">, "</span></span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"scipy </span><span class="sc">{</span>stats<span class="sc">.</span>nbinom<span class="sc">.</span>pmf(k <span class="op">-</span> r, r, p_err)<span class="sc">:.5f}</span><span class="ss">"</span>)</span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>third_error <span class="op">=</span> rng.negative_binomial(r, p_err, <span class="dv">10_000</span>) <span class="op">+</span> r</span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"mean:     formula </span><span class="sc">{</span>r <span class="op">/</span> p_err<span class="sc">:.0f}</span><span class="ss">, sample </span><span class="sc">{</span>third_error<span class="sc">.</span>mean()<span class="sc">:.1f}</span><span class="ss">"</span>)</span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"variance: formula </span><span class="sc">{</span>r <span class="op">*</span> (<span class="dv">1</span> <span class="op">-</span> p_err) <span class="op">/</span> p_err<span class="op">**</span><span class="dv">2</span><span class="sc">:.0f}</span><span class="ss">, sample </span><span class="sc">{</span>third_error<span class="sc">.</span>var()<span class="sc">:.0f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>P(third error on invoice 60): plain 0.01069, scipy 0.01069
+mean:     formula 75, sample 75.3
+variance: formula 1800, sample 1832</code></pre>
+</div>
+</div>
+<div id="cell-fig-geom-nbinom" class="cell" data-execution_count="9">
+<div class="sourceCode cell-code" id="cb13"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="dv">9</span>, <span class="fl">3.5</span>), sharey<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>ks1 <span class="op">=</span> np.arange(<span class="dv">1</span>, <span class="dv">121</span>)</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>plot_pmf(axes[<span class="dv">0</span>], ks1, stats.geom.pmf(ks1, p_err), first_error,</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>         <span class="st">"Geometric: first error"</span>, <span class="st">"Invoice number"</span>)</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>ks3 <span class="op">=</span> np.arange(<span class="dv">3</span>, <span class="dv">241</span>)</span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>plot_pmf(axes[<span class="dv">1</span>], ks3, stats.nbinom.pmf(ks3 <span class="op">-</span> r, r, p_err), third_error,</span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>         <span class="st">"Negative binomial: third error"</span>, <span class="st">"Invoice number"</span>)</span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-geom-nbinom" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-geom-nbinom-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch29-distributions_files/figure-html/fig-geom-nbinom-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-geom-nbinom-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;29.4: Left: geometric distribution, invoices until the first billing error (p = 0.04). Right: negative binomial, invoices until the third error. Sample data, 10,000 simulated runs each.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The geometric shape always starts high and falls. The first error is most likely on the very first invoice, even though the mean is 25. The negative binomial has a hump, because three errors take time to collect.</p>
+</section>
+<section id="poisson-online-orders-per-hour" class="level3" data-number="29.4.5">
+<h3 data-number="29.4.5" class="anchored" data-anchor-id="poisson-online-orders-per-hour"><span class="header-section-number">29.4.5</span> Poisson: online orders per hour</h3>
+<p>Riverbend’s online store is busiest between 7 pm and 8 pm. Orders come one at a time, independently, at a steady average rate of 4 per hour. The number of orders in the hour follows a <strong>Poisson</strong> distribution.</p>
+<p><span class="math display">\[
+P(K = k) = \frac{\lambda^{k} e^{-\lambda}}{k!}, \quad k = 0, 1, 2, \dots \qquad
+E[K] = \lambda, \qquad \text{Var}(K) = \lambda
+\]</span></p>
+<ul>
+<li><span class="math inline">\(K\)</span> is the number of orders in one hour.</li>
+<li><span class="math inline">\(\lambda\)</span> (“lambda”) is the average number of orders per hour.</li>
+<li><span class="math inline">\(e \approx 2.718\)</span> is Euler’s number. <span class="math inline">\(k!\)</span> is “k factorial”.</li>
+<li>The mean and the variance are both <span class="math inline">\(\lambda\)</span>. This is a quick test: if your counts have a variance much bigger than the mean, Poisson is the wrong model.</li>
+</ul>
+<p>The ledger only has one online entry per day, not single orders. So we generate a year of evening orders. We draw the time between orders, then add up the gaps to get a clock.</p>
+<div id="24c431fc" class="cell" data-execution_count="10">
+<div class="sourceCode cell-code" id="cb14"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">2029</span>)</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>gaps <span class="op">=</span> rng.exponential(scale<span class="op">=</span><span class="dv">15</span>, size<span class="op">=</span><span class="dv">2_000</span>)        <span class="co"># minutes between orders</span></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>clock <span class="op">=</span> np.cumsum(gaps)                             <span class="co"># evening minutes since 1 Jan</span></span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>clock <span class="op">=</span> clock[clock <span class="op">&lt;</span> <span class="dv">365</span> <span class="op">*</span> <span class="dv">60</span>]                     <span class="co"># 365 evening hours</span></span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>evening <span class="op">=</span> pd.DataFrame({</span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">"order_id"</span>: [<span class="ss">f"WEB-</span><span class="sc">{</span><span class="dv">70_001</span> <span class="op">+</span> i<span class="sc">}</span><span class="ss">"</span> <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(<span class="bu">len</span>(clock))],</span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>    <span class="st">"order_time"</span>: pd.Timestamp(<span class="st">"2025-01-01 19:00"</span>)</span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>                  <span class="op">+</span> pd.to_timedelta(clock <span class="op">//</span> <span class="dv">60</span>, unit<span class="op">=</span><span class="st">"D"</span>)</span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a>                  <span class="op">+</span> pd.to_timedelta(clock <span class="op">%</span> <span class="dv">60</span>, unit<span class="op">=</span><span class="st">"min"</span>),</span>
+<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a>per_hour <span class="op">=</span> np.bincount((clock <span class="op">//</span> <span class="dv">60</span>).astype(<span class="bu">int</span>), minlength<span class="op">=</span><span class="dv">365</span>)</span>
+<span id="cb14-12"><a href="#cb14-12" aria-hidden="true" tabindex="-1"></a>evening.head(<span class="dv">3</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="10">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">order_id</th>
+<th data-quarto-table-cell-role="th">order_time</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>WEB-70001</td>
+<td>2025-01-01 19:44:14.733634896</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>WEB-70002</td>
+<td>2025-01-01 19:46:09.475520916</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>WEB-70003</td>
+<td>2025-01-02 19:02:10.554397266</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="This is sample data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This is sample data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>These online orders are made up with numpy and a fixed seed. They mimic a real web shop in its busy hour: orders arrive one by one at random moments, about 4 per hour, and no order waits for another. We glue the 365 evening hours into one long clock, so a gap can start at 7:55 pm one evening and end at 7:05 pm the next. Real order logs from Shopify or WooCommerce look the same, with a timestamp per order.</p>
+</div>
+</div>
+<div id="c0c09fb0" class="cell" data-execution_count="11">
+<div class="sourceCode cell-code" id="cb15"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>lam <span class="op">=</span> <span class="dv">4</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> poisson_pmf(k, lam):</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> lam<span class="op">**</span>k <span class="op">*</span> exp(<span class="op">-</span>lam) <span class="op">/</span> factorial(k)</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"P(exactly 6 orders): plain </span><span class="sc">{</span>poisson_pmf(<span class="dv">6</span>, lam)<span class="sc">:.4f}</span><span class="ss">, scipy </span><span class="sc">{</span>stats<span class="sc">.</span>poisson<span class="sc">.</span>pmf(<span class="dv">6</span>, lam)<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"mean:     formula </span><span class="sc">{</span>lam<span class="sc">}</span><span class="ss">, data </span><span class="sc">{</span>per_hour<span class="sc">.</span>mean()<span class="sc">:.2f}</span><span class="ss">"</span>)</span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"variance: formula </span><span class="sc">{</span>lam<span class="sc">}</span><span class="ss">, data </span><span class="sc">{</span>per_hour<span class="sc">.</span>var()<span class="sc">:.2f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>P(exactly 6 orders): plain 0.1042, scipy 0.1042
+mean:     formula 4, data 4.02
+variance: formula 4, data 4.22</code></pre>
+</div>
+</div>
+<div id="cell-fig-poisson" class="cell" data-execution_count="12">
+<div class="sourceCode cell-code" id="cb17"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>ks <span class="op">=</span> np.arange(<span class="dv">0</span>, <span class="dv">14</span>)</span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">8</span>, <span class="fl">3.5</span>))</span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>plot_pmf(ax, ks, stats.poisson.pmf(ks, lam), per_hour,</span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>         <span class="st">"Online orders in the 7 pm hour"</span>, <span class="st">"Orders in the hour"</span>,</span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>         sample_label<span class="op">=</span><span class="st">"share of 365 evenings"</span>, pmf_label<span class="op">=</span><span class="st">"Poisson, lambda = 4"</span>)</span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-poisson" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-poisson-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch29-distributions_files/figure-html/fig-poisson-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-poisson-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;29.5: Number of online orders between 7 pm and 8 pm on each evening of 2025 (sample data, bars) and the Poisson PMF with lambda = 4 (dots).
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<section id="try-it-move-lambda" class="level4" data-number="29.4.5.1">
+<h4 data-number="29.4.5.1" class="anchored" data-anchor-id="try-it-move-lambda"><span class="header-section-number">29.4.5.1</span> Try it: move lambda</h4>
+<p>In the web version of this book, you can move <span class="math inline">\(\lambda\)</span> with a slider. The bars are the 365 evenings. The dots and line are the Poisson PMF. Find the <span class="math inline">\(\lambda\)</span> where the line fits the bars best.</p>
+<div id="a6729eff" class="cell" data-execution_count="13">
+<div class="sourceCode cell-code" id="cb18"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>share <span class="op">=</span> pd.DataFrame({<span class="st">"k"</span>: ks, <span class="st">"share"</span>: [(per_hour <span class="op">==</span> k).mean() <span class="cf">for</span> k <span class="kw">in</span> ks]})</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>share[<span class="st">"x1"</span>], share[<span class="st">"x2"</span>] <span class="op">=</span> share.k <span class="op">-</span> <span class="fl">0.4</span>, share.k <span class="op">+</span> <span class="fl">0.4</span></span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>ojs_define(evening_share<span class="op">=</span>share.to_dict(orient<span class="op">=</span><span class="st">"list"</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<script type="ojs-define">{"contents": [{"name": "evening_share", "value": {"k": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13], "share": [0.01643835616438356, 0.0821917808219178, 0.13424657534246576, 0.19452054794520549, 0.2054794520547945, 0.1589041095890411, 0.10410958904109589, 0.04657534246575343, 0.0273972602739726, 0.0136986301369863, 0.0136986301369863, 0.0, 0.0, 0.0027397260273972603], "x1": [-0.4, 0.6, 1.6, 2.6, 3.6, 4.6, 5.6, 6.6, 7.6, 8.6, 9.6, 10.6, 11.6, 12.6], "x2": [0.4, 1.4, 2.4, 3.4, 4.4, 5.4, 6.4, 7.4, 8.4, 9.4, 10.4, 11.4, 12.4, 13.4]}}]}</script>
+</div>
+</div>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb19" data-startfrom="415" data-source-offset="-0"><pre class="sourceCode js code-with-copy"><code class="sourceCode javascript" style="counter-reset: source-line 414;"><span id="cb19-415"><a href="#cb19-415" aria-hidden="true" tabindex="-1"></a>eveningRows <span class="op">=</span> <span class="fu">transpose</span>(evening_share)</span>
+<span id="cb19-416"><a href="#cb19-416" aria-hidden="true" tabindex="-1"></a>viewof lam <span class="op">=</span> Inputs<span class="op">.</span><span class="fu">range</span>([<span class="fl">0.5</span><span class="op">,</span> <span class="dv">10</span>]<span class="op">,</span> {<span class="dt">value</span><span class="op">:</span> <span class="dv">2</span><span class="op">,</span> <span class="dt">step</span><span class="op">:</span> <span class="fl">0.1</span><span class="op">,</span> <span class="dt">label</span><span class="op">:</span> <span class="st">"lambda (orders per hour)"</span>})</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-1-1" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-1-2" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb20" data-startfrom="419" data-source-offset="0"><pre class="sourceCode js code-with-copy"><code class="sourceCode javascript" style="counter-reset: source-line 418;"><span id="cb20-419"><a href="#cb20-419" aria-hidden="true" tabindex="-1"></a>poissonRows <span class="op">=</span> {</span>
+<span id="cb20-420"><a href="#cb20-420" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> rows <span class="op">=</span> []</span>
+<span id="cb20-421"><a href="#cb20-421" aria-hidden="true" tabindex="-1"></a>  <span class="kw">let</span> p <span class="op">=</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">exp</span>(<span class="op">-</span>lam)</span>
+<span id="cb20-422"><a href="#cb20-422" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> (<span class="kw">let</span> k <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> k <span class="op">&lt;=</span> <span class="dv">13</span><span class="op">;</span> k<span class="op">++</span>) {</span>
+<span id="cb20-423"><a href="#cb20-423" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (k <span class="op">&gt;</span> <span class="dv">0</span>) p <span class="op">=</span> p <span class="op">*</span> lam <span class="op">/</span> k</span>
+<span id="cb20-424"><a href="#cb20-424" aria-hidden="true" tabindex="-1"></a>    rows<span class="op">.</span><span class="fu">push</span>({<span class="dt">k</span><span class="op">:</span> k<span class="op">,</span> <span class="dt">prob</span><span class="op">:</span> p})</span>
+<span id="cb20-425"><a href="#cb20-425" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb20-426"><a href="#cb20-426" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> rows</span>
+<span id="cb20-427"><a href="#cb20-427" aria-hidden="true" tabindex="-1"></a>}</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="ojs-cell-2" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb21" data-startfrom="433" data-source-offset="0"><pre class="sourceCode js code-with-copy"><code class="sourceCode javascript" style="counter-reset: source-line 432;"><span id="cb21-433"><a href="#cb21-433" aria-hidden="true" tabindex="-1"></a>Plot<span class="op">.</span><span class="fu">plot</span>({</span>
+<span id="cb21-434"><a href="#cb21-434" aria-hidden="true" tabindex="-1"></a>  <span class="dt">height</span><span class="op">:</span> <span class="dv">300</span><span class="op">,</span></span>
+<span id="cb21-435"><a href="#cb21-435" aria-hidden="true" tabindex="-1"></a>  <span class="dt">x</span><span class="op">:</span> {<span class="dt">label</span><span class="op">:</span> <span class="st">"Orders in the hour"</span><span class="op">,</span> <span class="dt">domain</span><span class="op">:</span> [<span class="op">-</span><span class="fl">0.5</span><span class="op">,</span> <span class="fl">13.5</span>]}<span class="op">,</span></span>
+<span id="cb21-436"><a href="#cb21-436" aria-hidden="true" tabindex="-1"></a>  <span class="dt">y</span><span class="op">:</span> {<span class="dt">label</span><span class="op">:</span> <span class="st">"Probability"</span><span class="op">,</span> <span class="dt">grid</span><span class="op">:</span> <span class="kw">true</span><span class="op">,</span> <span class="dt">domain</span><span class="op">:</span> [<span class="dv">0</span><span class="op">,</span> <span class="fl">0.4</span>]}<span class="op">,</span></span>
+<span id="cb21-437"><a href="#cb21-437" aria-hidden="true" tabindex="-1"></a>  <span class="dt">marks</span><span class="op">:</span> [</span>
+<span id="cb21-438"><a href="#cb21-438" aria-hidden="true" tabindex="-1"></a>    Plot<span class="op">.</span><span class="fu">rectY</span>(eveningRows<span class="op">,</span> {<span class="dt">x1</span><span class="op">:</span> <span class="st">"x1"</span><span class="op">,</span> <span class="dt">x2</span><span class="op">:</span> <span class="st">"x2"</span><span class="op">,</span> <span class="dt">y</span><span class="op">:</span> <span class="st">"share"</span><span class="op">,</span> <span class="dt">fill</span><span class="op">:</span> <span class="st">"#c8a27c"</span>})<span class="op">,</span></span>
+<span id="cb21-439"><a href="#cb21-439" aria-hidden="true" tabindex="-1"></a>    Plot<span class="op">.</span><span class="fu">line</span>(poissonRows<span class="op">,</span> {<span class="dt">x</span><span class="op">:</span> <span class="st">"k"</span><span class="op">,</span> <span class="dt">y</span><span class="op">:</span> <span class="st">"prob"</span><span class="op">,</span> <span class="dt">stroke</span><span class="op">:</span> <span class="st">"#6f4e37"</span>})<span class="op">,</span></span>
+<span id="cb21-440"><a href="#cb21-440" aria-hidden="true" tabindex="-1"></a>    Plot<span class="op">.</span><span class="fu">dot</span>(poissonRows<span class="op">,</span> {<span class="dt">x</span><span class="op">:</span> <span class="st">"k"</span><span class="op">,</span> <span class="dt">y</span><span class="op">:</span> <span class="st">"prob"</span><span class="op">,</span> <span class="dt">fill</span><span class="op">:</span> <span class="st">"#6f4e37"</span><span class="op">,</span> <span class="dt">tip</span><span class="op">:</span> <span class="kw">true</span>})</span>
+<span id="cb21-441"><a href="#cb21-441" aria-hidden="true" tabindex="-1"></a>  ]</span>
+<span id="cb21-442"><a href="#cb21-442" aria-hidden="true" tabindex="-1"></a>})</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div id="fig-ojs-poisson" class="cell-output cell-output-display quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ojs-poisson-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div id="ojs-cell-3" data-nodetype="expression">
+
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ojs-poisson-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;29.6: Interactive: move lambda until the Poisson PMF (dots) fits the evening order counts (bars, sample data).
+</figcaption>
+</figure>
+</div>
+</div>
+<p><a href="#fig-poisson-twin" class="quarto-xref">Figure&nbsp;<span>29.7</span></a> is the static twin of the slider. It shows three fixed values of <span class="math inline">\(\lambda\)</span>. Only <span class="math inline">\(\lambda = 4\)</span> fits.</p>
+<div id="cell-fig-poisson-twin" class="cell" data-execution_count="14">
+<div class="sourceCode cell-code" id="cb22"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">3</span>, figsize<span class="op">=</span>(<span class="dv">10</span>, <span class="dv">3</span>), sharey<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> ax, lam_try <span class="kw">in</span> <span class="bu">zip</span>(axes, [<span class="dv">2</span>, <span class="dv">4</span>, <span class="dv">6</span>]):</span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>    ax.bar(share.k, share.share, color<span class="op">=</span>CREMA)</span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a>    ax.plot(ks, stats.poisson.pmf(ks, lam_try), <span class="st">"o-"</span>, color<span class="op">=</span>COFFEE, ms<span class="op">=</span><span class="dv">3</span>)</span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a>    ax.<span class="bu">set</span>(title<span class="op">=</span><span class="ss">f"lambda = </span><span class="sc">{</span>lam_try<span class="sc">}</span><span class="ss">"</span>, xlabel<span class="op">=</span><span class="st">"Orders in the hour"</span>)</span>
+<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].set_ylabel(<span class="st">"Probability"</span>)</span>
+<span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb22-8"><a href="#cb22-8" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-poisson-twin" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-poisson-twin-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch29-distributions_files/figure-html/fig-poisson-twin-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-poisson-twin-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;29.7: Static twin of the slider: the evening order counts (bars, sample data) against the Poisson PMF for lambda = 2, 4 and 6.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+</section>
+<section id="multinomial-which-cafe-does-a-customer-visit" class="level3" data-number="29.4.6">
+<h3 data-number="29.4.6" class="anchored" data-anchor-id="multinomial-which-cafe-does-a-customer-visit"><span class="header-section-number">29.4.6</span> Multinomial: which cafe does a customer visit?</h3>
+<p>The binomial has two outcomes. A loyalty card customer has four: Seattle, Portland, Denver or Austin. Many members travel for work, so they visit more than one cafe. The <strong>multinomial</strong> distribution counts how many of <span class="math inline">\(n\)</span> visits land in each cafe.</p>
+<p><span class="math display">\[
+P(X_1 = x_1, \dots, X_m = x_m) = \frac{n!}{x_1!\,x_2!\cdots x_m!}\;
+p_1^{x_1} p_2^{x_2} \cdots p_m^{x_m},
+\qquad E[X_i] = n p_i, \qquad \text{Var}(X_i) = n p_i (1 - p_i)
+\]</span></p>
+<ul>
+<li><span class="math inline">\(m\)</span> is the number of outcomes, here 4 cafes.</li>
+<li><span class="math inline">\(X_i\)</span> is the number of visits to cafe <span class="math inline">\(i\)</span>, and <span class="math inline">\(x_1 + \dots + x_m = n\)</span>.</li>
+<li><span class="math inline">\(p_i\)</span> is the chance one visit goes to cafe <span class="math inline">\(i\)</span>. The <span class="math inline">\(p_i\)</span> add up to 1.</li>
+<li><span class="math inline">\(\frac{n!}{x_1!\cdots x_m!}\)</span> counts the orders in which the visits can happen (see <a href="ch25-counting.html" class="quarto-xref"><span>Chapter 25</span></a>).</li>
+</ul>
+<p>We take the visit chances from the ledger: each cafe’s share of 2025 cafe sales. A member makes 10 visits a month. What is the chance of 5 in Seattle, 2 in Portland, 1 in Denver and 2 in Austin?</p>
+<div id="a41b66ab" class="cell" data-execution_count="15">
+<div class="sourceCode cell-code" id="cb23"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>cafe <span class="op">=</span> lines[lines.account <span class="op">==</span> <span class="st">"4000"</span>]</span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>p_cafe <span class="op">=</span> (cafe.groupby(<span class="st">"location"</span>).credit.<span class="bu">sum</span>() <span class="op">/</span> cafe.credit.<span class="bu">sum</span>()).reindex(CAFES)</span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(p_cafe.<span class="bu">round</span>(<span class="dv">3</span>).to_dict())</span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>visits <span class="op">=</span> [<span class="dv">5</span>, <span class="dv">2</span>, <span class="dv">1</span>, <span class="dv">2</span>]</span>
+<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> multinomial_pmf(xs, ps):</span>
+<span id="cb23-7"><a href="#cb23-7" aria-hidden="true" tabindex="-1"></a>    ways <span class="op">=</span> factorial(<span class="bu">sum</span>(xs))</span>
+<span id="cb23-8"><a href="#cb23-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> x <span class="kw">in</span> xs:</span>
+<span id="cb23-9"><a href="#cb23-9" aria-hidden="true" tabindex="-1"></a>        ways <span class="op">//=</span> factorial(x)</span>
+<span id="cb23-10"><a href="#cb23-10" aria-hidden="true" tabindex="-1"></a>    prob <span class="op">=</span> ways</span>
+<span id="cb23-11"><a href="#cb23-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> x, p <span class="kw">in</span> <span class="bu">zip</span>(xs, ps):</span>
+<span id="cb23-12"><a href="#cb23-12" aria-hidden="true" tabindex="-1"></a>        prob <span class="op">*=</span> p<span class="op">**</span>x</span>
+<span id="cb23-13"><a href="#cb23-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> prob</span>
+<span id="cb23-14"><a href="#cb23-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-15"><a href="#cb23-15" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"plain </span><span class="sc">{</span>multinomial_pmf(visits, p_cafe)<span class="sc">:.4f}</span><span class="ss">, "</span></span>
+<span id="cb23-16"><a href="#cb23-16" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"scipy </span><span class="sc">{</span>stats<span class="sc">.</span>multinomial<span class="sc">.</span>pmf(visits, <span class="dv">10</span>, p_cafe)<span class="sc">:.4f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>{'SEA': 0.336, 'PDX': 0.242, 'DEN': 0.205, 'AUS': 0.217}
+plain 0.0183, scipy 0.0183</code></pre>
+</div>
+</div>
+<div id="cell-fig-multinomial" class="cell" data-execution_count="16">
+<div class="sourceCode cell-code" id="cb25"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>members <span class="op">=</span> rng.multinomial(<span class="dv">10</span>, p_cafe, size<span class="op">=</span><span class="dv">10_000</span>)</span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="dv">9</span>, <span class="fl">3.5</span>))</span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a>x <span class="op">=</span> np.arange(<span class="dv">4</span>)</span>
+<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].bar(x <span class="op">-</span> <span class="fl">0.2</span>, members.mean(axis<span class="op">=</span><span class="dv">0</span>), <span class="fl">0.4</span>, color<span class="op">=</span>CREMA, label<span class="op">=</span><span class="st">"simulated average"</span>)</span>
+<span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].bar(x <span class="op">+</span> <span class="fl">0.2</span>, <span class="dv">10</span> <span class="op">*</span> p_cafe.values, <span class="fl">0.4</span>, color<span class="op">=</span>COFFEE, label<span class="op">=</span><span class="st">"formula n * p"</span>)</span>
+<span id="cb25-6"><a href="#cb25-6" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].set_xticks(x, CAFES)</span>
+<span id="cb25-7"><a href="#cb25-7" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].<span class="bu">set</span>(title<span class="op">=</span><span class="st">"Visits per cafe (n = 10)"</span>, ylabel<span class="op">=</span><span class="st">"Visits"</span>)</span>
+<span id="cb25-8"><a href="#cb25-8" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].legend(fontsize<span class="op">=</span><span class="dv">8</span>)</span>
+<span id="cb25-9"><a href="#cb25-9" aria-hidden="true" tabindex="-1"></a>ks <span class="op">=</span> np.arange(<span class="dv">0</span>, <span class="dv">11</span>)</span>
+<span id="cb25-10"><a href="#cb25-10" aria-hidden="true" tabindex="-1"></a>plot_pmf(axes[<span class="dv">1</span>], ks, stats.binom.pmf(ks, <span class="dv">10</span>, p_cafe[<span class="st">"SEA"</span>]), members[:, <span class="dv">0</span>],</span>
+<span id="cb25-11"><a href="#cb25-11" aria-hidden="true" tabindex="-1"></a>         <span class="st">"Seattle visits out of 10"</span>, <span class="st">"Visits to SEA"</span>)</span>
+<span id="cb25-12"><a href="#cb25-12" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb25-13"><a href="#cb25-13" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-multinomial" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-multinomial-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch29-distributions_files/figure-html/fig-multinomial-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-multinomial-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;29.8: Multinomial: 10,000 simulated loyalty members with 10 visits each (sample data). Left: average visits per cafe against n times p.&nbsp;Right: the number of Seattle visits, which on its own is binomial.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="This is sample data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This is sample data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>The loyalty members are simulated with numpy and a fixed seed. The visit chances come from Riverbend’s sample ledger, so Seattle, the biggest cafe, gets the most visits. Real loyalty data from a POS system would show the same pattern, with each member’s visits spread over the cafes they pass on their way.</p>
+</div>
+</div>
+<p>The right panel shows a nice fact. If you look at one cafe only, it is “Seattle or not Seattle”. That is a binomial again.</p>
+</section>
+</section>
+<section id="continuous-distributions" class="level2" data-number="29.5">
+<h2 data-number="29.5" class="anchored" data-anchor-id="continuous-distributions"><span class="header-section-number">29.5</span> Continuous distributions</h2>
+<section id="normal-noise-in-daily-sales" class="level3" data-number="29.5.1">
+<h3 data-number="29.5.1" class="anchored" data-anchor-id="normal-noise-in-daily-sales"><span class="header-section-number">29.5.1</span> Normal: noise in daily sales</h3>
+<p>In <a href="../part2/ch15-synthetic-data.html" class="quarto-xref"><span>Chapter 15</span></a> we saw how the generator makes cafe sales: a base, times a weekend factor, times a season factor, times a noise factor <span class="math inline">\(\varepsilon\)</span>. Because we know the rules, we can divide them out of the Portland ledger and get the noise back. The noise is the sum of many small things: weather, a late bus, a school holiday. Many small effects added together give the <strong>normal</strong> distribution, the bell curve.</p>
+<p><span class="math display">\[
+f(x) = \frac{1}{\sigma\sqrt{2\pi}}\, e^{-\frac{(x-\mu)^{2}}{2\sigma^{2}}},
+\qquad E[X] = \mu, \qquad \text{Var}(X) = \sigma^{2}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(f(x)\)</span> is the density at value <span class="math inline">\(x\)</span>. It is not a probability by itself.</li>
+<li><span class="math inline">\(\mu\)</span> (“mu”) is the mean, the centre of the bell.</li>
+<li><span class="math inline">\(\sigma\)</span> (“sigma”) is the standard deviation, the width of the bell.</li>
+<li><span class="math inline">\(\pi \approx 3.1416\)</span> and <span class="math inline">\(e \approx 2.718\)</span> are fixed numbers.</li>
+</ul>
+<div id="5f751f4c" class="cell" data-execution_count="17">
+<div class="sourceCode cell-code" id="cb26"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>pdx <span class="op">=</span> lines[(lines.account <span class="op">==</span> <span class="st">"4000"</span>) <span class="op">&amp;</span> (lines.location <span class="op">==</span> <span class="st">"PDX"</span>)]</span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>weekend <span class="op">=</span> np.where(pdx.date.dt.dayofweek <span class="op">&gt;=</span> <span class="dv">5</span>, <span class="fl">1.25</span>, <span class="fl">1.0</span>)</span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>season <span class="op">=</span> <span class="dv">1</span> <span class="op">+</span> <span class="fl">0.12</span> <span class="op">*</span> np.cos(<span class="dv">2</span> <span class="op">*</span> np.pi <span class="op">*</span> (pdx.date.dt.dayofyear <span class="op">-</span> <span class="dv">15</span>) <span class="op">/</span> <span class="dv">365</span>)</span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a>noise <span class="op">=</span> (pdx.credit <span class="op">/</span> (<span class="dv">2_000</span> <span class="op">*</span> weekend <span class="op">*</span> season)).to_numpy()</span>
+<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a>mu, sigma <span class="op">=</span> noise.mean(), noise.std()</span>
+<span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-7"><a href="#cb26-7" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> normal_pdf(x, mu, sigma):</span>
+<span id="cb26-8"><a href="#cb26-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="dv">1</span> <span class="op">/</span> (sigma <span class="op">*</span> sqrt(<span class="dv">2</span> <span class="op">*</span> pi)) <span class="op">*</span> exp(<span class="op">-</span>(x <span class="op">-</span> mu)<span class="op">**</span><span class="dv">2</span> <span class="op">/</span> (<span class="dv">2</span> <span class="op">*</span> sigma<span class="op">**</span><span class="dv">2</span>))</span>
+<span id="cb26-9"><a href="#cb26-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-10"><a href="#cb26-10" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"mu = </span><span class="sc">{</span>mu<span class="sc">:.4f}</span><span class="ss">, sigma = </span><span class="sc">{</span>sigma<span class="sc">:.4f}</span><span class="ss">  (the generator uses 1 and 0.08)"</span>)</span>
+<span id="cb26-11"><a href="#cb26-11" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"f(1.1): plain </span><span class="sc">{</span>normal_pdf(<span class="fl">1.1</span>, mu, sigma)<span class="sc">:.4f}</span><span class="ss">, scipy </span><span class="sc">{</span>stats<span class="sc">.</span>norm<span class="sc">.</span>pdf(<span class="fl">1.1</span>, mu, sigma)<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
+<span id="cb26-12"><a href="#cb26-12" aria-hidden="true" tabindex="-1"></a>inside <span class="op">=</span> np.mean(np.<span class="bu">abs</span>(noise <span class="op">-</span> mu) <span class="op">&lt;</span> sigma)</span>
+<span id="cb26-13"><a href="#cb26-13" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"days within 1 sigma: </span><span class="sc">{</span>inside<span class="sc">:.1%}</span><span class="ss"> (the normal rule says 68.3%)"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>mu = 0.9985, sigma = 0.0808  (the generator uses 1 and 0.08)
+f(1.1): plain 2.2430, scipy 2.2430
+days within 1 sigma: 68.2% (the normal rule says 68.3%)</code></pre>
+</div>
+</div>
+<p>A useful rule for the normal: about 68% of values fall within one <span class="math inline">\(\sigma\)</span> of the mean, 95% within two, and 99.7% within three.</p>
+<div id="cell-fig-normal" class="cell" data-execution_count="18">
+<div class="sourceCode cell-code" id="cb28"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>xs <span class="op">=</span> np.linspace(<span class="fl">0.7</span>, <span class="fl">1.3</span>, <span class="dv">300</span>)</span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">8</span>, <span class="fl">3.5</span>))</span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>ax.hist(noise, bins<span class="op">=</span><span class="dv">30</span>, density<span class="op">=</span><span class="va">True</span>, color<span class="op">=</span>CREMA, edgecolor<span class="op">=</span>COFFEE, lw<span class="op">=</span><span class="fl">0.3</span>, label<span class="op">=</span><span class="st">"365 days"</span>)</span>
+<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a>ax.plot(xs, stats.norm.pdf(xs, mu, sigma), color<span class="op">=</span>COFFEE, lw<span class="op">=</span><span class="dv">2</span>, label<span class="op">=</span><span class="st">"normal PDF"</span>)</span>
+<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> s, a <span class="kw">in</span> [(<span class="dv">1</span>, <span class="fl">0.15</span>), (<span class="dv">2</span>, <span class="fl">0.08</span>), (<span class="dv">3</span>, <span class="fl">0.04</span>)]:</span>
+<span id="cb28-6"><a href="#cb28-6" aria-hidden="true" tabindex="-1"></a>    ax.axvspan(mu <span class="op">-</span> s <span class="op">*</span> sigma, mu <span class="op">+</span> s <span class="op">*</span> sigma, color<span class="op">=</span>TEAL, alpha<span class="op">=</span>a)</span>
+<span id="cb28-7"><a href="#cb28-7" aria-hidden="true" tabindex="-1"></a>ax.<span class="bu">set</span>(title<span class="op">=</span><span class="st">"Noise in daily cafe sales, Portland"</span>, xlabel<span class="op">=</span><span class="st">"Noise factor (1.0 = a normal day)"</span>,</span>
+<span id="cb28-8"><a href="#cb28-8" aria-hidden="true" tabindex="-1"></a>       ylabel<span class="op">=</span><span class="st">"Density"</span>)</span>
+<span id="cb28-9"><a href="#cb28-9" aria-hidden="true" tabindex="-1"></a>ax.legend(fontsize<span class="op">=</span><span class="dv">8</span>)</span>
+<span id="cb28-10"><a href="#cb28-10" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb28-11"><a href="#cb28-11" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-normal" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-normal-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch29-distributions_files/figure-html/fig-normal-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-normal-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;29.9: The noise factor in Portland’s daily cafe sales, recovered from the 2025 ledger (sample data), with the fitted normal curve and the 1, 2 and 3 sigma bands.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="lognormal-invoice-sizes" class="level3" data-number="29.5.2">
+<h3 data-number="29.5.2" class="anchored" data-anchor-id="lognormal-invoice-sizes"><span class="header-section-number">29.5.2</span> Lognormal: invoice sizes</h3>
+<p>Wholesale invoices are always positive, and a few are very big. In <a href="../part2/ch15-synthetic-data.html" class="quarto-xref"><span>Chapter 15</span></a> we chose the <strong>lognormal</strong> distribution for them. Now we look at it in detail. A number is lognormal when its logarithm is normal. The normal comes from many small effects <em>added</em>. The lognormal comes from many small effects <em>multiplied</em>: number of stores, times cups per store, times price.</p>
+<p><span class="math display">\[
+f(x) = \frac{1}{x\,\sigma\sqrt{2\pi}}\, e^{-\frac{(\ln x - \mu)^{2}}{2\sigma^{2}}}, \quad x &gt; 0,
+\qquad E[X] = e^{\mu + \sigma^{2}/2}, \qquad
+\text{Var}(X) = \left(e^{\sigma^{2}} - 1\right) e^{2\mu + \sigma^{2}}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(x\)</span> is the invoice amount, always above 0.</li>
+<li><span class="math inline">\(\mu\)</span> and <span class="math inline">\(\sigma\)</span> are the mean and standard deviation of <span class="math inline">\(\ln x\)</span>, not of <span class="math inline">\(x\)</span> itself.</li>
+<li>The median is <span class="math inline">\(e^{\mu}\)</span>. The mean is higher, because big invoices pull it up.</li>
+</ul>
+<p>scipy names the parameters in its own way: <code>s</code> is <span class="math inline">\(\sigma\)</span> and <code>scale</code> is <span class="math inline">\(e^{\mu}\)</span>. This confuses many people, so we check it.</p>
+<div id="8913ed72" class="cell" data-execution_count="19">
+<div class="sourceCode cell-code" id="cb29"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>mu_ln, sigma_ln <span class="op">=</span> log(<span class="dv">3_000</span>), <span class="fl">0.45</span>          <span class="co"># the generator's settings</span></span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> lognormal_pdf(x, mu, sigma):</span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="dv">1</span> <span class="op">/</span> (x <span class="op">*</span> sigma <span class="op">*</span> sqrt(<span class="dv">2</span> <span class="op">*</span> pi)) <span class="op">*</span> exp(<span class="op">-</span>(log(x) <span class="op">-</span> mu)<span class="op">**</span><span class="dv">2</span> <span class="op">/</span> (<span class="dv">2</span> <span class="op">*</span> sigma<span class="op">**</span><span class="dv">2</span>))</span>
+<span id="cb29-4"><a href="#cb29-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb29-5"><a href="#cb29-5" aria-hidden="true" tabindex="-1"></a>lognorm <span class="op">=</span> stats.lognorm(s<span class="op">=</span>sigma_ln, scale<span class="op">=</span>exp(mu_ln))</span>
+<span id="cb29-6"><a href="#cb29-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"f(4000): plain </span><span class="sc">{</span>lognormal_pdf(<span class="dv">4_000</span>, mu_ln, sigma_ln)<span class="sc">:.3e}</span><span class="ss">, scipy </span><span class="sc">{</span>lognorm<span class="sc">.</span>pdf(<span class="dv">4_000</span>)<span class="sc">:.3e}</span><span class="ss">"</span>)</span>
+<span id="cb29-7"><a href="#cb29-7" aria-hidden="true" tabindex="-1"></a>mean_f <span class="op">=</span> exp(mu_ln <span class="op">+</span> sigma_ln<span class="op">**</span><span class="dv">2</span> <span class="op">/</span> <span class="dv">2</span>)</span>
+<span id="cb29-8"><a href="#cb29-8" aria-hidden="true" tabindex="-1"></a>var_f <span class="op">=</span> (exp(sigma_ln<span class="op">**</span><span class="dv">2</span>) <span class="op">-</span> <span class="dv">1</span>) <span class="op">*</span> exp(<span class="dv">2</span> <span class="op">*</span> mu_ln <span class="op">+</span> sigma_ln<span class="op">**</span><span class="dv">2</span>)</span>
+<span id="cb29-9"><a href="#cb29-9" aria-hidden="true" tabindex="-1"></a>draws <span class="op">=</span> np.random.default_rng(<span class="dv">15</span>).lognormal(mu_ln, sigma_ln, <span class="dv">100_000</span>)</span>
+<span id="cb29-10"><a href="#cb29-10" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"mean: formula </span><span class="sc">{</span>mean_f<span class="sc">:,.0f}</span><span class="ss">, scipy </span><span class="sc">{</span>lognorm<span class="sc">.</span>mean()<span class="sc">:,.0f}</span><span class="ss">, sample </span><span class="sc">{</span>draws<span class="sc">.</span>mean()<span class="sc">:,.0f}</span><span class="ss">"</span>)</span>
+<span id="cb29-11"><a href="#cb29-11" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"std:  formula </span><span class="sc">{</span>sqrt(var_f)<span class="sc">:,.0f}</span><span class="ss">, scipy </span><span class="sc">{</span>lognorm<span class="sc">.</span>std()<span class="sc">:,.0f}</span><span class="ss">, sample </span><span class="sc">{</span>draws<span class="sc">.</span>std()<span class="sc">:,.0f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>f(4000): plain 1.807e-04, scipy 1.807e-04
+mean: formula 3,320, scipy 3,320, sample 3,327
+std:  formula 1,573, scipy 1,573, sample 1,569</code></pre>
+</div>
+</div>
+<div id="cell-fig-lognormal" class="cell" data-execution_count="20">
+<div class="sourceCode cell-code" id="cb31"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="dv">9</span>, <span class="fl">3.5</span>))</span>
+<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a>xs <span class="op">=</span> np.linspace(<span class="dv">100</span>, <span class="dv">12_000</span>, <span class="dv">400</span>)</span>
+<span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].hist(draws, bins<span class="op">=</span><span class="dv">80</span>, <span class="bu">range</span><span class="op">=</span>(<span class="dv">0</span>, <span class="dv">12_000</span>), density<span class="op">=</span><span class="va">True</span>, color<span class="op">=</span>CREMA)</span>
+<span id="cb31-4"><a href="#cb31-4" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].plot(xs, lognorm.pdf(xs), color<span class="op">=</span>COFFEE, lw<span class="op">=</span><span class="dv">2</span>)</span>
+<span id="cb31-5"><a href="#cb31-5" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].axvline(exp(mu_ln), color<span class="op">=</span>TEAL, ls<span class="op">=</span><span class="st">"--"</span>, label<span class="op">=</span><span class="st">"median"</span>)</span>
+<span id="cb31-6"><a href="#cb31-6" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].axvline(mean_f, color<span class="op">=</span>RED, ls<span class="op">=</span><span class="st">":"</span>, label<span class="op">=</span><span class="st">"mean"</span>)</span>
+<span id="cb31-7"><a href="#cb31-7" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].<span class="bu">set</span>(title<span class="op">=</span><span class="st">"Invoice amount"</span>, xlabel<span class="op">=</span><span class="st">"USD"</span>, ylabel<span class="op">=</span><span class="st">"Density"</span>)</span>
+<span id="cb31-8"><a href="#cb31-8" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].legend(fontsize<span class="op">=</span><span class="dv">8</span>)</span>
+<span id="cb31-9"><a href="#cb31-9" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">1</span>].hist(np.log(draws), bins<span class="op">=</span><span class="dv">60</span>, density<span class="op">=</span><span class="va">True</span>, color<span class="op">=</span>CREMA)</span>
+<span id="cb31-10"><a href="#cb31-10" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">1</span>].<span class="bu">set</span>(title<span class="op">=</span><span class="st">"log(invoice amount)"</span>, xlabel<span class="op">=</span><span class="st">"ln(USD)"</span>)</span>
+<span id="cb31-11"><a href="#cb31-11" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb31-12"><a href="#cb31-12" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-lognormal" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-lognormal-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch29-distributions_files/figure-html/fig-lognormal-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-lognormal-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;29.10: Lognormal invoice sizes (median $3,000, sigma 0.45), 100,000 sample draws. Left: on a normal money scale the shape is skewed with a long right tail. Right: on a log scale the same draws form a bell.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>So is the controller’s $9,800 invoice strange? The lognormal can tell us how often an invoice is that big or bigger.</p>
+<div id="5acc5ab9" class="cell" data-execution_count="21">
+<div class="sourceCode cell-code" id="cb32"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>z <span class="op">=</span> (log(<span class="dv">9_800</span>) <span class="op">-</span> mu_ln) <span class="op">/</span> sigma_ln</span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a>plain_tail <span class="op">=</span> <span class="fl">0.5</span> <span class="op">*</span> (<span class="dv">1</span> <span class="op">-</span> erf(z <span class="op">/</span> sqrt(<span class="dv">2</span>)))       <span class="co"># normal tail above z</span></span>
+<span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"P(invoice &gt;= $9,800): plain </span><span class="sc">{</span>plain_tail<span class="sc">:.4f}</span><span class="ss">, scipy </span><span class="sc">{</span>lognorm<span class="sc">.</span>sf(<span class="dv">9_800</span>)<span class="sc">:.4f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>P(invoice &gt;= $9,800): plain 0.0043, scipy 0.0043</code></pre>
+</div>
+</div>
+<p>About 4 invoices in 1,000. With about 100 invoices a year, we expect one like this every two years or so. It is rare, but not impossible. In <a href="ch31-hypothesis-tests.html" class="quarto-xref"><span>Chapter 31</span></a> we turn this kind of question into a formal test.</p>
+</section>
+<section id="exponential-time-between-online-orders" class="level3" data-number="29.5.3">
+<h3 data-number="29.5.3" class="anchored" data-anchor-id="exponential-time-between-online-orders"><span class="header-section-number">29.5.3</span> Exponential: time between online orders</h3>
+<p>Go back to the evening orders. We counted orders per hour and got a Poisson. Now look at the <em>time between</em> two orders. The <strong>exponential</strong> distribution describes the waiting time until the next event, when events come at a steady rate. Poisson and exponential are two views of the same stream: one counts, one waits.</p>
+<p><span class="math display">\[
+f(t) = \lambda e^{-\lambda t}, \quad t \ge 0, \qquad
+E[T] = \frac{1}{\lambda}, \qquad \text{Var}(T) = \frac{1}{\lambda^{2}}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(T\)</span> is the waiting time, here in minutes.</li>
+<li><span class="math inline">\(\lambda\)</span> is the rate: 4 orders per 60 minutes, so <span class="math inline">\(\lambda = 1/15\)</span> per minute.</li>
+<li>The mean wait is <span class="math inline">\(1/\lambda = 15\)</span> minutes.</li>
+</ul>
+<p>scipy again uses <code>scale</code>, which here is <span class="math inline">\(1/\lambda\)</span>.</p>
+<div id="ac1c6822" class="cell" data-execution_count="22">
+<div class="sourceCode cell-code" id="cb34"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>wait <span class="op">=</span> np.diff(clock)                       <span class="co"># minutes between our sample orders</span></span>
+<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a>rate <span class="op">=</span> <span class="dv">1</span> <span class="op">/</span> <span class="dv">15</span></span>
+<span id="cb34-3"><a href="#cb34-3" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> expon_pdf(t, lam):</span>
+<span id="cb34-4"><a href="#cb34-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> lam <span class="op">*</span> exp(<span class="op">-</span>lam <span class="op">*</span> t)</span>
+<span id="cb34-5"><a href="#cb34-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb34-6"><a href="#cb34-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"f(10): plain </span><span class="sc">{</span>expon_pdf(<span class="dv">10</span>, rate)<span class="sc">:.4f}</span><span class="ss">, scipy </span><span class="sc">{</span>stats<span class="sc">.</span>expon<span class="sc">.</span>pdf(<span class="dv">10</span>, scale<span class="op">=</span><span class="dv">1</span> <span class="op">/</span> rate)<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
+<span id="cb34-7"><a href="#cb34-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"mean: formula </span><span class="sc">{</span><span class="dv">1</span> <span class="op">/</span> rate<span class="sc">:.1f}</span><span class="ss">, data </span><span class="sc">{</span>wait<span class="sc">.</span>mean()<span class="sc">:.1f}</span><span class="ss">"</span>)</span>
+<span id="cb34-8"><a href="#cb34-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"std:  formula </span><span class="sc">{</span><span class="dv">1</span> <span class="op">/</span> rate<span class="sc">:.1f}</span><span class="ss">, data </span><span class="sc">{</span>wait<span class="sc">.</span>std()<span class="sc">:.1f}</span><span class="ss">"</span>)</span>
+<span id="cb34-9"><a href="#cb34-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"P(wait &gt; 30 min): plain </span><span class="sc">{</span>exp(<span class="op">-</span>rate <span class="op">*</span> <span class="dv">30</span>)<span class="sc">:.3f}</span><span class="ss">, data </span><span class="sc">{</span>(wait <span class="op">&gt;</span> <span class="dv">30</span>)<span class="sc">.</span>mean()<span class="sc">:.3f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>f(10): plain 0.0342, scipy 0.0342
+mean: formula 15.0, data 14.9
+std:  formula 15.0, data 15.3
+P(wait &gt; 30 min): plain 0.135, data 0.134</code></pre>
+</div>
+</div>
+<div id="cell-fig-exponential" class="cell" data-execution_count="23">
+<div class="sourceCode cell-code" id="cb36"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a>ts <span class="op">=</span> np.linspace(<span class="dv">0</span>, <span class="dv">90</span>, <span class="dv">300</span>)</span>
+<span id="cb36-2"><a href="#cb36-2" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">8</span>, <span class="fl">3.5</span>))</span>
+<span id="cb36-3"><a href="#cb36-3" aria-hidden="true" tabindex="-1"></a>ax.hist(wait, bins<span class="op">=</span><span class="dv">45</span>, <span class="bu">range</span><span class="op">=</span>(<span class="dv">0</span>, <span class="dv">90</span>), density<span class="op">=</span><span class="va">True</span>, color<span class="op">=</span>CREMA, edgecolor<span class="op">=</span>COFFEE, lw<span class="op">=</span><span class="fl">0.3</span>,</span>
+<span id="cb36-4"><a href="#cb36-4" aria-hidden="true" tabindex="-1"></a>        label<span class="op">=</span><span class="ss">f"</span><span class="sc">{</span><span class="bu">len</span>(wait)<span class="sc">:,}</span><span class="ss"> gaps"</span>)</span>
+<span id="cb36-5"><a href="#cb36-5" aria-hidden="true" tabindex="-1"></a>ax.plot(ts, stats.expon.pdf(ts, scale<span class="op">=</span><span class="dv">15</span>), color<span class="op">=</span>COFFEE, lw<span class="op">=</span><span class="dv">2</span>, label<span class="op">=</span><span class="st">"exponential PDF"</span>)</span>
+<span id="cb36-6"><a href="#cb36-6" aria-hidden="true" tabindex="-1"></a>ax.<span class="bu">set</span>(title<span class="op">=</span><span class="st">"Time between online orders"</span>, xlabel<span class="op">=</span><span class="st">"Minutes"</span>, ylabel<span class="op">=</span><span class="st">"Density"</span>)</span>
+<span id="cb36-7"><a href="#cb36-7" aria-hidden="true" tabindex="-1"></a>ax.legend(fontsize<span class="op">=</span><span class="dv">8</span>)</span>
+<span id="cb36-8"><a href="#cb36-8" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb36-9"><a href="#cb36-9" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-exponential" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-exponential-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch29-distributions_files/figure-html/fig-exponential-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-exponential-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;29.11: Minutes between online orders in the 7 pm hour (sample data) and the exponential PDF with a mean of 15 minutes.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The exponential is <strong>memoryless</strong>. If no order came in the last 20 minutes, the expected wait for the next one is still 15 minutes. The store does not “owe” us an order.</p>
+</section>
+</section>
+<section id="fitting-a-distribution-to-data" class="level2" data-number="29.6">
+<h2 data-number="29.6" class="anchored" data-anchor-id="fitting-a-distribution-to-data"><span class="header-section-number">29.6</span> Fitting a distribution to data</h2>
+<p>So far we chose the parameters ourselves. In real work you get the data first and must find the parameters. This is called <strong>fitting</strong>. The usual method is <strong>maximum likelihood</strong>: pick the parameters that make the data you saw as likely as possible. For many distributions the answer is a simple average.</p>
+<section id="lognormal-fit-to-wholesale-invoices" class="level3" data-number="29.6.1">
+<h3 data-number="29.6.1" class="anchored" data-anchor-id="lognormal-fit-to-wholesale-invoices"><span class="header-section-number">29.6.1</span> Lognormal fit to wholesale invoices</h3>
+<p>For a lognormal, the best <span class="math inline">\(\mu\)</span> is the mean of <span class="math inline">\(\ln x\)</span>, and the best <span class="math inline">\(\sigma\)</span> is the standard deviation of <span class="math inline">\(\ln x\)</span>.</p>
+<p><span class="math display">\[
+\hat{\mu} = \frac{1}{n}\sum_{i=1}^{n} \ln x_i, \qquad
+\hat{\sigma} = \sqrt{\frac{1}{n}\sum_{i=1}^{n} \left(\ln x_i - \hat{\mu}\right)^{2}}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(x_i\)</span> is invoice number <span class="math inline">\(i\)</span>, and <span class="math inline">\(n\)</span> is the number of invoices.</li>
+<li>The hat (<span class="math inline">\(\hat{\ }\)</span>) means “estimated from data”.</li>
+</ul>
+<div id="1c510805" class="cell" data-execution_count="24">
+<div class="sourceCode cell-code" id="cb37"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a>amounts <span class="op">=</span> ar.amount.to_numpy()</span>
+<span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a>logs <span class="op">=</span> [log(a) <span class="cf">for</span> a <span class="kw">in</span> amounts]</span>
+<span id="cb37-3"><a href="#cb37-3" aria-hidden="true" tabindex="-1"></a>mu_hat <span class="op">=</span> <span class="bu">sum</span>(logs) <span class="op">/</span> <span class="bu">len</span>(logs)</span>
+<span id="cb37-4"><a href="#cb37-4" aria-hidden="true" tabindex="-1"></a>sigma_hat <span class="op">=</span> sqrt(<span class="bu">sum</span>((v <span class="op">-</span> mu_hat)<span class="op">**</span><span class="dv">2</span> <span class="cf">for</span> v <span class="kw">in</span> logs) <span class="op">/</span> <span class="bu">len</span>(logs))</span>
+<span id="cb37-5"><a href="#cb37-5" aria-hidden="true" tabindex="-1"></a>s_fit, loc_fit, scale_fit <span class="op">=</span> stats.lognorm.fit(amounts, floc<span class="op">=</span><span class="dv">0</span>)   <span class="co"># floc=0: no shift</span></span>
+<span id="cb37-6"><a href="#cb37-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"plain Python: mu = </span><span class="sc">{</span>mu_hat<span class="sc">:.4f}</span><span class="ss">, sigma = </span><span class="sc">{</span>sigma_hat<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
+<span id="cb37-7"><a href="#cb37-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"scipy fit:    mu = </span><span class="sc">{</span>log(scale_fit)<span class="sc">:.4f}</span><span class="ss">, sigma = </span><span class="sc">{</span>s_fit<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
+<span id="cb37-8"><a href="#cb37-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"truth:        mu = </span><span class="sc">{</span>log(<span class="dv">3_000</span>)<span class="sc">:.4f}</span><span class="ss">, sigma = 0.4500"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>plain Python: mu = 7.9856, sigma = 0.4977
+scipy fit:    mu = 7.9856, sigma = 0.4977
+truth:        mu = 8.0064, sigma = 0.4500</code></pre>
+</div>
+</div>
+<p>With 104 invoices we get close to the truth, but not exactly. With real data you never see the truth. Here we can, because we wrote the generator.</p>
+<div id="cell-fig-fit-lognormal" class="cell" data-execution_count="25">
+<div class="sourceCode cell-code" id="cb39"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a>xs <span class="op">=</span> np.linspace(<span class="dv">200</span>, <span class="dv">11_000</span>, <span class="dv">400</span>)</span>
+<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a>fitted <span class="op">=</span> stats.lognorm(s_fit, scale<span class="op">=</span>scale_fit)</span>
+<span id="cb39-3"><a href="#cb39-3" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">8</span>, <span class="fl">3.5</span>))</span>
+<span id="cb39-4"><a href="#cb39-4" aria-hidden="true" tabindex="-1"></a>ax.hist(amounts, bins<span class="op">=</span><span class="dv">25</span>, density<span class="op">=</span><span class="va">True</span>, color<span class="op">=</span>CREMA, edgecolor<span class="op">=</span>COFFEE, lw<span class="op">=</span><span class="fl">0.3</span>, label<span class="op">=</span><span class="st">"invoices"</span>)</span>
+<span id="cb39-5"><a href="#cb39-5" aria-hidden="true" tabindex="-1"></a>ax.plot(xs, fitted.pdf(xs), color<span class="op">=</span>COFFEE, lw<span class="op">=</span><span class="dv">2</span>, label<span class="op">=</span><span class="st">"fitted lognormal"</span>)</span>
+<span id="cb39-6"><a href="#cb39-6" aria-hidden="true" tabindex="-1"></a>ax.plot(xs, lognorm.pdf(xs), color<span class="op">=</span>TEAL, ls<span class="op">=</span><span class="st">"--"</span>, label<span class="op">=</span><span class="st">"true generator"</span>)</span>
+<span id="cb39-7"><a href="#cb39-7" aria-hidden="true" tabindex="-1"></a>ax.<span class="bu">set</span>(title<span class="op">=</span><span class="st">"Fitting a lognormal to wholesale invoices"</span>, xlabel<span class="op">=</span><span class="st">"Invoice amount (USD)"</span>,</span>
+<span id="cb39-8"><a href="#cb39-8" aria-hidden="true" tabindex="-1"></a>       ylabel<span class="op">=</span><span class="st">"Density"</span>)</span>
+<span id="cb39-9"><a href="#cb39-9" aria-hidden="true" tabindex="-1"></a>ax.xaxis.set_major_formatter(<span class="kw">lambda</span> v, _: <span class="ss">f"$</span><span class="sc">{</span>v<span class="op">/</span><span class="dv">1000</span><span class="sc">:,.0f}</span><span class="ss">k"</span>)</span>
+<span id="cb39-10"><a href="#cb39-10" aria-hidden="true" tabindex="-1"></a>ax.legend(fontsize<span class="op">=</span><span class="dv">8</span>)</span>
+<span id="cb39-11"><a href="#cb39-11" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb39-12"><a href="#cb39-12" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-fit-lognormal" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-fit-lognormal-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch29-distributions_files/figure-html/fig-fit-lognormal-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-fit-lognormal-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;29.12: Riverbend’s 104 wholesale invoices in 2025 (sample data) with the fitted lognormal PDF and the true PDF of the generator.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="poisson-fit-to-order-counts" class="level3" data-number="29.6.2">
+<h3 data-number="29.6.2" class="anchored" data-anchor-id="poisson-fit-to-order-counts"><span class="header-section-number">29.6.2</span> Poisson fit to order counts</h3>
+<p>For a Poisson, the best <span class="math inline">\(\lambda\)</span> is the average count, <span class="math inline">\(\hat{\lambda} = \frac{1}{n}\sum_{i=1}^{n} k_i\)</span>, where <span class="math inline">\(k_i\)</span> is the count on evening <span class="math inline">\(i\)</span>. scipy’s general <code>stats.fit</code> function finds the same number by searching.</p>
+<div id="0bdd9482" class="cell" data-execution_count="26">
+<div class="sourceCode cell-code" id="cb40"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a>lam_hat <span class="op">=</span> <span class="bu">sum</span>(per_hour) <span class="op">/</span> <span class="bu">len</span>(per_hour)</span>
+<span id="cb40-2"><a href="#cb40-2" aria-hidden="true" tabindex="-1"></a>fit <span class="op">=</span> stats.fit(stats.poisson, per_hour, bounds<span class="op">=</span>{<span class="st">"mu"</span>: (<span class="dv">0</span>, <span class="dv">20</span>)})</span>
+<span id="cb40-3"><a href="#cb40-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"plain Python lambda = </span><span class="sc">{</span>lam_hat<span class="sc">:.4f}</span><span class="ss">, scipy lambda = </span><span class="sc">{</span>fit<span class="sc">.</span>params<span class="sc">.</span>mu<span class="sc">:.4f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>plain Python lambda = 4.0164, scipy lambda = 4.0164</code></pre>
+</div>
+</div>
+</section>
+<section id="checking-a-fit-with-a-qq-plot" class="level3" data-number="29.6.3">
+<h3 data-number="29.6.3" class="anchored" data-anchor-id="checking-a-fit-with-a-qq-plot"><span class="header-section-number">29.6.3</span> Checking a fit with a QQ plot</h3>
+<p>A histogram is a rough check. Its shape changes with the number of bins. A better check is the <strong>QQ plot</strong> (quantile-quantile plot). In simple words:</p>
+<ol type="1">
+<li>Sort your data from small to large.</li>
+<li>For each point, ask the fitted distribution: “Where should the value at this rank be?” That is a <strong>quantile</strong> (see <a href="ch28-moments-entropy-quantiles.html" class="quarto-xref"><span>Chapter 28</span></a>).</li>
+<li>Plot the real value against the expected value.</li>
+</ol>
+<p>If the distribution fits, the points sit on the diagonal line. If they bend away at the ends, the tails do not fit. Let’s test two models for the invoices: a normal and a lognormal.</p>
+<div id="cell-fig-qq" class="cell" data-execution_count="27">
+<div class="sourceCode cell-code" id="cb42"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> qq_points(data, dist):</span>
+<span id="cb42-2"><a href="#cb42-2" aria-hidden="true" tabindex="-1"></a>    x <span class="op">=</span> np.sort(data)</span>
+<span id="cb42-3"><a href="#cb42-3" aria-hidden="true" tabindex="-1"></a>    probs <span class="op">=</span> (np.arange(<span class="dv">1</span>, <span class="bu">len</span>(x) <span class="op">+</span> <span class="dv">1</span>) <span class="op">-</span> <span class="fl">0.5</span>) <span class="op">/</span> <span class="bu">len</span>(x)</span>
+<span id="cb42-4"><a href="#cb42-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> dist.ppf(probs), x</span>
+<span id="cb42-5"><a href="#cb42-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb42-6"><a href="#cb42-6" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="dv">9</span>, <span class="dv">4</span>), sharey<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb42-7"><a href="#cb42-7" aria-hidden="true" tabindex="-1"></a>models <span class="op">=</span> [(<span class="st">"Normal"</span>, stats.norm(<span class="op">*</span>stats.norm.fit(amounts))), (<span class="st">"Lognormal"</span>, fitted)]</span>
+<span id="cb42-8"><a href="#cb42-8" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> ax, (name, dist) <span class="kw">in</span> <span class="bu">zip</span>(axes, models):</span>
+<span id="cb42-9"><a href="#cb42-9" aria-hidden="true" tabindex="-1"></a>    expected, actual <span class="op">=</span> qq_points(amounts, dist)</span>
+<span id="cb42-10"><a href="#cb42-10" aria-hidden="true" tabindex="-1"></a>    ax.scatter(expected, actual, s<span class="op">=</span><span class="dv">12</span>, color<span class="op">=</span>COFFEE)</span>
+<span id="cb42-11"><a href="#cb42-11" aria-hidden="true" tabindex="-1"></a>    ax.plot([<span class="op">-</span><span class="dv">1_000</span>, <span class="dv">10_000</span>], [<span class="op">-</span><span class="dv">1_000</span>, <span class="dv">10_000</span>], color<span class="op">=</span>RED, ls<span class="op">=</span><span class="st">"--"</span>)</span>
+<span id="cb42-12"><a href="#cb42-12" aria-hidden="true" tabindex="-1"></a>    ax.<span class="bu">set</span>(title<span class="op">=</span><span class="ss">f"QQ plot against a </span><span class="sc">{</span>name<span class="sc">.</span>lower()<span class="sc">}</span><span class="ss">"</span>, xlabel<span class="op">=</span><span class="ss">f"Expected by the </span><span class="sc">{</span>name<span class="sc">.</span>lower()<span class="sc">}</span><span class="ss"> (USD)"</span>)</span>
+<span id="cb42-13"><a href="#cb42-13" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].set_ylabel(<span class="st">"Actual invoice (USD)"</span>)</span>
+<span id="cb42-14"><a href="#cb42-14" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb42-15"><a href="#cb42-15" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-qq" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-qq-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch29-distributions_files/figure-html/fig-qq-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-qq-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;29.13: QQ plots for Riverbend’s 104 wholesale invoices (sample data). Left: against a fitted normal, the points bend away at both ends. Right: against the fitted lognormal, they follow the line.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The normal model expects negative invoices at the low end and too few big ones at the high end. The lognormal model follows the line. In practice, the QQ plot is the chart that ends most arguments about “which distribution is right”.</p>
+</section>
+</section>
+<section id="which-distribution-should-i-use" class="level2" data-number="29.7">
+<h2 data-number="29.7" class="anchored" data-anchor-id="which-distribution-should-i-use"><span class="header-section-number">29.7</span> Which distribution should I use?</h2>
+<p><a href="#fig-which-distribution" class="quarto-xref">Figure&nbsp;<span>29.14</span></a> is a small decision chart. Start at the top and answer one question at a time.</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div id="fig-which-distribution" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-which-distribution-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div>
+<pre class="mermaid mermaid-js" data-label="fig-which-distribution">%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart TD
+    Q1{Do you count things&lt;br/&gt;or measure them?}
+    Q1 --&gt;|count| Q2{One yes or no&lt;br/&gt;for one item?}
+    Q2 --&gt;|yes| B[Bernoulli]
+    Q2 --&gt;|no| Q3{A fixed number&lt;br/&gt;of tries n?}
+    Q3 --&gt;|"yes, 2 outcomes"| BI[Binomial]
+    Q3 --&gt;|"yes, more than 2"| M[Multinomial]
+    Q3 --&gt;|no| Q4{What do you count?}
+    Q4 --&gt;|"tries until first yes"| G[Geometric]
+    Q4 --&gt;|"tries until r-th yes"| NB[Negative binomial]
+    Q4 --&gt;|"events in a time window"| P[Poisson]
+    Q1 --&gt;|measure| Q5{Time until&lt;br/&gt;the next event?}
+    Q5 --&gt;|yes| E[Exponential]
+    Q5 --&gt;|no| Q6{Symmetric, or positive&lt;br/&gt;with a long right tail?}
+    Q6 --&gt;|symmetric| N[Normal]
+    Q6 --&gt;|"positive, long tail"| LN[Lognormal]
+</pre>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-which-distribution-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;29.14: Which distribution should I use? Answer the questions from the top.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>And here are the Python tools in one table. All scipy objects have the same methods: <code>.pmf()</code> or <code>.pdf()</code>, <code>.cdf()</code>, <code>.ppf()</code> (the quantile), <code>.mean()</code>, <code>.var()</code> and <code>.rvs()</code> (random draws).</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 10%">
+<col style="width: 17%">
+<col style="width: 21%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Distribution</th>
+<th>Mean</th>
+<th>Variance</th>
+<th>numpy draw</th>
+<th>scipy object</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Bernoulli</td>
+<td><span class="math inline">\(p\)</span></td>
+<td><span class="math inline">\(p(1-p)\)</span></td>
+<td><code>rng.binomial(1, p)</code></td>
+<td><code>stats.bernoulli(p)</code></td>
+</tr>
+<tr class="even">
+<td>Binomial</td>
+<td><span class="math inline">\(np\)</span></td>
+<td><span class="math inline">\(np(1-p)\)</span></td>
+<td><code>rng.binomial(n, p)</code></td>
+<td><code>stats.binom(n, p)</code></td>
+</tr>
+<tr class="odd">
+<td>Geometric</td>
+<td><span class="math inline">\(1/p\)</span></td>
+<td><span class="math inline">\((1-p)/p^2\)</span></td>
+<td><code>rng.geometric(p)</code></td>
+<td><code>stats.geom(p)</code></td>
+</tr>
+<tr class="even">
+<td>Negative binomial</td>
+<td><span class="math inline">\(r/p\)</span></td>
+<td><span class="math inline">\(r(1-p)/p^2\)</span></td>
+<td><code>rng.negative_binomial(r, p) + r</code></td>
+<td><code>stats.nbinom(r, p)</code>, counts failures</td>
+</tr>
+<tr class="odd">
+<td>Poisson</td>
+<td><span class="math inline">\(\lambda\)</span></td>
+<td><span class="math inline">\(\lambda\)</span></td>
+<td><code>rng.poisson(lam)</code></td>
+<td><code>stats.poisson(lam)</code></td>
+</tr>
+<tr class="even">
+<td>Multinomial</td>
+<td><span class="math inline">\(np_i\)</span></td>
+<td><span class="math inline">\(np_i(1-p_i)\)</span></td>
+<td><code>rng.multinomial(n, ps)</code></td>
+<td><code>stats.multinomial(n, ps)</code></td>
+</tr>
+<tr class="odd">
+<td>Normal</td>
+<td><span class="math inline">\(\mu\)</span></td>
+<td><span class="math inline">\(\sigma^2\)</span></td>
+<td><code>rng.normal(mu, sigma)</code></td>
+<td><code>stats.norm(mu, sigma)</code></td>
+</tr>
+<tr class="even">
+<td>Lognormal</td>
+<td><span class="math inline">\(e^{\mu+\sigma^2/2}\)</span></td>
+<td><span class="math inline">\((e^{\sigma^2}-1)e^{2\mu+\sigma^2}\)</span></td>
+<td><code>rng.lognormal(mu, sigma)</code></td>
+<td><code>stats.lognorm(s=sigma, scale=exp(mu))</code></td>
+</tr>
+<tr class="odd">
+<td>Exponential</td>
+<td><span class="math inline">\(1/\lambda\)</span></td>
+<td><span class="math inline">\(1/\lambda^2\)</span></td>
+<td><code>rng.exponential(1/lam)</code></td>
+<td><code>stats.expon(scale=1/lam)</code></td>
+</tr>
+</tbody>
+</table>
+<div class="callout callout-style-default callout-warning callout-titled" title="Common mistakes">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Common mistakes
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>Parameter names.</strong> numpy’s lognormal takes <span class="math inline">\(\mu\)</span> and <span class="math inline">\(\sigma\)</span>. scipy’s takes <code>s</code> <span class="math inline">\(= \sigma\)</span> and <code>scale</code> <span class="math inline">\(= e^{\mu}\)</span>. The exponential takes <code>scale</code> <span class="math inline">\(= 1/\lambda\)</span>, not <span class="math inline">\(\lambda\)</span>. Always check the mean.</li>
+<li><strong>Counting tries or failures.</strong> scipy’s <code>nbinom</code> and numpy’s <code>negative_binomial</code> count failures before the <span class="math inline">\(r\)</span>-th success. Add <span class="math inline">\(r\)</span> to get the number of tries.</li>
+<li><strong>Forgetting independence.</strong> Binomial and Poisson assume that events do not affect each other. If one big customer pays late on all ten of its invoices, the late invoices are not independent, and the binomial will underestimate bad months.</li>
+<li><strong>Using the normal for money amounts.</strong> Invoices, claims and salaries are skewed and positive. Check with a QQ plot before you assume a bell curve.</li>
+</ul>
+</div>
+</div>
+</section>
+<section id="summary" class="level2" data-number="29.8">
+<h2 data-number="29.8" class="anchored" data-anchor-id="summary"><span class="header-section-number">29.8</span> Summary</h2>
+<ul>
+<li>A <strong>distribution</strong> is a story about a random number. Learn the story, and the formula, mean and variance come with it.</li>
+<li>From one yes/no event (<strong>Bernoulli</strong>) we get the <strong>binomial</strong> (how many yes in <span class="math inline">\(n\)</span> tries), the <strong>geometric</strong> (tries until the first yes) and the <strong>negative binomial</strong> (tries until the <span class="math inline">\(r\)</span>-th yes).</li>
+<li>The <strong>Poisson</strong> counts events in a time window. The <strong>exponential</strong> measures the time between them. They describe the same stream.</li>
+<li>The <strong>multinomial</strong> extends the binomial to more than two outcomes.</li>
+<li>The <strong>normal</strong> comes from many small effects added. The <strong>lognormal</strong> comes from many small effects multiplied, and fits invoice sizes.</li>
+<li><strong>Fitting</strong> finds the parameters from data. For the Poisson it is the mean count. For the lognormal it is the mean and standard deviation of <span class="math inline">\(\ln x\)</span>.</li>
+<li>A <strong>QQ plot</strong> checks a fit: points on the diagonal mean a good fit.</li>
+</ul>
+</section>
+<section id="try-it-yourself" class="level2" data-number="29.9">
+<h2 data-number="29.9" class="anchored" data-anchor-id="try-it-yourself"><span class="header-section-number">29.9</span> Try it yourself</h2>
+<ol type="1">
+<li>Riverbend changes its payment terms to 45 days. Recompute <span class="math inline">\(p\)</span> for “late” from the ledger. What is the new chance of 15 or more late invoices out of 20?</li>
+<li>The billing team adds a second check and the error rate falls from 4% to 1%. Redraw <a href="#fig-geom-nbinom" class="quarto-xref">Figure&nbsp;<span>29.4</span></a>. What happens to the mean number of invoices until the third error?</li>
+<li>Count the online orders between 7 pm and 7:30 pm only. Which <span class="math inline">\(\lambda\)</span> do you expect? Check it with the <code>clock</code> array.</li>
+<li>Make a QQ plot of the Portland noise factor against a normal. Do the points follow the line?</li>
+</ol>
+</section>
+<section id="words-to-remember" class="level2" data-number="29.10">
+<h2 data-number="29.10" class="anchored" data-anchor-id="words-to-remember"><span class="header-section-number">29.10</span> Words to remember</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 40%">
+<col style="width: 60%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Word</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Random variable</td>
+<td>A number whose value we do not know in advance</td>
+</tr>
+<tr class="even">
+<td>Probability distribution</td>
+<td>Which values a random variable can take, and how likely each is</td>
+</tr>
+<tr class="odd">
+<td>Parameter</td>
+<td>A setting that picks one member of a distribution family, like <span class="math inline">\(p\)</span> or <span class="math inline">\(\lambda\)</span></td>
+</tr>
+<tr class="even">
+<td>Discrete</td>
+<td>Takes whole-number values, like counts</td>
+</tr>
+<tr class="odd">
+<td>Continuous</td>
+<td>Takes any value on a scale, like time or money</td>
+</tr>
+<tr class="even">
+<td>PMF</td>
+<td>Probability mass function: the chance of each exact value</td>
+</tr>
+<tr class="odd">
+<td>PDF</td>
+<td>Probability density function: area under it gives a probability</td>
+</tr>
+<tr class="even">
+<td>Bernoulli</td>
+<td>One yes/no event with chance <span class="math inline">\(p\)</span></td>
+</tr>
+<tr class="odd">
+<td>Binomial</td>
+<td>Number of yes in <span class="math inline">\(n\)</span> independent tries</td>
+</tr>
+<tr class="even">
+<td>Geometric</td>
+<td>Number of tries until the first yes</td>
+</tr>
+<tr class="odd">
+<td>Negative binomial</td>
+<td>Number of tries until the <span class="math inline">\(r\)</span>-th yes</td>
+</tr>
+<tr class="even">
+<td>Poisson</td>
+<td>Number of events in a fixed time window</td>
+</tr>
+<tr class="odd">
+<td>Multinomial</td>
+<td>Counts over more than two outcomes in <span class="math inline">\(n\)</span> tries</td>
+</tr>
+<tr class="even">
+<td>Normal</td>
+<td>The symmetric bell curve</td>
+</tr>
+<tr class="odd">
+<td>Lognormal</td>
+<td>Positive and right-skewed; its logarithm is normal</td>
+</tr>
+<tr class="even">
+<td>Exponential</td>
+<td>Waiting time until the next event</td>
+</tr>
+<tr class="odd">
+<td>Memoryless</td>
+<td>The time you have already waited does not change the future wait</td>
+</tr>
+<tr class="even">
+<td>Credit note</td>
+<td>A document that cancels all or part of an invoice</td>
+</tr>
+<tr class="odd">
+<td>Fitting</td>
+<td>Finding a distribution’s parameters from data</td>
+</tr>
+<tr class="even">
+<td>Maximum likelihood</td>
+<td>Picking the parameters that make the observed data most likely</td>
+</tr>
+<tr class="odd">
+<td>QQ plot</td>
+<td>A chart of actual against expected quantiles; a straight line means a good fit</td>
+</tr>
+</tbody>
+</table>
+
+
+</section>
+
+</main> <!-- /main -->
+<script type="ojs-module-contents">
+eyJjb250ZW50cyI6W3sibWV0aG9kTmFtZSI6ImludGVycHJldCIsImNlbGxOYW1lIjoib2pzLWNlbGwtMSIsImlubGluZSI6ZmFsc2UsInNvdXJjZSI6ImV2ZW5pbmdSb3dzID0gdHJhbnNwb3NlKGV2ZW5pbmdfc2hhcmUpXG52aWV3b2YgbGFtID0gSW5wdXRzLnJhbmdlKFswLjUsIDEwXSwge3ZhbHVlOiAyLCBzdGVwOiAwLjEsIGxhYmVsOiBcImxhbWJkYSAob3JkZXJzIHBlciBob3VyKVwifSlcbiJ9LHsibWV0aG9kTmFtZSI6ImludGVycHJldCIsImNlbGxOYW1lIjoib2pzLWNlbGwtMiIsImlubGluZSI6ZmFsc2UsInNvdXJjZSI6InBvaXNzb25Sb3dzID0ge1xuICBjb25zdCByb3dzID0gW11cbiAgbGV0IHAgPSBNYXRoLmV4cCgtbGFtKVxuICBmb3IgKGxldCBrID0gMDsgayA8PSAxMzsgaysrKSB7XG4gICAgaWYgKGsgPiAwKSBwID0gcCAqIGxhbSAvIGtcbiAgICByb3dzLnB1c2goe2s6IGssIHByb2I6IHB9KVxuICB9XG4gIHJldHVybiByb3dzXG59XG4ifSx7Im1ldGhvZE5hbWUiOiJpbnRlcnByZXQiLCJjZWxsTmFtZSI6Im9qcy1jZWxsLTMiLCJpbmxpbmUiOmZhbHNlLCJzb3VyY2UiOiJQbG90LnBsb3Qoe1xuICBoZWlnaHQ6IDMwMCxcbiAgeDoge2xhYmVsOiBcIk9yZGVycyBpbiB0aGUgaG91clwiLCBkb21haW46IFstMC41LCAxMy41XX0sXG4gIHk6IHtsYWJlbDogXCJQcm9iYWJpbGl0eVwiLCBncmlkOiB0cnVlLCBkb21haW46IFswLCAwLjRdfSxcbiAgbWFya3M6IFtcbiAgICBQbG90LnJlY3RZKGV2ZW5pbmdSb3dzLCB7eDE6IFwieDFcIiwgeDI6IFwieDJcIiwgeTogXCJzaGFyZVwiLCBmaWxsOiBcIiNjOGEyN2NcIn0pLFxuICAgIFBsb3QubGluZShwb2lzc29uUm93cywge3g6IFwia1wiLCB5OiBcInByb2JcIiwgc3Ryb2tlOiBcIiM2ZjRlMzdcIn0pLFxuICAgIFBsb3QuZG90KHBvaXNzb25Sb3dzLCB7eDogXCJrXCIsIHk6IFwicHJvYlwiLCBmaWxsOiBcIiM2ZjRlMzdcIiwgdGlwOiB0cnVlfSlcbiAgXVxufSlcbiJ9LHsibWV0aG9kTmFtZSI6ImludGVycHJldFF1aWV0Iiwic291cmNlIjoic2hpbnlJbnB1dCgnbGFtJykifV19
+</script>
+<script type="module">
+if (window.location.protocol === "file:") { alert("The OJS runtime does not work with file:// URLs. Please use a web server to view this document."); }
+window._ojs.paths.runtimeToDoc = "../../part4";
+window._ojs.paths.runtimeToRoot = "../..";
+window._ojs.paths.docToRoot = "..";
+window._ojs.selfContained = false;
+window._ojs.runtime.interpretFromScriptTags();
+</script>
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const onCopySuccess = function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  }
+  const getTextToCopy = function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+    text: getTextToCopy
+  });
+  clipboard.on('success', onCopySuccess);
+  if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+    const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+      text: getTextToCopy,
+      container: window.document.getElementById('quarto-embedded-source-code-modal')
+    });
+    clipboardModal.on('success', onCopySuccess);
+  }
+    var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+    var mailtoRegex = new RegExp(/^mailto:/);
+      var filterRegex = new RegExp("https:\/\/amitxshukla\.github\.io\/GeneralLedger\/");
+    var isInternal = (href) => {
+        return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+    }
+    // Inspect non-navigation links and adorn them if external
+ 	var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+    for (var i=0; i<links.length; i++) {
+      const link = links[i];
+      if (!isInternal(link.href)) {
+        // undo the damage that might have been done by quarto-nav.js in the case of
+        // links that we want to consider external
+        if (link.dataset.originalHref !== undefined) {
+          link.href = link.dataset.originalHref;
+        }
+      }
+    }
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      if (note) {
+        return note.innerHTML;
+      } else {
+        return "";
+      }
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../part4/ch28-moments-entropy-quantiles.html" class="pagination-link" aria-label="Moments, skewness, kurtosis, entropy and quantiles">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">28</span>&nbsp; <span class="chapter-title">Moments, skewness, kurtosis, entropy and quantiles</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../part4/ch30-central-limit-theorem.html" class="pagination-link" aria-label="The central limit theorem">
+        <span class="nav-page-text"><span class="chapter-number">30</span>&nbsp; <span class="chapter-title">The central limit theorem</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

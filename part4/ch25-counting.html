@@ -1,0 +1,1653 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.6.40">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>25&nbsp; Counting: permutations and combinations – General Ledger from Scratch</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../part4/ch26-pmf-pdf-cdf.html" rel="next">
+<link href="../part4/ch24-conditional-probability-bayes.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-7542c3b3bfb46e5d3b7604853742ac02.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-96b2c36e5d297639c4f7a73bccf00ef7.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<script src="../site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="../site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="../site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN") {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="nav-sidebar floating">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part4/ch21-what-is-ml.html">Part 4: Math foundations for ML4GL</a></li><li class="breadcrumb-item"><a href="../part4/ch25-counting.html"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Counting: permutations and combinations</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">General Ledger from Scratch</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/AmitXShukla/GeneralLedger" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 1: Accounting and ERP basics</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch01-what-is-erp.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">What an ERP is, and why the ledger sits at its core</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch02-reading-finances.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Reading a company’s finances</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch03-setting-up-python.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Setting up Python</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch04-double-entry.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Double-entry bookkeeping in plain Python</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch05-chart-of-accounts.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">The chart of accounts and ledger dimensions</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch06-gl-processes.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">GL processes: journals, templates, uploads and allocations</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch07-gl-data-model.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">The GL data model</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch08-journal-entries.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Journal entries and the rule that debits equal credits</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch09-sqlite.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Storing the ledger in SQLite</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch10-periods-closing.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Periods, trial balance and closing</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 2: Building the ledger</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch11-subledgers.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Sub-ledgers and source documents</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch12-postgres.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Moving the ledger from SQLite to Postgres with SQLAlchemy</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch13-loading-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Loading data: CSV, Excel, web pages and ERP extracts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch14-elt-etl.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">ELT vs ETL</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch15-synthetic-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">Generating a synthetic company’s data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch16-financial-statements.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">Financial statements</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch17-currencies-business-units.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">Multiple currencies and business units</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 3: Analytics and visualization</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch18-self-service-analytics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">Self-service analytics</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch19-interactive-dashboards.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Interactive dashboards</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch20-operational-dashboards.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Operational dashboards</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 4: Math foundations for ML4GL</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch21-what-is-ml.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">What machine learning is</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch22-finance-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">Finance data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch23-probability-basics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">Probability: sample space, axioms and consequences</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch24-conditional-probability-bayes.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">Joint, marginal and conditional probability, and Bayes’ theorem</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch25-counting.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Counting: permutations and combinations</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch26-pmf-pdf-cdf.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Probability distribution functions: PMF, PDF and CDF</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch27-descriptive-statistics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Descriptive statistics</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch28-moments-entropy-quantiles.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">28</span>&nbsp; <span class="chapter-title">Moments, skewness, kurtosis, entropy and quantiles</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch29-distributions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">29</span>&nbsp; <span class="chapter-title">Discrete and continuous distributions</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch30-central-limit-theorem.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">30</span>&nbsp; <span class="chapter-title">The central limit theorem</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch31-hypothesis-tests.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">31</span>&nbsp; <span class="chapter-title">Hypothesis tests and p-values on ledger data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch32-streaming-statistics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">32</span>&nbsp; <span class="chapter-title">Real-time ledger analytics with streaming statistics</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch33-derivatives-autodiff.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">33</span>&nbsp; <span class="chapter-title">Derivatives, gradients, Jacobians, Hessians and automatic differentiation</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch34-taylor-fourier.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">34</span>&nbsp; <span class="chapter-title">Taylor series and Fourier transforms</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch35-optimization.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">35</span>&nbsp; <span class="chapter-title">Optimization: loss functions, gradient descent and linear regression</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 5: ML for GL</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch36-time-series.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">36</span>&nbsp; <span class="chapter-title">Time series: forecasting balances, statements and spend</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch37-anomaly-detection.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">37</span>&nbsp; <span class="chapter-title">Anomaly detection in journal entries</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch38-neural-networks.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">38</span>&nbsp; <span class="chapter-title">Neural networks</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch39-deep-learning-gl.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">39</span>&nbsp; <span class="chapter-title">Training and predicting with deep learning on GL data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch40-nlp-for-gl.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">40</span>&nbsp; <span class="chapter-title">NLP for GL</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch41-transformers-llms.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">41</span>&nbsp; <span class="chapter-title">Transformers and LLMs for finance text</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch42-graph-analytics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">42</span>&nbsp; <span class="chapter-title">Graph analytics in Neo4j</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true">
+ <span class="menu-text">Appendices</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-6" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../appendix-julia.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">A</span>&nbsp; <span class="chapter-title">The same ledger in Julia</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#just-pick-a-few-invoices" id="toc-just-pick-a-few-invoices" class="nav-link active" data-scroll-target="#just-pick-a-few-invoices"><span class="header-section-number">25.1</span> “Just pick a few invoices”</a></li>
+  <li><a href="#the-rule-of-product" id="toc-the-rule-of-product" class="nav-link" data-scroll-target="#the-rule-of-product"><span class="header-section-number">25.2</span> The rule of product</a></li>
+  <li><a href="#factorial-lining-things-up" id="toc-factorial-lining-things-up" class="nav-link" data-scroll-target="#factorial-lining-things-up"><span class="header-section-number">25.3</span> Factorial: lining things up</a></li>
+  <li><a href="#four-ways-to-choose" id="toc-four-ways-to-choose" class="nav-link" data-scroll-target="#four-ways-to-choose"><span class="header-section-number">25.4</span> Four ways to choose</a></li>
+  <li><a href="#permutations-without-repetition" id="toc-permutations-without-repetition" class="nav-link" data-scroll-target="#permutations-without-repetition"><span class="header-section-number">25.5</span> Permutations without repetition</a></li>
+  <li><a href="#permutations-with-repetition" id="toc-permutations-with-repetition" class="nav-link" data-scroll-target="#permutations-with-repetition"><span class="header-section-number">25.6</span> Permutations with repetition</a></li>
+  <li><a href="#combinations-without-repetition" id="toc-combinations-without-repetition" class="nav-link" data-scroll-target="#combinations-without-repetition"><span class="header-section-number">25.7</span> Combinations without repetition</a></li>
+  <li><a href="#combinations-with-repetition" id="toc-combinations-with-repetition" class="nav-link" data-scroll-target="#combinations-with-repetition"><span class="header-section-number">25.8</span> Combinations with repetition</a></li>
+  <li><a href="#how-fast-counts-grow" id="toc-how-fast-counts-grow" class="nav-link" data-scroll-target="#how-fast-counts-grow"><span class="header-section-number">25.9</span> How fast counts grow</a></li>
+  <li><a href="#counting-meets-probability-will-the-audit-sample-catch-a-bad-invoice" id="toc-counting-meets-probability-will-the-audit-sample-catch-a-bad-invoice" class="nav-link" data-scroll-target="#counting-meets-probability-will-the-audit-sample-catch-a-bad-invoice"><span class="header-section-number">25.10</span> Counting meets probability: will the audit sample catch a bad invoice?</a></li>
+  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary"><span class="header-section-number">25.11</span> Summary</a></li>
+  <li><a href="#try-it-yourself" id="toc-try-it-yourself" class="nav-link" data-scroll-target="#try-it-yourself"><span class="header-section-number">25.12</span> Try it yourself</a></li>
+  <li><a href="#words-to-remember" id="toc-words-to-remember" class="nav-link" data-scroll-target="#words-to-remember"><span class="header-section-number">25.13</span> Words to remember</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part4/ch21-what-is-ml.html">Part 4: Math foundations for ML4GL</a></li><li class="breadcrumb-item"><a href="../part4/ch25-counting.html"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Counting: permutations and combinations</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span id="sec-ch25" class="quarto-section-identifier"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Counting: permutations and combinations</span></span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p><strong>In this chapter</strong></p>
+<ul>
+<li>Why counting is the hidden step behind many probabilities.</li>
+<li>The rule of product, and the factorial <span class="math inline">\(n!\)</span>.</li>
+<li>Permutations (order matters) and combinations (order does not), each with and without repetition.</li>
+<li>How to list small cases with <code>itertools</code> and count big ones with <code>math.comb</code> and <code>math.perm</code>.</li>
+<li>How to answer a real audit question: if 8 of 200 invoices are bad, will a sample of 5 find one?</li>
+</ul>
+<section id="just-pick-a-few-invoices" class="level2" data-number="25.1">
+<h2 data-number="25.1" class="anchored" data-anchor-id="just-pick-a-few-invoices"><span class="header-section-number">25.1</span> “Just pick a few invoices”</h2>
+<p>Every year, Riverbend’s outside auditor visits for a week. On the first morning, she asks for the list of supplier invoices for the year, then picks a small <strong>audit sample</strong>. An audit sample is a small group of records that the auditor checks in detail: Is there a purchase order? Was the price right? Did the goods arrive? She cannot check every invoice, so she checks a few and draws conclusions about all of them.</p>
+<p>Two questions always come up in the closing meeting. The controller asks, “How many different samples could you have picked?” The answer tells us whether anyone could guess the sample in advance and clean up just those invoices. And the auditor asks herself, “If some invoices really are wrong, how likely is my sample to catch at least one?” The answer tells her whether the sample is big enough.</p>
+<p>Both questions are <strong>counting</strong> questions. In <a href="ch23-probability-basics.html" class="quarto-xref"><span>Chapter 23</span></a> we learned that, when all outcomes are equally likely, probability is favourable outcomes divided by all outcomes, <span class="math inline">\(\frac{f}{T}\)</span>. That is easy when there are 4 or 8 outcomes and we can list them. With 50 invoices, there are thousands of possible samples. We need formulas that count without listing. That is what this chapter is about.</p>
+</section>
+<section id="the-rule-of-product" class="level2" data-number="25.2">
+<h2 data-number="25.2" class="anchored" data-anchor-id="the-rule-of-product"><span class="header-section-number">25.2</span> The rule of product</h2>
+<p>Everything in this chapter grows from one simple rule. If a task has two steps, and the first step can be done in <span class="math inline">\(a\)</span> ways and the second in <span class="math inline">\(b\)</span> ways, then the whole task can be done in <span class="math inline">\(a \times b\)</span> ways. This is the <strong>rule of product</strong>.</p>
+<p><span class="math display">\[
+\text{ways} = a_1 \times a_2 \times \cdots \times a_k
+\]</span></p>
+<ul>
+<li><span class="math inline">\(k\)</span> is the number of steps.</li>
+<li><span class="math inline">\(a_1, a_2, \dots, a_k\)</span> are the number of choices at each step.</li>
+<li>The dots <span class="math inline">\(\cdots\)</span> mean “and so on, for every step”.</li>
+</ul>
+<p>We already used this rule in <a href="ch23-probability-basics.html" class="quarto-xref"><span>Chapter 23</span></a>: 3 invoices, each on time or late, gives <span class="math inline">\(2 \times 2 \times 2 = 8\)</span> outcomes.</p>
+<p>Here is an ERP example. In <a href="../part1/ch05-chart-of-accounts.html" class="quarto-xref"><span>Chapter 5</span></a> we gave each journal line <strong>chartfields</strong>: account, department and location. A chartfield is one field of the accounting code that says where an amount belongs. How many different chartfield combinations could a line have in Riverbend’s ledger? There are 25 accounts, 5 departments plus “blank”, and 4 locations plus “blank”.</p>
+<div id="3deaa57e" class="cell" data-execution_count="1">
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> itertools <span class="im">import</span> product</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_gl <span class="im">import</span> default_chart_of_accounts</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>accounts <span class="op">=</span> <span class="bu">list</span>(default_chart_of_accounts())          <span class="co"># 25 account numbers</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>departments <span class="op">=</span> [<span class="st">"D100"</span>, <span class="st">"D200"</span>, <span class="st">"D300"</span>, <span class="st">"D400"</span>, <span class="st">"D900"</span>, <span class="st">""</span>]</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>locations <span class="op">=</span> [<span class="st">"SEA"</span>, <span class="st">"PDX"</span>, <span class="st">"DEN"</span>, <span class="st">"AUS"</span>, <span class="st">""</span>]</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>ways_formula <span class="op">=</span> <span class="bu">len</span>(accounts) <span class="op">*</span> <span class="bu">len</span>(departments) <span class="op">*</span> <span class="bu">len</span>(locations)</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>ways_listed <span class="op">=</span> <span class="bu">sum</span>(<span class="dv">1</span> <span class="cf">for</span> _ <span class="kw">in</span> product(accounts, departments, locations))</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Rule of product: </span><span class="sc">{</span><span class="bu">len</span>(accounts)<span class="sc">}</span><span class="ss"> x </span><span class="sc">{</span><span class="bu">len</span>(departments)<span class="sc">}</span><span class="ss"> x </span><span class="sc">{</span><span class="bu">len</span>(locations)<span class="sc">}</span><span class="ss"> = </span><span class="sc">{</span>ways_formula<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Counted with itertools.product: </span><span class="sc">{</span>ways_listed<span class="sc">}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Rule of product: 25 x 6 x 5 = 750
+Counted with itertools.product: 750</code></pre>
+</div>
+</div>
+<p>750 possible combinations. A real company with 2,000 accounts, 300 departments, 50 locations and 400 projects has <span class="math inline">\(2{,}000 \times 300 \times
+50 \times 400 = 12\)</span> billion. That is why large ERPs use <strong>combination edit rules</strong>: rules that allow only the combinations that make sense, such as “rent can only go to a cafe or the roastery”.</p>
+</section>
+<section id="factorial-lining-things-up" class="level2" data-number="25.3">
+<h2 data-number="25.3" class="anchored" data-anchor-id="factorial-lining-things-up"><span class="header-section-number">25.3</span> Factorial: lining things up</h2>
+<p>How many ways can we put <span class="math inline">\(n\)</span> different things in a row? The first place has <span class="math inline">\(n\)</span> choices. The second place has <span class="math inline">\(n - 1\)</span> choices (one is already used). The third has <span class="math inline">\(n - 2\)</span>, and so on, down to 1. By the rule of product, the total is the <strong>factorial</strong> of <span class="math inline">\(n\)</span>:</p>
+<p><span class="math display">\[
+n! = n \times (n-1) \times (n-2) \times \cdots \times 2 \times 1
+\]</span></p>
+<ul>
+<li><span class="math inline">\(n\)</span> is the number of things.</li>
+<li><span class="math inline">\(n!\)</span> is read “n factorial”.</li>
+<li>By agreement, <span class="math inline">\(0! = 1\)</span> (there is exactly one way to arrange nothing).</li>
+</ul>
+<p>At Riverbend, a large purchase order needs four approvals: the buyer’s manager, the roastery manager, the controller and the CFO. If the system let them approve in any order, how many orders are there?</p>
+<div id="9f9e25ca" class="cell" data-execution_count="2">
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> math</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> factorial(n):</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""n! with a plain loop."""</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    result <span class="op">=</span> <span class="dv">1</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">2</span>, n <span class="op">+</span> <span class="dv">1</span>):</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>        result <span class="op">*=</span> i</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> result</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Plain Python 4! ="</span>, factorial(<span class="dv">4</span>))</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"math.factorial(4) ="</span>, math.factorial(<span class="dv">4</span>))</span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Agree for n = 0..20?"</span>, <span class="bu">all</span>(factorial(n) <span class="op">==</span> math.factorial(n) <span class="cf">for</span> n <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">21</span>)))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Plain Python 4! = 24
+math.factorial(4) = 24
+Agree for n = 0..20? True</code></pre>
+</div>
+</div>
+<p>24 orders. Most companies do <em>not</em> allow any order. They fix one path (manager first, CFO last), so the CFO never signs something the manager has not checked. That is one order out of 24.</p>
+<p>Factorials grow very fast. <span class="math inline">\(10! = 3{,}628{,}800\)</span> and <span class="math inline">\(20!\)</span> is more than two billion billion. Keep that in mind, we come back to it at the end.</p>
+</section>
+<section id="four-ways-to-choose" class="level2" data-number="25.4">
+<h2 data-number="25.4" class="anchored" data-anchor-id="four-ways-to-choose"><span class="header-section-number">25.4</span> Four ways to choose</h2>
+<p>When we pick <span class="math inline">\(k\)</span> items from <span class="math inline">\(n\)</span>, two questions decide the formula:</p>
+<ol type="1">
+<li><strong>Does order matter?</strong> Is “Alice then Bob” different from “Bob then Alice”? If yes, we count <strong>permutations</strong>. If no, we count <strong>combinations</strong>.</li>
+<li><strong>Can an item be picked again?</strong> If yes, it is <strong>with repetition</strong> (also called “with replacement”). If no, it is <strong>without repetition</strong>.</li>
+</ol>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div id="fig-counting-decision" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-counting-decision-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div>
+<pre class="mermaid mermaid-js" data-label="fig-counting-decision">%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart TD
+    Q1{"Does the order&lt;br/&gt;of the k picks matter?"}
+    Q1 --&gt;|"Yes: permutation"| Q2{"Can an item&lt;br/&gt;be picked again?"}
+    Q1 --&gt;|"No: combination"| Q3{"Can an item&lt;br/&gt;be picked again?"}
+    Q2 --&gt;|"No"| P1["n! / (n-k)!&lt;br/&gt;approval chains"]
+    Q2 --&gt;|"Yes"| P2["n to the power k&lt;br/&gt;4-digit PINs"]
+    Q3 --&gt;|"No"| C1["n! / (k! (n-k)!)&lt;br/&gt;audit samples"]
+    Q3 --&gt;|"Yes"| C2["(n+k-1)! / (k! (n-1)!)&lt;br/&gt;sample boxes"]
+</pre>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-counting-decision-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;25.1: Which counting formula to use. Ask whether order matters, then whether an item can be picked more than once. n is the number of items to choose from, k is the number we pick.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>My old Julia book used three stocks to show all four cases. We use Riverbend’s three coffee blends: <strong>Morning</strong> (M), <strong>Harbor</strong> (H) and <strong>Origin</strong> (O). We pick 2 of them, four different ways.</p>
+<div id="04328f39" class="cell" data-execution_count="3">
+<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> itertools <span class="im">import</span> permutations, combinations, combinations_with_replacement</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>blends <span class="op">=</span> [<span class="st">"M"</span>, <span class="st">"H"</span>, <span class="st">"O"</span>]</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>cases <span class="op">=</span> {</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Permutations, no repetition"</span>: <span class="bu">list</span>(permutations(blends, <span class="dv">2</span>)),</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Permutations, with repetition"</span>: <span class="bu">list</span>(product(blends, repeat<span class="op">=</span><span class="dv">2</span>)),</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Combinations, no repetition"</span>: <span class="bu">list</span>(combinations(blends, <span class="dv">2</span>)),</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Combinations, with repetition"</span>: <span class="bu">list</span>(combinations_with_replacement(blends, <span class="dv">2</span>)),</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> name, picks <span class="kw">in</span> cases.items():</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>name<span class="sc">:&lt;31}</span><span class="ss"> </span><span class="sc">{</span><span class="bu">len</span>(picks)<span class="sc">}</span><span class="ss">: </span><span class="sc">{</span><span class="st">' '</span><span class="sc">.</span>join(<span class="st">''</span>.join(p) <span class="cf">for</span> p <span class="kw">in</span> picks)<span class="sc">}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Permutations, no repetition     6: MH MO HM HO OM OH
+Permutations, with repetition   9: MM MH MO HM HH HO OM OH OO
+Combinations, no repetition     3: MH MO HO
+Combinations, with repetition   6: MM MH MO HH HO OO</code></pre>
+</div>
+</div>
+<p>Look at the four lists. <code>MH</code> and <code>HM</code> are two different permutations but the same combination. <code>MM</code> only appears when repetition is allowed. Now we look at each case with a real business question, and learn the formula that counts it without listing.</p>
+</section>
+<section id="permutations-without-repetition" class="level2" data-number="25.5">
+<h2 data-number="25.5" class="anchored" data-anchor-id="permutations-without-repetition"><span class="header-section-number">25.5</span> Permutations without repetition</h2>
+<p>Order matters, and each item is used at most once. Riverbend has 6 managers who can approve purchases. A new rule says that every large order needs a chain of 3 <em>different</em> approvers: first, second and final. How many possible chains are there?</p>
+<p>The first place has 6 choices, the second 5, the third 4. So <span class="math inline">\(6 \times 5
+\times 4 = 120\)</span>. In general we stop after <span class="math inline">\(k\)</span> steps, which is the same as <span class="math inline">\(n!\)</span> divided by the <span class="math inline">\((n-k)!\)</span> part we did not use:</p>
+<p><span class="math display">\[
+P(n, k) = \frac{n!}{(n-k)!}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(P(n, k)\)</span> is the number of permutations of <span class="math inline">\(k\)</span> items from <span class="math inline">\(n\)</span>. Do not mix it up with a probability <span class="math inline">\(P(A)\)</span>; the two use the same letter.</li>
+<li><span class="math inline">\(n\)</span> is the number of items to choose from (6 managers).</li>
+<li><span class="math inline">\(k\)</span> is the number we pick, in order (3 approval steps).</li>
+</ul>
+<div id="4cf432bf" class="cell" data-execution_count="4">
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> perm(n, k):</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Ordered picks of k from n, no repetition: n * (n-1) * ... * (n-k+1)."""</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    result <span class="op">=</span> <span class="dv">1</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(n, n <span class="op">-</span> k, <span class="op">-</span><span class="dv">1</span>):</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>        result <span class="op">*=</span> i</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> result</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Plain Python P(6, 3) ="</span>, perm(<span class="dv">6</span>, <span class="dv">3</span>))</span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Factorial formula   ="</span>, math.factorial(<span class="dv">6</span>) <span class="op">//</span> math.factorial(<span class="dv">6</span> <span class="op">-</span> <span class="dv">3</span>))</span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"math.perm(6, 3)     ="</span>, math.perm(<span class="dv">6</span>, <span class="dv">3</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Plain Python P(6, 3) = 120
+Factorial formula   = 120
+math.perm(6, 3)     = 120</code></pre>
+</div>
+</div>
+<p><code>itertools.permutations</code> lists them. Here are the first five chains, with Faker giving our 6 managers names.</p>
+<div id="68e35cd3" class="cell" data-execution_count="5">
+<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> faker <span class="im">import</span> Faker</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>Faker.seed(<span class="dv">25</span>)</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>fake <span class="op">=</span> Faker(<span class="st">"en_US"</span>)</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>managers <span class="op">=</span> [fake.first_name() <span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">6</span>)]</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>chains <span class="op">=</span> <span class="bu">list</span>(permutations(managers, <span class="dv">3</span>))</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span><span class="bu">len</span>(chains)<span class="sc">}</span><span class="ss"> approval chains, for example:"</span>)</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> chain <span class="kw">in</span> chains[:<span class="dv">5</span>]:</span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="st">"  "</span> <span class="op">+</span> <span class="st">" -&gt; "</span>.join(chain))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>120 approval chains, for example:
+  Nicholas -&gt; Sara -&gt; Megan
+  Nicholas -&gt; Sara -&gt; Jason
+  Nicholas -&gt; Sara -&gt; Monica
+  Nicholas -&gt; Sara -&gt; Dana
+  Nicholas -&gt; Megan -&gt; Sara</code></pre>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="This is sample data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This is sample data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>The manager names come from Faker with a fixed seed (25). They are not real people. They stand in for the list of approvers that a real ERP keeps in its approval or workflow setup, which usually has a few managers per department.</p>
+</div>
+</div>
+</section>
+<section id="permutations-with-repetition" class="level2" data-number="25.6">
+<h2 data-number="25.6" class="anchored" data-anchor-id="permutations-with-repetition"><span class="header-section-number">25.6</span> Permutations with repetition</h2>
+<p>Order matters, and an item can be used again. The classic example is a code. Riverbend’s payment system asks for a 4-digit <strong>approval PIN</strong> before a payment run is released. Each of the 4 places can be any of 10 digits, and digits can repeat (<code>0007</code> is allowed).</p>
+<p><span class="math display">\[
+n^k
+\]</span></p>
+<ul>
+<li><span class="math inline">\(n\)</span> is the number of choices for each place (10 digits).</li>
+<li><span class="math inline">\(k\)</span> is the number of places (4).</li>
+<li><span class="math inline">\(n^k\)</span> means <span class="math inline">\(n\)</span> multiplied by itself <span class="math inline">\(k\)</span> times.</li>
+</ul>
+<div id="a58e11c3" class="cell" data-execution_count="6">
+<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> power(n, k):</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>    result <span class="op">=</span> <span class="dv">1</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(k):</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>        result <span class="op">*=</span> n</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> result</span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>digits <span class="op">=</span> <span class="st">"0123456789"</span></span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Plain Python 10^4 ="</span>, power(<span class="dv">10</span>, <span class="dv">4</span>))</span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Python ** operator ="</span>, <span class="dv">10</span> <span class="op">**</span> <span class="dv">4</span>)</span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Listed with product ="</span>, <span class="bu">sum</span>(<span class="dv">1</span> <span class="cf">for</span> _ <span class="kw">in</span> product(digits, repeat<span class="op">=</span><span class="dv">4</span>)))</span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"First five PINs:"</span>, [<span class="st">""</span>.join(p) <span class="cf">for</span> p <span class="kw">in</span> <span class="bu">list</span>(product(digits, repeat<span class="op">=</span><span class="dv">4</span>))[:<span class="dv">5</span>]])</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Plain Python 10^4 = 10000
+Python ** operator = 10000
+Listed with product = 10000
+First five PINs: ['0000', '0001', '0002', '0003', '0004']</code></pre>
+</div>
+</div>
+<p>10,000 PINs. If someone tries random PINs, the chance of guessing right in one try is <span class="math inline">\(\frac{1}{10{,}000}\)</span>. That is why systems lock after 3 wrong tries, and why a 6-character code with letters and digits (<span class="math inline">\(36^6\)</span>, more than 2 billion) is much safer.</p>
+</section>
+<section id="combinations-without-repetition" class="level2" data-number="25.7">
+<h2 data-number="25.7" class="anchored" data-anchor-id="combinations-without-repetition"><span class="header-section-number">25.7</span> Combinations without repetition</h2>
+<p>Order does not matter, and each item is picked once. This is the auditor’s question. She picks 3 invoices out of 50. Picking <code>INV-1001, INV-1007, INV-1032</code> is the same sample as <code>INV-1032, INV-1001, INV-1007</code>.</p>
+<p>Start with the ordered count, <span class="math inline">\(P(50, 3)\)</span>. Each sample of 3 invoices shows up there <span class="math inline">\(3! = 6\)</span> times, once for each order. So we divide by <span class="math inline">\(k!\)</span>:</p>
+<p><span class="math display">\[
+\binom{n}{k} = C(n, k) = \frac{n!}{k!\,(n-k)!}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(\binom{n}{k}\)</span> is read “n choose k”. It is the number of combinations.</li>
+<li><span class="math inline">\(n\)</span> is the number of items (50 invoices).</li>
+<li><span class="math inline">\(k\)</span> is the sample size (3 invoices).</li>
+<li><span class="math inline">\(k!\)</span> removes the different orders of the same sample.</li>
+</ul>
+<div id="d53986f6" class="cell" data-execution_count="7">
+<div class="sourceCode cell-code" id="cb13"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> comb(n, k):</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Unordered picks of k from n: ordered picks divided by k!."""</span></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> perm(n, k) <span class="op">//</span> factorial(k)</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Plain Python C(50, 3) ="</span>, comb(<span class="dv">50</span>, <span class="dv">3</span>))</span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"math.comb(50, 3)      ="</span>, math.comb(<span class="dv">50</span>, <span class="dv">3</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Plain Python C(50, 3) = 19600
+math.comb(50, 3)      = 19600</code></pre>
+</div>
+</div>
+<p>19,600 different samples. Nobody can guess which 3 the auditor will pick, so nobody can tidy up just those invoices in advance. That is the whole point of a <strong>random sample</strong>.</p>
+<p>Here is a small case we can list fully: the controller makes a surprise cash count in 2 of the 4 cafes. Which pairs are possible?</p>
+<div id="cea62fa7" class="cell" data-execution_count="8">
+<div class="sourceCode cell-code" id="cb15"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>cafes <span class="op">=</span> [<span class="st">"SEA"</span>, <span class="st">"PDX"</span>, <span class="st">"DEN"</span>, <span class="st">"AUS"</span>]</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>pairs <span class="op">=</span> <span class="bu">list</span>(combinations(cafes, <span class="dv">2</span>))</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"C(4, 2) = </span><span class="sc">{</span>math<span class="sc">.</span>comb(<span class="dv">4</span>, <span class="dv">2</span>)<span class="sc">}</span><span class="ss">:"</span>, pairs)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>C(4, 2) = 6: [('SEA', 'PDX'), ('SEA', 'DEN'), ('SEA', 'AUS'), ('PDX', 'DEN'), ('PDX', 'AUS'), ('DEN', 'AUS')]</code></pre>
+</div>
+</div>
+<p>Combinations also count reports. Riverbend’s analysts can group the ledger by 5 <strong>dimensions</strong> (account, department, location, period, source; see <a href="../part3/ch18-self-service-analytics.html" class="quarto-xref"><span>Chapter 18</span></a>). How many different two-way pivot tables can they build? <span class="math inline">\(\binom{5}{2} = 10\)</span>. With the old book’s 10 stocks, picking 2 gives <span class="math inline">\(\binom{10}{2} = 45\)</span> pairs.</p>
+</section>
+<section id="combinations-with-repetition" class="level2" data-number="25.8">
+<h2 data-number="25.8" class="anchored" data-anchor-id="combinations-with-repetition"><span class="header-section-number">25.8</span> Combinations with repetition</h2>
+<p>Order does not matter, and an item can be picked again. Riverbend’s wholesale team sends a <strong>sample box</strong> of 3 bags to new grocery customers. The customer picks from 4 blends and can pick the same blend more than once (three bags of Morning is fine). How many different boxes exist?</p>
+<p><span class="math display">\[
+\binom{n + k - 1}{k} = \frac{(n + k - 1)!}{k!\,(n-1)!}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(n\)</span> is the number of kinds to choose from (4 blends).</li>
+<li><span class="math inline">\(k\)</span> is the number of picks (3 bags).</li>
+</ul>
+<p>Why <span class="math inline">\(n + k - 1\)</span>? Picture the 3 bags as 3 stars, and use 3 bars to split them into 4 blend groups. <code>**|*||</code> means 2 bags of the first blend, 1 of the second, none of the others. Every box is one way to place <span class="math inline">\(k = 3\)</span> stars among <span class="math inline">\(n + k - 1 = 6\)</span> positions. So we count combinations of 3 from 6.</p>
+<div id="df76704b" class="cell" data-execution_count="9">
+<div class="sourceCode cell-code" id="cb17"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>blends4 <span class="op">=</span> [<span class="st">"Morning"</span>, <span class="st">"Harbor"</span>, <span class="st">"Origin"</span>, <span class="st">"Decaf"</span>]</span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>boxes <span class="op">=</span> <span class="bu">list</span>(combinations_with_replacement(blends4, <span class="dv">3</span>))</span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Plain Python C(4+3-1, 3) ="</span>, comb(<span class="dv">4</span> <span class="op">+</span> <span class="dv">3</span> <span class="op">-</span> <span class="dv">1</span>, <span class="dv">3</span>))</span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"math.comb(6, 3)          ="</span>, math.comb(<span class="dv">6</span>, <span class="dv">3</span>))</span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Listed with itertools    ="</span>, <span class="bu">len</span>(boxes))</span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Three examples:"</span>, boxes[<span class="dv">0</span>], boxes[<span class="dv">5</span>], boxes[<span class="op">-</span><span class="dv">1</span>])</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Plain Python C(4+3-1, 3) = 20
+math.comb(6, 3)          = 20
+Listed with itertools    = 20
+Three examples: ('Morning', 'Morning', 'Morning') ('Morning', 'Harbor', 'Origin') ('Decaf', 'Decaf', 'Decaf')</code></pre>
+</div>
+</div>
+<p>scipy has one function that covers both kinds of combinations, with a <code>repetition</code> switch. We use it as a final check of all our formulas.</p>
+<div id="9424478a" class="cell" data-execution_count="10">
+<div class="sourceCode cell-code" id="cb19"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> scipy.special <span class="im">import</span> comb <span class="im">as</span> sp_comb, perm <span class="im">as</span> sp_perm</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>checks <span class="op">=</span> {</span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">"P(6, 3)"</span>: (perm(<span class="dv">6</span>, <span class="dv">3</span>), sp_perm(<span class="dv">6</span>, <span class="dv">3</span>, exact<span class="op">=</span><span class="va">True</span>)),</span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">"10^4"</span>: (power(<span class="dv">10</span>, <span class="dv">4</span>), <span class="dv">10</span> <span class="op">**</span> <span class="dv">4</span>),</span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">"C(50, 3)"</span>: (comb(<span class="dv">50</span>, <span class="dv">3</span>), sp_comb(<span class="dv">50</span>, <span class="dv">3</span>, exact<span class="op">=</span><span class="va">True</span>)),</span>
+<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a>    <span class="st">"C(4+3-1, 3)"</span>: (comb(<span class="dv">6</span>, <span class="dv">3</span>), sp_comb(<span class="dv">4</span>, <span class="dv">3</span>, exact<span class="op">=</span><span class="va">True</span>, repetition<span class="op">=</span><span class="va">True</span>)),</span>
+<span id="cb19-8"><a href="#cb19-8" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb19-9"><a href="#cb19-9" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> name, (plain, library) <span class="kw">in</span> checks.items():</span>
+<span id="cb19-10"><a href="#cb19-10" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>name<span class="sc">:&lt;12}</span><span class="ss"> plain = </span><span class="sc">{</span>plain<span class="sc">:&gt;6,}</span><span class="ss">  library = </span><span class="sc">{</span>library<span class="sc">:&gt;6,}</span><span class="ss">  same: </span><span class="sc">{</span>plain <span class="op">==</span> library<span class="sc">}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>P(6, 3)      plain =    120  library =    120  same: True
+10^4         plain = 10,000  library = 10,000  same: True
+C(50, 3)     plain = 19,600  library = 19,600  same: True
+C(4+3-1, 3)  plain =     20  library =     20  same: True</code></pre>
+</div>
+</div>
+<p>Here is the whole chapter so far in one table, with <span class="math inline">\(n = 3\)</span> blends and <span class="math inline">\(n = 10\)</span> stocks, picking <span class="math inline">\(k = 2\)</span>. The numbers match my old book’s examples.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 8%">
+<col style="width: 23%">
+<col style="width: 19%">
+<col style="width: 13%">
+<col style="width: 16%">
+<col style="width: 17%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Case</th>
+<th>Order matters?</th>
+<th>Repetition?</th>
+<th>Formula</th>
+<th><span class="math inline">\(n=3, k=2\)</span></th>
+<th><span class="math inline">\(n=10, k=2\)</span></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Permutation</td>
+<td>Yes</td>
+<td>No</td>
+<td><span class="math inline">\(\frac{n!}{(n-k)!}\)</span></td>
+<td>6</td>
+<td>90</td>
+</tr>
+<tr class="even">
+<td>Permutation</td>
+<td>Yes</td>
+<td>Yes</td>
+<td><span class="math inline">\(n^k\)</span></td>
+<td>9</td>
+<td>100</td>
+</tr>
+<tr class="odd">
+<td>Combination</td>
+<td>No</td>
+<td>No</td>
+<td><span class="math inline">\(\binom{n}{k}\)</span></td>
+<td>3</td>
+<td>45</td>
+</tr>
+<tr class="even">
+<td>Combination</td>
+<td>No</td>
+<td>Yes</td>
+<td><span class="math inline">\(\binom{n+k-1}{k}\)</span></td>
+<td>6</td>
+<td>55</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="how-fast-counts-grow" class="level2" data-number="25.9">
+<h2 data-number="25.9" class="anchored" data-anchor-id="how-fast-counts-grow"><span class="header-section-number">25.9</span> How fast counts grow</h2>
+<p>Counting numbers grow faster than our intuition expects. The chart below fixes <span class="math inline">\(k = 4\)</span> picks and lets the number of items <span class="math inline">\(n\)</span> grow. The y-axis uses a <strong>log scale</strong>: each step up is ten times bigger than the last. On a normal scale, every line except one would be flat against the bottom.</p>
+<div id="cell-fig-count-growth" class="cell" data-execution_count="11">
+<div class="sourceCode cell-code" id="cb21"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a>ns <span class="op">=</span> np.arange(<span class="dv">4</span>, <span class="dv">51</span>)</span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a>k <span class="op">=</span> <span class="dv">4</span></span>
+<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="dv">10</span>, <span class="dv">4</span>))</span>
+<span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].plot(ns, [n <span class="op">**</span> k <span class="cf">for</span> n <span class="kw">in</span> ns], color<span class="op">=</span><span class="st">"#6f4e37"</span>, label<span class="op">=</span><span class="st">"$n^k$ (PINs)"</span>)</span>
+<span id="cb21-8"><a href="#cb21-8" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].plot(ns, [math.perm(n, k) <span class="cf">for</span> n <span class="kw">in</span> ns], color<span class="op">=</span><span class="st">"#c8a27c"</span>, label<span class="op">=</span><span class="st">"$n!/(n-k)!$ (chains)"</span>)</span>
+<span id="cb21-9"><a href="#cb21-9" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].plot(ns, [math.comb(n <span class="op">+</span> k <span class="op">-</span> <span class="dv">1</span>, k) <span class="cf">for</span> n <span class="kw">in</span> ns], color<span class="op">=</span><span class="st">"#2f6f9f"</span>, label<span class="op">=</span><span class="st">"$</span><span class="ch">\\</span><span class="st">binom{n+k-1}</span><span class="sc">{k}</span><span class="st">$ (boxes)"</span>)</span>
+<span id="cb21-10"><a href="#cb21-10" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].plot(ns, [math.comb(n, k) <span class="cf">for</span> n <span class="kw">in</span> ns], color<span class="op">=</span><span class="st">"#3b7d6e"</span>, label<span class="op">=</span><span class="st">"$</span><span class="ch">\\</span><span class="st">binom</span><span class="sc">{n}{k}</span><span class="st">$ (samples)"</span>)</span>
+<span id="cb21-11"><a href="#cb21-11" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].<span class="bu">set</span>(yscale<span class="op">=</span><span class="st">"log"</span>, xlabel<span class="op">=</span><span class="st">"Number of items n"</span>, ylabel<span class="op">=</span><span class="st">"Number of ways"</span>,</span>
+<span id="cb21-12"><a href="#cb21-12" aria-hidden="true" tabindex="-1"></a>            title<span class="op">=</span><span class="st">"Picking k = 4 from n items"</span>)</span>
+<span id="cb21-13"><a href="#cb21-13" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].legend(fontsize<span class="op">=</span><span class="dv">8</span>)</span>
+<span id="cb21-14"><a href="#cb21-14" aria-hidden="true" tabindex="-1"></a>m <span class="op">=</span> np.arange(<span class="dv">1</span>, <span class="dv">21</span>)</span>
+<span id="cb21-15"><a href="#cb21-15" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">1</span>].plot(m, [math.factorial(i) <span class="cf">for</span> i <span class="kw">in</span> m], color<span class="op">=</span><span class="st">"#b4432f"</span>, label<span class="op">=</span><span class="st">"$n!$"</span>)</span>
+<span id="cb21-16"><a href="#cb21-16" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">1</span>].plot(m, <span class="fl">2.0</span> <span class="op">**</span> m, color<span class="op">=</span><span class="st">"#6f4e37"</span>, label<span class="op">=</span><span class="st">"$2^n$"</span>)</span>
+<span id="cb21-17"><a href="#cb21-17" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">1</span>].plot(m, m <span class="op">**</span> <span class="dv">2</span>, color<span class="op">=</span><span class="st">"#3b7d6e"</span>, label<span class="op">=</span><span class="st">"$n^2$"</span>)</span>
+<span id="cb21-18"><a href="#cb21-18" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">1</span>].<span class="bu">set</span>(yscale<span class="op">=</span><span class="st">"log"</span>, xlabel<span class="op">=</span><span class="st">"n"</span>, title<span class="op">=</span><span class="st">"Factorial beats everything"</span>)</span>
+<span id="cb21-19"><a href="#cb21-19" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">1</span>].legend()</span>
+<span id="cb21-20"><a href="#cb21-20" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb21-21"><a href="#cb21-21" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-count-growth" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-count-growth-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch25-counting_files/figure-html/fig-count-growth-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-count-growth-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;25.2: How fast counts grow. Left: four ways to pick k = 4 items from n items. Right: factorial n! compared with 2^n and n^2. Both panels use a log scale; each grid line is 10 times the one below.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The right panel matters for programmers. Code that tries every order of <span class="math inline">\(n\)</span> items (every permutation) is fine for <span class="math inline">\(n = 8\)</span> (40,320 orders) and hopeless for <span class="math inline">\(n = 20\)</span>. Picture a “smart” bank reconciliation script that tries every combination of open items to find a group that matches a deposit. It works in testing with 10 items and runs all weekend in production with 40. Counting first would have shown the problem in one line: <span class="math inline">\(2^{40}\)</span> is more than a trillion groups.</p>
+<div id="94d37a1b" class="cell" data-execution_count="12">
+<div class="sourceCode cell-code" id="cb22"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> n_items <span class="kw">in</span> [<span class="dv">10</span>, <span class="dv">20</span>, <span class="dv">40</span>]:</span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>n_items<span class="sc">}</span><span class="ss"> open items: </span><span class="sc">{</span><span class="dv">2</span> <span class="op">**</span> n_items<span class="sc">:&gt;20,}</span><span class="ss"> possible groups to try"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>10 open items:                1,024 possible groups to try
+20 open items:            1,048,576 possible groups to try
+40 open items:    1,099,511,627,776 possible groups to try</code></pre>
+</div>
+</div>
+</section>
+<section id="counting-meets-probability-will-the-audit-sample-catch-a-bad-invoice" class="level2" data-number="25.10">
+<h2 data-number="25.10" class="anchored" data-anchor-id="counting-meets-probability-will-the-audit-sample-catch-a-bad-invoice"><span class="header-section-number">25.10</span> Counting meets probability: will the audit sample catch a bad invoice?</h2>
+<p>Now the auditor’s second question. Riverbend entered 200 supplier invoices last quarter. Suppose 8 of them are <strong>bad</strong>: no purchase order, wrong price, or a missing goods receipt. The auditor picks 5 invoices at random. What is the probability that her sample contains at least one bad invoice?</p>
+<p>We use the complement rule from <a href="ch23-probability-basics.html" class="quarto-xref"><span>Chapter 23</span></a>: <span class="math inline">\(P(\text{at least one bad}) =
+1 - P(\text{no bad})\)</span>. And <span class="math inline">\(P(\text{no bad})\)</span> is just counting:</p>
+<ul>
+<li>All possible samples: choose 5 from 200, <span class="math inline">\(\binom{200}{5}\)</span>.</li>
+<li>Samples with no bad invoice: choose all 5 from the 192 good ones, <span class="math inline">\(\binom{192}{5}\)</span>.</li>
+</ul>
+<p><span class="math display">\[
+P(\text{at least one bad}) = 1 - \frac{\binom{N-K}{n}}{\binom{N}{n}} = 1 - \frac{\binom{192}{5}}{\binom{200}{5}}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(N = 200\)</span> is the number of invoices in the population.</li>
+<li><span class="math inline">\(K = 8\)</span> is the number of bad invoices.</li>
+<li><span class="math inline">\(n = 5\)</span> is the sample size.</li>
+</ul>
+<p>More generally, the probability of finding <em>exactly</em> <span class="math inline">\(x\)</span> bad invoices is</p>
+<p><span class="math display">\[
+P(X = x) = \frac{\binom{K}{x}\binom{N-K}{n-x}}{\binom{N}{n}}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(\binom{K}{x}\)</span> counts the ways to pick <span class="math inline">\(x\)</span> of the bad invoices.</li>
+<li><span class="math inline">\(\binom{N-K}{n-x}\)</span> counts the ways to pick the other <span class="math inline">\(n - x\)</span> from the good ones.</li>
+<li>The bottom counts all samples.</li>
+</ul>
+<p>This is called the <strong>hypergeometric</strong> probability. It is the right model whenever we sample <em>without replacement</em> from a small group, which is exactly what auditors do. It is one of the named probability distributions, and <a href="ch29-distributions.html" class="quarto-xref"><span>Chapter 29</span></a> shows more of them.</p>
+<div id="6fe3559d" class="cell" data-execution_count="13">
+<div class="sourceCode cell-code" id="cb24"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>N, K, n <span class="op">=</span> <span class="dv">200</span>, <span class="dv">8</span>, <span class="dv">5</span></span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Plain Python, with our own comb() from above</span></span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a>p_none_plain <span class="op">=</span> comb(N <span class="op">-</span> K, n) <span class="op">/</span> comb(N, n)</span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a>p_at_least_one_plain <span class="op">=</span> <span class="dv">1</span> <span class="op">-</span> p_none_plain</span>
+<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-7"><a href="#cb24-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Library: scipy's hypergeometric distribution</span></span>
+<span id="cb24-8"><a href="#cb24-8" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> scipy.stats <span class="im">import</span> hypergeom</span>
+<span id="cb24-9"><a href="#cb24-9" aria-hidden="true" tabindex="-1"></a>audit <span class="op">=</span> hypergeom(M<span class="op">=</span>N, n<span class="op">=</span>K, N<span class="op">=</span>n)      <span class="co"># scipy's names: M population, n bad, N sample size</span></span>
+<span id="cb24-10"><a href="#cb24-10" aria-hidden="true" tabindex="-1"></a>p_at_least_one_scipy <span class="op">=</span> <span class="dv">1</span> <span class="op">-</span> audit.pmf(<span class="dv">0</span>)</span>
+<span id="cb24-11"><a href="#cb24-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-12"><a href="#cb24-12" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Samples with no bad invoice: </span><span class="sc">{</span>comb(N <span class="op">-</span> K, n)<span class="sc">:,}</span><span class="ss"> of </span><span class="sc">{</span>comb(N, n)<span class="sc">:,}</span><span class="ss">"</span>)</span>
+<span id="cb24-13"><a href="#cb24-13" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"P(at least one bad), plain: </span><span class="sc">{</span>p_at_least_one_plain<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
+<span id="cb24-14"><a href="#cb24-14" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"P(at least one bad), scipy: </span><span class="sc">{</span>p_at_least_one_scipy<span class="sc">:.4f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Samples with no bad invoice: 2,063,130,048 of 2,535,650,040
+P(at least one bad), plain: 0.1864
+P(at least one bad), scipy: 0.1864</code></pre>
+</div>
+</div>
+<p>Only about 19%. A sample of 5 misses all 8 bad invoices four times out of five. Let’s check this with a simulation. We build a pretend list of 200 invoices, mark 8 as bad, and let numpy draw 50,000 random audit samples.</p>
+<div class="callout callout-style-default callout-note callout-titled" title="This is sample data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This is sample data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>These 200 supplier invoices are made up with numpy (seed 25). Amounts follow a lognormal shape, as real supplier bills do: many small ones and a few large ones. We mark 8 invoices as bad at random, which mimics a real quarter where a few invoices are missing a purchase order or have a price error. Real audit populations look the same, only bigger.</p>
+</div>
+</div>
+<div id="21454ec3" class="cell" data-execution_count="14">
+<div class="sourceCode cell-code" id="cb26"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">25</span>)</span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a>population <span class="op">=</span> pd.DataFrame({</span>
+<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">"invoice_id"</span>: [<span class="ss">f"AP-</span><span class="sc">{</span><span class="dv">2001</span> <span class="op">+</span> i<span class="sc">}</span><span class="ss">"</span> <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(N)],</span>
+<span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">"amount"</span>: rng.lognormal(np.log(<span class="dv">1_500</span>), <span class="fl">0.8</span>, size<span class="op">=</span>N).<span class="bu">round</span>(<span class="dv">2</span>),</span>
+<span id="cb26-7"><a href="#cb26-7" aria-hidden="true" tabindex="-1"></a>    <span class="st">"is_bad"</span>: <span class="va">False</span>,</span>
+<span id="cb26-8"><a href="#cb26-8" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cb26-9"><a href="#cb26-9" aria-hidden="true" tabindex="-1"></a>population.loc[rng.choice(N, size<span class="op">=</span>K, replace<span class="op">=</span><span class="va">False</span>), <span class="st">"is_bad"</span>] <span class="op">=</span> <span class="va">True</span></span>
+<span id="cb26-10"><a href="#cb26-10" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(population.is_bad.<span class="bu">sum</span>(), <span class="st">"bad invoices, for example:"</span>)</span>
+<span id="cb26-11"><a href="#cb26-11" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(population[population.is_bad].head(<span class="dv">3</span>).to_string(index<span class="op">=</span><span class="va">False</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>8 bad invoices, for example:
+invoice_id  amount  is_bad
+   AP-2023 1099.13    True
+   AP-2082  950.18    True
+   AP-2086 3582.65    True</code></pre>
+</div>
+</div>
+<div id="11b8f2c6" class="cell" data-execution_count="15">
+<div class="sourceCode cell-code" id="cb28"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>bad <span class="op">=</span> population.is_bad.to_numpy()</span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a>n_trials <span class="op">=</span> <span class="dv">50_000</span></span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>found <span class="op">=</span> np.array([bad[rng.choice(N, size<span class="op">=</span>n, replace<span class="op">=</span><span class="va">False</span>)].<span class="bu">sum</span>() <span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(n_trials)])</span>
+<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Simulated P(at least one bad): </span><span class="sc">{</span>np<span class="sc">.</span>mean(found <span class="op">&gt;=</span> <span class="dv">1</span>)<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
+<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Counting formula:              </span><span class="sc">{</span>p_at_least_one_plain<span class="sc">:.4f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Simulated P(at least one bad): 0.1861
+Counting formula:              0.1864</code></pre>
+</div>
+</div>
+<p>The simulation agrees with the formula. Now let’s see the full picture: how many bad invoices a sample of 5 finds, and how the chance of finding at least one grows with the sample size.</p>
+<div id="cell-fig-audit-sample" class="cell" data-execution_count="16">
+<div class="sourceCode cell-code" id="cb30"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>xs <span class="op">=</span> np.arange(<span class="dv">0</span>, <span class="dv">4</span>)</span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a>sim_share <span class="op">=</span> [np.mean(found <span class="op">==</span> x) <span class="cf">for</span> x <span class="kw">in</span> xs]</span>
+<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a>sizes <span class="op">=</span> np.arange(<span class="dv">1</span>, <span class="dv">101</span>)</span>
+<span id="cb30-4"><a href="#cb30-4" aria-hidden="true" tabindex="-1"></a>p_catch <span class="op">=</span> [<span class="dv">1</span> <span class="op">-</span> math.comb(N <span class="op">-</span> K, s) <span class="op">/</span> math.comb(N, s) <span class="cf">for</span> s <span class="kw">in</span> sizes]</span>
+<span id="cb30-5"><a href="#cb30-5" aria-hidden="true" tabindex="-1"></a>need_90 <span class="op">=</span> <span class="bu">next</span>(s <span class="cf">for</span> s, p <span class="kw">in</span> <span class="bu">zip</span>(sizes, p_catch) <span class="cf">if</span> p <span class="op">&gt;=</span> <span class="fl">0.90</span>)</span>
+<span id="cb30-6"><a href="#cb30-6" aria-hidden="true" tabindex="-1"></a>need_95 <span class="op">=</span> <span class="bu">next</span>(s <span class="cf">for</span> s, p <span class="kw">in</span> <span class="bu">zip</span>(sizes, p_catch) <span class="cf">if</span> p <span class="op">&gt;=</span> <span class="fl">0.95</span>)</span>
+<span id="cb30-7"><a href="#cb30-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb30-8"><a href="#cb30-8" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="dv">10</span>, <span class="dv">4</span>))</span>
+<span id="cb30-9"><a href="#cb30-9" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].bar(xs, audit.pmf(xs), color<span class="op">=</span><span class="st">"#c8a27c"</span>, label<span class="op">=</span><span class="st">"Counting formula"</span>)</span>
+<span id="cb30-10"><a href="#cb30-10" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].plot(xs, sim_share, <span class="st">"o"</span>, color<span class="op">=</span><span class="st">"#6f4e37"</span>, label<span class="op">=</span><span class="st">"Simulation"</span>)</span>
+<span id="cb30-11"><a href="#cb30-11" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].<span class="bu">set</span>(xticks<span class="op">=</span>xs, xlabel<span class="op">=</span><span class="st">"Bad invoices found in a sample of 5"</span>,</span>
+<span id="cb30-12"><a href="#cb30-12" aria-hidden="true" tabindex="-1"></a>            ylabel<span class="op">=</span><span class="st">"Probability"</span>, title<span class="op">=</span><span class="st">"What a sample of 5 finds"</span>)</span>
+<span id="cb30-13"><a href="#cb30-13" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].legend()</span>
+<span id="cb30-14"><a href="#cb30-14" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">1</span>].plot(sizes, p_catch, color<span class="op">=</span><span class="st">"#3b7d6e"</span>, lw<span class="op">=</span><span class="dv">2</span>)</span>
+<span id="cb30-15"><a href="#cb30-15" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> target, need, text_y <span class="kw">in</span> [(<span class="fl">0.90</span>, need_90, <span class="fl">0.62</span>), (<span class="fl">0.95</span>, need_95, <span class="fl">0.78</span>)]:</span>
+<span id="cb30-16"><a href="#cb30-16" aria-hidden="true" tabindex="-1"></a>    axes[<span class="dv">1</span>].axhline(target, color<span class="op">=</span><span class="st">"grey"</span>, ls<span class="op">=</span><span class="st">"--"</span>, lw<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb30-17"><a href="#cb30-17" aria-hidden="true" tabindex="-1"></a>    axes[<span class="dv">1</span>].annotate(<span class="ss">f"</span><span class="sc">{</span>target<span class="sc">:.0%}</span><span class="ss">: sample </span><span class="sc">{</span>need<span class="sc">}</span><span class="ss">"</span>, (need, target), xytext<span class="op">=</span>(need <span class="op">+</span> <span class="dv">12</span>, text_y),</span>
+<span id="cb30-18"><a href="#cb30-18" aria-hidden="true" tabindex="-1"></a>                     arrowprops<span class="op">=</span>{<span class="st">"arrowstyle"</span>: <span class="st">"-&gt;"</span>})</span>
+<span id="cb30-19"><a href="#cb30-19" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">1</span>].<span class="bu">set</span>(xlabel<span class="op">=</span><span class="st">"Sample size n"</span>, ylabel<span class="op">=</span><span class="st">"P(at least one bad invoice)"</span>,</span>
+<span id="cb30-20"><a href="#cb30-20" aria-hidden="true" tabindex="-1"></a>            title<span class="op">=</span><span class="st">"Bigger samples catch more"</span>, ylim<span class="op">=</span>(<span class="dv">0</span>, <span class="fl">1.02</span>))</span>
+<span id="cb30-21"><a href="#cb30-21" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb30-22"><a href="#cb30-22" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-audit-sample" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-audit-sample-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch25-counting_files/figure-html/fig-audit-sample-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-audit-sample-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;25.3: Audit sampling from 200 invoices, 8 of them bad. Left: how many bad invoices a sample of 5 finds, by counting formula (bars) and by 50,000 simulated samples (dots). Right: chance that the sample finds at least one bad invoice, by sample size.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>To be 90% sure of catching at least one bad invoice, the auditor needs a sample of 50. For 95%, she needs 62. This is exactly how audit firms set sample sizes: they decide how many errors they could accept missing, and how sure they need to be, and counting gives the size.</p>
+<div class="callout callout-style-default callout-warning callout-titled" title="Common mistakes">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Common mistakes
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>Using permutations when order does not matter.</strong> An audit sample has no order. Using <span class="math inline">\(P(n,k)\)</span> instead of <span class="math inline">\(\binom{n}{k}\)</span> counts each sample <span class="math inline">\(k!\)</span> times.</li>
+<li><strong>Forgetting that repetition changes the count.</strong> A PIN can repeat digits; an approval chain cannot repeat a person.</li>
+<li><strong>Computing huge factorials and then dividing.</strong> <span class="math inline">\(\frac{200!}{195!}\)</span> works in Python because its integers have no size limit, but in Excel or with floats it overflows. Use <code>math.comb</code> and <code>math.perm</code>, which avoid the giant numbers.</li>
+<li><strong>Trying every combination in code.</strong> Count first. If the count has more than about ten digits, find a smarter method.</li>
+</ul>
+</div>
+</div>
+<div class="callout callout-style-default callout-tip callout-titled" title="In the real world">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+In the real world
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Large ERPs use counting in places you might not expect. Oracle and PeopleSoft limit chartfield combinations with combination edit rules, because the full product is in the billions. SAP’s approval workflows fix the order of approvers instead of allowing any permutation. Reconciliation tools that match one deposit to several open invoices limit how many items they try to combine, for the reason we saw in <a href="#fig-count-growth" class="quarto-xref">Figure&nbsp;<span>25.2</span></a>.</p>
+</div>
+</div>
+</section>
+<section id="summary" class="level2" data-number="25.11">
+<h2 data-number="25.11" class="anchored" data-anchor-id="summary"><span class="header-section-number">25.11</span> Summary</h2>
+<ul>
+<li><strong>Rule of product</strong>: steps with <span class="math inline">\(a_1, a_2, \dots\)</span> choices give <span class="math inline">\(a_1 \times a_2 \times \cdots\)</span> ways. 25 accounts, 6 department options and 5 location options give 750 chartfield combinations.</li>
+<li><strong>Factorial</strong> <span class="math inline">\(n!\)</span> counts the ways to line up <span class="math inline">\(n\)</span> things. 4 approvers can sign in 24 orders.</li>
+<li><strong>Permutations</strong> (order matters): <span class="math inline">\(\frac{n!}{(n-k)!}\)</span> without repetition (approval chains), <span class="math inline">\(n^k\)</span> with repetition (PINs).</li>
+<li><strong>Combinations</strong> (order does not matter): <span class="math inline">\(\binom{n}{k}\)</span> without repetition (audit samples), <span class="math inline">\(\binom{n+k-1}{k}\)</span> with repetition (sample boxes).</li>
+<li><code>itertools</code> lists small cases; <code>math.comb</code>, <code>math.perm</code> and <code>scipy.special.comb</code> count big ones.</li>
+<li>Counts grow very fast. Count before you write code that tries every case.</li>
+<li>Counting gives probabilities: a sample of 5 from 200 invoices with 8 bad ones catches at least one bad invoice only 19% of the time.</li>
+</ul>
+</section>
+<section id="try-it-yourself" class="level2" data-number="25.12">
+<h2 data-number="25.12" class="anchored" data-anchor-id="try-it-yourself"><span class="header-section-number">25.12</span> Try it yourself</h2>
+<ol type="1">
+<li>Riverbend adds a fifth cafe and a project chartfield with 12 projects plus “blank”. How many chartfield combinations are there now?</li>
+<li>How many 3-step approval chains are there if the CFO must always be the final approver and the other two steps are any 2 of the other 5 managers? List them with <code>itertools.permutations</code>.</li>
+<li>The auditor picks 10 invoices from 200, and 3 are bad. What is the probability of finding at least one? Check your answer with a simulation.</li>
+<li>A payment system uses 6-character codes with digits and capital letters. How many codes are there? If a fraudster can try 3 codes before a lockout, what is the chance of success?</li>
+</ol>
+</section>
+<section id="words-to-remember" class="level2" data-number="25.13">
+<h2 data-number="25.13" class="anchored" data-anchor-id="words-to-remember"><span class="header-section-number">25.13</span> Words to remember</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 40%">
+<col style="width: 60%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Word</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Rule of product</td>
+<td>If steps have <span class="math inline">\(a\)</span> and <span class="math inline">\(b\)</span> choices, together they have <span class="math inline">\(a \times b\)</span></td>
+</tr>
+<tr class="even">
+<td>Factorial (<span class="math inline">\(n!\)</span>)</td>
+<td><span class="math inline">\(n \times (n-1) \times \cdots \times 1\)</span>, the number of ways to line up <span class="math inline">\(n\)</span> things</td>
+</tr>
+<tr class="odd">
+<td>Permutation</td>
+<td>A pick where order matters</td>
+</tr>
+<tr class="even">
+<td>Combination</td>
+<td>A pick where order does not matter</td>
+</tr>
+<tr class="odd">
+<td>With repetition</td>
+<td>An item can be picked more than once</td>
+</tr>
+<tr class="even">
+<td><span class="math inline">\(\binom{n}{k}\)</span>, “n choose k”</td>
+<td>The number of combinations of <span class="math inline">\(k\)</span> items from <span class="math inline">\(n\)</span></td>
+</tr>
+<tr class="odd">
+<td>Chartfield</td>
+<td>One field of the accounting code on a journal line, such as account or department</td>
+</tr>
+<tr class="even">
+<td>Audit sample</td>
+<td>A small, random group of records that an auditor checks in detail</td>
+</tr>
+<tr class="odd">
+<td>Hypergeometric probability</td>
+<td>The chance of finding <span class="math inline">\(x\)</span> special items in a sample drawn without replacement</td>
+</tr>
+<tr class="even">
+<td>Log scale</td>
+<td>An axis where each step is ten times bigger than the last</td>
+</tr>
+</tbody>
+</table>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const onCopySuccess = function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  }
+  const getTextToCopy = function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+    text: getTextToCopy
+  });
+  clipboard.on('success', onCopySuccess);
+  if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+    const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+      text: getTextToCopy,
+      container: window.document.getElementById('quarto-embedded-source-code-modal')
+    });
+    clipboardModal.on('success', onCopySuccess);
+  }
+    var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+    var mailtoRegex = new RegExp(/^mailto:/);
+      var filterRegex = new RegExp("https:\/\/amitxshukla\.github\.io\/GeneralLedger\/");
+    var isInternal = (href) => {
+        return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+    }
+    // Inspect non-navigation links and adorn them if external
+ 	var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+    for (var i=0; i<links.length; i++) {
+      const link = links[i];
+      if (!isInternal(link.href)) {
+        // undo the damage that might have been done by quarto-nav.js in the case of
+        // links that we want to consider external
+        if (link.dataset.originalHref !== undefined) {
+          link.href = link.dataset.originalHref;
+        }
+      }
+    }
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      if (note) {
+        return note.innerHTML;
+      } else {
+        return "";
+      }
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../part4/ch24-conditional-probability-bayes.html" class="pagination-link" aria-label="Joint, marginal and conditional probability, and Bayes' theorem">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">Joint, marginal and conditional probability, and Bayes’ theorem</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../part4/ch26-pmf-pdf-cdf.html" class="pagination-link" aria-label="Probability distribution functions: PMF, PDF and CDF">
+        <span class="nav-page-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Probability distribution functions: PMF, PDF and CDF</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

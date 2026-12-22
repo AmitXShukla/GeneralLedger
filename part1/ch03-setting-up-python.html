@@ -1,0 +1,1403 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.6.40">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>3&nbsp; Setting up Python – General Ledger from Scratch</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../part1/ch04-double-entry.html" rel="next">
+<link href="../part1/ch02-reading-finances.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-7542c3b3bfb46e5d3b7604853742ac02.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-96b2c36e5d297639c4f7a73bccf00ef7.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<script src="../site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="../site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="../site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+
+
+</head>
+
+<body class="nav-sidebar floating">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part1/ch01-what-is-erp.html">Part 1: Accounting and ERP basics</a></li><li class="breadcrumb-item"><a href="../part1/ch03-setting-up-python.html"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Setting up Python</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">General Ledger from Scratch</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/AmitXShukla/GeneralLedger" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 1: Accounting and ERP basics</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch01-what-is-erp.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">What an ERP is, and why the ledger sits at its core</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch02-reading-finances.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Reading a company’s finances</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch03-setting-up-python.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Setting up Python</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch04-double-entry.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Double-entry bookkeeping in plain Python</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch05-chart-of-accounts.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">The chart of accounts and ledger dimensions</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch06-gl-processes.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">GL processes: journals, templates, uploads and allocations</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch07-gl-data-model.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">The GL data model</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch08-journal-entries.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Journal entries and the rule that debits equal credits</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch09-sqlite.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Storing the ledger in SQLite</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch10-periods-closing.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Periods, trial balance and closing</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 2: Building the ledger</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch11-subledgers.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Sub-ledgers and source documents</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch12-postgres.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Moving the ledger from SQLite to Postgres with SQLAlchemy</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch13-loading-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Loading data: CSV, Excel, web pages and ERP extracts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch14-elt-etl.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">ELT vs ETL</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch15-synthetic-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">Generating a synthetic company’s data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch16-financial-statements.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">Financial statements</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch17-currencies-business-units.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">Multiple currencies and business units</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 3: Analytics and visualization</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch18-self-service-analytics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">Self-service analytics</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch19-interactive-dashboards.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Interactive dashboards</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch20-operational-dashboards.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Operational dashboards</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 4: Math foundations for ML4GL</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch21-what-is-ml.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">What machine learning is</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch22-finance-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">Finance data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch23-probability-basics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">Probability: sample space, axioms and consequences</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch24-conditional-probability-bayes.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">Joint, marginal and conditional probability, and Bayes’ theorem</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch25-counting.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Counting: permutations and combinations</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch26-pmf-pdf-cdf.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Probability distribution functions: PMF, PDF and CDF</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch27-descriptive-statistics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Descriptive statistics</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch28-moments-entropy-quantiles.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">28</span>&nbsp; <span class="chapter-title">Moments, skewness, kurtosis, entropy and quantiles</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch29-distributions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">29</span>&nbsp; <span class="chapter-title">Discrete and continuous distributions</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch30-central-limit-theorem.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">30</span>&nbsp; <span class="chapter-title">The central limit theorem</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch31-hypothesis-tests.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">31</span>&nbsp; <span class="chapter-title">Hypothesis tests and p-values on ledger data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch32-streaming-statistics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">32</span>&nbsp; <span class="chapter-title">Real-time ledger analytics with streaming statistics</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch33-derivatives-autodiff.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">33</span>&nbsp; <span class="chapter-title">Derivatives, gradients, Jacobians, Hessians and automatic differentiation</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch34-taylor-fourier.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">34</span>&nbsp; <span class="chapter-title">Taylor series and Fourier transforms</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch35-optimization.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">35</span>&nbsp; <span class="chapter-title">Optimization: loss functions, gradient descent and linear regression</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 5: ML for GL</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch36-time-series.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">36</span>&nbsp; <span class="chapter-title">Time series: forecasting balances, statements and spend</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch37-anomaly-detection.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">37</span>&nbsp; <span class="chapter-title">Anomaly detection in journal entries</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch38-neural-networks.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">38</span>&nbsp; <span class="chapter-title">Neural networks</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch39-deep-learning-gl.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">39</span>&nbsp; <span class="chapter-title">Training and predicting with deep learning on GL data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch40-nlp-for-gl.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">40</span>&nbsp; <span class="chapter-title">NLP for GL</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch41-transformers-llms.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">41</span>&nbsp; <span class="chapter-title">Transformers and LLMs for finance text</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch42-graph-analytics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">42</span>&nbsp; <span class="chapter-title">Graph analytics in Neo4j</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true">
+ <span class="menu-text">Appendices</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-6" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../appendix-julia.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">A</span>&nbsp; <span class="chapter-title">The same ledger in Julia</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#a-laptop-that-works-on-monday" id="toc-a-laptop-that-works-on-monday" class="nav-link active" data-scroll-target="#a-laptop-that-works-on-monday"><span class="header-section-number">3.1</span> A laptop that works on Monday</a></li>
+  <li><a href="#step-1-install-python" id="toc-step-1-install-python" class="nav-link" data-scroll-target="#step-1-install-python"><span class="header-section-number">3.2</span> Step 1: Install Python</a>
+  <ul class="collapse">
+  <li><a href="#windows" id="toc-windows" class="nav-link" data-scroll-target="#windows"><span class="header-section-number">3.2.1</span> Windows</a></li>
+  <li><a href="#macos" id="toc-macos" class="nav-link" data-scroll-target="#macos"><span class="header-section-number">3.2.2</span> macOS</a></li>
+  <li><a href="#linux" id="toc-linux" class="nav-link" data-scroll-target="#linux"><span class="header-section-number">3.2.3</span> Linux</a></li>
+  </ul></li>
+  <li><a href="#step-2-get-the-code-from-github" id="toc-step-2-get-the-code-from-github" class="nav-link" data-scroll-target="#step-2-get-the-code-from-github"><span class="header-section-number">3.3</span> Step 2: Get the code from GitHub</a>
+  <ul class="collapse">
+  <li><a href="#tags-one-for-each-chapter" id="toc-tags-one-for-each-chapter" class="nav-link" data-scroll-target="#tags-one-for-each-chapter"><span class="header-section-number">3.3.1</span> Tags: one for each chapter</a></li>
+  </ul></li>
+  <li><a href="#step-3-create-a-virtual-environment" id="toc-step-3-create-a-virtual-environment" class="nav-link" data-scroll-target="#step-3-create-a-virtual-environment"><span class="header-section-number">3.4</span> Step 3: Create a virtual environment</a></li>
+  <li><a href="#step-4-install-the-books-code" id="toc-step-4-install-the-books-code" class="nav-link" data-scroll-target="#step-4-install-the-books-code"><span class="header-section-number">3.5</span> Step 4: Install the book’s code</a></li>
+  <li><a href="#step-5-jupyter" id="toc-step-5-jupyter" class="nav-link" data-scroll-target="#step-5-jupyter"><span class="header-section-number">3.6</span> Step 5: Jupyter</a></li>
+  <li><a href="#step-6-vs-code" id="toc-step-6-vs-code" class="nav-link" data-scroll-target="#step-6-vs-code"><span class="header-section-number">3.7</span> Step 6: VS Code</a></li>
+  <li><a href="#option-a-cloud-virtual-machine" id="toc-option-a-cloud-virtual-machine" class="nav-link" data-scroll-target="#option-a-cloud-virtual-machine"><span class="header-section-number">3.8</span> Option: a cloud virtual machine</a>
+  <ul class="collapse">
+  <li><a href="#how-it-connects" id="toc-how-it-connects" class="nav-link" data-scroll-target="#how-it-connects"><span class="header-section-number">3.8.1</span> How it connects</a></li>
+  <li><a href="#create-the-vm" id="toc-create-the-vm" class="nav-link" data-scroll-target="#create-the-vm"><span class="header-section-number">3.8.2</span> Create the VM</a></li>
+  <li><a href="#log-in-and-set-up" id="toc-log-in-and-set-up" class="nav-link" data-scroll-target="#log-in-and-set-up"><span class="header-section-number">3.8.3</span> Log in and set up</a></li>
+  <li><a href="#open-the-tunnel" id="toc-open-the-tunnel" class="nav-link" data-scroll-target="#open-the-tunnel"><span class="header-section-number">3.8.4</span> Open the tunnel</a></li>
+  <li><a href="#from-a-tablet" id="toc-from-a-tablet" class="nav-link" data-scroll-target="#from-a-tablet"><span class="header-section-number">3.8.5</span> From a tablet</a></li>
+  </ul></li>
+  <li><a href="#keep-your-work-in-sync-with-github" id="toc-keep-your-work-in-sync-with-github" class="nav-link" data-scroll-target="#keep-your-work-in-sync-with-github"><span class="header-section-number">3.9</span> Keep your work in sync with GitHub</a></li>
+  <li><a href="#check-your-environment" id="toc-check-your-environment" class="nav-link" data-scroll-target="#check-your-environment"><span class="header-section-number">3.10</span> Check your environment</a></li>
+  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary"><span class="header-section-number">3.11</span> Summary</a></li>
+  <li><a href="#try-it-yourself" id="toc-try-it-yourself" class="nav-link" data-scroll-target="#try-it-yourself"><span class="header-section-number">3.12</span> Try it yourself</a></li>
+  <li><a href="#words-to-remember" id="toc-words-to-remember" class="nav-link" data-scroll-target="#words-to-remember"><span class="header-section-number">3.13</span> Words to remember</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part1/ch01-what-is-erp.html">Part 1: Accounting and ERP basics</a></li><li class="breadcrumb-item"><a href="../part1/ch03-setting-up-python.html"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Setting up Python</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span id="sec-ch03" class="quarto-section-identifier"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Setting up Python</span></span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p><strong>In this chapter</strong></p>
+<ul>
+<li>How to install Python on Windows, macOS or Linux.</li>
+<li>Why every project needs its own virtual environment, and how to make one.</li>
+<li>How to get this book’s code from GitHub and install it with one command.</li>
+<li>How to work in Jupyter and VS Code.</li>
+<li>How to run everything on a cloud machine and reach it from a laptop or a tablet.</li>
+</ul>
+<section id="a-laptop-that-works-on-monday" class="level2" data-number="3.1">
+<h2 data-number="3.1" class="anchored" data-anchor-id="a-laptop-that-works-on-monday"><span class="header-section-number">3.1</span> A laptop that works on Monday</h2>
+<p>Many ERP projects have the same first week. New people join the team. Each of them spends two or three days getting the software to run on their laptop. One has the wrong version of a library. One has two copies of Python and does not know which one is running. One cannot reach the database from home.</p>
+<p>None of this is hard. It is just a lot of small steps, and one wrong step can waste a day. This chapter gives you those steps in order, so you can run every example in this book in less than an hour.</p>
+<p>You have three choices. Pick one, or use more than one.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 28%">
+<col style="width: 35%">
+<col style="width: 35%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Option</th>
+<th>Good for</th>
+<th>You need</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Your own computer</td>
+<td>Most readers</td>
+<td>Windows, macOS or Linux, about 2 GB of free disk</td>
+</tr>
+<tr class="even">
+<td>A cloud virtual machine</td>
+<td>Big data later in the book, or a weak laptop</td>
+<td>A cloud account (Google Cloud or any other)</td>
+</tr>
+<tr class="odd">
+<td>A tablet plus a cloud machine</td>
+<td>Working from anywhere</td>
+<td>An iPad or Android tablet with an SSH app</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="step-1-install-python" class="level2" data-number="3.2">
+<h2 data-number="3.2" class="anchored" data-anchor-id="step-1-install-python"><span class="header-section-number">3.2</span> Step 1: Install Python</h2>
+<p>This book needs <strong>Python 3.10 or newer</strong>. Python is the language. The program that runs Python code is called the <strong>interpreter</strong>. First, check if you already have a recent version. Open a <strong>terminal</strong> (on Windows, open “Terminal” or “PowerShell”; on macOS, open “Terminal”) and type:</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> <span class="at">--version</span>        <span class="co"># macOS and Linux</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="ex">py</span> <span class="at">--version</span>             <span class="co"># Windows</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>If you see <code>Python 3.10</code> or a higher number, you can skip to step 2.</p>
+<section id="windows" class="level3" data-number="3.2.1">
+<h3 data-number="3.2.1" class="anchored" data-anchor-id="windows"><span class="header-section-number">3.2.1</span> Windows</h3>
+<p>Download the installer from python.org, or use the Windows package manager <strong>winget</strong>. A <strong>package manager</strong> is a program that installs and updates other programs for you.</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">winget</span> install Python.Python.3.12</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>If you use the python.org installer, tick the box <strong>“Add python.exe to PATH”</strong> on the first screen. <strong>PATH</strong> is the list of folders where your terminal looks for programs. If Python is not on the PATH, the terminal says “command not found”.</p>
+</section>
+<section id="macos" class="level3" data-number="3.2.2">
+<h3 data-number="3.2.2" class="anchored" data-anchor-id="macos"><span class="header-section-number">3.2.2</span> macOS</h3>
+<p>macOS may come with an old Python for its own use. Do not use that one. Install a new one from python.org, or with the Homebrew package manager:</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">brew</span> install python@3.12</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</section>
+<section id="linux" class="level3" data-number="3.2.3">
+<h3 data-number="3.2.3" class="anchored" data-anchor-id="linux"><span class="header-section-number">3.2.3</span> Linux</h3>
+<p>Most Linux systems already have Python 3. On Debian or Ubuntu, add the parts for virtual environments and pip:</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> apt update</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> apt install python3 python3-venv python3-pip git</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</section>
+</section>
+<section id="step-2-get-the-code-from-github" class="level2" data-number="3.3">
+<h2 data-number="3.3" class="anchored" data-anchor-id="step-2-get-the-code-from-github"><span class="header-section-number">3.3</span> Step 2: Get the code from GitHub</h2>
+<p>All the code and all the chapters of this book live in one <strong>repository</strong> on GitHub. A repository (or “repo”) is a folder whose full history is saved by <strong>Git</strong>, a version control tool. Git remembers every change, so you can go back to any earlier version.</p>
+<p>The book’s repository holds everything: the chapters, the Python code and the tests. It is at <a href="https://github.com/AmitXShukla/GeneralLedger" class="uri">https://github.com/AmitXShukla/GeneralLedger</a>, and the link is also in the description of every video. <strong>Clone</strong> the repository, which means you download it together with its full history:</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> clone https://github.com/AmitXShukla/GeneralLedger.git general-ledger</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> general-ledger</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>The latest version is on the <strong>main branch</strong>. A branch is a separate line of work inside one repository. Here is what you will find inside the folder.</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div id="fig-repo-layout" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-repo-layout-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div>
+<pre class="mermaid mermaid-js" data-label="fig-repo-layout">%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart TB
+    P["general-ledger/"] --&gt; B["book/&lt;br/&gt;one .qmd file per chapter"]
+    P --&gt; S["src/erp_gl/&lt;br/&gt;accounts.py, journal.py,&lt;br/&gt;ledger.py, sample_data.py, store.py"]
+    P --&gt; T["tests/&lt;br/&gt;automatic checks for erp_gl"]
+    P --&gt; Y["pyproject.toml&lt;br/&gt;package name and dependencies"]
+    P --&gt; G[".github/workflows/&lt;br/&gt;builds the book website"]
+</pre>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-repo-layout-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;3.1: The folders of the book’s repository.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<ul>
+<li><code>book/</code> holds the chapters you are reading. Each chapter is a Quarto file (<code>.qmd</code>): text and Python code in one file.</li>
+<li><code>src/erp_gl/</code> is the Python package we build in this book. In <a href="ch01-what-is-erp.html" class="quarto-xref"><span>Chapter 1</span></a> you already used <code>build_sample_ledger()</code> from it.</li>
+<li><code>tests/</code> holds automatic checks. They prove the ledger still works after a change.</li>
+<li><code>pyproject.toml</code> tells pip the package name and which other packages it needs.</li>
+</ul>
+<section id="tags-one-for-each-chapter" class="level3" data-number="3.3.1">
+<h3 data-number="3.3.1" class="anchored" data-anchor-id="tags-one-for-each-chapter"><span class="header-section-number">3.3.1</span> Tags: one for each chapter</h3>
+<p>Each chapter has a YouTube video. The code changes as the book goes on, so the repository has a <strong>tag</strong> for each chapter: <code>ch01</code>, <code>ch02</code>, <code>ch03</code> and so on. A tag is a name for one exact moment in the history of the repo. If you watch the video for chapter 4, switch to the tag <code>ch04</code>, and your code is the same as the code in the video.</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> tag                          <span class="co"># list all tags</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> switch <span class="at">--detach</span> ch04         <span class="co"># look at the code as it was at chapter 4</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> switch <span class="at">-c</span> my-ch04 ch04       <span class="co"># or start your own branch from that point</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> switch main                  <span class="co"># go back to the latest version</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>Make your own branch when you want to change code and keep your changes. You can always come back to <code>main</code> for the latest version.</p>
+</section>
+</section>
+<section id="step-3-create-a-virtual-environment" class="level2" data-number="3.4">
+<h2 data-number="3.4" class="anchored" data-anchor-id="step-3-create-a-virtual-environment"><span class="header-section-number">3.4</span> Step 3: Create a virtual environment</h2>
+<p>A <strong>virtual environment</strong> is a private folder of Python packages for one project. Without it, every project on your computer shares the same packages. Then one project needs pandas 2 and another needs pandas 1, and one of them breaks.</p>
+<p>In practice, many “it works on my machine” problems come from missing virtual environments. Make one for every project. It takes ten seconds.</p>
+<p>Python has a tool for this built in, called <strong>venv</strong>. Run these commands inside the <code>general-ledger</code> folder:</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> <span class="at">-m</span> venv .venv               <span class="co"># create the environment (Windows: py -m venv .venv)</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="bu">source</span> .venv/bin/activate           <span class="co"># turn it on, macOS and Linux</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="ex">.venv\Scripts\activate</span>              <span class="co"># turn it on, Windows</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>After you <strong>activate</strong> the environment, your terminal prompt starts with <code>(.venv)</code>. Now <code>python</code> and <code>pip</code> point to the copies inside <code>.venv</code>, not to the system ones. To turn it off, type <code>deactivate</code>.</p>
+<p>You must activate the environment each time you open a new terminal.</p>
+</section>
+<section id="step-4-install-the-books-code" class="level2" data-number="3.5">
+<h2 data-number="3.5" class="anchored" data-anchor-id="step-4-install-the-books-code"><span class="header-section-number">3.5</span> Step 4: Install the book’s code</h2>
+<p><strong>pip</strong> is Python’s package installer. It downloads packages from the Python Package Index (PyPI) and installs them into the active environment. One command installs our <code>erp_gl</code> package and everything it needs (pandas, numpy, matplotlib, Faker, SQLAlchemy and openpyxl):</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="at">--upgrade</span> pip</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="at">-e</span> .</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>The dot means “the package in this folder”. The <code>-e</code> flag means <strong>editable</strong>. pip does not copy the code. It links to the <code>src/erp_gl</code> folder instead. When you change a file in <code>src/erp_gl</code>, Python uses your change at once. You do not need to install again. This is how we will grow the package chapter by chapter.</p>
+<p>Then install Jupyter, which we use to run code interactively:</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install jupyterlab ipykernel</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>Later chapters also read web pages and talk to a Postgres database. The file <code>requirements.txt</code> lists every extra tool the whole book uses, so you can install them all at once:</p>
+<div class="sourceCode" id="cb10"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="at">-r</span> requirements.txt</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</section>
+<section id="step-5-jupyter" class="level2" data-number="3.6">
+<h2 data-number="3.6" class="anchored" data-anchor-id="step-5-jupyter"><span class="header-section-number">3.6</span> Step 5: Jupyter</h2>
+<p><strong>Jupyter</strong> is a tool that runs Python in your web browser. You write code in small boxes called <strong>cells</strong>, run one cell at a time and see the result right under it: a number, a table or a chart. A file of cells is called a <strong>notebook</strong> (<code>.ipynb</code>). This is how most data work in finance is done today.</p>
+<p>There are two versions:</p>
+<ul>
+<li><strong>Jupyter Notebook</strong>: the classic, simple one.</li>
+<li><strong>JupyterLab</strong>: the newer one, with a file browser, tabs and a terminal.</li>
+</ul>
+<p>Start JupyterLab from the <code>general-ledger</code> folder, with the environment active:</p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="ex">jupyter</span> lab</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>Your browser opens at an address like <code>http://localhost:8888/lab</code>. <strong>localhost</strong> means “this same computer”. The number 8888 is the <strong>port</strong>, a numbered door on a computer that one program listens on. Make a new notebook and type:</p>
+<div class="sourceCode" id="cb12"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_gl.sample_data <span class="im">import</span> build_sample_ledger</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>gl <span class="op">=</span> build_sample_ledger()</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>gl.trial_balance()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>If you see a table of accounts, your setup works.</p>
+</section>
+<section id="step-6-vs-code" class="level2" data-number="3.7">
+<h2 data-number="3.7" class="anchored" data-anchor-id="step-6-vs-code"><span class="header-section-number">3.7</span> Step 6: VS Code</h2>
+<p>Notebooks are good for exploring. For writing a package, you want a code editor. <strong>VS Code</strong> (Visual Studio Code) is a free editor from Microsoft that runs on Windows, macOS and Linux. Install two <strong>extensions</strong> (add-ons) from the Extensions panel:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 44%">
+<col style="width: 56%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Extension</th>
+<th>What it adds</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Python (Microsoft)</td>
+<td>Running, debugging and checking Python code</td>
+</tr>
+<tr class="even">
+<td>Jupyter (Microsoft)</td>
+<td>Opening and running <code>.ipynb</code> notebooks inside VS Code</td>
+</tr>
+</tbody>
+</table>
+<p>Then open the <code>general-ledger</code> folder with <strong>File &gt; Open Folder</strong>. Press <code>Ctrl+Shift+P</code> (or <code>Cmd+Shift+P</code> on a Mac), type “Python: Select Interpreter” and pick the one inside <code>.venv</code>. Now VS Code runs your code with the same packages as your terminal.</p>
+<p>You can also open the chapter files in <code>book/</code> and run their code cells one by one, if you install the Quarto extension.</p>
+</section>
+<section id="option-a-cloud-virtual-machine" class="level2" data-number="3.8">
+<h2 data-number="3.8" class="anchored" data-anchor-id="option-a-cloud-virtual-machine"><span class="header-section-number">3.8</span> Option: a cloud virtual machine</h2>
+<p>Later in the book we work with millions of journal lines, and in books 3 and 4 we train machine learning models. A small laptop can be slow for this. A <strong>virtual machine (VM)</strong> in the cloud is a computer that you rent by the hour from a company such as Google Cloud, AWS or Azure. You can make it as big as you need, and switch it off when you are done.</p>
+<p>The old version of this book had a section called “iPad is my next computer”. The idea still holds. The heavy work runs on the VM. Your own device, even a tablet, only shows the screen. You can open a notebook on a tablet late at night, with the real work running on a machine in a data center.</p>
+<section id="how-it-connects" class="level3" data-number="3.8.1">
+<h3 data-number="3.8.1" class="anchored" data-anchor-id="how-it-connects"><span class="header-section-number">3.8.1</span> How it connects</h3>
+<p>You should never open Jupyter directly to the internet. Anyone who finds the address could run code on your machine. Instead we use an <strong>SSH tunnel</strong>. <strong>SSH</strong> (Secure Shell) is a safe, encrypted way to log in to another computer. A tunnel sends one port on your device, through that safe connection, to a port on the VM.</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div id="fig-ssh-tunnel" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ssh-tunnel-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div>
+<pre class="mermaid mermaid-js" data-label="fig-ssh-tunnel">%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    subgraph Device["Your laptop or tablet"]
+        BR["Web browser&lt;br/&gt;localhost:8888"]
+        SC["SSH client"]
+    end
+    subgraph Cloud["Cloud VM"]
+        SD["SSH server&lt;br/&gt;port 22"]
+        JL["JupyterLab&lt;br/&gt;port 8888"]
+        PK["general-ledger&lt;br/&gt;+ .venv + erp_gl"]
+    end
+    BR --&gt; SC
+    SC == "encrypted SSH tunnel" ==&gt; SD
+    SD --&gt; JL
+    JL --&gt; PK
+</pre>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ssh-tunnel-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;3.2: Your browser talks to localhost:8888. The SSH tunnel carries that traffic safely to Jupyter running on the cloud VM.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="create-the-vm" class="level3" data-number="3.8.2">
+<h3 data-number="3.8.2" class="anchored" data-anchor-id="create-the-vm"><span class="header-section-number">3.8.2</span> Create the VM</h3>
+<p>Here are the steps on Google Cloud. Other clouds have the same steps with different names. First install the <code>gcloud</code> command-line tool and log in. Then create a small Debian Linux VM:</p>
+<div class="sourceCode" id="cb13"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="ex">gcloud</span> compute instances create gl-book <span class="dt">\</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>    <span class="at">--zone</span><span class="op">=</span>us-west1-b <span class="dt">\</span></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">--machine-type</span><span class="op">=</span>e2-standard-2 <span class="dt">\</span></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">--image-family</span><span class="op">=</span>debian-12 <span class="dt">\</span></span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">--image-project</span><span class="op">=</span>debian-cloud</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p><code>e2-standard-2</code> has 2 CPUs and 8 GB of memory. It is enough for this book. You can resize it later.</p>
+</section>
+<section id="log-in-and-set-up" class="level3" data-number="3.8.3">
+<h3 data-number="3.8.3" class="anchored" data-anchor-id="log-in-and-set-up"><span class="header-section-number">3.8.3</span> Log in and set up</h3>
+<p>Log in to the VM with SSH. Google Cloud creates the SSH keys for you:</p>
+<div class="sourceCode" id="cb14"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="ex">gcloud</span> compute ssh gl-book <span class="at">--zone</span><span class="op">=</span>us-west1-b</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>You are now in a terminal on the VM. Repeat steps 1 to 4 there: install Python and Git with <code>apt</code>, clone the repo, create <code>.venv</code> and run <code>pip install -e .</code>. Then start Jupyter without a browser, because the VM has no screen:</p>
+<div class="sourceCode" id="cb15"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="ex">jupyter</span> lab <span class="at">--no-browser</span> <span class="at">--port</span> 8888</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>Jupyter prints an address with a <strong>token</strong>, a long secret code, like <code>http://localhost:8888/lab?token=3f9a...</code>. Copy it.</p>
+</section>
+<section id="open-the-tunnel" class="level3" data-number="3.8.4">
+<h3 data-number="3.8.4" class="anchored" data-anchor-id="open-the-tunnel"><span class="header-section-number">3.8.4</span> Open the tunnel</h3>
+<p>Open a second terminal on your own device and start the tunnel:</p>
+<div class="sourceCode" id="cb16"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="ex">gcloud</span> compute ssh gl-book <span class="at">--zone</span><span class="op">=</span>us-west1-b <span class="at">--</span> <span class="at">-N</span> <span class="at">-L</span> 8888:localhost:8888</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>If you use plain SSH instead of <code>gcloud</code>, the same tunnel looks like this:</p>
+<div class="sourceCode" id="cb17"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ssh</span> <span class="at">-N</span> <span class="at">-L</span> 8888:localhost:8888 your_user@VM_EXTERNAL_IP</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p><code>-L 8888:localhost:8888</code> means: “send my port 8888 to port 8888 on the VM”. <code>-N</code> means “do not open a shell, just keep the tunnel open”. Now paste the address with the token into your browser. You see JupyterLab, but the code runs on the VM.</p>
+</section>
+<section id="from-a-tablet" class="level3" data-number="3.8.5">
+<h3 data-number="3.8.5" class="anchored" data-anchor-id="from-a-tablet"><span class="header-section-number">3.8.5</span> From a tablet</h3>
+<p>On an iPad or Android tablet, install an SSH app that supports <strong>port forwarding</strong> (the same thing as an SSH tunnel). Blink Shell and Termius are two common ones. Add the VM, add a forward from local port 8888 to <code>localhost:8888</code>, connect, and open the token address in the tablet’s browser.</p>
+<p>If you want a full editor on the tablet, VS Code can help too. Install the VS Code command-line tool on the VM and run <code>code tunnel</code>. It prints a link to <code>vscode.dev</code>. Open that link in the tablet’s browser and you get VS Code in the browser, working on the VM’s files.</p>
+<div class="callout callout-style-default callout-warning callout-titled" title="Stop the VM when you finish">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Stop the VM when you finish
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>A running VM costs money every hour, even when you are asleep. When you finish, stop it:</p>
+<div class="sourceCode" id="cb18"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="ex">gcloud</span> compute instances stop gl-book <span class="at">--zone</span><span class="op">=</span>us-west1-b</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>A stopped VM keeps its disk and your files. Start it again with <code>gcloud compute instances start</code>. A forgotten test server can cost a team more than a month of a developer’s coffee budget.</p>
+</div>
+</div>
+</section>
+</section>
+<section id="keep-your-work-in-sync-with-github" class="level2" data-number="3.9">
+<h2 data-number="3.9" class="anchored" data-anchor-id="keep-your-work-in-sync-with-github"><span class="header-section-number">3.9</span> Keep your work in sync with GitHub</h2>
+<p>If you work on more than one device, let Git move your work between them. Make your own copy of the repository on GitHub (a <strong>fork</strong>), clone your fork on each device, and push your changes:</p>
+<div class="sourceCode" id="cb19"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> switch <span class="at">-c</span> my-work             <span class="co"># your own branch</span></span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> add src/erp_gl/ledger.py</span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> commit <span class="at">-m</span> <span class="st">"Try a new trial balance format"</span></span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> push <span class="at">-u</span> origin my-work</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>On the other device, run <code>git pull</code> and you have the same code. Never commit the <code>.venv</code> folder. It is big, and each machine builds its own.</p>
+</section>
+<section id="check-your-environment" class="level2" data-number="3.10">
+<h2 data-number="3.10" class="anchored" data-anchor-id="check-your-environment"><span class="header-section-number">3.10</span> Check your environment</h2>
+<p>Here is the last step. Run this cell in Jupyter, in VS Code or as a script. It prints your Python version and checks that every package this book needs can be imported.</p>
+<div id="6c8e86d3" class="cell" data-execution_count="1">
+<div class="sourceCode cell-code" id="cb20"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> sys</span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> platform</span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> importlib <span class="im">import</span> import_module</span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> importlib.metadata <span class="im">import</span> version, PackageNotFoundError</span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Python </span><span class="sc">{</span>platform<span class="sc">.</span>python_version()<span class="sc">}</span><span class="ss"> on </span><span class="sc">{</span>platform<span class="sc">.</span>system()<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Python 3.10 or newer:"</span>, sys.version_info <span class="op">&gt;=</span> (<span class="dv">3</span>, <span class="dv">10</span>))</span>
+<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-9"><a href="#cb20-9" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> name, dist <span class="kw">in</span> [(<span class="st">"pandas"</span>, <span class="st">"pandas"</span>), (<span class="st">"numpy"</span>, <span class="st">"numpy"</span>),</span>
+<span id="cb20-10"><a href="#cb20-10" aria-hidden="true" tabindex="-1"></a>                   (<span class="st">"matplotlib"</span>, <span class="st">"matplotlib"</span>), (<span class="st">"faker"</span>, <span class="st">"faker"</span>),</span>
+<span id="cb20-11"><a href="#cb20-11" aria-hidden="true" tabindex="-1"></a>                   (<span class="st">"erp_gl"</span>, <span class="st">"erp-gl"</span>)]:</span>
+<span id="cb20-12"><a href="#cb20-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">try</span>:</span>
+<span id="cb20-13"><a href="#cb20-13" aria-hidden="true" tabindex="-1"></a>        import_module(name)</span>
+<span id="cb20-14"><a href="#cb20-14" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="ss">f"  </span><span class="sc">{</span>name<span class="sc">:&lt;11}</span><span class="ss"> OK   version </span><span class="sc">{</span>version(dist)<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb20-15"><a href="#cb20-15" aria-hidden="true" tabindex="-1"></a>    <span class="cf">except</span> (<span class="pp">ImportError</span>, PackageNotFoundError) <span class="im">as</span> err:</span>
+<span id="cb20-16"><a href="#cb20-16" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="ss">f"  </span><span class="sc">{</span>name<span class="sc">:&lt;11}</span><span class="ss"> MISSING  (</span><span class="sc">{</span>err<span class="sc">}</span><span class="ss">)"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Python 3.12.16 on Linux
+Python 3.10 or newer: True
+  pandas      OK   version 3.1.2
+  numpy       OK   version 2.5.5
+  matplotlib  OK   version 3.11.2
+  faker       OK   version 40.83.0
+  erp_gl      OK   version 0.1.0</code></pre>
+</div>
+</div>
+<p>If every line says <code>OK</code>, you are ready. If a line says <code>MISSING</code>, check that the virtual environment is active (<code>which python</code> on macOS and Linux, <code>where python</code> on Windows, should point inside <code>.venv</code>), then run <code>pip install -e .</code> again.</p>
+<div class="callout callout-style-default callout-tip callout-titled" title="Common mistakes">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Common mistakes
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>Two Pythons.</strong> You installed packages with one Python and run Jupyter with another. Always activate <code>.venv</code> first.</li>
+<li><strong>Forgot to activate.</strong> The prompt does not start with <code>(.venv)</code>.</li>
+<li><strong>Wrong folder.</strong> <code>pip install -e .</code> must run in the folder that holds <code>pyproject.toml</code>.</li>
+<li><strong>Jupyter kernel.</strong> In Jupyter or VS Code, the selected <strong>kernel</strong> (the Python that runs the notebook) must be the one inside <code>.venv</code>.</li>
+</ul>
+</div>
+</div>
+</section>
+<section id="summary" class="level2" data-number="3.11">
+<h2 data-number="3.11" class="anchored" data-anchor-id="summary"><span class="header-section-number">3.11</span> Summary</h2>
+<ul>
+<li>This book needs Python 3.10 or newer. Install it from python.org or a package manager such as winget, Homebrew or apt.</li>
+<li>The code and chapters live in one repository. The <code>main</code> branch has the latest version, and tags <code>ch01</code>, <code>ch02</code> and so on match the videos.</li>
+<li>Make one virtual environment per project with <code>python -m venv .venv</code>, and activate it in every new terminal.</li>
+<li><code>pip install -e .</code> installs <code>erp_gl</code> in editable mode, so your changes work at once.</li>
+<li>Use Jupyter to explore and VS Code to write the package.</li>
+<li>A cloud VM plus an SSH tunnel lets you work from any device, even a tablet. Stop the VM when you finish.</li>
+</ul>
+</section>
+<section id="try-it-yourself" class="level2" data-number="3.12">
+<h2 data-number="3.12" class="anchored" data-anchor-id="try-it-yourself"><span class="header-section-number">3.12</span> Try it yourself</h2>
+<ol type="1">
+<li>Run the environment check above. Then deactivate the environment and run it again with the system Python. What changes?</li>
+<li>Switch to the tag <code>ch01</code>, open <code>book/part1/ch01-what-is-erp.qmd</code> and run its code cells in VS Code. Switch back to <code>main</code>.</li>
+<li>Open <code>src/erp_gl/accounts.py</code> and change the name of account 6300 from “Marketing” to “Marketing and Events”. Restart your notebook kernel and print <code>gl.chart["6300"].name</code>. Did you need to install again? Undo the change afterwards.</li>
+<li>If you have a cloud account, create the smallest VM you can, open a tunnel and run one notebook cell on it. Then stop the VM.</li>
+</ol>
+</section>
+<section id="words-to-remember" class="level2" data-number="3.13">
+<h2 data-number="3.13" class="anchored" data-anchor-id="words-to-remember"><span class="header-section-number">3.13</span> Words to remember</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 40%">
+<col style="width: 60%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Word</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Interpreter</td>
+<td>The program that runs Python code</td>
+</tr>
+<tr class="even">
+<td>Terminal</td>
+<td>A window where you type commands</td>
+</tr>
+<tr class="odd">
+<td>Package manager</td>
+<td>A program that installs and updates other programs</td>
+</tr>
+<tr class="even">
+<td>PATH</td>
+<td>The list of folders where the terminal looks for programs</td>
+</tr>
+<tr class="odd">
+<td>Repository (repo)</td>
+<td>A folder whose full history is saved by Git</td>
+</tr>
+<tr class="even">
+<td>Branch</td>
+<td>A separate line of work inside a repository</td>
+</tr>
+<tr class="odd">
+<td>Tag</td>
+<td>A fixed name for one moment in a repository’s history</td>
+</tr>
+<tr class="even">
+<td>Virtual environment</td>
+<td>A private folder of packages for one project</td>
+</tr>
+<tr class="odd">
+<td>pip</td>
+<td>Python’s package installer</td>
+</tr>
+<tr class="even">
+<td>Editable install</td>
+<td>An install that links to your source folder instead of copying it</td>
+</tr>
+<tr class="odd">
+<td>Jupyter</td>
+<td>A tool to run Python in the browser, one cell at a time</td>
+</tr>
+<tr class="even">
+<td>Kernel</td>
+<td>The Python process that runs a notebook’s code</td>
+</tr>
+<tr class="odd">
+<td>Virtual machine (VM)</td>
+<td>A computer you rent in the cloud</td>
+</tr>
+<tr class="even">
+<td>SSH tunnel</td>
+<td>A safe connection that forwards a port from your device to another computer</td>
+</tr>
+<tr class="odd">
+<td>Port</td>
+<td>A numbered door on a computer that one program listens on</td>
+</tr>
+</tbody>
+</table>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const onCopySuccess = function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  }
+  const getTextToCopy = function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+    text: getTextToCopy
+  });
+  clipboard.on('success', onCopySuccess);
+  if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+    const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+      text: getTextToCopy,
+      container: window.document.getElementById('quarto-embedded-source-code-modal')
+    });
+    clipboardModal.on('success', onCopySuccess);
+  }
+    var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+    var mailtoRegex = new RegExp(/^mailto:/);
+      var filterRegex = new RegExp("https:\/\/amitxshukla\.github\.io\/GeneralLedger\/");
+    var isInternal = (href) => {
+        return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+    }
+    // Inspect non-navigation links and adorn them if external
+ 	var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+    for (var i=0; i<links.length; i++) {
+      const link = links[i];
+      if (!isInternal(link.href)) {
+        // undo the damage that might have been done by quarto-nav.js in the case of
+        // links that we want to consider external
+        if (link.dataset.originalHref !== undefined) {
+          link.href = link.dataset.originalHref;
+        }
+      }
+    }
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      if (note) {
+        return note.innerHTML;
+      } else {
+        return "";
+      }
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../part1/ch02-reading-finances.html" class="pagination-link" aria-label="Reading a company's finances">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Reading a company’s finances</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../part1/ch04-double-entry.html" class="pagination-link" aria-label="Double-entry bookkeeping in plain Python">
+        <span class="nav-page-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Double-entry bookkeeping in plain Python</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

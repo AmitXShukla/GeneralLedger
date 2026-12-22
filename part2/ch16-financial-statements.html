@@ -1,0 +1,2381 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.6.40">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>16&nbsp; Financial statements – General Ledger from Scratch</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js" integrity="sha512-bLT0Qm9VnAYZDflyKcBaQ2gg0hSYNQrJ8RilYldYQ1FxQYoCLtUjuuRuZo+fjqhx/qtq/1itJ0C2ejDxltZVFg==" crossorigin="anonymous"></script><script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../part2/ch17-currencies-business-units.html" rel="next">
+<link href="../part2/ch15-synthetic-data.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-7542c3b3bfb46e5d3b7604853742ac02.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-96b2c36e5d297639c4f7a73bccf00ef7.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<script src="../site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="../site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="../site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" integrity="sha512-c3Nl8+7g4LMSTdrm621y7kf9v3SDPnhxLNhcjFJbKECVnmZHTdo+IRO05sNLTH/D3vA6u1X32ehoLC7WFVdheg==" crossorigin="anonymous"></script>
+
+<script type="application/javascript">define('jquery', [],function() {return window.jQuery;})</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN") {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="nav-sidebar floating">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part2/ch11-subledgers.html">Part 2: Building the ledger</a></li><li class="breadcrumb-item"><a href="../part2/ch16-financial-statements.html"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">Financial statements</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">General Ledger from Scratch</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/AmitXShukla/GeneralLedger" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 1: Accounting and ERP basics</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch01-what-is-erp.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">What an ERP is, and why the ledger sits at its core</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch02-reading-finances.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Reading a company’s finances</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch03-setting-up-python.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Setting up Python</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch04-double-entry.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Double-entry bookkeeping in plain Python</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch05-chart-of-accounts.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">The chart of accounts and ledger dimensions</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch06-gl-processes.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">GL processes: journals, templates, uploads and allocations</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch07-gl-data-model.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">The GL data model</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch08-journal-entries.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Journal entries and the rule that debits equal credits</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch09-sqlite.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Storing the ledger in SQLite</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch10-periods-closing.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Periods, trial balance and closing</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 2: Building the ledger</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch11-subledgers.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Sub-ledgers and source documents</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch12-postgres.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Moving the ledger from SQLite to Postgres with SQLAlchemy</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch13-loading-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Loading data: CSV, Excel, web pages and ERP extracts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch14-elt-etl.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">ELT vs ETL</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch15-synthetic-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">Generating a synthetic company’s data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch16-financial-statements.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">Financial statements</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch17-currencies-business-units.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">Multiple currencies and business units</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 3: Analytics and visualization</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch18-self-service-analytics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">Self-service analytics</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch19-interactive-dashboards.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Interactive dashboards</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch20-operational-dashboards.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Operational dashboards</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 4: Math foundations for ML4GL</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch21-what-is-ml.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">What machine learning is</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch22-finance-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">Finance data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch23-probability-basics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">Probability: sample space, axioms and consequences</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch24-conditional-probability-bayes.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">Joint, marginal and conditional probability, and Bayes’ theorem</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch25-counting.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Counting: permutations and combinations</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch26-pmf-pdf-cdf.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Probability distribution functions: PMF, PDF and CDF</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch27-descriptive-statistics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Descriptive statistics</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch28-moments-entropy-quantiles.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">28</span>&nbsp; <span class="chapter-title">Moments, skewness, kurtosis, entropy and quantiles</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch29-distributions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">29</span>&nbsp; <span class="chapter-title">Discrete and continuous distributions</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch30-central-limit-theorem.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">30</span>&nbsp; <span class="chapter-title">The central limit theorem</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch31-hypothesis-tests.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">31</span>&nbsp; <span class="chapter-title">Hypothesis tests and p-values on ledger data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch32-streaming-statistics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">32</span>&nbsp; <span class="chapter-title">Real-time ledger analytics with streaming statistics</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch33-derivatives-autodiff.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">33</span>&nbsp; <span class="chapter-title">Derivatives, gradients, Jacobians, Hessians and automatic differentiation</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch34-taylor-fourier.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">34</span>&nbsp; <span class="chapter-title">Taylor series and Fourier transforms</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch35-optimization.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">35</span>&nbsp; <span class="chapter-title">Optimization: loss functions, gradient descent and linear regression</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 5: ML for GL</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch36-time-series.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">36</span>&nbsp; <span class="chapter-title">Time series: forecasting balances, statements and spend</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch37-anomaly-detection.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">37</span>&nbsp; <span class="chapter-title">Anomaly detection in journal entries</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch38-neural-networks.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">38</span>&nbsp; <span class="chapter-title">Neural networks</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch39-deep-learning-gl.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">39</span>&nbsp; <span class="chapter-title">Training and predicting with deep learning on GL data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch40-nlp-for-gl.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">40</span>&nbsp; <span class="chapter-title">NLP for GL</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch41-transformers-llms.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">41</span>&nbsp; <span class="chapter-title">Transformers and LLMs for finance text</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch42-graph-analytics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">42</span>&nbsp; <span class="chapter-title">Graph analytics in Neo4j</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true">
+ <span class="menu-text">Appendices</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-6" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../appendix-julia.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">A</span>&nbsp; <span class="chapter-title">The same ledger in Julia</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#the-bank-wants-three-reports" id="toc-the-bank-wants-three-reports" class="nav-link active" data-scroll-target="#the-bank-wants-three-reports"><span class="header-section-number">16.1</span> The bank wants three reports</a></li>
+  <li><a href="#three-statements-three-questions" id="toc-three-statements-three-questions" class="nav-link" data-scroll-target="#three-statements-three-questions"><span class="header-section-number">16.2</span> Three statements, three questions</a></li>
+  <li><a href="#from-ledger-lines-to-statements" id="toc-from-ledger-lines-to-statements" class="nav-link" data-scroll-target="#from-ledger-lines-to-statements"><span class="header-section-number">16.3</span> From ledger lines to statements</a></li>
+  <li><a href="#the-income-statement" id="toc-the-income-statement" class="nav-link" data-scroll-target="#the-income-statement"><span class="header-section-number">16.4</span> The income statement</a>
+  <ul class="collapse">
+  <li><a href="#margins" id="toc-margins" class="nav-link" data-scroll-target="#margins"><span class="header-section-number">16.4.1</span> Margins</a></li>
+  <li><a href="#the-income-statement-month-by-month" id="toc-the-income-statement-month-by-month" class="nav-link" data-scroll-target="#the-income-statement-month-by-month"><span class="header-section-number">16.4.2</span> The income statement month by month</a></li>
+  </ul></li>
+  <li><a href="#the-balance-sheet" id="toc-the-balance-sheet" class="nav-link" data-scroll-target="#the-balance-sheet"><span class="header-section-number">16.5</span> The balance sheet</a>
+  <ul class="collapse">
+  <li><a href="#why-it-must-balance" id="toc-why-it-must-balance" class="nav-link" data-scroll-target="#why-it-must-balance"><span class="header-section-number">16.5.1</span> Why it must balance</a></li>
+  </ul></li>
+  <li><a href="#the-cash-flow-statement" id="toc-the-cash-flow-statement" class="nav-link" data-scroll-target="#the-cash-flow-statement"><span class="header-section-number">16.6</span> The cash flow statement</a>
+  <ul class="collapse">
+  <li><a href="#why-profit-is-not-cash" id="toc-why-profit-is-not-cash" class="nav-link" data-scroll-target="#why-profit-is-not-cash"><span class="header-section-number">16.6.1</span> Why profit is not cash</a></li>
+  <li><a href="#the-indirect-method" id="toc-the-indirect-method" class="nav-link" data-scroll-target="#the-indirect-method"><span class="header-section-number">16.6.2</span> The indirect method</a></li>
+  <li><a href="#the-opening-balances-in-the-first-year" id="toc-the-opening-balances-in-the-first-year" class="nav-link" data-scroll-target="#the-opening-balances-in-the-first-year"><span class="header-section-number">16.6.3</span> The opening balances in the first year</a></li>
+  <li><a href="#a-waterfall-chart-from-profit-to-cash" id="toc-a-waterfall-chart-from-profit-to-cash" class="nav-link" data-scroll-target="#a-waterfall-chart-from-profit-to-cash"><span class="header-section-number">16.6.4</span> A waterfall chart from profit to cash</a></li>
+  </ul></li>
+  <li><a href="#how-the-three-statements-connect" id="toc-how-the-three-statements-connect" class="nav-link" data-scroll-target="#how-the-three-statements-connect"><span class="header-section-number">16.7</span> How the three statements connect</a></li>
+  <li><a href="#actual-vs-budget" id="toc-actual-vs-budget" class="nav-link" data-scroll-target="#actual-vs-budget"><span class="header-section-number">16.8</span> Actual vs budget</a>
+  <ul class="collapse">
+  <li><a href="#how-a-budget-is-made" id="toc-how-a-budget-is-made" class="nav-link" data-scroll-target="#how-a-budget-is-made"><span class="header-section-number">16.8.1</span> How a budget is made</a></li>
+  <li><a href="#running-budget-vs-actual" id="toc-running-budget-vs-actual" class="nav-link" data-scroll-target="#running-budget-vs-actual"><span class="header-section-number">16.8.2</span> Running budget vs actual</a></li>
+  <li><a href="#favourable-or-unfavourable" id="toc-favourable-or-unfavourable" class="nav-link" data-scroll-target="#favourable-or-unfavourable"><span class="header-section-number">16.8.3</span> Favourable or unfavourable?</a></li>
+  </ul></li>
+  <li><a href="#what-comes-next" id="toc-what-comes-next" class="nav-link" data-scroll-target="#what-comes-next"><span class="header-section-number">16.9</span> What comes next</a></li>
+  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary"><span class="header-section-number">16.10</span> Summary</a></li>
+  <li><a href="#try-it-yourself" id="toc-try-it-yourself" class="nav-link" data-scroll-target="#try-it-yourself"><span class="header-section-number">16.11</span> Try it yourself</a></li>
+  <li><a href="#words-to-remember" id="toc-words-to-remember" class="nav-link" data-scroll-target="#words-to-remember"><span class="header-section-number">16.12</span> Words to remember</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part2/ch11-subledgers.html">Part 2: Building the ledger</a></li><li class="breadcrumb-item"><a href="../part2/ch16-financial-statements.html"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">Financial statements</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span id="sec-ch16" class="quarto-section-identifier"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">Financial statements</span></span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p><strong>In this chapter</strong></p>
+<ul>
+<li>What the income statement, the balance sheet and the cash flow statement tell you, in plain words.</li>
+<li>How each statement is built from the general ledger with <code>erp_gl.statements</code>.</li>
+<li>Why profit is not the same as cash, and how the indirect method explains the difference.</li>
+<li>How the three statements connect, and how to check that they agree.</li>
+<li>How to compare actual results with a budget, and what favourable and unfavourable variances mean.</li>
+</ul>
+<section id="the-bank-wants-three-reports" class="level2" data-number="16.1">
+<h2 data-number="16.1" class="anchored" data-anchor-id="the-bank-wants-three-reports"><span class="header-section-number">16.1</span> The bank wants three reports</h2>
+<p>It is early January 2026. Riverbend’s bank sends a short email: “To renew your loan, please send your 2025 financial statements.” The owners have their own questions too. Did we make money last year? Where is the money now? Did we do better or worse than our plan?</p>
+<p>All of these questions have answers in the general ledger. But the bank does not want more than 9,000 journal lines. It wants three short reports in a standard shape that every banker, investor and tax officer can read. These are the <strong>financial statements</strong>.</p>
+<p>Public companies publish the same three reports. In the United States they file them with the Securities and Exchange Commission (SEC): a <strong>10-K</strong> every year and a <strong>10-Q</strong> every quarter. My old Julia book called these “SEC filings as financial reports”, and that is a good way to think about them. A financial statement is the ledger, summarised for people outside the company. In <a href="../part1/ch02-reading-finances.html" class="quarto-xref"><span>Chapter 2</span></a> we read a few ratios from Riverbend’s ledger. In this chapter we build the full statements.</p>
+</section>
+<section id="three-statements-three-questions" class="level2" data-number="16.2">
+<h2 data-number="16.2" class="anchored" data-anchor-id="three-statements-three-questions"><span class="header-section-number">16.2</span> Three statements, three questions</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 28%">
+<col style="width: 55%">
+<col style="width: 15%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Statement</th>
+<th>Question it answers</th>
+<th>Time</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Income statement</strong></td>
+<td>Did we make a profit?</td>
+<td>A period of time, for example the year 2025</td>
+</tr>
+<tr class="even">
+<td><strong>Balance sheet</strong></td>
+<td>What do we own and what do we owe?</td>
+<td>One day, for example 31 December 2025</td>
+</tr>
+<tr class="odd">
+<td><strong>Cash flow statement</strong></td>
+<td>Where did our cash come from, and where did it go?</td>
+<td>A period of time</td>
+</tr>
+</tbody>
+</table>
+<p>The income statement is also called the <strong>profit and loss statement</strong>, or <strong>P&amp;L</strong>. The balance sheet is sometimes called the <strong>statement of financial position</strong>. The names change, but the ideas are the same.</p>
+</section>
+<section id="from-ledger-lines-to-statements" class="level2" data-number="16.3">
+<h2 data-number="16.3" class="anchored" data-anchor-id="from-ledger-lines-to-statements"><span class="header-section-number">16.3</span> From ledger lines to statements</h2>
+<p>A statement is a grouped and labelled trial balance. Each account belongs to one line of a statement. For example, accounts 4000, 4100 and 4200 all go to “Revenue”. This list of “account goes to line” is called the <strong>statement mapping</strong>.</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div id="fig-ledger-to-statements" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ledger-to-statements-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div>
+<pre class="mermaid mermaid-js" data-label="fig-ledger-to-statements">%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    L[(General ledger&lt;br/&gt;journal lines)] --&gt; M[Statement mapping&lt;br/&gt;account to line]
+    M --&gt; IS[Income statement&lt;br/&gt;4xxx, 5xxx, 6xxx]
+    M --&gt; BS[Balance sheet&lt;br/&gt;1xxx, 2xxx, 3xxx]
+    M --&gt; CF[Cash flow statement&lt;br/&gt;changes in balances]
+</pre>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ledger-to-statements-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;16.1: Financial statements are the ledger lines, grouped by a statement mapping.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>In <code>erp_gl</code>, the mapping is a few Python lists at the top of <code>statements.py</code>:</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>COGS <span class="op">=</span> [<span class="st">"5000"</span>]</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>OPERATING_EXPENSES <span class="op">=</span> [<span class="st">"6000"</span>, <span class="st">"6100"</span>, <span class="st">"6200"</span>, <span class="st">"6300"</span>, <span class="st">"6400"</span>, <span class="st">"6600"</span>]</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>INTEREST <span class="op">=</span> [<span class="st">"6500"</span>]</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>CASH <span class="op">=</span> [<span class="st">"1000"</span>, <span class="st">"1010"</span>]</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>CURRENT_ASSETS <span class="op">=</span> [<span class="st">"1000"</span>, <span class="st">"1010"</span>, <span class="st">"1100"</span>, <span class="st">"1200"</span>, <span class="st">"1210"</span>, <span class="st">"1300"</span>]</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>FIXED_ASSETS <span class="op">=</span> [<span class="st">"1500"</span>, <span class="st">"1510"</span>]</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>CURRENT_LIABILITIES <span class="op">=</span> [<span class="st">"2000"</span>, <span class="st">"2100"</span>, <span class="st">"2200"</span>]</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>LONG_TERM_LIABILITIES <span class="op">=</span> [<span class="st">"2500"</span>]</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>Revenue is not in a list. The code finds every account of type <code>revenue</code> in the chart of accounts. Let’s load the ledger and the four functions we use in this chapter.</p>
+<div id="d74ce205" class="cell" data-execution_count="1">
+<div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> datetime <span class="im">import</span> date</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_gl.sample_data <span class="im">import</span> build_sample_ledger</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_gl.statements <span class="im">import</span> income_statement, balance_sheet, cash_flow, budget_vs_actual</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>pd.options.display.float_format <span class="op">=</span> <span class="st">"</span><span class="sc">{:,.2f}</span><span class="st">"</span>.<span class="bu">format</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>gl <span class="op">=</span> build_sample_ledger()                 <span class="co"># Riverbend, January to December 2025</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>year_start, year_end <span class="op">=</span> date(<span class="dv">2025</span>, <span class="dv">1</span>, <span class="dv">1</span>), date(<span class="dv">2025</span>, <span class="dv">12</span>, <span class="dv">31</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="This is sample data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This is sample data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Riverbend Coffee Roasters is not a real company. Its ledger is generated by <code>build_sample_ledger()</code> with a fixed seed, as we saw in <a href="ch15-synthetic-data.html" class="quarto-xref"><span>Chapter 15</span></a>. It mimics a real small business: busy winters and weekends, wholesale customers who pay after about 30 days, payroll twice a month and rent on the 1st. Real ERP ledgers have the same shape, so the statements you build here work the same way on real data.</p>
+</div>
+</div>
+</section>
+<section id="the-income-statement" class="level2" data-number="16.4">
+<h2 data-number="16.4" class="anchored" data-anchor-id="the-income-statement"><span class="header-section-number">16.4</span> The income statement</h2>
+<p>The income statement starts with what the company earned and subtracts what it spent to earn it. It covers a <strong>period of time</strong>.</p>
+<div id="1e8b4b54" class="cell" data-execution_count="2">
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>pl <span class="op">=</span> income_statement(gl, year_start, year_end)</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>pl.to_frame(<span class="st">"2025 (USD)"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="2">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">2025 (USD)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">Revenue</td>
+<td>3,868,672.70</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">Cost of goods sold</td>
+<td>1,125,444.33</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">Gross profit</td>
+<td>2,743,228.37</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">Operating expenses</td>
+<td>1,784,123.71</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">Operating income</td>
+<td>959,104.66</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">Interest and bank fees</td>
+<td>6,999.96</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">Net income</td>
+<td>952,104.70</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Read it from top to bottom:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 14%">
+<col style="width: 36%">
+<col style="width: 48%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Line</th>
+<th>Plain meaning</th>
+<th>Riverbend accounts</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Revenue</strong></td>
+<td>Money earned from customers</td>
+<td>4000 cafe, 4100 wholesale, 4200 online</td>
+</tr>
+<tr class="even">
+<td><strong>Cost of goods sold (COGS)</strong></td>
+<td>What the sold coffee, milk and cups cost us</td>
+<td>5000</td>
+</tr>
+<tr class="odd">
+<td><strong>Gross profit</strong></td>
+<td>Revenue minus COGS. What is left to pay for everything else</td>
+<td></td>
+</tr>
+<tr class="even">
+<td><strong>Operating expenses</strong></td>
+<td>The cost of running the business: wages, rent, utilities, marketing, depreciation, software</td>
+<td>6000 to 6400, 6600</td>
+</tr>
+<tr class="odd">
+<td><strong>Operating income</strong></td>
+<td>Gross profit minus operating expenses. Profit from the coffee business itself</td>
+<td></td>
+</tr>
+<tr class="even">
+<td><strong>Interest and bank fees</strong></td>
+<td>The cost of the bank loan. It is about how we pay for the business, not how we run it</td>
+<td>6500</td>
+</tr>
+<tr class="odd">
+<td><strong>Net income</strong></td>
+<td>The bottom line: what is left for the owners</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>Riverbend made a net income of about $952,000 on $3.87 million of revenue in 2025.</p>
+<section id="margins" class="level3" data-number="16.4.1">
+<h3 data-number="16.4.1" class="anchored" data-anchor-id="margins"><span class="header-section-number">16.4.1</span> Margins</h3>
+<p>A dollar amount alone does not tell you much. Is $952,000 a lot? It depends on the size of the company. So analysts use <strong>margins</strong>: profit as a percentage of revenue.</p>
+<p><span class="math display">\[
+\text{Gross margin} = \frac{\text{Revenue} - \text{COGS}}{\text{Revenue}} \times 100\%
+\qquad
+\text{Net margin} = \frac{\text{Net income}}{\text{Revenue}} \times 100\%
+\]</span></p>
+<ul>
+<li><strong>Revenue</strong> is the total from the income statement.</li>
+<li><strong>COGS</strong> is the cost of goods sold.</li>
+<li><strong>Net income</strong> is the bottom line.</li>
+<li>Gross margin says how much of each sales dollar is left after paying for the product. Net margin says how much is left after paying for everything.</li>
+</ul>
+<div id="959ea7b8" class="cell" data-execution_count="3">
+<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>gross_margin <span class="op">=</span> pl[<span class="st">"Gross profit"</span>] <span class="op">/</span> pl[<span class="st">"Revenue"</span>] <span class="op">*</span> <span class="dv">100</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>operating_margin <span class="op">=</span> pl[<span class="st">"Operating income"</span>] <span class="op">/</span> pl[<span class="st">"Revenue"</span>] <span class="op">*</span> <span class="dv">100</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>net_margin <span class="op">=</span> pl[<span class="st">"Net income"</span>] <span class="op">/</span> pl[<span class="st">"Revenue"</span>] <span class="op">*</span> <span class="dv">100</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Gross margin:     </span><span class="sc">{</span>gross_margin<span class="sc">:5.1f}</span><span class="ss">%"</span>)</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Operating margin: </span><span class="sc">{</span>operating_margin<span class="sc">:5.1f}</span><span class="ss">%"</span>)</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Net margin:       </span><span class="sc">{</span>net_margin<span class="sc">:5.1f}</span><span class="ss">%"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Gross margin:      70.9%
+Operating margin:  24.8%
+Net margin:        24.6%</code></pre>
+</div>
+</div>
+<p>Out of every dollar a customer pays, Riverbend keeps about 71 cents after paying for the coffee, and about 25 cents after paying for everything.</p>
+<div class="callout callout-style-default callout-tip callout-titled" title="In the real world">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+In the real world
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>A real coffee company would be very happy with a 25% net margin. Most cafes earn between 5% and 15%. Our sample company has no income tax, no owner salaries, no repairs and no bad debts, so its profit is higher than real life. A real income statement also has an “income tax” line just above net income.</p>
+</div>
+</div>
+</section>
+<section id="the-income-statement-month-by-month" class="level3" data-number="16.4.2">
+<h3 data-number="16.4.2" class="anchored" data-anchor-id="the-income-statement-month-by-month"><span class="header-section-number">16.4.2</span> The income statement month by month</h3>
+<p>The yearly total hides the story. Bankers and managers like to see each month. We call <code>income_statement()</code> once per month and draw the result.</p>
+<div id="62139989" class="cell" data-execution_count="4">
+<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>months <span class="op">=</span> pd.period_range(<span class="st">"2025-01"</span>, <span class="st">"2025-12"</span>, freq<span class="op">=</span><span class="st">"M"</span>)</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>monthly_pl <span class="op">=</span> pd.DataFrame({</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>    <span class="bu">str</span>(p): income_statement(gl, p.start_time.date(), p.end_time.date()) <span class="cf">for</span> p <span class="kw">in</span> months</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>}).T</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>monthly_pl[<span class="st">"Total expenses"</span>] <span class="op">=</span> (monthly_pl[<span class="st">"Cost of goods sold"</span>]</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>                                <span class="op">+</span> monthly_pl[<span class="st">"Operating expenses"</span>]</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>                                <span class="op">+</span> monthly_pl[<span class="st">"Interest and bank fees"</span>])</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>monthly_pl[[<span class="st">"Revenue"</span>, <span class="st">"Total expenses"</span>, <span class="st">"Net income"</span>]].head(<span class="dv">4</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="4">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">Revenue</th>
+<th data-quarto-table-cell-role="th">Total expenses</th>
+<th data-quarto-table-cell-role="th">Net income</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2025-01</td>
+<td>365,384.55</td>
+<td>261,588.95</td>
+<td>103,795.60</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">2025-02</td>
+<td>316,042.93</td>
+<td>243,705.22</td>
+<td>72,337.71</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2025-03</td>
+<td>344,817.20</td>
+<td>248,625.03</td>
+<td>96,192.17</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">2025-04</td>
+<td>310,401.38</td>
+<td>239,517.82</td>
+<td>70,883.56</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<div id="cell-fig-monthly-income" class="cell" data-execution_count="5">
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>x <span class="op">=</span> np.arange(<span class="bu">len</span>(monthly_pl))</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">9</span>, <span class="dv">4</span>))</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>ax.bar(x <span class="op">-</span> <span class="fl">0.2</span>, monthly_pl[<span class="st">"Revenue"</span>], width<span class="op">=</span><span class="fl">0.4</span>, color<span class="op">=</span><span class="st">"#3b7d6e"</span>, label<span class="op">=</span><span class="st">"Revenue"</span>)</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>ax.bar(x <span class="op">+</span> <span class="fl">0.2</span>, monthly_pl[<span class="st">"Total expenses"</span>], width<span class="op">=</span><span class="fl">0.4</span>, color<span class="op">=</span><span class="st">"#c8a27c"</span>, label<span class="op">=</span><span class="st">"Total expenses"</span>)</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>ax.plot(x, monthly_pl[<span class="st">"Net income"</span>], color<span class="op">=</span><span class="st">"#6f4e37"</span>, marker<span class="op">=</span><span class="st">"o"</span>, lw<span class="op">=</span><span class="dv">2</span>, label<span class="op">=</span><span class="st">"Net income"</span>)</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>ax.set_xticks(x, [m[<span class="dv">5</span>:] <span class="cf">for</span> m <span class="kw">in</span> monthly_pl.index])</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"Month of 2025"</span>)</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"USD"</span>)</span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Riverbend monthly income statement"</span>)</span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>ax.yaxis.set_major_formatter(<span class="kw">lambda</span> v, _: <span class="ss">f"$</span><span class="sc">{</span>v<span class="op">/</span><span class="dv">1000</span><span class="sc">:,.0f}</span><span class="ss">k"</span>)</span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>ax.set_ylim(<span class="dv">0</span>, monthly_pl[<span class="st">"Revenue"</span>].<span class="bu">max</span>() <span class="op">*</span> <span class="fl">1.18</span>)     <span class="co"># room for the legend</span></span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>ax.legend(ncol<span class="op">=</span><span class="dv">3</span>, loc<span class="op">=</span><span class="st">"upper center"</span>, fontsize<span class="op">=</span><span class="dv">8</span>)</span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-monthly-income" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-monthly-income-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch16-financial-statements_files/figure-html/fig-monthly-income-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-monthly-income-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;16.2: Riverbend’s monthly income statement for 2025 (sample data): revenue and total expenses as bars, net income as a line.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>Revenue follows the winter season we built in <a href="ch15-synthetic-data.html" class="quarto-xref"><span>Chapter 15</span></a>. Expenses move much less, because rent and wages do not care about the weather. So profit is highest in winter and lowest in summer. A cafe owner who knows this saves money in winter to pay the summer bills.</p>
+</section>
+</section>
+<section id="the-balance-sheet" class="level2" data-number="16.5">
+<h2 data-number="16.5" class="anchored" data-anchor-id="the-balance-sheet"><span class="header-section-number">16.5</span> The balance sheet</h2>
+<p>The balance sheet is a photo of the company on <strong>one day</strong>. On the left is everything the company owns. On the right is everything it owes, plus what belongs to the owners. The two sides must be equal. This is the accounting equation from <a href="../part1/ch01-what-is-erp.html" class="quarto-xref"><span>Chapter 1</span></a>:</p>
+<p><span class="math display">\[
+A = L + E
+\]</span></p>
+<ul>
+<li><span class="math inline">\(A\)</span> is total <strong>assets</strong>: cash, money customers owe us, inventory and equipment.</li>
+<li><span class="math inline">\(L\)</span> is total <strong>liabilities</strong>: money we owe suppliers, the tax office and the bank.</li>
+<li><span class="math inline">\(E\)</span> is total <strong>equity</strong>: what belongs to the owners. It is the money they put in, plus profits kept in the company.</li>
+</ul>
+<div id="91355bf9" class="cell" data-execution_count="6">
+<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="co"># "+ 0.0" turns a printed -0.00 into 0.00; it does not change any value</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>bs <span class="op">=</span> pd.DataFrame({<span class="st">"30 Jun 2025"</span>: balance_sheet(gl, date(<span class="dv">2025</span>, <span class="dv">6</span>, <span class="dv">30</span>)),</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>                   <span class="st">"31 Dec 2025"</span>: balance_sheet(gl, year_end)}) <span class="op">+</span> <span class="fl">0.0</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>bs</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="6">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">30 Jun 2025</th>
+<th data-quarto-table-cell-role="th">31 Dec 2025</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">Current assets</td>
+<td>836,458.92</td>
+<td>1,346,337.76</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">Fixed assets (net)</td>
+<td>162,000.00</td>
+<td>144,000.00</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">Total assets</td>
+<td>998,458.92</td>
+<td>1,490,337.76</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">Current liabilities</td>
+<td>45,366.79</td>
+<td>48,233.06</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">Long-term liabilities</td>
+<td>100,000.00</td>
+<td>100,000.00</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">Total liabilities</td>
+<td>145,366.79</td>
+<td>148,233.06</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">Owner capital</td>
+<td>390,000.00</td>
+<td>390,000.00</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">Retained earnings</td>
+<td>0.00</td>
+<td>0.00</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">Profit this year</td>
+<td>463,092.13</td>
+<td>952,104.70</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">Total equity</td>
+<td>853,092.13</td>
+<td>1,342,104.70</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">Liabilities + equity</td>
+<td>998,458.92</td>
+<td>1,490,337.76</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Look at the equity part. “Owner capital” is the $390,000 the owners put in on 1 January. “Retained earnings” holds profit from earlier <em>years</em>. Riverbend is new, so it is zero. “Profit this year” is the net income of 2025 so far. It is not a separate account. It is revenue minus expenses, which have not been closed yet (we closed periods in <a href="../part1/ch10-periods-closing.html" class="quarto-xref"><span>Chapter 10</span></a>). Until the year is closed, every report shows this year’s profit as its own line inside equity.</p>
+<section id="why-it-must-balance" class="level3" data-number="16.5.1">
+<h3 data-number="16.5.1" class="anchored" data-anchor-id="why-it-must-balance"><span class="header-section-number">16.5.1</span> Why it must balance</h3>
+<p>Every journal entry has equal debits and credits. Asset and expense accounts have debit balances. Liability, equity and revenue accounts have credit balances. So if all debits equal all credits, then:</p>
+<p><span class="math display">\[
+A + X = L + E_0 + R \quad\Longrightarrow\quad A = L + E_0 + (R - X)
+\]</span></p>
+<ul>
+<li><span class="math inline">\(X\)</span> is total expenses and <span class="math inline">\(R\)</span> is total revenue.</li>
+<li><span class="math inline">\(E_0\)</span> is equity before this year’s profit: capital plus retained earnings.</li>
+<li><span class="math inline">\(R - X\)</span> is this year’s profit.</li>
+</ul>
+<p>That is why “Profit this year” must appear in equity. Without it, the balance sheet is off by exactly the year’s profit. If your balance sheet does not balance, you have a mapping problem (an account on no line, or on two lines), never a “rounding” problem.</p>
+<div id="115ee21b" class="cell" data-execution_count="7">
+<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> day, col <span class="kw">in</span> bs.items():</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>    diff <span class="op">=</span> <span class="bu">round</span>(col[<span class="st">"Total assets"</span>] <span class="op">-</span> col[<span class="st">"Liabilities + equity"</span>], <span class="dv">2</span>)</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>day<span class="sc">}</span><span class="ss">: assets </span><span class="sc">{</span>col[<span class="st">'Total assets'</span>]<span class="sc">:&gt;14,.2f}</span><span class="ss">  "</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>          <span class="ss">f"L + E </span><span class="sc">{</span>col[<span class="st">'Liabilities + equity'</span>]<span class="sc">:&gt;14,.2f}</span><span class="ss">  difference </span><span class="sc">{</span>diff<span class="sc">:,.2f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>30 Jun 2025: assets     998,458.92  L + E     998,458.92  difference 0.00
+31 Dec 2025: assets   1,490,337.76  L + E   1,490,337.76  difference 0.00</code></pre>
+</div>
+</div>
+<p><a href="#fig-balance-sheet" class="quarto-xref">Figure&nbsp;<span>16.3</span></a> shows the two sides at year end as two stacked bars of the same height.</p>
+<div id="cell-fig-balance-sheet" class="cell" data-execution_count="8">
+<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>ye <span class="op">=</span> bs[<span class="st">"31 Dec 2025"</span>]</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>left <span class="op">=</span> [(<span class="st">"Current assets"</span>, ye[<span class="st">"Current assets"</span>], <span class="st">"#3b7d6e"</span>),</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>        (<span class="st">"Fixed assets"</span>, ye[<span class="st">"Fixed assets (net)"</span>], <span class="st">"#8fbcb0"</span>)]</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>right <span class="op">=</span> [(<span class="st">"Current liabilities"</span>, ye[<span class="st">"Current liabilities"</span>], <span class="st">"#d98c5f"</span>),</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>         (<span class="st">"Bank loan"</span>, ye[<span class="st">"Long-term liabilities"</span>], <span class="st">"#b5651d"</span>),</span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>         (<span class="st">"Owner capital"</span>, ye[<span class="st">"Owner capital"</span>], <span class="st">"#c8a27c"</span>),</span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>         (<span class="st">"Profit this year"</span>, ye[<span class="st">"Profit this year"</span>], <span class="st">"#6f4e37"</span>)]</span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">7</span>, <span class="fl">4.5</span>))</span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> xpos, parts <span class="kw">in</span> [(<span class="dv">0</span>, left), (<span class="dv">1</span>, right)]:</span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>    bottom <span class="op">=</span> <span class="dv">0</span></span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> name, value, color <span class="kw">in</span> parts:</span>
+<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a>        ax.bar(xpos, value, bottom<span class="op">=</span>bottom, color<span class="op">=</span>color, width<span class="op">=</span><span class="fl">0.55</span>, label<span class="op">=</span>name)</span>
+<span id="cb11-13"><a href="#cb11-13" aria-hidden="true" tabindex="-1"></a>        bottom <span class="op">+=</span> value</span>
+<span id="cb11-14"><a href="#cb11-14" aria-hidden="true" tabindex="-1"></a>ax.set_xticks([<span class="dv">0</span>, <span class="dv">1</span>], [<span class="st">"Assets"</span>, <span class="st">"Liabilities + equity"</span>])</span>
+<span id="cb11-15"><a href="#cb11-15" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"USD"</span>)</span>
+<span id="cb11-16"><a href="#cb11-16" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Balance sheet, 31 December 2025"</span>)</span>
+<span id="cb11-17"><a href="#cb11-17" aria-hidden="true" tabindex="-1"></a>ax.yaxis.set_major_formatter(<span class="kw">lambda</span> v, _: <span class="ss">f"$</span><span class="sc">{</span>v<span class="op">/</span><span class="dv">1000</span><span class="sc">:,.0f}</span><span class="ss">k"</span>)</span>
+<span id="cb11-18"><a href="#cb11-18" aria-hidden="true" tabindex="-1"></a>ax.legend(bbox_to_anchor<span class="op">=</span>(<span class="fl">1.02</span>, <span class="dv">1</span>), loc<span class="op">=</span><span class="st">"upper left"</span>, fontsize<span class="op">=</span><span class="dv">8</span>)</span>
+<span id="cb11-19"><a href="#cb11-19" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb11-20"><a href="#cb11-20" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-balance-sheet" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-balance-sheet-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch16-financial-statements_files/figure-html/fig-balance-sheet-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-balance-sheet-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;16.3: Riverbend’s balance sheet on 31 December 2025 (sample data). Both bars have the same height: assets equal liabilities plus equity.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>Most of the assets are current assets, and most of those are cash. Most of the right side is equity. Riverbend owes very little, so the bank should be comfortable renewing the loan.</p>
+</section>
+</section>
+<section id="the-cash-flow-statement" class="level2" data-number="16.6">
+<h2 data-number="16.6" class="anchored" data-anchor-id="the-cash-flow-statement"><span class="header-section-number">16.6</span> The cash flow statement</h2>
+<p>Riverbend made $952,000 of profit. Its cash went up by about $1.17 million. Why are these two numbers different? This is the question the <strong>cash flow statement</strong> answers.</p>
+<section id="why-profit-is-not-cash" class="level3" data-number="16.6.1">
+<h3 data-number="16.6.1" class="anchored" data-anchor-id="why-profit-is-not-cash"><span class="header-section-number">16.6.1</span> Why profit is not cash</h3>
+<p>Profit counts a sale when it happens. Cash counts it when the money arrives. Here are the four big reasons they differ at Riverbend.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 13%">
+<col style="width: 23%">
+<col style="width: 62%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Reason</th>
+<th>What happens</th>
+<th>Effect on cash compared with profit</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Receivables</strong></td>
+<td>A wholesale customer gets an invoice in December and pays in January. The sale is in 2025 profit, but the cash is not in the bank yet.</td>
+<td>Less cash</td>
+</tr>
+<tr class="even">
+<td><strong>Inventory</strong></td>
+<td>We buy green coffee and it sits on a shelf. The cash is gone, but it is not an expense until the coffee is sold.</td>
+<td>Less cash</td>
+</tr>
+<tr class="odd">
+<td><strong>Payables</strong></td>
+<td>A supplier bill arrives in December and we pay it in January. The coffee is ours, but the cash is still in our bank.</td>
+<td>More cash</td>
+</tr>
+<tr class="even">
+<td><strong>Depreciation</strong></td>
+<td>The roaster loses $3,000 of value each month. That is an expense, but no cash leaves the bank. We paid for the roaster when we bought it.</td>
+<td>More cash</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="the-indirect-method" class="level3" data-number="16.6.2">
+<h3 data-number="16.6.2" class="anchored" data-anchor-id="the-indirect-method"><span class="header-section-number">16.6.2</span> The indirect method</h3>
+<p>There are two ways to build a cash flow statement. The <strong>direct method</strong> lists every cash receipt and payment. The <strong>indirect method</strong> starts with net income and adjusts it for the reasons above. Almost every company uses the indirect method, because it comes straight from the income statement and the balance sheet.</p>
+<p>The statement has three sections:</p>
+<ul>
+<li><strong>Cash from operations (CFO)</strong>: cash from running the coffee business.</li>
+<li><strong>Cash from investing (CFI)</strong>: cash spent on, or received from, long-term assets such as the roaster.</li>
+<li><strong>Cash from financing (CFF)</strong>: cash from owners and lenders, and cash paid back to them.</li>
+</ul>
+<p><span class="math display">\[
+\Delta \text{Cash} = CFO + CFI + CFF
+\]</span></p>
+<p><span class="math display">\[
+CFO = NI + \text{Dep} - \Delta AR - \Delta \text{Inv} + \Delta AP
+\]</span></p>
+<ul>
+<li><span class="math inline">\(\Delta\)</span> (the Greek letter “delta”) means “change in” over the period.</li>
+<li><span class="math inline">\(\Delta \text{Cash}\)</span> is the change in the bank accounts (1000 and 1010).</li>
+<li><span class="math inline">\(NI\)</span> is net income from the income statement.</li>
+<li><span class="math inline">\(\text{Dep}\)</span> is depreciation, added back because no cash left.</li>
+<li><span class="math inline">\(\Delta AR\)</span> is the change in accounts receivable. More money owed to us means less cash, so we subtract it.</li>
+<li><span class="math inline">\(\Delta \text{Inv}\)</span> is the change in inventory. More stock means less cash, so we subtract it.</li>
+<li><span class="math inline">\(\Delta AP\)</span> is the change in payables and taxes owed. More money owed by us means more cash still in the bank, so we add it.</li>
+</ul>
+<p>The rule to remember: <strong>an asset going up uses cash; a liability going up gives cash.</strong></p>
+<div id="df1f021f" class="cell" data-execution_count="9">
+<div class="sourceCode cell-code" id="cb12"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>cf <span class="op">=</span> cash_flow(gl, year_start, year_end)</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>cf.to_frame(<span class="st">"2025 (USD)"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="9">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">2025 (USD)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">Net income</td>
+<td>952,104.70</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">Add back depreciation</td>
+<td>36,000.00</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">Change in receivables</td>
+<td>-32,075.77</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">Change in inventory and prepaids</td>
+<td>-147,635.47</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">Change in payables and taxes owed</td>
+<td>48,233.06</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">Cash from operations</td>
+<td>856,626.52</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">Cash from investing</td>
+<td>-180,000.00</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">Cash from financing</td>
+<td>490,000.00</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">Net change in cash</td>
+<td>1,166,626.52</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">Check: change in cash accounts</td>
+<td>1,166,626.52</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>The last two lines are the proof. “Net change in cash” comes from the formula. “Check: change in cash accounts” adds up the actual debits and credits on accounts 1000 and 1010. They are equal to the cent.</p>
+</section>
+<section id="the-opening-balances-in-the-first-year" class="level3" data-number="16.6.3">
+<h3 data-number="16.6.3" class="anchored" data-anchor-id="the-opening-balances-in-the-first-year"><span class="header-section-number">16.6.3</span> The opening balances in the first year</h3>
+<p>Look at the investing and financing lines. Riverbend did not buy a roaster in 2025, and nobody added capital during the year. So why do we see −$180,000 investing and +$490,000 financing?</p>
+<p>The answer is the opening entry on 1 January 2025. It is inside the year, so the cash flow statement sees it as a 2025 event:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 15%">
+<col style="width: 12%">
+<col style="width: 14%">
+<col style="width: 57%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Account</th>
+<th style="text-align: right;">Debit</th>
+<th style="text-align: right;">Credit</th>
+<th>Where it lands in the cash flow</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1000 Cash - Operating Bank</td>
+<td style="text-align: right;">250,000</td>
+<td style="text-align: right;"></td>
+<td>The change in cash</td>
+</tr>
+<tr class="even">
+<td>1500 Roasting Equipment</td>
+<td style="text-align: right;">180,000</td>
+<td style="text-align: right;"></td>
+<td>Investing: −180,000</td>
+</tr>
+<tr class="odd">
+<td>1210 Inventory - Roasted Coffee</td>
+<td style="text-align: right;">60,000</td>
+<td style="text-align: right;"></td>
+<td>Operations (inventory): −60,000</td>
+</tr>
+<tr class="even">
+<td>3000 Owner Capital</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">390,000</td>
+<td>Financing: +390,000</td>
+</tr>
+<tr class="odd">
+<td>2500 Bank Loan</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">100,000</td>
+<td>Financing: +100,000</td>
+</tr>
+</tbody>
+</table>
+<p>The statement reads this entry <em>as if</em> the owners and the bank paid in $490,000 of cash, and the company then spent $180,000 on the roaster and $60,000 on coffee. In this sample company, that is close enough. In real life, if the owners brought the roaster themselves, no cash moved. An accountant would then show it in a note called <strong>non-cash investing and financing activities</strong>. From the second year on, the opening balances are carried forward, not posted inside the year, and these lines disappear.</p>
+<p>We can split the year into “the opening entry” and “everything else” to see the business on its own.</p>
+<div id="a2a0a5b3" class="cell" data-execution_count="10">
+<div class="sourceCode cell-code" id="cb13"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_gl <span class="im">import</span> Ledger</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>opening_entry <span class="op">=</span> <span class="bu">next</span>(e <span class="cf">for</span> e <span class="kw">in</span> gl.entries <span class="cf">if</span> e.reference <span class="op">==</span> <span class="st">"OPEN-001"</span>)</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>opening_only <span class="op">=</span> Ledger()</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>opening_only.post(opening_entry)</span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>split <span class="op">=</span> pd.DataFrame({<span class="st">"Full year"</span>: cf,</span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>                      <span class="st">"Opening entry"</span>: cash_flow(opening_only, year_start, year_end)})</span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>split[<span class="st">"Trading in 2025"</span>] <span class="op">=</span> split[<span class="st">"Full year"</span>] <span class="op">-</span> split[<span class="st">"Opening entry"</span>]</span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>split.drop(index<span class="op">=</span><span class="st">"Check: change in cash accounts"</span>) <span class="op">+</span> <span class="fl">0.0</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="10">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">Full year</th>
+<th data-quarto-table-cell-role="th">Opening entry</th>
+<th data-quarto-table-cell-role="th">Trading in 2025</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">Net income</td>
+<td>952,104.70</td>
+<td>0.00</td>
+<td>952,104.70</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">Add back depreciation</td>
+<td>36,000.00</td>
+<td>0.00</td>
+<td>36,000.00</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">Change in receivables</td>
+<td>-32,075.77</td>
+<td>0.00</td>
+<td>-32,075.77</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">Change in inventory and prepaids</td>
+<td>-147,635.47</td>
+<td>-60,000.00</td>
+<td>-87,635.47</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">Change in payables and taxes owed</td>
+<td>48,233.06</td>
+<td>0.00</td>
+<td>48,233.06</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">Cash from operations</td>
+<td>856,626.52</td>
+<td>-60,000.00</td>
+<td>916,626.52</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">Cash from investing</td>
+<td>-180,000.00</td>
+<td>-180,000.00</td>
+<td>0.00</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">Cash from financing</td>
+<td>490,000.00</td>
+<td>490,000.00</td>
+<td>0.00</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">Net change in cash</td>
+<td>1,166,626.52</td>
+<td>250,000.00</td>
+<td>916,626.52</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Without the opening entry, Riverbend’s coffee business produced about $917,000 of cash from operations. Investing and financing are zero. The cash in the bank went up by about $917,000 from trading, on top of the $250,000 the company started with.</p>
+</section>
+<section id="a-waterfall-chart-from-profit-to-cash" class="level3" data-number="16.6.4">
+<h3 data-number="16.6.4" class="anchored" data-anchor-id="a-waterfall-chart-from-profit-to-cash"><span class="header-section-number">16.6.4</span> A waterfall chart from profit to cash</h3>
+<p>A <strong>waterfall chart</strong> shows how one number becomes another, step by step. Each bar starts where the last one ended. It is the clearest way to show a cash flow statement to people who do not read accounting reports. Matplotlib has no waterfall chart, but we can build one with <code>bar()</code> and its <code>bottom</code> argument.</p>
+<div id="cell-fig-cash-waterfall" class="cell" data-execution_count="11">
+<div class="sourceCode cell-code" id="cb14"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>steps <span class="op">=</span> [(<span class="st">"Net income"</span>, cf[<span class="st">"Net income"</span>]),</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>         (<span class="st">"Depreciation"</span>, cf[<span class="st">"Add back depreciation"</span>]),</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>         (<span class="st">"Receivables"</span>, cf[<span class="st">"Change in receivables"</span>]),</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>         (<span class="st">"Inventory"</span>, cf[<span class="st">"Change in inventory and prepaids"</span>]),</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>         (<span class="st">"Payables, tax"</span>, cf[<span class="st">"Change in payables and taxes owed"</span>]),</span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>         (<span class="st">"Investing"</span>, cf[<span class="st">"Cash from investing"</span>]),</span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>         (<span class="st">"Financing"</span>, cf[<span class="st">"Cash from financing"</span>])]</span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">9</span>, <span class="fl">4.5</span>))</span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a>running <span class="op">=</span> <span class="fl">0.0</span></span>
+<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> i, (label, value) <span class="kw">in</span> <span class="bu">enumerate</span>(steps):</span>
+<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a>    color <span class="op">=</span> <span class="st">"#6f4e37"</span> <span class="cf">if</span> i <span class="op">==</span> <span class="dv">0</span> <span class="cf">else</span> (<span class="st">"#3b7d6e"</span> <span class="cf">if</span> value <span class="op">&gt;=</span> <span class="dv">0</span> <span class="cf">else</span> <span class="st">"#c0504d"</span>)</span>
+<span id="cb14-12"><a href="#cb14-12" aria-hidden="true" tabindex="-1"></a>    ax.bar(i, <span class="bu">abs</span>(value), bottom<span class="op">=</span>running <span class="cf">if</span> value <span class="op">&gt;=</span> <span class="dv">0</span> <span class="cf">else</span> running <span class="op">+</span> value, color<span class="op">=</span>color)</span>
+<span id="cb14-13"><a href="#cb14-13" aria-hidden="true" tabindex="-1"></a>    ax.text(i, running <span class="op">+</span> <span class="bu">max</span>(value, <span class="dv">0</span>) <span class="op">+</span> <span class="dv">15_000</span>, <span class="ss">f"</span><span class="sc">{</span>value<span class="op">/</span><span class="dv">1000</span><span class="sc">:+,.0f}</span><span class="ss">k"</span>, ha<span class="op">=</span><span class="st">"center"</span>, fontsize<span class="op">=</span><span class="dv">8</span>)</span>
+<span id="cb14-14"><a href="#cb14-14" aria-hidden="true" tabindex="-1"></a>    running <span class="op">+=</span> value</span>
+<span id="cb14-15"><a href="#cb14-15" aria-hidden="true" tabindex="-1"></a>ax.bar(<span class="bu">len</span>(steps), running, color<span class="op">=</span><span class="st">"#6f4e37"</span>)</span>
+<span id="cb14-16"><a href="#cb14-16" aria-hidden="true" tabindex="-1"></a>ax.text(<span class="bu">len</span>(steps), running <span class="op">+</span> <span class="dv">15_000</span>, <span class="ss">f"</span><span class="sc">{</span>running<span class="op">/</span><span class="dv">1000</span><span class="sc">:,.0f}</span><span class="ss">k"</span>, ha<span class="op">=</span><span class="st">"center"</span>, fontsize<span class="op">=</span><span class="dv">8</span>)</span>
+<span id="cb14-17"><a href="#cb14-17" aria-hidden="true" tabindex="-1"></a>ax.set_xticks(<span class="bu">range</span>(<span class="bu">len</span>(steps) <span class="op">+</span> <span class="dv">1</span>), [s[<span class="dv">0</span>] <span class="cf">for</span> s <span class="kw">in</span> steps] <span class="op">+</span> [<span class="st">"Change in cash"</span>],</span>
+<span id="cb14-18"><a href="#cb14-18" aria-hidden="true" tabindex="-1"></a>              rotation<span class="op">=</span><span class="dv">30</span>, ha<span class="op">=</span><span class="st">"right"</span>)</span>
+<span id="cb14-19"><a href="#cb14-19" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"USD"</span>)</span>
+<span id="cb14-20"><a href="#cb14-20" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="vs">r"How \$952k of profit became \$1,167k more cash"</span>)</span>
+<span id="cb14-21"><a href="#cb14-21" aria-hidden="true" tabindex="-1"></a>ax.yaxis.set_major_formatter(<span class="kw">lambda</span> v, _: <span class="ss">f"$</span><span class="sc">{</span>v<span class="op">/</span><span class="dv">1000</span><span class="sc">:,.0f}</span><span class="ss">k"</span>)</span>
+<span id="cb14-22"><a href="#cb14-22" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb14-23"><a href="#cb14-23" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-cash-waterfall" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-cash-waterfall-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch16-financial-statements_files/figure-html/fig-cash-waterfall-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-cash-waterfall-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;16.4: From net income to the change in cash, 2025 (sample data). Green steps add cash, red steps use cash. Investing and financing include the opening entry of 1 January.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+</section>
+<section id="how-the-three-statements-connect" class="level2" data-number="16.7">
+<h2 data-number="16.7" class="anchored" data-anchor-id="how-the-three-statements-connect"><span class="header-section-number">16.7</span> How the three statements connect</h2>
+<p>The three statements are not three separate reports. They are three views of the same ledger, and they lock together like gears.</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div id="fig-statements-connect" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-statements-connect-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div>
+<pre class="mermaid mermaid-js" data-label="fig-statements-connect">%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart TB
+    IS[Income statement&lt;br/&gt;Revenue - Expenses = Net income]
+    BS0[Balance sheet&lt;br/&gt;start of year]
+    BS1[Balance sheet&lt;br/&gt;end of year]
+    CF[Cash flow statement&lt;br/&gt;CFO + CFI + CFF = change in cash]
+    IS --&gt;|net income goes to&lt;br/&gt;equity: profit this year| BS1
+    IS --&gt;|net income is the&lt;br/&gt;first line of CFO| CF
+    BS0 --&gt;|changes in receivables,&lt;br/&gt;inventory, payables| CF
+    BS1 --&gt;|changes in receivables,&lt;br/&gt;inventory, payables| CF
+    CF --&gt;|cash at start + change in cash&lt;br/&gt;= cash at end| BS1
+</pre>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-statements-connect-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;16.5: How the three financial statements connect. Net income feeds both other statements, and the cash flow explains the change in the balance sheet’s cash.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>Three links, three checks. Let’s prove each one in code.</p>
+<div id="f168dd5c" class="cell" data-execution_count="12">
+<div class="sourceCode cell-code" id="cb15"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>cash_end <span class="op">=</span> <span class="bu">float</span>(gl.balance(<span class="st">"1000"</span>, year_end) <span class="op">+</span> gl.balance(<span class="st">"1010"</span>, year_end))</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>cash_start <span class="op">=</span> <span class="fl">0.0</span>          <span class="co"># the company had no bank account before 1 January 2025</span></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>ye <span class="op">=</span> balance_sheet(gl, year_end)</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"1. Net income = profit this year in equity:"</span>,</span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>      pl[<span class="st">"Net income"</span>] <span class="op">==</span> ye[<span class="st">"Profit this year"</span>])</span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"2. Net income = first line of the cash flow:"</span>,</span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a>      pl[<span class="st">"Net income"</span>] <span class="op">==</span> cf[<span class="st">"Net income"</span>])</span>
+<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"3. Cash at start + change in cash = cash at end:"</span>,</span>
+<span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a>      <span class="bu">round</span>(cash_start <span class="op">+</span> cf[<span class="st">"Net change in cash"</span>], <span class="dv">2</span>) <span class="op">==</span> <span class="bu">round</span>(cash_end, <span class="dv">2</span>),</span>
+<span id="cb15-11"><a href="#cb15-11" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"(</span><span class="sc">{</span>cash_end<span class="sc">:,.2f}</span><span class="ss">)"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>1. Net income = profit this year in equity: True
+2. Net income = first line of the cash flow: True
+3. Cash at start + change in cash = cash at end: True (1,166,626.52)</code></pre>
+</div>
+</div>
+<p>In practice, these three checks are often the first thing an auditor runs. If one of them fails, nobody reads the rest of the report until it is fixed.</p>
+</section>
+<section id="actual-vs-budget" class="level2" data-number="16.8">
+<h2 data-number="16.8" class="anchored" data-anchor-id="actual-vs-budget"><span class="header-section-number">16.8</span> Actual vs budget</h2>
+<p>The statements tell us what happened. Managers also want to know: is that good or bad? The usual way to answer is to compare the actual numbers with a <strong>budget</strong>, the plan the company made before the year started.</p>
+<section id="how-a-budget-is-made" class="level3" data-number="16.8.1">
+<h3 data-number="16.8.1" class="anchored" data-anchor-id="how-a-budget-is-made"><span class="header-section-number">16.8.1</span> How a budget is made</h3>
+<p>In a real company, the finance team builds next year’s budget in October or November. A common recipe:</p>
+<ol type="1">
+<li>Start with <strong>last year’s actual</strong> numbers for each account.</li>
+<li>Add <strong>growth</strong>: a price increase, a new wholesale customer, a pay rise.</li>
+<li>Spread the year over the months with <strong>seasonality</strong>: more cafe sales in winter, the same rent every month.</li>
+<li>Add known events: a new cafe opening, a big marketing campaign.</li>
+</ol>
+<p>Riverbend’s ledger starts in 2025, so we have no 2024 actuals. We make up “last year” numbers and follow the same recipe.</p>
+<div id="dd91c6a4" class="cell" data-execution_count="13">
+<div class="sourceCode cell-code" id="cb17"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>budget_months <span class="op">=</span> pd.period_range(<span class="st">"2025-01"</span>, <span class="st">"2025-12"</span>, freq<span class="op">=</span><span class="st">"M"</span>)</span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>mid_month <span class="op">=</span> budget_months.to_timestamp().dayofyear.to_numpy() <span class="op">+</span> <span class="dv">14</span></span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>winter <span class="op">=</span> <span class="dv">1</span> <span class="op">+</span> <span class="fl">0.10</span> <span class="op">*</span> np.cos(<span class="dv">2</span> <span class="op">*</span> np.pi <span class="op">*</span> (mid_month <span class="op">-</span> <span class="dv">15</span>) <span class="op">/</span> <span class="dv">365</span>)   <span class="co"># same wave as chapter 15</span></span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>winter <span class="op">=</span> winter <span class="op">/</span> winter.mean()                                 <span class="co"># spreads the year, keeps the total</span></span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>flat <span class="op">=</span> np.ones(<span class="dv">12</span>)</span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a>rising <span class="op">=</span> (<span class="dv">1</span> <span class="op">+</span> <span class="fl">0.03</span> <span class="op">*</span> np.arange(<span class="dv">12</span>)) <span class="op">/</span> (<span class="dv">1</span> <span class="op">+</span> <span class="fl">0.03</span> <span class="op">*</span> np.arange(<span class="dv">12</span>)).mean()</span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a><span class="co"># account: (last year's actual, planned growth, monthly pattern)</span></span>
+<span id="cb17-9"><a href="#cb17-9" aria-hidden="true" tabindex="-1"></a>plan <span class="op">=</span> {<span class="st">"4000"</span>: (<span class="dv">3_090_000</span>, <span class="fl">0.04</span>, winter),   <span class="co"># cafe sales</span></span>
+<span id="cb17-10"><a href="#cb17-10" aria-hidden="true" tabindex="-1"></a>        <span class="st">"4100"</span>: (  <span class="dv">300_000</span>, <span class="fl">0.08</span>, flat),     <span class="co"># wholesale: two new grocery customers</span></span>
+<span id="cb17-11"><a href="#cb17-11" aria-hidden="true" tabindex="-1"></a>        <span class="st">"4200"</span>: (  <span class="dv">200_000</span>, <span class="fl">0.25</span>, rising),   <span class="co"># online store, growing every month</span></span>
+<span id="cb17-12"><a href="#cb17-12" aria-hidden="true" tabindex="-1"></a>        <span class="st">"6000"</span>: (<span class="dv">1_150_000</span>, <span class="fl">0.03</span>, flat),     <span class="co"># wages: 3% pay rise</span></span>
+<span id="cb17-13"><a href="#cb17-13" aria-hidden="true" tabindex="-1"></a>        <span class="st">"6100"</span>: (  <span class="dv">426_000</span>, <span class="fl">0.00</span>, flat),     <span class="co"># rent: fixed by the lease</span></span>
+<span id="cb17-14"><a href="#cb17-14" aria-hidden="true" tabindex="-1"></a>        <span class="st">"6200"</span>: (   <span class="dv">52_000</span>, <span class="fl">0.03</span>, winter),   <span class="co"># utilities: heating in winter</span></span>
+<span id="cb17-15"><a href="#cb17-15" aria-hidden="true" tabindex="-1"></a>        <span class="st">"6300"</span>: (   <span class="dv">50_000</span>, <span class="op">-</span><span class="fl">0.04</span>, flat)}    <span class="co"># marketing: a smaller plan</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>Each account gets a yearly total of <span class="math inline">\(\text{last year} \times (1 +
+\text{growth})\)</span>, split over the months by its pattern. Cost of goods sold follows the sales plan: 30% of cafe sales and 45% of wholesale sales. (The sample ledger records no separate cost for online orders, so the plan has none either. A real plan would.)</p>
+<div id="8d0be88f" class="cell" data-execution_count="14">
+<div class="sourceCode cell-code" id="cb18"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>rows <span class="op">=</span> []</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> account, (last_year, growth, pattern) <span class="kw">in</span> plan.items():</span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>    monthly <span class="op">=</span> last_year <span class="op">*</span> (<span class="dv">1</span> <span class="op">+</span> growth) <span class="op">/</span> <span class="dv">12</span> <span class="op">*</span> pattern</span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>    rows <span class="op">+=</span> [(<span class="bu">str</span>(p), account, <span class="bu">round</span>(v, <span class="dv">2</span>)) <span class="cf">for</span> p, v <span class="kw">in</span> <span class="bu">zip</span>(budget_months, monthly)]</span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>budget <span class="op">=</span> pd.DataFrame(rows, columns<span class="op">=</span>[<span class="st">"period"</span>, <span class="st">"account"</span>, <span class="st">"amount"</span>])</span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a>sales <span class="op">=</span> budget.pivot(index<span class="op">=</span><span class="st">"period"</span>, columns<span class="op">=</span><span class="st">"account"</span>, values<span class="op">=</span><span class="st">"amount"</span>)</span>
+<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a>cogs_plan <span class="op">=</span> <span class="fl">0.30</span> <span class="op">*</span> sales[<span class="st">"4000"</span>] <span class="op">+</span> <span class="fl">0.45</span> <span class="op">*</span> sales[<span class="st">"4100"</span>]</span>
+<span id="cb18-9"><a href="#cb18-9" aria-hidden="true" tabindex="-1"></a>budget <span class="op">=</span> pd.concat([budget, pd.DataFrame({<span class="st">"period"</span>: cogs_plan.index, <span class="st">"account"</span>: <span class="st">"5000"</span>,</span>
+<span id="cb18-10"><a href="#cb18-10" aria-hidden="true" tabindex="-1"></a>                                          <span class="st">"amount"</span>: cogs_plan.<span class="bu">round</span>(<span class="dv">2</span>).values})])</span>
+<span id="cb18-11"><a href="#cb18-11" aria-hidden="true" tabindex="-1"></a>budget.head(<span class="dv">3</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="14">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">period</th>
+<th data-quarto-table-cell-role="th">account</th>
+<th data-quarto-table-cell-role="th">amount</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>2025-01</td>
+<td>4000</td>
+<td>294,469.13</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>2025-02</td>
+<td>4000</td>
+<td>290,747.06</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>2025-03</td>
+<td>4000</td>
+<td>281,809.04</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="This is sample data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This is sample data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>This budget is made up. We start from invented 2024 numbers, add a growth rate per account, and spread each year over the months with the same winter wave as the sample ledger. This mimics how a real finance team builds a budget in a spreadsheet: last year plus growth, shaped by the seasons, with fixed costs such as rent kept flat. A real budget would also have a line for every expense account and every department.</p>
+</div>
+</div>
+</section>
+<section id="running-budget-vs-actual" class="level3" data-number="16.8.2">
+<h3 data-number="16.8.2" class="anchored" data-anchor-id="running-budget-vs-actual"><span class="header-section-number">16.8.2</span> Running budget vs actual</h3>
+<p><code>budget_vs_actual()</code> takes this table, adds up the actual ledger amount for each period and account, and calculates the <strong>variance</strong>:</p>
+<p><span class="math display">\[
+\text{Variance} = \text{Actual} - \text{Budget}
+\qquad
+\text{Variance}\ \% = \frac{\text{Actual} - \text{Budget}}{\text{Budget}} \times 100\%
+\]</span></p>
+<ul>
+<li><strong>Actual</strong> is the amount in the ledger, on the account’s normal side (credit for revenue, debit for expenses), so both are positive.</li>
+<li><strong>Budget</strong> is the planned amount for the same month and account.</li>
+<li>A positive variance means actual was higher than plan.</li>
+</ul>
+<div id="83fc98d3" class="cell" data-execution_count="15">
+<div class="sourceCode cell-code" id="cb19"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>bva <span class="op">=</span> budget_vs_actual(gl, budget)</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>bva[bva.account <span class="op">==</span> <span class="st">"4000"</span>].head(<span class="dv">3</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="15">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">period</th>
+<th data-quarto-table-cell-role="th">account</th>
+<th data-quarto-table-cell-role="th">budget</th>
+<th data-quarto-table-cell-role="th">actual</th>
+<th data-quarto-table-cell-role="th">variance</th>
+<th data-quarto-table-cell-role="th">variance_pct</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>2025-01</td>
+<td>4000</td>
+<td>294,469.13</td>
+<td>305,474.55</td>
+<td>11,005.42</td>
+<td>3.70</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>2025-02</td>
+<td>4000</td>
+<td>290,747.06</td>
+<td>273,668.66</td>
+<td>-17,078.40</td>
+<td>-5.90</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>2025-03</td>
+<td>4000</td>
+<td>281,809.04</td>
+<td>290,228.06</td>
+<td>8,419.02</td>
+<td>3.00</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+</section>
+<section id="favourable-or-unfavourable" class="level3" data-number="16.8.3">
+<h3 data-number="16.8.3" class="anchored" data-anchor-id="favourable-or-unfavourable"><span class="header-section-number">16.8.3</span> Favourable or unfavourable?</h3>
+<p>A positive variance is not always good news. It depends on the account type.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 37%">
+<col style="width: 37%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Account type</th>
+<th>Actual above budget</th>
+<th>Actual below budget</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Revenue</td>
+<td><strong>Favourable</strong>: we sold more than planned</td>
+<td><strong>Unfavourable</strong>: we sold less</td>
+</tr>
+<tr class="even">
+<td>Expense</td>
+<td><strong>Unfavourable</strong>: we spent more than planned</td>
+<td><strong>Favourable</strong>: we spent less</td>
+</tr>
+</tbody>
+</table>
+<p>A <strong>favourable</strong> variance makes profit higher than the plan. An <strong>unfavourable</strong> variance makes profit lower. Let’s add up the year and label each account.</p>
+<div id="7a4dd4ac" class="cell" data-execution_count="16">
+<div class="sourceCode cell-code" id="cb20"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>yearly <span class="op">=</span> bva.groupby(<span class="st">"account"</span>)[[<span class="st">"budget"</span>, <span class="st">"actual"</span>, <span class="st">"variance"</span>]].<span class="bu">sum</span>()</span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>yearly[<span class="st">"variance_pct"</span>] <span class="op">=</span> (yearly.variance <span class="op">/</span> yearly.budget <span class="op">*</span> <span class="dv">100</span>).<span class="bu">round</span>(<span class="dv">1</span>)</span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>yearly.insert(<span class="dv">0</span>, <span class="st">"name"</span>, [gl.chart[a].name <span class="cf">for</span> a <span class="kw">in</span> yearly.index])</span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>is_revenue <span class="op">=</span> [gl.chart[a].<span class="bu">type</span>.value <span class="op">==</span> <span class="st">"revenue"</span> <span class="cf">for</span> a <span class="kw">in</span> yearly.index]</span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a>good <span class="op">=</span> np.where(is_revenue, yearly.variance <span class="op">&gt;</span> <span class="dv">0</span>, yearly.variance <span class="op">&lt;</span> <span class="dv">0</span>)</span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a>yearly[<span class="st">"result"</span>] <span class="op">=</span> np.where(yearly.variance <span class="op">==</span> <span class="dv">0</span>, <span class="st">"on plan"</span>,</span>
+<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a>                            np.where(good, <span class="st">"favourable"</span>, <span class="st">"unfavourable"</span>))</span>
+<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a>yearly</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="16">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">name</th>
+<th data-quarto-table-cell-role="th">budget</th>
+<th data-quarto-table-cell-role="th">actual</th>
+<th data-quarto-table-cell-role="th">variance</th>
+<th data-quarto-table-cell-role="th">variance_pct</th>
+<th data-quarto-table-cell-role="th">result</th>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">account</th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4000</td>
+<td>Cafe Sales</td>
+<td>3,213,599.99</td>
+<td>3,233,593.19</td>
+<td>19,993.20</td>
+<td>0.60</td>
+<td>favourable</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">4100</td>
+<td>Wholesale Sales</td>
+<td>324,000.00</td>
+<td>347,136.76</td>
+<td>23,136.76</td>
+<td>7.10</td>
+<td>favourable</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4200</td>
+<td>Online Sales</td>
+<td>250,000.00</td>
+<td>287,942.75</td>
+<td>37,942.75</td>
+<td>15.20</td>
+<td>favourable</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">5000</td>
+<td>Cost of Goods Sold</td>
+<td>1,109,880.00</td>
+<td>1,125,444.33</td>
+<td>15,564.33</td>
+<td>1.40</td>
+<td>unfavourable</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">6000</td>
+<td>Salaries and Wages</td>
+<td>1,184,499.96</td>
+<td>1,200,433.08</td>
+<td>15,933.12</td>
+<td>1.30</td>
+<td>unfavourable</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">6100</td>
+<td>Rent</td>
+<td>426,000.00</td>
+<td>426,000.00</td>
+<td>0.00</td>
+<td>0.00</td>
+<td>on plan</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">6200</td>
+<td>Utilities</td>
+<td>53,560.00</td>
+<td>53,884.17</td>
+<td>324.17</td>
+<td>0.60</td>
+<td>unfavourable</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">6300</td>
+<td>Marketing</td>
+<td>48,000.00</td>
+<td>45,606.46</td>
+<td>-2,393.54</td>
+<td>-5.00</td>
+<td>favourable</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<div id="cell-fig-variance" class="cell" data-execution_count="17">
+<div class="sourceCode cell-code" id="cb21"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>chart_data <span class="op">=</span> yearly.sort_values(<span class="st">"variance"</span>)</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>colors <span class="op">=</span> chart_data.result.<span class="bu">map</span>({<span class="st">"favourable"</span>: <span class="st">"#3b7d6e"</span>, <span class="st">"unfavourable"</span>: <span class="st">"#c0504d"</span>,</span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>                                <span class="st">"on plan"</span>: <span class="st">"#999999"</span>})</span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">8</span>, <span class="dv">4</span>))</span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a>ax.barh(chart_data.index <span class="op">+</span> <span class="st">" "</span> <span class="op">+</span> chart_data.name, chart_data.variance, color<span class="op">=</span>colors)</span>
+<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a>ax.axvline(<span class="dv">0</span>, color<span class="op">=</span><span class="st">"black"</span>, lw<span class="op">=</span><span class="fl">0.8</span>)</span>
+<span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"Variance: actual minus budget (USD)"</span>)</span>
+<span id="cb21-8"><a href="#cb21-8" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Where did 2025 differ from the plan?"</span>)</span>
+<span id="cb21-9"><a href="#cb21-9" aria-hidden="true" tabindex="-1"></a>ax.xaxis.set_major_formatter(<span class="kw">lambda</span> v, _: <span class="ss">f"</span><span class="sc">{</span><span class="st">'-'</span> <span class="cf">if</span> v <span class="op">&lt;</span> <span class="dv">0</span> <span class="cf">else</span> <span class="st">''</span><span class="sc">}</span><span class="ss">$</span><span class="sc">{</span><span class="bu">abs</span>(v)<span class="op">/</span><span class="dv">1000</span><span class="sc">:,.0f}</span><span class="ss">k"</span>)</span>
+<span id="cb21-10"><a href="#cb21-10" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb21-11"><a href="#cb21-11" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-variance" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-variance-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch16-financial-statements_files/figure-html/fig-variance-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-variance-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;16.6: Budget vs actual for 2025 by account (sample data). Green bars are favourable (more profit than planned), red bars are unfavourable.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>All three sales channels beat the plan, and online sales beat it by the most in percent. Cost of goods sold is above budget, which is “unfavourable”, but look closer: we sold more coffee, so we used more coffee. That is a good kind of overspending. Wages are a little over plan. Marketing came in under plan. Rent is exactly on plan, because the lease fixes it.</p>
+<div class="callout callout-style-default callout-tip callout-titled" title="In the real world">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+In the real world
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Comparing costs with a fixed budget can mislead when sales change. Many companies also use a <strong>flexible budget</strong>: the plan is recalculated for the sales that really happened. If cafe sales are 1% above plan, the flexible budget for coffee costs is also 1% higher. Then the cost variance shows only waste or savings, not the effect of selling more.</p>
+</div>
+</div>
+<p>Finally, a monthly view of the biggest account. A manager looks at this chart every month to see whether the business is on track.</p>
+<div id="cell-fig-cafe-budget" class="cell" data-execution_count="18">
+<div class="sourceCode cell-code" id="cb22"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>cafe <span class="op">=</span> bva[bva.account <span class="op">==</span> <span class="st">"4000"</span>].set_index(<span class="st">"period"</span>)</span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>fig, (top, bottom) <span class="op">=</span> plt.subplots(<span class="dv">2</span>, <span class="dv">1</span>, figsize<span class="op">=</span>(<span class="dv">9</span>, <span class="dv">5</span>), sharex<span class="op">=</span><span class="va">True</span>,</span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>                                  gridspec_kw<span class="op">=</span>{<span class="st">"height_ratios"</span>: [<span class="dv">2</span>, <span class="dv">1</span>]})</span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a>top.plot(cafe.index, cafe.budget, color<span class="op">=</span><span class="st">"#c8a27c"</span>, lw<span class="op">=</span><span class="dv">2</span>, ls<span class="op">=</span><span class="st">"--"</span>, label<span class="op">=</span><span class="st">"Budget"</span>)</span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a>top.plot(cafe.index, cafe.actual, color<span class="op">=</span><span class="st">"#6f4e37"</span>, lw<span class="op">=</span><span class="dv">2</span>, marker<span class="op">=</span><span class="st">"o"</span>, label<span class="op">=</span><span class="st">"Actual"</span>)</span>
+<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a>top.set_ylabel(<span class="st">"Cafe sales (USD)"</span>)</span>
+<span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a>top.set_title(<span class="st">"Cafe sales: actual vs budget"</span>)</span>
+<span id="cb22-8"><a href="#cb22-8" aria-hidden="true" tabindex="-1"></a>top.yaxis.set_major_formatter(<span class="kw">lambda</span> v, _: <span class="ss">f"$</span><span class="sc">{</span>v<span class="op">/</span><span class="dv">1000</span><span class="sc">:,.0f}</span><span class="ss">k"</span>)</span>
+<span id="cb22-9"><a href="#cb22-9" aria-hidden="true" tabindex="-1"></a>top.legend()</span>
+<span id="cb22-10"><a href="#cb22-10" aria-hidden="true" tabindex="-1"></a>bottom.bar(cafe.index, cafe.variance,</span>
+<span id="cb22-11"><a href="#cb22-11" aria-hidden="true" tabindex="-1"></a>           color<span class="op">=</span>np.where(cafe.variance <span class="op">&gt;=</span> <span class="dv">0</span>, <span class="st">"#3b7d6e"</span>, <span class="st">"#c0504d"</span>))</span>
+<span id="cb22-12"><a href="#cb22-12" aria-hidden="true" tabindex="-1"></a>bottom.axhline(<span class="dv">0</span>, color<span class="op">=</span><span class="st">"black"</span>, lw<span class="op">=</span><span class="fl">0.8</span>)</span>
+<span id="cb22-13"><a href="#cb22-13" aria-hidden="true" tabindex="-1"></a>bottom.set_ylabel(<span class="st">"Variance"</span>)</span>
+<span id="cb22-14"><a href="#cb22-14" aria-hidden="true" tabindex="-1"></a>bottom.yaxis.set_major_formatter(<span class="kw">lambda</span> v, _: <span class="ss">f"</span><span class="sc">{</span><span class="st">'-'</span> <span class="cf">if</span> v <span class="op">&lt;</span> <span class="dv">0</span> <span class="cf">else</span> <span class="st">''</span><span class="sc">}</span><span class="ss">$</span><span class="sc">{</span><span class="bu">abs</span>(v)<span class="op">/</span><span class="dv">1000</span><span class="sc">:,.0f}</span><span class="ss">k"</span>)</span>
+<span id="cb22-15"><a href="#cb22-15" aria-hidden="true" tabindex="-1"></a>bottom.set_xticks(<span class="bu">range</span>(<span class="dv">12</span>), [p[<span class="dv">5</span>:] <span class="cf">for</span> p <span class="kw">in</span> cafe.index])</span>
+<span id="cb22-16"><a href="#cb22-16" aria-hidden="true" tabindex="-1"></a>bottom.set_xlabel(<span class="st">"Month of 2025"</span>)</span>
+<span id="cb22-17"><a href="#cb22-17" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb22-18"><a href="#cb22-18" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-cafe-budget" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-cafe-budget-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch16-financial-statements_files/figure-html/fig-cafe-budget-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-cafe-budget-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;16.7: Cafe sales, actual vs budget, by month in 2025 (sample data). The budget follows the planned winter wave; the bars show each month’s variance.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>Look at February. It is the worst month against the plan. Did the cafes have a bad month? Not really. February has only 28 days, but our budget gave every month the same share of the year before the winter wave. A better budget spreads each year by the number of days (or weekend days) in each month. Small details like this cause many “bad month” meetings in real companies, so always check the calendar before you blame the cafe managers.</p>
+</section>
+</section>
+<section id="what-comes-next" class="level2" data-number="16.9">
+<h2 data-number="16.9" class="anchored" data-anchor-id="what-comes-next"><span class="header-section-number">16.9</span> What comes next</h2>
+<p>We now have the three statements and a budget report, built directly from the ledger. In <a href="ch17-currencies-business-units.html" class="quarto-xref"><span>Chapter 17</span></a> we add a second business unit in Canada and learn to combine ledgers in different currencies. In Part 3 we build self-service dashboards on top of these same statements, so managers can pick a month, a cafe or a department and see the numbers change.</p>
+</section>
+<section id="summary" class="level2" data-number="16.10">
+<h2 data-number="16.10" class="anchored" data-anchor-id="summary"><span class="header-section-number">16.10</span> Summary</h2>
+<ul>
+<li>The <strong>income statement</strong> shows profit over a period: revenue, COGS, gross profit, operating expenses, operating income, interest and net income. Riverbend’s 2025 net income is about $952,000.</li>
+<li><strong>Margins</strong> compare profit with revenue: gross margin about 71%, net margin about 25% for Riverbend.</li>
+<li>The <strong>balance sheet</strong> shows what the company owns and owes on one day. It always balances, <span class="math inline">\(A = L + E\)</span>, because every entry balances. This year’s profit appears as its own line in equity until the year is closed.</li>
+<li>The <strong>cash flow statement</strong> (indirect method) starts with net income, adds depreciation, and adjusts for changes in receivables, inventory and payables: <span class="math inline">\(\Delta \text{Cash} = CFO + CFI + CFF\)</span>.</li>
+<li>In the first year, the opening entry puts the owners’ capital and the loan in financing, and the roaster in investing.</li>
+<li>The three statements connect: net income flows into equity and into the cash flow, and the cash flow explains the change in cash.</li>
+<li><strong>Budget vs actual</strong> shows the variance for each account. Revenue above budget is favourable. Expense above budget is unfavourable.</li>
+</ul>
+</section>
+<section id="try-it-yourself" class="level2" data-number="16.11">
+<h2 data-number="16.11" class="anchored" data-anchor-id="try-it-yourself"><span class="header-section-number">16.11</span> Try it yourself</h2>
+<ol type="1">
+<li>Build the income statement for the first quarter (January to March) and for the third quarter (July to September). Compare the net margins. Which season is more profitable, and why?</li>
+<li>Use <code>balance_sheet()</code> for the last day of every month and plot the “Current assets” line. Where does the cash go each month?</li>
+<li>Change the wages plan in <code>plan</code> from 3% growth to 5%. Rerun <code>budget_vs_actual()</code>. Does wages turn favourable?</li>
+<li>Build the flexible budget for cost of goods sold: 30% of <em>actual</em> cafe sales plus 45% of <em>actual</em> wholesale sales. Is the COGS variance favourable or unfavourable now?</li>
+</ol>
+</section>
+<section id="words-to-remember" class="level2" data-number="16.12">
+<h2 data-number="16.12" class="anchored" data-anchor-id="words-to-remember"><span class="header-section-number">16.12</span> Words to remember</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 40%">
+<col style="width: 60%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Word</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Financial statements</td>
+<td>Standard reports that summarise the ledger for people outside the company</td>
+</tr>
+<tr class="even">
+<td>Income statement (P&amp;L)</td>
+<td>Revenue minus expenses for a period; shows profit or loss</td>
+</tr>
+<tr class="odd">
+<td>Gross profit</td>
+<td>Revenue minus cost of goods sold</td>
+</tr>
+<tr class="even">
+<td>Operating income</td>
+<td>Gross profit minus operating expenses</td>
+</tr>
+<tr class="odd">
+<td>Net income</td>
+<td>The bottom line: profit after all expenses</td>
+</tr>
+<tr class="even">
+<td>Margin</td>
+<td>Profit as a percentage of revenue</td>
+</tr>
+<tr class="odd">
+<td>Balance sheet</td>
+<td>What the company owns and owes on one day</td>
+</tr>
+<tr class="even">
+<td>Statement mapping</td>
+<td>The list that says which account goes on which statement line</td>
+</tr>
+<tr class="odd">
+<td>Cash flow statement</td>
+<td>Shows where cash came from and where it went</td>
+</tr>
+<tr class="even">
+<td>Indirect method</td>
+<td>Building the cash flow by starting from net income and adjusting it</td>
+</tr>
+<tr class="odd">
+<td>Cash from operations (CFO)</td>
+<td>Cash from running the business</td>
+</tr>
+<tr class="even">
+<td>Cash from investing (CFI)</td>
+<td>Cash spent on or received from long-term assets</td>
+</tr>
+<tr class="odd">
+<td>Cash from financing (CFF)</td>
+<td>Cash from or to owners and lenders</td>
+</tr>
+<tr class="even">
+<td>Non-cash activity</td>
+<td>An investing or financing event where no cash moved, shown in a note</td>
+</tr>
+<tr class="odd">
+<td>Waterfall chart</td>
+<td>A chart where each bar starts where the last one ended</td>
+</tr>
+<tr class="even">
+<td>10-K, 10-Q</td>
+<td>Yearly and quarterly reports that US public companies file with the SEC</td>
+</tr>
+<tr class="odd">
+<td>Budget</td>
+<td>The plan for the year, made before it starts</td>
+</tr>
+<tr class="even">
+<td>Variance</td>
+<td>Actual minus budget</td>
+</tr>
+<tr class="odd">
+<td>Favourable variance</td>
+<td>A difference that makes profit higher than planned</td>
+</tr>
+<tr class="even">
+<td>Unfavourable variance</td>
+<td>A difference that makes profit lower than planned</td>
+</tr>
+<tr class="odd">
+<td>Flexible budget</td>
+<td>A budget recalculated for the sales that really happened</td>
+</tr>
+</tbody>
+</table>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const onCopySuccess = function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  }
+  const getTextToCopy = function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+    text: getTextToCopy
+  });
+  clipboard.on('success', onCopySuccess);
+  if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+    const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+      text: getTextToCopy,
+      container: window.document.getElementById('quarto-embedded-source-code-modal')
+    });
+    clipboardModal.on('success', onCopySuccess);
+  }
+    var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+    var mailtoRegex = new RegExp(/^mailto:/);
+      var filterRegex = new RegExp("https:\/\/amitxshukla\.github\.io\/GeneralLedger\/");
+    var isInternal = (href) => {
+        return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+    }
+    // Inspect non-navigation links and adorn them if external
+ 	var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+    for (var i=0; i<links.length; i++) {
+      const link = links[i];
+      if (!isInternal(link.href)) {
+        // undo the damage that might have been done by quarto-nav.js in the case of
+        // links that we want to consider external
+        if (link.dataset.originalHref !== undefined) {
+          link.href = link.dataset.originalHref;
+        }
+      }
+    }
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      if (note) {
+        return note.innerHTML;
+      } else {
+        return "";
+      }
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../part2/ch15-synthetic-data.html" class="pagination-link" aria-label="Generating a synthetic company's data">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">Generating a synthetic company’s data</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../part2/ch17-currencies-business-units.html" class="pagination-link" aria-label="Multiple currencies and business units">
+        <span class="nav-page-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">Multiple currencies and business units</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

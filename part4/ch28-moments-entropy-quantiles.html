@@ -1,0 +1,1949 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.6.40">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>28&nbsp; Moments, skewness, kurtosis, entropy and quantiles – General Ledger from Scratch</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../part4/ch29-distributions.html" rel="next">
+<link href="../part4/ch27-descriptive-statistics.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-7542c3b3bfb46e5d3b7604853742ac02.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-96b2c36e5d297639c4f7a73bccf00ef7.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<script src="../site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="../site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="../site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN") {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="nav-sidebar floating">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part4/ch21-what-is-ml.html">Part 4: Math foundations for ML4GL</a></li><li class="breadcrumb-item"><a href="../part4/ch28-moments-entropy-quantiles.html"><span class="chapter-number">28</span>&nbsp; <span class="chapter-title">Moments, skewness, kurtosis, entropy and quantiles</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">General Ledger from Scratch</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/AmitXShukla/GeneralLedger" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 1: Accounting and ERP basics</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch01-what-is-erp.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">What an ERP is, and why the ledger sits at its core</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch02-reading-finances.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Reading a company’s finances</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch03-setting-up-python.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Setting up Python</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch04-double-entry.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Double-entry bookkeeping in plain Python</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch05-chart-of-accounts.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">The chart of accounts and ledger dimensions</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch06-gl-processes.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">GL processes: journals, templates, uploads and allocations</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch07-gl-data-model.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">The GL data model</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch08-journal-entries.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Journal entries and the rule that debits equal credits</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch09-sqlite.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Storing the ledger in SQLite</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch10-periods-closing.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Periods, trial balance and closing</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 2: Building the ledger</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch11-subledgers.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Sub-ledgers and source documents</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch12-postgres.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Moving the ledger from SQLite to Postgres with SQLAlchemy</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch13-loading-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Loading data: CSV, Excel, web pages and ERP extracts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch14-elt-etl.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">ELT vs ETL</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch15-synthetic-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">Generating a synthetic company’s data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch16-financial-statements.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">Financial statements</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch17-currencies-business-units.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">Multiple currencies and business units</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 3: Analytics and visualization</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch18-self-service-analytics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">Self-service analytics</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch19-interactive-dashboards.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Interactive dashboards</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch20-operational-dashboards.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Operational dashboards</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 4: Math foundations for ML4GL</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch21-what-is-ml.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">What machine learning is</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch22-finance-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">Finance data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch23-probability-basics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">Probability: sample space, axioms and consequences</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch24-conditional-probability-bayes.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">Joint, marginal and conditional probability, and Bayes’ theorem</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch25-counting.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Counting: permutations and combinations</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch26-pmf-pdf-cdf.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Probability distribution functions: PMF, PDF and CDF</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch27-descriptive-statistics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Descriptive statistics</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch28-moments-entropy-quantiles.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">28</span>&nbsp; <span class="chapter-title">Moments, skewness, kurtosis, entropy and quantiles</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch29-distributions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">29</span>&nbsp; <span class="chapter-title">Discrete and continuous distributions</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch30-central-limit-theorem.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">30</span>&nbsp; <span class="chapter-title">The central limit theorem</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch31-hypothesis-tests.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">31</span>&nbsp; <span class="chapter-title">Hypothesis tests and p-values on ledger data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch32-streaming-statistics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">32</span>&nbsp; <span class="chapter-title">Real-time ledger analytics with streaming statistics</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch33-derivatives-autodiff.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">33</span>&nbsp; <span class="chapter-title">Derivatives, gradients, Jacobians, Hessians and automatic differentiation</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch34-taylor-fourier.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">34</span>&nbsp; <span class="chapter-title">Taylor series and Fourier transforms</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch35-optimization.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">35</span>&nbsp; <span class="chapter-title">Optimization: loss functions, gradient descent and linear regression</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 5: ML for GL</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch36-time-series.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">36</span>&nbsp; <span class="chapter-title">Time series: forecasting balances, statements and spend</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch37-anomaly-detection.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">37</span>&nbsp; <span class="chapter-title">Anomaly detection in journal entries</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch38-neural-networks.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">38</span>&nbsp; <span class="chapter-title">Neural networks</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch39-deep-learning-gl.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">39</span>&nbsp; <span class="chapter-title">Training and predicting with deep learning on GL data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch40-nlp-for-gl.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">40</span>&nbsp; <span class="chapter-title">NLP for GL</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch41-transformers-llms.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">41</span>&nbsp; <span class="chapter-title">Transformers and LLMs for finance text</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch42-graph-analytics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">42</span>&nbsp; <span class="chapter-title">Graph analytics in Neo4j</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true">
+ <span class="menu-text">Appendices</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-6" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../appendix-julia.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">A</span>&nbsp; <span class="chapter-title">The same ledger in Julia</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#two-people-two-worries" id="toc-two-people-two-worries" class="nav-link active" data-scroll-target="#two-people-two-worries"><span class="header-section-number">28.1</span> Two people, two worries</a></li>
+  <li><a href="#moments" id="toc-moments" class="nav-link" data-scroll-target="#moments"><span class="header-section-number">28.2</span> Moments</a>
+  <ul class="collapse">
+  <li><a href="#raw-and-central-moments" id="toc-raw-and-central-moments" class="nav-link" data-scroll-target="#raw-and-central-moments"><span class="header-section-number">28.2.1</span> Raw and central moments</a></li>
+  <li><a href="#skewness" id="toc-skewness" class="nav-link" data-scroll-target="#skewness"><span class="header-section-number">28.2.2</span> Skewness</a></li>
+  <li><a href="#kurtosis" id="toc-kurtosis" class="nav-link" data-scroll-target="#kurtosis"><span class="header-section-number">28.2.3</span> Kurtosis</a></li>
+  </ul></li>
+  <li><a href="#entropy-how-unpredictable-is-it" id="toc-entropy-how-unpredictable-is-it" class="nav-link" data-scroll-target="#entropy-how-unpredictable-is-it"><span class="header-section-number">28.3</span> Entropy: how unpredictable is it?</a>
+  <ul class="collapse">
+  <li><a href="#entropy-in-the-ledger" id="toc-entropy-in-the-ledger" class="nav-link" data-scroll-target="#entropy-in-the-ledger"><span class="header-section-number">28.3.1</span> Entropy in the ledger</a></li>
+  </ul></li>
+  <li><a href="#quantiles" id="toc-quantiles" class="nav-link" data-scroll-target="#quantiles"><span class="header-section-number">28.4</span> Quantiles</a>
+  <ul class="collapse">
+  <li><a href="#quantiles-percentiles-and-quartiles" id="toc-quantiles-percentiles-and-quartiles" class="nav-link" data-scroll-target="#quantiles-percentiles-and-quartiles"><span class="header-section-number">28.4.1</span> Quantiles, percentiles and quartiles</a></li>
+  <li><a href="#the-iqr-and-the-box-plot" id="toc-the-iqr-and-the-box-plot" class="nav-link" data-scroll-target="#the-iqr-and-the-box-plot"><span class="header-section-number">28.4.2</span> The IQR and the box plot</a></li>
+  <li><a href="#the-1.5-iqr-outlier-rule" id="toc-the-1.5-iqr-outlier-rule" class="nav-link" data-scroll-target="#the-1.5-iqr-outlier-rule"><span class="header-section-number">28.4.3</span> The 1.5 × IQR outlier rule</a></li>
+  </ul></li>
+  <li><a href="#value-at-risk-how-bad-is-a-bad-day" id="toc-value-at-risk-how-bad-is-a-bad-day" class="nav-link" data-scroll-target="#value-at-risk-how-bad-is-a-bad-day"><span class="header-section-number">28.5</span> Value at risk: how bad is a bad day?</a></li>
+  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary"><span class="header-section-number">28.6</span> Summary</a></li>
+  <li><a href="#try-it-yourself" id="toc-try-it-yourself" class="nav-link" data-scroll-target="#try-it-yourself"><span class="header-section-number">28.7</span> Try it yourself</a></li>
+  <li><a href="#words-to-remember" id="toc-words-to-remember" class="nav-link" data-scroll-target="#words-to-remember"><span class="header-section-number">28.8</span> Words to remember</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part4/ch21-what-is-ml.html">Part 4: Math foundations for ML4GL</a></li><li class="breadcrumb-item"><a href="../part4/ch28-moments-entropy-quantiles.html"><span class="chapter-number">28</span>&nbsp; <span class="chapter-title">Moments, skewness, kurtosis, entropy and quantiles</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span id="sec-ch28" class="quarto-section-identifier"><span class="chapter-number">28</span>&nbsp; <span class="chapter-title">Moments, skewness, kurtosis, entropy and quantiles</span></span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p><strong>In this chapter</strong></p>
+<ul>
+<li>Moments: one family of formulas that gives the mean, the variance and the shape of the data.</li>
+<li>Skewness (is one tail longer?) and kurtosis (how heavy are the tails?) on invoice sizes, cafe sales and coffee prices.</li>
+<li>Shannon entropy: a number for “how unpredictable”, applied to accounts, vendors and payment days.</li>
+<li>Quantiles, quartiles, percentiles, the IQR and box plots.</li>
+<li>The 1.5 × IQR outlier rule on journal lines, and a value-at-risk style answer to “how bad can a cash day get?”</li>
+</ul>
+<section id="two-people-two-worries" class="level2" data-number="28.1">
+<h2 data-number="28.1" class="anchored" data-anchor-id="two-people-two-worries"><span class="header-section-number">28.1</span> Two people, two worries</h2>
+<p>Riverbend’s external auditor arrives for the year-end audit with a question: “Out of 9,000 journal lines, which ones look strange? We cannot read them all.” The same week the treasurer asks: “How much cash do we need in the bank so that a bad day does not hurt us? What does a bad day look like?”</p>
+<p>In <a href="ch27-descriptive-statistics.html" class="quarto-xref"><span>Chapter 27</span></a> we described data with its center (mean, median) and its spread (standard deviation). Those numbers are not enough for these two questions. Both are about the <strong>edges</strong> of the data: the rare, extreme values in the tails. Two data sets can have the same mean and the same standard deviation and still have very different tails.</p>
+<p>This chapter gives us the tools for edges and shapes:</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div id="fig-ch28-map" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ch28-map-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div>
+<pre class="mermaid mermaid-js" data-label="fig-ch28-map">%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    D[(Ledger data)] --&gt; M[Moments]
+    D --&gt; E[Entropy]
+    D --&gt; Q[Quantiles]
+    M --&gt; M1[1st: mean]
+    M --&gt; M2[2nd: variance]
+    M --&gt; M3[3rd: skewness&lt;br/&gt;which tail is longer]
+    M --&gt; M4[4th: kurtosis&lt;br/&gt;how heavy the tails]
+    E --&gt; E1[How unpredictable&lt;br/&gt;accounts, vendors, days]
+    Q --&gt; Q1[Quartiles and IQR]
+    Q1 --&gt; Q2[Box plot]
+    Q1 --&gt; Q3[1.5 x IQR&lt;br/&gt;outlier rule]
+    Q --&gt; Q4[Value at risk&lt;br/&gt;the bad 5% of days]
+</pre>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ch28-map-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;28.1: The tools in this chapter. Moments describe shape (skewness and kurtosis). Entropy describes how unpredictable a category is. Quantiles describe positions, and give us box plots, the outlier rule and value at risk.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<div id="e06d4c23" class="cell" data-execution_count="1">
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> math</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> scipy <span class="im">import</span> stats</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_gl.sample_data <span class="im">import</span> build_sample_ledger</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>gl <span class="op">=</span> build_sample_ledger()</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>lines <span class="op">=</span> gl.lines_frame()</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>lines[<span class="st">"amount"</span>] <span class="op">=</span> lines.debit <span class="op">+</span> lines.credit            <span class="co"># size of each line, always positive</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>invoices <span class="op">=</span> lines[lines.account <span class="op">==</span> <span class="st">"4100"</span>].amount.to_numpy()</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Journal lines: </span><span class="sc">{</span><span class="bu">len</span>(lines)<span class="sc">:,}</span><span class="ss">   Wholesale invoices: </span><span class="sc">{</span><span class="bu">len</span>(invoices)<span class="sc">}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Journal lines: 9,347   Wholesale invoices: 104</code></pre>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="This is sample data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This is sample data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Riverbend Coffee Roasters is not a real company. The <code>erp_gl</code> package generates its 2025 ledger with numpy and a fixed seed, so it looks like a real small business: wholesale invoices have a long right tail, cafe cost of sales is about 30% of sales with small daily noise, payroll runs twice a month and big bills are paid on fixed days. A few extra tables in this chapter (a stormy year in Denver, coffee futures prices, some keying errors) are also generated with fixed seeds, and each one says how it mimics reality.</p>
+</div>
+</div>
+</section>
+<section id="moments" class="level2" data-number="28.2">
+<h2 data-number="28.2" class="anchored" data-anchor-id="moments"><span class="header-section-number">28.2</span> Moments</h2>
+<section id="raw-and-central-moments" class="level3" data-number="28.2.1">
+<h3 data-number="28.2.1" class="anchored" data-anchor-id="raw-and-central-moments"><span class="header-section-number">28.2.1</span> Raw and central moments</h3>
+<p>A <strong>moment</strong> is the average of the values raised to a power. The power is called the <strong>order</strong> of the moment. There are two kinds.</p>
+<p>The <strong>raw moment</strong> of order <span class="math inline">\(k\)</span> uses the values as they are:</p>
+<p><span class="math display">\[
+m'_k = \frac{1}{n} \sum_{i=1}^{n} x_i^{\,k}
+\]</span></p>
+<p>The <strong>central moment</strong> of order <span class="math inline">\(k\)</span> first moves the data so that its mean sits at zero:</p>
+<p><span class="math display">\[
+m_k = \frac{1}{n} \sum_{i=1}^{n} (x_i - \bar{x})^{k}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(x_i\)</span> are the <span class="math inline">\(n\)</span> values and <span class="math inline">\(\bar{x}\)</span> is their mean.</li>
+<li><span class="math inline">\(k\)</span> is the order: 1, 2, 3, 4, …</li>
+<li><span class="math inline">\(m'_k\)</span> (with a small dash) is the raw moment; <span class="math inline">\(m_k\)</span> is the central one.</li>
+</ul>
+<p>You already know the first two. The first raw moment is the mean. The second central moment is the variance (the population version, divided by <span class="math inline">\(n\)</span>). The second raw moment is the mean square from <a href="ch27-descriptive-statistics.html" class="quarto-xref"><span>Chapter 27</span></a>. So the moments are one family that holds the measures we already met, plus two new ones:</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Order <span class="math inline">\(k\)</span></th>
+<th>Moment</th>
+<th>What it tells us</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td>raw <span class="math inline">\(m'_1\)</span></td>
+<td>Mean: where the center is</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td>central <span class="math inline">\(m_2\)</span></td>
+<td>Variance: how spread out</td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td>central <span class="math inline">\(m_3\)</span></td>
+<td>Skewness: which tail is longer</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>central <span class="math inline">\(m_4\)</span></td>
+<td>Kurtosis: how heavy the tails are</td>
+</tr>
+</tbody>
+</table>
+<p>Why does a power tell us about shape? An odd power (3) keeps the sign: values far below the mean give big negative numbers, values far above give big positive ones, and the side with the longer tail wins. An even power (4) makes everything positive and makes the far values <em>huge</em> (<span class="math inline">\(10^4 = 10{,}000\)</span>, but <span class="math inline">\(2^4 = 16\)</span>). So the fourth moment is dominated by the extreme values in the tails.</p>
+<div id="dd000905" class="cell" data-execution_count="2">
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> moment(values, k, central<span class="op">=</span><span class="va">True</span>):</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    m <span class="op">=</span> <span class="bu">sum</span>(values) <span class="op">/</span> <span class="bu">len</span>(values) <span class="cf">if</span> central <span class="cf">else</span> <span class="fl">0.0</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="bu">sum</span>((v <span class="op">-</span> m) <span class="op">**</span> k <span class="cf">for</span> v <span class="kw">in</span> values) <span class="op">/</span> <span class="bu">len</span>(values)</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>inv_k <span class="op">=</span> invoices <span class="op">/</span> <span class="dv">1000</span>                                  <span class="co"># in thousands, to keep numbers readable</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> k <span class="kw">in</span> (<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">4</span>):</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"k=</span><span class="sc">{</span>k<span class="sc">}</span><span class="ss">: raw </span><span class="sc">{</span>moment(inv_k, k, central<span class="op">=</span><span class="va">False</span>)<span class="sc">:10.3f}</span><span class="ss">   "</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>          <span class="ss">f"central </span><span class="sc">{</span>moment(inv_k, k)<span class="sc">:8.3f}</span><span class="ss">   scipy central </span><span class="sc">{</span>stats<span class="sc">.</span>moment(inv_k, k)<span class="sc">:8.3f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>k=1: raw      3.338   central    0.000   scipy central    0.000
+k=2: raw     14.427   central    3.285   scipy central    3.285
+k=3: raw     79.342   central    9.257   scipy central    9.257
+k=4: raw    534.243   central   66.914   scipy central   66.914</code></pre>
+</div>
+</div>
+<p>The first central moment is always 0, because distances above and below the mean cancel. That is the definition of the mean.</p>
+</section>
+<section id="skewness" class="level3" data-number="28.2.2">
+<h3 data-number="28.2.2" class="anchored" data-anchor-id="skewness"><span class="header-section-number">28.2.2</span> Skewness</h3>
+<p>The raw third moment has strange units (thousands of dollars, cubed) and its size depends on the spread. To get a pure shape number, we divide by the standard deviation cubed:</p>
+<p><span class="math display">\[
+g_1 = \frac{m_3}{m_2^{3/2}}
+= \frac{\frac{1}{n}\sum (x_i - \bar{x})^3}{\left(\frac{1}{n}\sum (x_i - \bar{x})^2\right)^{3/2}}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(m_3\)</span> is the third central moment and <span class="math inline">\(m_2\)</span> the variance.</li>
+<li><span class="math inline">\(m_2^{3/2} = \sigma^3\)</span> is the standard deviation cubed. Dividing by it removes the units.</li>
+<li><span class="math inline">\(g_1\)</span> is the <strong>skewness</strong>.</li>
+</ul>
+<p>How to read it:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 20%">
+<col style="width: 14%">
+<col style="width: 32%">
+<col style="width: 32%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Skewness</th>
+<th>Shape</th>
+<th>Mean vs median</th>
+<th>Ledger example</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><span class="math inline">\(g_1 &gt; 0\)</span></td>
+<td>Long tail on the right</td>
+<td>Mean &gt; median</td>
+<td>Invoice sizes</td>
+</tr>
+<tr class="even">
+<td><span class="math inline">\(g_1 \approx 0\)</span></td>
+<td>Symmetric</td>
+<td>Mean ≈ median</td>
+<td>Daily cost of sales as % of sales</td>
+</tr>
+<tr class="odd">
+<td><span class="math inline">\(g_1 &lt; 0\)</span></td>
+<td>Long tail on the left</td>
+<td>Mean &lt; median</td>
+<td>Cafe sales in a year with bad-weather days</td>
+</tr>
+</tbody>
+</table>
+<p>A rough guide: between <span class="math inline">\(-0.5\)</span> and <span class="math inline">\(0.5\)</span> is nearly symmetric, beyond <span class="math inline">\(\pm 1\)</span> is strongly skewed.</p>
+<p>To see all three shapes, we need a left-skewed example. Riverbend’s ledger does not have one, so we make one.</p>
+<div class="callout callout-style-default callout-note callout-titled" title="This is sample data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This is sample data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>The “stormy year” is made up. We take Denver’s 365 days of cafe sales and, with a fixed seed, cut 15 random days to between 15% and 50% of normal. This mimics what a real cafe sees in a year with snowstorms, a power cut and a few days of road works: most days are normal, a few are very bad, and there are no “very good” days to balance them.</p>
+</div>
+</div>
+<div id="4dcd6b59" class="cell" data-execution_count="3">
+<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>cafe <span class="op">=</span> lines[lines.account <span class="op">==</span> <span class="st">"4000"</span>]</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>den <span class="op">=</span> cafe[cafe.location <span class="op">==</span> <span class="st">"DEN"</span>].groupby(<span class="st">"date"</span>).amount.<span class="bu">sum</span>().to_numpy()</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">28</span>)</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>stormy <span class="op">=</span> den.copy()</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>bad_days <span class="op">=</span> rng.choice(<span class="bu">len</span>(stormy), size<span class="op">=</span><span class="dv">15</span>, replace<span class="op">=</span><span class="va">False</span>)</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>stormy[bad_days] <span class="op">*=</span> rng.uniform(<span class="fl">0.15</span>, <span class="fl">0.50</span>, size<span class="op">=</span><span class="dv">15</span>)</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>cost <span class="op">=</span> lines[(lines.account <span class="op">==</span> <span class="st">"5000"</span>) <span class="op">&amp;</span> (lines.department <span class="op">==</span> <span class="st">"D200"</span>)]</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>ratio <span class="op">=</span> (cost.groupby([<span class="st">"date"</span>, <span class="st">"location"</span>]).amount.<span class="bu">sum</span>()</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>         <span class="op">/</span> cafe.groupby([<span class="st">"date"</span>, <span class="st">"location"</span>]).amount.<span class="bu">sum</span>() <span class="op">*</span> <span class="dv">100</span>).to_numpy()</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> skewness(values):</span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> moment(values, <span class="dv">3</span>) <span class="op">/</span> moment(values, <span class="dv">2</span>) <span class="op">**</span> <span class="fl">1.5</span></span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> name, data <span class="kw">in</span> [(<span class="st">"Invoice sizes"</span>, invoices), (<span class="st">"Cost of sales </span><span class="sc">% o</span><span class="st">f sales"</span>, ratio),</span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>                   (<span class="st">"Denver, stormy year"</span>, stormy)]:</span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>name<span class="sc">:26s}</span><span class="ss"> skew by hand </span><span class="sc">{</span>skewness(data)<span class="sc">:+.3f}</span><span class="ss">   scipy </span><span class="sc">{</span>stats<span class="sc">.</span>skew(data)<span class="sc">:+.3f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Invoice sizes              skew by hand +1.555   scipy +1.555
+Cost of sales % of sales   skew by hand +0.038   scipy +0.038
+Denver, stormy year        skew by hand -1.095   scipy -1.095</code></pre>
+</div>
+</div>
+<div id="cell-fig-ch28-skew-shapes" class="cell" data-execution_count="4">
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>panels <span class="op">=</span> [(<span class="st">"Invoice size (USD)"</span>, invoices, <span class="st">"#c8a27c"</span>),</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>          (<span class="st">"Cost of sales (</span><span class="sc">% o</span><span class="st">f sales)"</span>, ratio, <span class="st">"#3b7d6e"</span>),</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>          (<span class="st">"Denver daily sales, stormy year (USD)"</span>, stormy, <span class="st">"#a0522d"</span>)]</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">3</span>, figsize<span class="op">=</span>(<span class="dv">11</span>, <span class="fl">3.4</span>))</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> ax, (label, data, color) <span class="kw">in</span> <span class="bu">zip</span>(axes, panels):</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>    ax.hist(data, bins<span class="op">=</span><span class="dv">30</span>, color<span class="op">=</span>color, edgecolor<span class="op">=</span><span class="st">"white"</span>)</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>    ax.axvline(np.median(data), color<span class="op">=</span><span class="st">"black"</span>, lw<span class="op">=</span><span class="fl">1.8</span>)</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>    ax.axvline(np.mean(data), color<span class="op">=</span><span class="st">"black"</span>, lw<span class="op">=</span><span class="fl">1.8</span>, ls<span class="op">=</span><span class="st">"--"</span>)</span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>    ax.set_title(<span class="ss">f"skewness = </span><span class="sc">{</span>stats<span class="sc">.</span>skew(data)<span class="sc">:+.2f}</span><span class="ss">"</span>, fontsize<span class="op">=</span><span class="dv">10</span>)</span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>    ax.set_xlabel(label)</span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].set_ylabel(<span class="st">"Count"</span>)</span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-ch28-skew-shapes" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ch28-skew-shapes-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch28-moments-entropy-quantiles_files/figure-html/fig-ch28-skew-shapes-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ch28-skew-shapes-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;28.2: Three shapes. Left: wholesale invoices, skewed to the right. Middle: daily cafe cost of sales as a percentage of sales, nearly symmetric. Right: Denver cafe sales in a made-up stormy year, skewed to the left. The tail pulls the mean (dashed) away from the median (solid) (sample data).
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The rule “mean is pulled toward the tail” from <a href="ch27-descriptive-statistics.html" class="quarto-xref"><span>Chapter 27</span></a> now has a number. When you see skewness above 1 in money data, use the median and quantiles, not the mean and standard deviation, to describe it.</p>
+</section>
+<section id="kurtosis" class="level3" data-number="28.2.3">
+<h3 data-number="28.2.3" class="anchored" data-anchor-id="kurtosis"><span class="header-section-number">28.2.3</span> Kurtosis</h3>
+<p>The fourth moment, divided by the variance squared, gives the <strong>kurtosis</strong>:</p>
+<p><span class="math display">\[
+g_2 = \frac{m_4}{m_2^{2}},
+\qquad\qquad
+\text{excess kurtosis} = g_2 - 3
+\]</span></p>
+<ul>
+<li><span class="math inline">\(m_4\)</span> is the fourth central moment.</li>
+<li><span class="math inline">\(m_2^2 = \sigma^4\)</span> removes the units.</li>
+<li>The bell-shaped <strong>normal distribution</strong> (<a href="ch29-distributions.html" class="quarto-xref"><span>Chapter 29</span></a>) always has <span class="math inline">\(g_2 = 3\)</span>. <strong>Excess kurtosis</strong> subtracts 3, so the normal curve scores 0 and everything is compared with it.</li>
+</ul>
+<p>Kurtosis is often described as “how peaked” the data is, but that is misleading. It mostly measures <strong>how heavy the tails are</strong>: how often values land very far from the mean. Positive excess kurtosis means extreme values happen more often than a normal curve would predict. Finance people call these <strong>fat tails</strong> or <strong>heavy tails</strong>.</p>
+<p>Where does this matter for a coffee roaster? Riverbend’s buyer watches the price of green coffee on the futures market, because it sets the price of every bag Riverbend buys.</p>
+<div class="callout callout-style-default callout-note callout-titled" title="This is sample data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This is sample data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>These coffee futures prices are made up. We generate four years of daily price changes (<strong>returns</strong>) with a fixed seed, using a Student-t distribution with 3 degrees of freedom, scaled to a typical daily move of 2%. This mimics real commodity markets: most days the price moves a little, but a frost in Brazil or a shipping problem can move it 8% or more in one day, far more often than a bell curve allows. For comparison we also draw normal returns with the same standard deviation.</p>
+</div>
+</div>
+<div id="6903e3c1" class="cell" data-execution_count="5">
+<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">2028</span>)</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>n_days <span class="op">=</span> <span class="dv">1_000</span>                                           <span class="co"># about four years of trading days</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>fat <span class="op">=</span> stats.t.rvs(df<span class="op">=</span><span class="dv">3</span>, size<span class="op">=</span>n_days, random_state<span class="op">=</span>rng)</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>fat <span class="op">=</span> fat <span class="op">/</span> fat.std() <span class="op">*</span> <span class="fl">0.02</span>                             <span class="co"># scale to a 2% daily standard deviation</span></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>normal <span class="op">=</span> rng.normal(<span class="dv">0</span>, <span class="fl">0.02</span>, size<span class="op">=</span>n_days)</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> excess_kurtosis(values):</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> moment(values, <span class="dv">4</span>) <span class="op">/</span> moment(values, <span class="dv">2</span>) <span class="op">**</span> <span class="dv">2</span> <span class="op">-</span> <span class="dv">3</span></span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> name, r <span class="kw">in</span> [(<span class="st">"Coffee futures (fat tails)"</span>, fat), (<span class="st">"Normal, same std"</span>, normal)]:</span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>    beyond <span class="op">=</span> (np.<span class="bu">abs</span>(r <span class="op">-</span> r.mean()) <span class="op">&gt;</span> <span class="dv">3</span> <span class="op">*</span> r.std()).<span class="bu">sum</span>()</span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>name<span class="sc">:27s}</span><span class="ss"> std </span><span class="sc">{</span>r<span class="sc">.</span>std()<span class="sc">:.4f}</span><span class="ss">  excess kurtosis by hand </span><span class="sc">{</span>excess_kurtosis(r)<span class="sc">:5.2f}</span><span class="ss">"</span></span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>          <span class="ss">f"  scipy </span><span class="sc">{</span>stats<span class="sc">.</span>kurtosis(r)<span class="sc">:5.2f}</span><span class="ss">  days beyond 3 std: </span><span class="sc">{</span>beyond<span class="sc">}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Coffee futures (fat tails)  std 0.0200  excess kurtosis by hand  4.76  scipy  4.76  days beyond 3 std: 14
+Normal, same std            std 0.0200  excess kurtosis by hand -0.15  scipy -0.15  days beyond 3 std: 2</code></pre>
+</div>
+</div>
+<p>Both series have the same standard deviation, 2%. Yet the fat-tailed one has several times more days beyond three standard deviations. A normal curve says such days are very rare (about 3 in 1,000). In real markets, and in real cash flows, they are not.</p>
+<div id="cell-fig-ch28-kurtosis" class="cell" data-execution_count="6">
+<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>bins <span class="op">=</span> np.linspace(<span class="op">-</span><span class="fl">0.14</span>, <span class="fl">0.14</span>, <span class="dv">57</span>)</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>fig, (ax1, ax2) <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="dv">10</span>, <span class="fl">3.6</span>))</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> ax <span class="kw">in</span> (ax1, ax2):</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>    ax.hist(fat, bins<span class="op">=</span>bins, color<span class="op">=</span><span class="st">"#6f4e37"</span>, alpha<span class="op">=</span><span class="fl">0.6</span>,</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>            label<span class="op">=</span><span class="ss">f"Fat tails, excess kurtosis </span><span class="sc">{</span>stats<span class="sc">.</span>kurtosis(fat)<span class="sc">:.1f}</span><span class="ss">"</span>)</span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>    ax.hist(normal, bins<span class="op">=</span>bins, color<span class="op">=</span><span class="st">"#3b7d6e"</span>, alpha<span class="op">=</span><span class="fl">0.6</span>,</span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>            label<span class="op">=</span><span class="ss">f"Normal, excess kurtosis </span><span class="sc">{</span>stats<span class="sc">.</span>kurtosis(normal)<span class="sc">:.1f}</span><span class="ss">"</span>)</span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>    ax.set_xlabel(<span class="st">"Daily return"</span>)</span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>    ax.xaxis.set_major_formatter(<span class="kw">lambda</span> v, _: <span class="ss">f"</span><span class="sc">{</span>v<span class="sc">:.0%}</span><span class="ss">"</span>)</span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>ax1.set_ylabel(<span class="st">"Number of days"</span>)</span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a>ax1.set_title(<span class="st">"Same std: they look alike"</span>)</span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a>ax2.set_yscale(<span class="st">"log"</span>)</span>
+<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a>ax2.set_title(<span class="st">"Log scale: the tails differ"</span>)</span>
+<span id="cb10-14"><a href="#cb10-14" aria-hidden="true" tabindex="-1"></a>ax1.legend(fontsize<span class="op">=</span><span class="dv">8</span>)</span>
+<span id="cb10-15"><a href="#cb10-15" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb10-16"><a href="#cb10-16" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-ch28-kurtosis" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ch28-kurtosis-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch28-moments-entropy-quantiles_files/figure-html/fig-ch28-kurtosis-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ch28-kurtosis-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;28.3: Daily returns of made-up coffee futures (fat tails, brown) and normal returns with the same standard deviation (green). Left: on a normal scale they look alike. Right: the same counts on a log scale show the tails, where the fat-tailed series has many more extreme days.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<div class="callout callout-style-default callout-warning callout-titled" title="Check which kurtosis your tool reports">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Check which kurtosis your tool reports
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p><code>scipy.stats.kurtosis</code> returns <strong>excess</strong> kurtosis by default (<code>fisher=True</code>), so a normal curve gives 0. Excel’s <code>KURT</code> also reports excess kurtosis. Some other tools report <span class="math inline">\(g_2\)</span>, where a normal curve gives 3. Before you compare numbers from two tools, check which one each tool uses.</p>
+</div>
+</div>
+</section>
+</section>
+<section id="entropy-how-unpredictable-is-it" class="level2" data-number="28.3">
+<h2 data-number="28.3" class="anchored" data-anchor-id="entropy-how-unpredictable-is-it"><span class="header-section-number">28.3</span> Entropy: how unpredictable is it?</h2>
+<p>Moments describe numbers. But much ledger data is <strong>categorical</strong>: which account, which vendor, which department. For categories there is no mean or skew. There is a different question: how hard is it to guess the next value? That is measured by <strong>Shannon entropy</strong>:</p>
+<p><span class="math display">\[
+H = -\sum_{i=1}^{k} p_i \log_2 p_i
+\]</span></p>
+<ul>
+<li>There are <span class="math inline">\(k\)</span> possible categories, for example <span class="math inline">\(k\)</span> vendors.</li>
+<li><span class="math inline">\(p_i\)</span> is the share (probability) of category <span class="math inline">\(i\)</span>. The <span class="math inline">\(p_i\)</span> add up to 1.</li>
+<li><span class="math inline">\(\log_2\)</span> is the logarithm with base 2. <span class="math inline">\(\log_2 8 = 3\)</span> because <span class="math inline">\(2^3 = 8\)</span>.</li>
+<li>The minus sign makes <span class="math inline">\(H\)</span> positive, because the logarithm of a number below 1 is negative.</li>
+<li>We use the rule <span class="math inline">\(0 \cdot \log_2 0 = 0\)</span>: a category that never happens adds nothing.</li>
+<li><span class="math inline">\(H\)</span> is measured in <strong>bits</strong>.</li>
+</ul>
+<p>The plain meaning: <span class="math inline">\(H\)</span> is about the number of yes-or-no questions you need, on average, to guess the next value. If one category always happens, you need no questions: <span class="math inline">\(H = 0\)</span>. If there are <span class="math inline">\(k\)</span> equally likely categories, you need <span class="math inline">\(\log_2 k\)</span> questions: 4 equal vendors give <span class="math inline">\(H = 2\)</span> bits (“is it A or B? then which one?”). Entropy is highest when everything is equally likely, and lowest when one outcome dominates.</p>
+<p>Start with the smallest case: one invoice, two outcomes, paid on time or late. If on-time has probability <span class="math inline">\(p\)</span>:</p>
+<div id="fd0d8e25" class="cell" data-execution_count="7">
+<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> entropy_bits(probs):</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>    h <span class="op">=</span> <span class="op">-</span><span class="bu">sum</span>(p <span class="op">*</span> math.log2(p) <span class="cf">for</span> p <span class="kw">in</span> probs <span class="cf">if</span> p <span class="op">&gt;</span> <span class="dv">0</span>)</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="bu">max</span>(h, <span class="fl">0.0</span>)                     <span class="co"># avoid printing -0.0 when one outcome is certain</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> p <span class="kw">in</span> (<span class="fl">0.5</span>, <span class="fl">0.9</span>, <span class="fl">0.99</span>, <span class="fl">1.0</span>):</span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"P(on time) = </span><span class="sc">{</span>p<span class="sc">:4.2f}</span><span class="ss">: H = </span><span class="sc">{</span>entropy_bits([p, <span class="dv">1</span> <span class="op">-</span> p])<span class="sc">:.3f}</span><span class="ss"> bits"</span></span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>          <span class="ss">f"   scipy: </span><span class="sc">{</span>stats<span class="sc">.</span>entropy([p, <span class="dv">1</span> <span class="op">-</span> p], base<span class="op">=</span><span class="dv">2</span>)<span class="sc">:.3f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>P(on time) = 0.50: H = 1.000 bits   scipy: 1.000
+P(on time) = 0.90: H = 0.469 bits   scipy: 0.469
+P(on time) = 0.99: H = 0.081 bits   scipy: 0.081
+P(on time) = 1.00: H = -0.000 bits   scipy: 0.000</code></pre>
+</div>
+</div>
+<div id="cell-fig-ch28-binary-entropy" class="cell" data-execution_count="8">
+<div class="sourceCode cell-code" id="cb13"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>p <span class="op">=</span> np.linspace(<span class="fl">0.001</span>, <span class="fl">0.999</span>, <span class="dv">400</span>)</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>H <span class="op">=</span> <span class="op">-</span>(p <span class="op">*</span> np.log2(p) <span class="op">+</span> (<span class="dv">1</span> <span class="op">-</span> p) <span class="op">*</span> np.log2(<span class="dv">1</span> <span class="op">-</span> p))</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">7</span>, <span class="fl">3.2</span>))</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>ax.plot(p, H, color<span class="op">=</span><span class="st">"#6f4e37"</span>, lw<span class="op">=</span><span class="dv">2</span>)</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> pp <span class="kw">in</span> (<span class="fl">0.5</span>, <span class="fl">0.9</span>, <span class="fl">0.99</span>):</span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>    hh <span class="op">=</span> entropy_bits([pp, <span class="dv">1</span> <span class="op">-</span> pp])</span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>    ax.plot(pp, hh, <span class="st">"o"</span>, color<span class="op">=</span><span class="st">"#3b7d6e"</span>)</span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>    ax.annotate(<span class="ss">f"p = </span><span class="sc">{</span>pp<span class="sc">}</span><span class="ss">: </span><span class="sc">{</span>hh<span class="sc">:.2f}</span><span class="ss"> bits"</span>, (pp, hh), textcoords<span class="op">=</span><span class="st">"offset points"</span>,</span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>                xytext<span class="op">=</span>(<span class="op">-</span><span class="dv">95</span>, <span class="op">-</span><span class="dv">4</span>), fontsize<span class="op">=</span><span class="dv">9</span>)</span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"P(invoice paid on time)"</span>)</span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"Entropy H (bits)"</span>)</span>
+<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Most unpredictable at 50/50, certain at 0 or 1"</span>)</span>
+<span id="cb13-13"><a href="#cb13-13" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb13-14"><a href="#cb13-14" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-ch28-binary-entropy" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ch28-binary-entropy-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch28-moments-entropy-quantiles_files/figure-html/fig-ch28-binary-entropy-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ch28-binary-entropy-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;28.4: Entropy of a yes/no outcome, such as ‘is this invoice paid on time?’. It is 1 bit when both outcomes are equally likely, and falls to 0 when one outcome is certain.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<section id="entropy-in-the-ledger" class="level3" data-number="28.3.1">
+<h3 data-number="28.3.1" class="anchored" data-anchor-id="entropy-in-the-ledger"><span class="header-section-number">28.3.1</span> Entropy in the ledger</h3>
+<p><strong>Which account does a journal line hit?</strong> Riverbend’s chart has 25 accounts, and 22 of them are used in 2025. If every account were equally likely, the entropy would be <span class="math inline">\(\log_2 22 \approx 4.46\)</span> bits. In reality, a few accounts (cash, inventory, cafe sales, cost of sales, sales tax) take most lines.</p>
+<div id="230efaf8" class="cell" data-execution_count="9">
+<div class="sourceCode cell-code" id="cb14"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>account_share <span class="op">=</span> lines.account.value_counts(normalize<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>H_acc <span class="op">=</span> entropy_bits(account_share)</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Accounts used: </span><span class="sc">{</span><span class="bu">len</span>(account_share)<span class="sc">}</span><span class="ss">   H = </span><span class="sc">{</span>H_acc<span class="sc">:.2f}</span><span class="ss"> bits   "</span></span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"(scipy </span><span class="sc">{</span>stats<span class="sc">.</span>entropy(account_share, base<span class="op">=</span><span class="dv">2</span>)<span class="sc">:.2f}</span><span class="ss">, maximum </span><span class="sc">{</span>math<span class="sc">.</span>log2(<span class="bu">len</span>(account_share))<span class="sc">:.2f}</span><span class="ss">)"</span>)</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Normalized entropy: </span><span class="sc">{</span>H_acc <span class="op">/</span> math<span class="sc">.</span>log2(<span class="bu">len</span>(account_share))<span class="sc">:.0%}</span><span class="ss"> of the maximum"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Accounts used: 22   H = 2.94 bits   (scipy 2.94, maximum 4.46)
+Normalized entropy: 66% of the maximum</code></pre>
+</div>
+</div>
+<p>The <strong>normalized entropy</strong>, <span class="math inline">\(H / \log_2 k\)</span>, puts any set of categories on a 0 to 1 scale. Riverbend’s lines sit at about two thirds of the maximum: concentrated in a few accounts but not all in one. If next year this number jumps, the mix of transactions has changed, which is worth asking about. In Part 5 we use the same idea to spot unusual entries: an entry that hits a rare account combination carries more “surprise”.</p>
+<p><strong>How concentrated is the spend across vendors?</strong> Purchasing managers worry about <strong>concentration risk</strong>: if one supplier gets most of the spend and that supplier fails, the roastery stops. Riverbend buys green coffee from four importers. The ledger tells us how much went to each.</p>
+<div id="cba29f22" class="cell" data-execution_count="10">
+<div class="sourceCode cell-code" id="cb16"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>buys <span class="op">=</span> lines[(lines.account <span class="op">==</span> <span class="st">"1200"</span>) <span class="op">&amp;</span> lines.description.<span class="bu">str</span>.startswith(<span class="st">"Green coffee from"</span>)]</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>spend <span class="op">=</span> buys.groupby(buys.description.<span class="bu">str</span>.replace(<span class="st">"Green coffee from "</span>, <span class="st">""</span>)).amount.<span class="bu">sum</span>()</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>share_actual <span class="op">=</span> spend <span class="op">/</span> spend.<span class="bu">sum</span>()</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>scenarios <span class="op">=</span> {</span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Riverbend 2025 (actual)"</span>: share_actual.to_numpy(),</span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Concentrated"</span>: np.array([<span class="fl">0.91</span>, <span class="fl">0.03</span>, <span class="fl">0.03</span>, <span class="fl">0.03</span>]),</span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Perfectly spread"</span>: np.array([<span class="fl">0.25</span>, <span class="fl">0.25</span>, <span class="fl">0.25</span>, <span class="fl">0.25</span>]),</span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> name, s <span class="kw">in</span> scenarios.items():</span>
+<span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>name<span class="sc">:25s}</span><span class="ss"> shares </span><span class="sc">{</span>np<span class="sc">.</span><span class="bu">round</span>(s, <span class="dv">2</span>)<span class="sc">}</span><span class="ss">  H = </span><span class="sc">{</span>entropy_bits(s)<span class="sc">:.2f}</span><span class="ss"> bits"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Riverbend 2025 (actual)   shares [0.26 0.25 0.17 0.32]  H = 1.97 bits
+Concentrated              shares [0.91 0.03 0.03 0.03]  H = 0.58 bits
+Perfectly spread          shares [0.25 0.25 0.25 0.25]  H = 2.00 bits</code></pre>
+</div>
+</div>
+<div id="cell-fig-ch28-vendor-entropy" class="cell" data-execution_count="11">
+<div class="sourceCode cell-code" id="cb18"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">3</span>, figsize<span class="op">=</span>(<span class="dv">11</span>, <span class="fl">3.2</span>), sharey<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> ax, (name, s) <span class="kw">in</span> <span class="bu">zip</span>(axes, scenarios.items()):</span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>    ax.bar([<span class="st">"V1"</span>, <span class="st">"V2"</span>, <span class="st">"V3"</span>, <span class="st">"V4"</span>], s, color<span class="op">=</span><span class="st">"#c8a27c"</span>, edgecolor<span class="op">=</span><span class="st">"#6f4e37"</span>)</span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>    ax.set_title(<span class="ss">f"</span><span class="sc">{</span>name<span class="sc">}</span><span class="ch">\n</span><span class="ss">H = </span><span class="sc">{</span>entropy_bits(s)<span class="sc">:.2f}</span><span class="ss"> bits"</span>, fontsize<span class="op">=</span><span class="dv">10</span>)</span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>    ax.set_xlabel(<span class="st">"Vendor"</span>)</span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].set_ylabel(<span class="st">"Share of spend"</span>)</span>
+<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].yaxis.set_major_formatter(<span class="kw">lambda</span> v, _: <span class="ss">f"</span><span class="sc">{</span>v<span class="sc">:.0%}</span><span class="ss">"</span>)</span>
+<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb18-9"><a href="#cb18-9" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-ch28-vendor-entropy" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ch28-vendor-entropy-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch28-moments-entropy-quantiles_files/figure-html/fig-ch28-vendor-entropy-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ch28-vendor-entropy-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;28.5: Spend shares across four green coffee importers. Riverbend’s actual 2025 spend (sample data) is well spread, close to the 2-bit maximum. A concentrated spend has low entropy and high supplier risk.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The same tool works for timing. A customer who always pays on day 30 has a payment-day entropy of 0: the credit team knows exactly when cash arrives. Riverbend’s wholesale customers pay anywhere between 20 and 44 days after the invoice. We match payments to invoices by their <code>reference</code>, as in <a href="ch27-descriptive-statistics.html" class="quarto-xref"><span>Chapter 27</span></a>:</p>
+<div id="00273c24" class="cell" data-execution_count="12">
+<div class="sourceCode cell-code" id="cb19"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>inv <span class="op">=</span> lines[lines.account <span class="op">==</span> <span class="st">"4100"</span>][[<span class="st">"reference"</span>, <span class="st">"date"</span>]]</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>paid <span class="op">=</span> lines[(lines.account <span class="op">==</span> <span class="st">"1100"</span>) <span class="op">&amp;</span> (lines.credit <span class="op">&gt;</span> <span class="dv">0</span>)][[<span class="st">"reference"</span>, <span class="st">"date"</span>]]</span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>pay <span class="op">=</span> inv.merge(paid, on<span class="op">=</span><span class="st">"reference"</span>, suffixes<span class="op">=</span>(<span class="st">"_inv"</span>, <span class="st">"_paid"</span>))</span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>days <span class="op">=</span> (pd.to_datetime(pay.date_paid) <span class="op">-</span> pd.to_datetime(pay.date_inv)).dt.days</span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a>day_share <span class="op">=</span> days.value_counts(normalize<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Different payment days seen: </span><span class="sc">{</span><span class="bu">len</span>(day_share)<span class="sc">}</span><span class="ss">   H = </span><span class="sc">{</span>entropy_bits(day_share)<span class="sc">:.2f}</span><span class="ss"> bits"</span></span>
+<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"   maximum for </span><span class="sc">{</span><span class="bu">len</span>(day_share)<span class="sc">}</span><span class="ss"> days: </span><span class="sc">{</span>math<span class="sc">.</span>log2(<span class="bu">len</span>(day_share))<span class="sc">:.2f}</span><span class="ss">"</span>)</span>
+<span id="cb19-8"><a href="#cb19-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Customer who always pays on day 30: H = </span><span class="sc">{</span>entropy_bits([<span class="fl">1.0</span>])<span class="sc">:.2f}</span><span class="ss"> bits"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Different payment days seen: 25   H = 4.50 bits   maximum for 25 days: 4.64
+Customer who always pays on day 30: H = -0.00 bits</code></pre>
+</div>
+</div>
+<p>The payment day is almost as unpredictable as it can be. Cash timing from wholesale is hard to guess day by day, so the treasurer should keep a buffer. How big? That brings us to quantiles.</p>
+</section>
+</section>
+<section id="quantiles" class="level2" data-number="28.4">
+<h2 data-number="28.4" class="anchored" data-anchor-id="quantiles"><span class="header-section-number">28.4</span> Quantiles</h2>
+<section id="quantiles-percentiles-and-quartiles" class="level3" data-number="28.4.1">
+<h3 data-number="28.4.1" class="anchored" data-anchor-id="quantiles-percentiles-and-quartiles"><span class="header-section-number">28.4.1</span> Quantiles, percentiles and quartiles</h3>
+<p>A <strong>quantile</strong> answers the reverse question of the CDF from <a href="ch26-pmf-pdf-cdf.html" class="quarto-xref"><span>Chapter 26</span></a>. The CDF asks “what share of values is below <span class="math inline">\(x\)</span>?” The quantile asks “below which value is a share <span class="math inline">\(p\)</span> of the data?”</p>
+<p><span class="math display">\[
+Q(p) = \text{the smallest } x \text{ with } F(x) \ge p
+\]</span></p>
+<ul>
+<li><span class="math inline">\(p\)</span> is a share between 0 and 1, for example 0.9.</li>
+<li><span class="math inline">\(F\)</span> is the CDF.</li>
+<li><span class="math inline">\(Q(0.9)\)</span> is the value that 90% of the data is at or below.</li>
+</ul>
+<p>Some quantiles have their own names:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 37%">
+<col style="width: 37%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Name</th>
+<th>Meaning</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Percentile</strong></td>
+<td>A quantile written in percent</td>
+<td>The 90th percentile = <span class="math inline">\(Q(0.90)\)</span></td>
+</tr>
+<tr class="even">
+<td><strong>Quartiles</strong></td>
+<td>The three cuts into four equal parts</td>
+<td><span class="math inline">\(Q_1 = Q(0.25)\)</span>, <span class="math inline">\(Q_2 = Q(0.50)\)</span>, <span class="math inline">\(Q_3 = Q(0.75)\)</span></td>
+</tr>
+<tr class="odd">
+<td><strong>Median</strong></td>
+<td>The second quartile</td>
+<td><span class="math inline">\(Q_2 = Q(0.50)\)</span></td>
+</tr>
+</tbody>
+</table>
+<p>With real data, <span class="math inline">\(Q(p)\)</span> often falls between two sorted values. The usual method (numpy’s default) puts it at position <span class="math inline">\(h = (n - 1)\,p\)</span> in the sorted list, counting from 0, and draws a straight line between the two neighbours:</p>
+<p><span class="math display">\[
+Q(p) = x_{(\lfloor h \rfloor)} + \big(h - \lfloor h \rfloor\big)\big(x_{(\lfloor h \rfloor + 1)} - x_{(\lfloor h \rfloor)}\big)
+\]</span></p>
+<ul>
+<li><span class="math inline">\(x_{(j)}\)</span> is the value at position <span class="math inline">\(j\)</span> of the sorted data.</li>
+<li><span class="math inline">\(\lfloor h \rfloor\)</span> (“floor of <span class="math inline">\(h\)</span>”) is <span class="math inline">\(h\)</span> rounded down to a whole number.</li>
+<li><span class="math inline">\(h - \lfloor h \rfloor\)</span> is the fraction of the way to the next value.</li>
+</ul>
+<div id="40487535" class="cell" data-execution_count="13">
+<div class="sourceCode cell-code" id="cb21"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> quantile(values, p):</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>    s <span class="op">=</span> <span class="bu">sorted</span>(values)</span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>    h <span class="op">=</span> (<span class="bu">len</span>(s) <span class="op">-</span> <span class="dv">1</span>) <span class="op">*</span> p</span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a>    lo <span class="op">=</span> math.floor(h)</span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a>    hi <span class="op">=</span> <span class="bu">min</span>(lo <span class="op">+</span> <span class="dv">1</span>, <span class="bu">len</span>(s) <span class="op">-</span> <span class="dv">1</span>)</span>
+<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> s[lo] <span class="op">+</span> (h <span class="op">-</span> lo) <span class="op">*</span> (s[hi] <span class="op">-</span> s[lo])</span>
+<span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-8"><a href="#cb21-8" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> p <span class="kw">in</span> (<span class="fl">0.25</span>, <span class="fl">0.50</span>, <span class="fl">0.75</span>, <span class="fl">0.90</span>, <span class="fl">0.95</span>):</span>
+<span id="cb21-9"><a href="#cb21-9" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"Q(</span><span class="sc">{</span>p<span class="sc">:.2f}</span><span class="ss">) of invoices: by hand $</span><span class="sc">{</span>quantile(invoices, p)<span class="sc">:,.2f}</span><span class="ss">   "</span></span>
+<span id="cb21-10"><a href="#cb21-10" aria-hidden="true" tabindex="-1"></a>          <span class="ss">f"numpy $</span><span class="sc">{</span>np<span class="sc">.</span>quantile(invoices, p)<span class="sc">:,.2f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Q(0.25) of invoices: by hand $1,987.12   numpy $1,987.12
+Q(0.50) of invoices: by hand $2,954.34   numpy $2,954.34
+Q(0.75) of invoices: by hand $4,302.61   numpy $4,302.61
+Q(0.90) of invoices: by hand $5,344.62   numpy $5,344.62
+Q(0.95) of invoices: by hand $6,956.80   numpy $6,956.80</code></pre>
+</div>
+</div>
+<p>Excel’s <code>QUARTILE.INC</code> and <code>PERCENTILE.INC</code> use this same method. Other tools have other methods, so small differences in the last digits are normal.</p>
+</section>
+<section id="the-iqr-and-the-box-plot" class="level3" data-number="28.4.2">
+<h3 data-number="28.4.2" class="anchored" data-anchor-id="the-iqr-and-the-box-plot"><span class="header-section-number">28.4.2</span> The IQR and the box plot</h3>
+<p>The <strong>interquartile range (IQR)</strong> is the width of the middle half of the data:</p>
+<p><span class="math display">\[
+\text{IQR} = Q_3 - Q_1
+\]</span></p>
+<ul>
+<li><span class="math inline">\(Q_1\)</span> is the 25th percentile and <span class="math inline">\(Q_3\)</span> the 75th.</li>
+<li>Half of all values lie between them.</li>
+</ul>
+<p>The IQR is a spread measure like the standard deviation, but it is <strong>robust</strong>: like the median, it ignores the extreme values. A <strong>box plot</strong> draws these numbers in one picture. The box goes from <span class="math inline">\(Q_1\)</span> to <span class="math inline">\(Q_3\)</span>, the line inside is the median, the <strong>whiskers</strong> reach to the last values inside the fences we define next, and dots beyond the whiskers are possible outliers.</p>
+<div id="cell-fig-ch28-boxplot-anatomy" class="cell" data-execution_count="14">
+<div class="sourceCode cell-code" id="cb23"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>q1, q2, q3 <span class="op">=</span> np.quantile(invoices, [<span class="fl">0.25</span>, <span class="fl">0.50</span>, <span class="fl">0.75</span>])</span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>iqr <span class="op">=</span> q3 <span class="op">-</span> q1</span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>upper_fence <span class="op">=</span> q3 <span class="op">+</span> <span class="fl">1.5</span> <span class="op">*</span> iqr</span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">9</span>, <span class="fl">2.8</span>))</span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>ax.boxplot(invoices, vert<span class="op">=</span><span class="va">False</span>, widths<span class="op">=</span><span class="fl">0.5</span>, patch_artist<span class="op">=</span><span class="va">True</span>,</span>
+<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a>           boxprops<span class="op">=</span><span class="bu">dict</span>(facecolor<span class="op">=</span><span class="st">"#f3e7da"</span>, color<span class="op">=</span><span class="st">"#6f4e37"</span>),</span>
+<span id="cb23-7"><a href="#cb23-7" aria-hidden="true" tabindex="-1"></a>           medianprops<span class="op">=</span><span class="bu">dict</span>(color<span class="op">=</span><span class="st">"#3b7d6e"</span>, lw<span class="op">=</span><span class="fl">2.5</span>))</span>
+<span id="cb23-8"><a href="#cb23-8" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> value, text, dy <span class="kw">in</span> [(q1, <span class="ss">f"Q1</span><span class="ch">\n</span><span class="ss">$</span><span class="sc">{</span>q1<span class="sc">:,.0f}</span><span class="ss">"</span>, <span class="fl">0.42</span>), (q2, <span class="ss">f"median</span><span class="ch">\n</span><span class="ss">$</span><span class="sc">{</span>q2<span class="sc">:,.0f}</span><span class="ss">"</span>, <span class="fl">0.42</span>),</span>
+<span id="cb23-9"><a href="#cb23-9" aria-hidden="true" tabindex="-1"></a>                        (q3, <span class="ss">f"Q3</span><span class="ch">\n</span><span class="ss">$</span><span class="sc">{</span>q3<span class="sc">:,.0f}</span><span class="ss">"</span>, <span class="fl">0.42</span>), (upper_fence, <span class="ss">f"upper fence</span><span class="ch">\n</span><span class="ss">$</span><span class="sc">{</span>upper_fence<span class="sc">:,.0f}</span><span class="ss">"</span>, <span class="op">-</span><span class="fl">0.48</span>)]:</span>
+<span id="cb23-10"><a href="#cb23-10" aria-hidden="true" tabindex="-1"></a>    ax.annotate(text, (value, <span class="dv">1</span>), xytext<span class="op">=</span>(value, <span class="dv">1</span> <span class="op">+</span> dy), ha<span class="op">=</span><span class="st">"center"</span>, fontsize<span class="op">=</span><span class="dv">9</span>,</span>
+<span id="cb23-11"><a href="#cb23-11" aria-hidden="true" tabindex="-1"></a>                arrowprops<span class="op">=</span><span class="bu">dict</span>(arrowstyle<span class="op">=</span><span class="st">"-"</span>, color<span class="op">=</span><span class="st">"grey"</span>))</span>
+<span id="cb23-12"><a href="#cb23-12" aria-hidden="true" tabindex="-1"></a>ax.annotate(<span class="st">"possible outliers"</span>, (invoices.<span class="bu">max</span>(), <span class="dv">1</span>), xytext<span class="op">=</span>(invoices.<span class="bu">max</span>() <span class="op">-</span> <span class="dv">1_000</span>, <span class="fl">1.42</span>),</span>
+<span id="cb23-13"><a href="#cb23-13" aria-hidden="true" tabindex="-1"></a>            ha<span class="op">=</span><span class="st">"center"</span>, fontsize<span class="op">=</span><span class="dv">9</span>, arrowprops<span class="op">=</span><span class="bu">dict</span>(arrowstyle<span class="op">=</span><span class="st">"-"</span>, color<span class="op">=</span><span class="st">"grey"</span>))</span>
+<span id="cb23-14"><a href="#cb23-14" aria-hidden="true" tabindex="-1"></a>ax.set_ylim(<span class="fl">0.3</span>, <span class="fl">1.75</span>)</span>
+<span id="cb23-15"><a href="#cb23-15" aria-hidden="true" tabindex="-1"></a>ax.set_yticks([])</span>
+<span id="cb23-16"><a href="#cb23-16" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"Invoice amount (USD)"</span>)</span>
+<span id="cb23-17"><a href="#cb23-17" aria-hidden="true" tabindex="-1"></a>ax.xaxis.set_major_formatter(<span class="kw">lambda</span> v, _: <span class="ss">f"$</span><span class="sc">{</span>v<span class="sc">:,.0f}</span><span class="ss">"</span>)</span>
+<span id="cb23-18"><a href="#cb23-18" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="ss">f"Box plot of wholesale invoices: IQR = $</span><span class="sc">{</span>iqr<span class="sc">:,.0f}</span><span class="ss">"</span>)</span>
+<span id="cb23-19"><a href="#cb23-19" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb23-20"><a href="#cb23-20" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-ch28-boxplot-anatomy" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ch28-boxplot-anatomy-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch28-moments-entropy-quantiles_files/figure-html/fig-ch28-boxplot-anatomy-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ch28-boxplot-anatomy-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;28.6: A box plot of Riverbend’s 104 wholesale invoices (sample data), with its parts labelled. The box holds the middle half of the invoices. Two invoices lie beyond the upper fence.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>Box plots shine when you compare groups side by side. Here are daily cafe sales for the four locations. In one picture you see that Seattle is the biggest cafe, that Portland, Denver and Austin are close, and that each has a few unusually busy days.</p>
+<div id="cell-fig-ch28-boxplot-cafes" class="cell" data-execution_count="15">
+<div class="sourceCode cell-code" id="cb24"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>by_loc <span class="op">=</span> cafe.groupby([<span class="st">"location"</span>, <span class="st">"date"</span>]).amount.<span class="bu">sum</span>()</span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>order <span class="op">=</span> [<span class="st">"SEA"</span>, <span class="st">"PDX"</span>, <span class="st">"DEN"</span>, <span class="st">"AUS"</span>]</span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">8</span>, <span class="fl">3.6</span>))</span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a>ax.boxplot([by_loc.loc[loc].to_numpy() <span class="cf">for</span> loc <span class="kw">in</span> order], tick_labels<span class="op">=</span>order, patch_artist<span class="op">=</span><span class="va">True</span>,</span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a>           boxprops<span class="op">=</span><span class="bu">dict</span>(facecolor<span class="op">=</span><span class="st">"#f3e7da"</span>, color<span class="op">=</span><span class="st">"#6f4e37"</span>),</span>
+<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a>           medianprops<span class="op">=</span><span class="bu">dict</span>(color<span class="op">=</span><span class="st">"#3b7d6e"</span>, lw<span class="op">=</span><span class="dv">2</span>))</span>
+<span id="cb24-7"><a href="#cb24-7" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"Daily cafe sales (USD)"</span>)</span>
+<span id="cb24-8"><a href="#cb24-8" aria-hidden="true" tabindex="-1"></a>ax.yaxis.set_major_formatter(<span class="kw">lambda</span> v, _: <span class="ss">f"$</span><span class="sc">{</span>v<span class="sc">:,.0f}</span><span class="ss">"</span>)</span>
+<span id="cb24-9"><a href="#cb24-9" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Daily cafe sales by location"</span>)</span>
+<span id="cb24-10"><a href="#cb24-10" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb24-11"><a href="#cb24-11" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-ch28-boxplot-cafes" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ch28-boxplot-cafes-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch28-moments-entropy-quantiles_files/figure-html/fig-ch28-boxplot-cafes-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ch28-boxplot-cafes-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;28.7: Daily cafe sales by location in 2025 (sample data). Each box is the middle half of the year’s days; dots are unusually busy days, mostly winter weekends.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="the-1.5-iqr-outlier-rule" class="level3" data-number="28.4.3">
+<h3 data-number="28.4.3" class="anchored" data-anchor-id="the-1.5-iqr-outlier-rule"><span class="header-section-number">28.4.3</span> The 1.5 × IQR outlier rule</h3>
+<p>The whiskers stop at two <strong>fences</strong>. This rule was proposed by the statistician John Tukey, and it is still the first outlier test most analysts use:</p>
+<p><span class="math display">\[
+\text{lower fence} = Q_1 - 1.5 \cdot \text{IQR},
+\qquad
+\text{upper fence} = Q_3 + 1.5 \cdot \text{IQR}
+\]</span></p>
+<ul>
+<li>Any value below the lower fence or above the upper fence is flagged as a possible <strong>outlier</strong>: a value far from the rest.</li>
+<li>The 1.5 is a convention. Use 3 for “extreme outliers only”.</li>
+<li>Because the fences come from quartiles, the outliers themselves cannot move the fences much. A rule based on mean and standard deviation does not have this protection: one huge error inflates the standard deviation and hides itself.</li>
+</ul>
+<p>Now the auditor’s question. To test the rule, we plant three keying errors of a kind that is common in real ledgers.</p>
+<div class="callout callout-style-default callout-note callout-titled" title="This is sample data, with planted errors">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This is sample data, with planted errors
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>We copy the 2025 revenue and expense lines and change three of them on purpose, picked at random with a fixed seed. A Portland cafe sales line and a marketing bill get an extra digit (a slipped finger turns 2,841.20 into 28,412.00). An Austin cost of sales line loses two digits (350.00 becomes 3.50). These mimic the most common real keying mistakes: an extra or a missing digit. The rest of the ledger is unchanged.</p>
+</div>
+</div>
+<div id="1e3846e3" class="cell" data-execution_count="16">
+<div class="sourceCode cell-code" id="cb25"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>pl <span class="op">=</span> lines[lines.account_type.isin([<span class="st">"revenue"</span>, <span class="st">"expense"</span>])].copy()</span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>pl[[<span class="st">"department"</span>, <span class="st">"location"</span>]] <span class="op">=</span> pl[[<span class="st">"department"</span>, <span class="st">"location"</span>]].fillna(<span class="st">"NONE"</span>)</span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">2801</span>)</span>
+<span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a>planted <span class="op">=</span> {}</span>
+<span id="cb25-6"><a href="#cb25-6" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> account, location, factor <span class="kw">in</span> [(<span class="st">"4000"</span>, <span class="st">"PDX"</span>, <span class="dv">10</span>), (<span class="st">"6300"</span>, <span class="st">"SEA"</span>, <span class="dv">10</span>), (<span class="st">"5000"</span>, <span class="st">"AUS"</span>, <span class="fl">0.01</span>)]:</span>
+<span id="cb25-7"><a href="#cb25-7" aria-hidden="true" tabindex="-1"></a>    idx <span class="op">=</span> rng.choice(pl.index[(pl.account <span class="op">==</span> account) <span class="op">&amp;</span> (pl.location <span class="op">==</span> location)])</span>
+<span id="cb25-8"><a href="#cb25-8" aria-hidden="true" tabindex="-1"></a>    planted[idx] <span class="op">=</span> (pl.at[idx, <span class="st">"amount"</span>], <span class="bu">round</span>(pl.at[idx, <span class="st">"amount"</span>] <span class="op">*</span> factor, <span class="dv">2</span>))</span>
+<span id="cb25-9"><a href="#cb25-9" aria-hidden="true" tabindex="-1"></a>    pl.at[idx, <span class="st">"amount"</span>] <span class="op">=</span> planted[idx][<span class="dv">1</span>]</span>
+<span id="cb25-10"><a href="#cb25-10" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> idx, (before, after) <span class="kw">in</span> planted.items():</span>
+<span id="cb25-11"><a href="#cb25-11" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"line </span><span class="sc">{</span>idx<span class="sc">}</span><span class="ss">: account </span><span class="sc">{</span>pl<span class="sc">.</span>at[idx, <span class="st">'account'</span>]<span class="sc">}</span><span class="ss">  </span><span class="sc">{</span>before<span class="sc">:&gt;10,.2f}</span><span class="ss"> -&gt; </span><span class="sc">{</span>after<span class="sc">:&gt;10,.2f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>line 5238: account 4000    1,565.55 -&gt;  15,655.50
+line 5477: account 6300    3,436.82 -&gt;  34,368.20
+line 4876: account 5000      435.25 -&gt;       4.35</code></pre>
+</div>
+</div>
+<p>One important detail. The rule must compare <strong>like with like</strong>. Seattle’s cafe sells more than Denver’s, and payroll lines are much bigger than software bills. If we put all lines in one pile, every payroll line would look like an outlier. So we apply the rule within each group of account, department and location.</p>
+<div id="880ec9be" class="cell" data-execution_count="17">
+<div class="sourceCode cell-code" id="cb27"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> iqr_flags(values):</span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>    q1, q3 <span class="op">=</span> np.quantile(values, [<span class="fl">0.25</span>, <span class="fl">0.75</span>])</span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a>    iqr <span class="op">=</span> q3 <span class="op">-</span> q1</span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> (values <span class="op">&lt;</span> q1 <span class="op">-</span> <span class="fl">1.5</span> <span class="op">*</span> iqr) <span class="op">|</span> (values <span class="op">&gt;</span> q3 <span class="op">+</span> <span class="fl">1.5</span> <span class="op">*</span> iqr)</span>
+<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-6"><a href="#cb27-6" aria-hidden="true" tabindex="-1"></a>pl[<span class="st">"outlier"</span>] <span class="op">=</span> pl.groupby([<span class="st">"account"</span>, <span class="st">"department"</span>, <span class="st">"location"</span>]).amount.transform(iqr_flags)</span>
+<span id="cb27-7"><a href="#cb27-7" aria-hidden="true" tabindex="-1"></a>caught <span class="op">=</span> pl.loc[<span class="bu">list</span>(planted), <span class="st">"outlier"</span>]</span>
+<span id="cb27-8"><a href="#cb27-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Lines checked: </span><span class="sc">{</span><span class="bu">len</span>(pl)<span class="sc">:,}</span><span class="ss">   flagged: </span><span class="sc">{</span>pl<span class="sc">.</span>outlier<span class="sc">.</span><span class="bu">sum</span>()<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb27-9"><a href="#cb27-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Planted errors caught: </span><span class="sc">{</span>caught<span class="sc">.</span><span class="bu">sum</span>()<span class="sc">}</span><span class="ss"> of </span><span class="sc">{</span><span class="bu">len</span>(planted)<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb27-10"><a href="#cb27-10" aria-hidden="true" tabindex="-1"></a>pl[pl.outlier].groupby(<span class="st">"account_name"</span>).size().rename(<span class="st">"flagged lines"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Lines checked: 3,721   flagged: 49
+Planted errors caught: 3 of 3</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="17">
+<pre><code>account_name
+Cafe Sales            19
+Cost of Goods Sold    19
+Marketing              1
+Online Sales           7
+Salaries and Wages     1
+Wholesale Sales        2
+Name: flagged lines, dtype: int64</code></pre>
+</div>
+</div>
+<p>All three planted errors are caught. That is the good news. The other news is that the rule also flags dozens of perfectly normal lines: busy winter Saturdays in the cafes, big wholesale invoices, the extra cost of sales that comes with them. These are <strong>false positives</strong>: flags on lines that are not errors. An auditor will happily read about fifty lines instead of almost 4,000, but a rule that flags too much soon gets ignored.</p>
+<div id="cell-fig-ch28-outliers" class="cell" data-execution_count="18">
+<div class="sourceCode cell-code" id="cb30"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>grp <span class="op">=</span> pl[(pl.account <span class="op">==</span> <span class="st">"4000"</span>) <span class="op">&amp;</span> (pl.location <span class="op">==</span> <span class="st">"PDX"</span>)].sort_values(<span class="st">"date"</span>)</span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a>err <span class="op">=</span> grp.index.intersection(<span class="bu">list</span>(planted))</span>
+<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a>q1, q3 <span class="op">=</span> np.quantile(grp.amount, [<span class="fl">0.25</span>, <span class="fl">0.75</span>])</span>
+<span id="cb30-4"><a href="#cb30-4" aria-hidden="true" tabindex="-1"></a>fence <span class="op">=</span> q3 <span class="op">+</span> <span class="fl">1.5</span> <span class="op">*</span> (q3 <span class="op">-</span> q1)</span>
+<span id="cb30-5"><a href="#cb30-5" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">9</span>, <span class="fl">3.6</span>))</span>
+<span id="cb30-6"><a href="#cb30-6" aria-hidden="true" tabindex="-1"></a>ok <span class="op">=</span> grp[<span class="op">~</span>grp.outlier]</span>
+<span id="cb30-7"><a href="#cb30-7" aria-hidden="true" tabindex="-1"></a>flag <span class="op">=</span> grp[grp.outlier <span class="op">&amp;</span> <span class="op">~</span>grp.index.isin(err)]</span>
+<span id="cb30-8"><a href="#cb30-8" aria-hidden="true" tabindex="-1"></a>ax.scatter(pd.to_datetime(ok.date), ok.amount, s<span class="op">=</span><span class="dv">10</span>, color<span class="op">=</span><span class="st">"grey"</span>, label<span class="op">=</span><span class="st">"Normal"</span>)</span>
+<span id="cb30-9"><a href="#cb30-9" aria-hidden="true" tabindex="-1"></a>ax.scatter(pd.to_datetime(flag.date), flag.amount, s<span class="op">=</span><span class="dv">22</span>, color<span class="op">=</span><span class="st">"#e67e22"</span>, label<span class="op">=</span><span class="st">"Flagged, but genuine"</span>)</span>
+<span id="cb30-10"><a href="#cb30-10" aria-hidden="true" tabindex="-1"></a>ax.scatter(pd.to_datetime(grp.loc[err, <span class="st">"date"</span>]), grp.loc[err, <span class="st">"amount"</span>], s<span class="op">=</span><span class="dv">90</span>, marker<span class="op">=</span><span class="st">"x"</span>,</span>
+<span id="cb30-11"><a href="#cb30-11" aria-hidden="true" tabindex="-1"></a>           color<span class="op">=</span><span class="st">"red"</span>, label<span class="op">=</span><span class="st">"Planted keying error"</span>)</span>
+<span id="cb30-12"><a href="#cb30-12" aria-hidden="true" tabindex="-1"></a>ax.axhline(fence, color<span class="op">=</span><span class="st">"#6f4e37"</span>, ls<span class="op">=</span><span class="st">"--"</span>, lw<span class="op">=</span><span class="dv">1</span>, label<span class="op">=</span><span class="ss">f"Upper fence $</span><span class="sc">{</span>fence<span class="sc">:,.0f}</span><span class="ss">"</span>)</span>
+<span id="cb30-13"><a href="#cb30-13" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"Line amount (USD)"</span>)</span>
+<span id="cb30-14"><a href="#cb30-14" aria-hidden="true" tabindex="-1"></a>ax.yaxis.set_major_formatter(<span class="kw">lambda</span> v, _: <span class="ss">f"$</span><span class="sc">{</span>v<span class="sc">:,.0f}</span><span class="ss">"</span>)</span>
+<span id="cb30-15"><a href="#cb30-15" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"1.5 × IQR rule on Portland cafe sales lines"</span>)</span>
+<span id="cb30-16"><a href="#cb30-16" aria-hidden="true" tabindex="-1"></a>ax.legend(fontsize<span class="op">=</span><span class="dv">8</span>, loc<span class="op">=</span><span class="st">"upper left"</span>)</span>
+<span id="cb30-17"><a href="#cb30-17" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb30-18"><a href="#cb30-18" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-ch28-outliers" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ch28-outliers-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch28-moments-entropy-quantiles_files/figure-html/fig-ch28-outliers-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ch28-outliers-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;28.8: The 1.5 × IQR rule on Portland cafe sales lines with one planted keying error (sample data). Grey dots are normal days, orange dots are flagged busy days (false positives), and the red cross is the planted error, far above the upper fence.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The orange dots sit just above the fence. The red cross sits ten times higher. A simple improvement is to sort the flags by how far beyond the fence they are and read the worst first. The real fix is to model what normal looks like (weekends, seasons, the size of each cafe) and flag only what the model cannot explain. That is the job of anomaly detection in Part 5 (<a href="../part5/ch37-anomaly-detection.html" class="quarto-xref"><span>Chapter 37</span></a>), and the residuals from <a href="ch27-descriptive-statistics.html" class="quarto-xref"><span>Chapter 27</span></a> are its first step.</p>
+<div class="callout callout-style-default callout-tip callout-titled" title="In the real world">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+In the real world
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Auditors call this <strong>analytical procedures</strong> or <strong>journal entry testing</strong>. Besides amount outliers, they look at lines posted on weekends or at night, round amounts like exactly $10,000, entries just below an approval limit, and rare account pairs. Each test is simple. Their power comes from running all of them on every line, which code does in seconds.</p>
+</div>
+</div>
+</section>
+</section>
+<section id="value-at-risk-how-bad-is-a-bad-day" class="level2" data-number="28.5">
+<h2 data-number="28.5" class="anchored" data-anchor-id="value-at-risk-how-bad-is-a-bad-day"><span class="header-section-number">28.5</span> Value at risk: how bad is a bad day?</h2>
+<p>Now the treasurer’s question. Every day, cash goes in (cafe takings, customer payments, online orders) and cash goes out (coffee purchases, rent, payroll, tax). The <strong>daily net cash flow</strong> is the change in the operating bank account, 1000 Cash, on that day.</p>
+<div id="81fe9d32" class="cell" data-execution_count="19">
+<div class="sourceCode cell-code" id="cb31"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a>cash <span class="op">=</span> lines[(lines.account <span class="op">==</span> <span class="st">"1000"</span>) <span class="op">&amp;</span> (lines.reference <span class="op">!=</span> <span class="st">"OPEN-001"</span>)]</span>
+<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a>flow <span class="op">=</span> (cash.debit <span class="op">-</span> cash.credit).groupby(cash.date).<span class="bu">sum</span>()</span>
+<span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Days: </span><span class="sc">{</span><span class="bu">len</span>(flow)<span class="sc">}</span><span class="ss">   mean $</span><span class="sc">{</span>flow<span class="sc">.</span>mean()<span class="sc">:,.0f}</span><span class="ss">   median $</span><span class="sc">{</span>flow<span class="sc">.</span>median()<span class="sc">:,.0f}</span><span class="ss">"</span>)</span>
+<span id="cb31-4"><a href="#cb31-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Best day $</span><span class="sc">{</span>flow<span class="sc">.</span><span class="bu">max</span>()<span class="sc">:,.0f}</span><span class="ss">   worst day -$</span><span class="sc">{</span><span class="op">-</span>flow<span class="sc">.</span><span class="bu">min</span>()<span class="sc">:,.0f}</span><span class="ss">"</span>)</span>
+<span id="cb31-5"><a href="#cb31-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"skewness </span><span class="sc">{</span>stats<span class="sc">.</span>skew(flow)<span class="sc">:.2f}</span><span class="ss">   excess kurtosis </span><span class="sc">{</span>stats<span class="sc">.</span>kurtosis(flow)<span class="sc">:.2f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Days: 365   mean $2,511   median $10,270
+Best day $21,539   worst day -$87,471
+skewness -2.30   excess kurtosis 4.87</code></pre>
+</div>
+</div>
+<p>Most days are positive: the cafes bring in about $10,000. A few days are very negative: rent, payroll funding and sales tax go out in big amounts. The distribution is strongly skewed to the left with fat tails. The mean and standard deviation describe it badly. A quantile describes it well.</p>
+<p><strong>Value at risk (VaR)</strong> is a quantile turned into a risk statement. The 5% VaR of daily cash flow is the value that the worst 5% of days fall below:</p>
+<p><span class="math display">\[
+\text{VaR}_{5\%} = Q(0.05)
+\]</span></p>
+<ul>
+<li><span class="math inline">\(Q(0.05)\)</span> is the 5th percentile of daily net cash flow.</li>
+<li>In words: “On 95% of days, cash changes by more than this. On the worst 5% of days, it falls by this much or more.”</li>
+</ul>
+<div id="cfc88f5d" class="cell" data-execution_count="20">
+<div class="sourceCode cell-code" id="cb33"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> usd(v):</span>
+<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="ss">f"-$</span><span class="sc">{</span><span class="op">-</span>v<span class="sc">:,.0f}</span><span class="ss">"</span> <span class="cf">if</span> v <span class="op">&lt;</span> <span class="dv">0</span> <span class="cf">else</span> <span class="ss">f"$</span><span class="sc">{</span>v<span class="sc">:,.0f}</span><span class="ss">"</span></span>
+<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb33-4"><a href="#cb33-4" aria-hidden="true" tabindex="-1"></a>var_python <span class="op">=</span> quantile(flow.tolist(), <span class="fl">0.05</span>)</span>
+<span id="cb33-5"><a href="#cb33-5" aria-hidden="true" tabindex="-1"></a>var_numpy <span class="op">=</span> np.quantile(flow, <span class="fl">0.05</span>)</span>
+<span id="cb33-6"><a href="#cb33-6" aria-hidden="true" tabindex="-1"></a>worst <span class="op">=</span> flow[flow <span class="op">&lt;=</span> var_numpy]</span>
+<span id="cb33-7"><a href="#cb33-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"5% VaR, by hand: </span><span class="sc">{</span>usd(var_python)<span class="sc">}</span><span class="ss">   numpy: </span><span class="sc">{</span>usd(var_numpy)<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb33-8"><a href="#cb33-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Days at or below it: </span><span class="sc">{</span><span class="bu">len</span>(worst)<span class="sc">}</span><span class="ss"> of </span><span class="sc">{</span><span class="bu">len</span>(flow)<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb33-9"><a href="#cb33-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Average of those worst days (expected shortfall): </span><span class="sc">{</span>usd(worst.mean())<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb33-10"><a href="#cb33-10" aria-hidden="true" tabindex="-1"></a>balance <span class="op">=</span> <span class="dv">250_000</span> <span class="op">+</span> flow.cumsum()          <span class="co"># opening cash from OPEN-001, then every day's flow</span></span>
+<span id="cb33-11"><a href="#cb33-11" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"5% quantile of the end-of-day cash balance: $</span><span class="sc">{</span>np<span class="sc">.</span>quantile(balance, <span class="fl">0.05</span>)<span class="sc">:,.0f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>5% VaR, by hand: -$40,889   numpy: -$40,889
+Days at or below it: 19 of 365
+Average of those worst days (expected shortfall): -$60,041
+5% quantile of the end-of-day cash balance: $355,482</code></pre>
+</div>
+</div>
+<div id="cell-fig-ch28-var" class="cell" data-execution_count="21">
+<div class="sourceCode cell-code" id="cb35"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">9</span>, <span class="fl">3.8</span>))</span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a>bins <span class="op">=</span> np.linspace(flow.<span class="bu">min</span>(), flow.<span class="bu">max</span>(), <span class="dv">50</span>)</span>
+<span id="cb35-3"><a href="#cb35-3" aria-hidden="true" tabindex="-1"></a>ax.hist(flow[flow <span class="op">&gt;</span> var_numpy], bins<span class="op">=</span>bins, color<span class="op">=</span><span class="st">"#c8a27c"</span>, label<span class="op">=</span><span class="st">"Other days"</span>)</span>
+<span id="cb35-4"><a href="#cb35-4" aria-hidden="true" tabindex="-1"></a>ax.hist(worst, bins<span class="op">=</span>bins, color<span class="op">=</span><span class="st">"#a0522d"</span>, label<span class="op">=</span><span class="st">"Worst 5</span><span class="sc">% o</span><span class="st">f days"</span>)</span>
+<span id="cb35-5"><a href="#cb35-5" aria-hidden="true" tabindex="-1"></a>ax.axvline(var_numpy, color<span class="op">=</span><span class="st">"black"</span>, ls<span class="op">=</span><span class="st">"--"</span>, lw<span class="op">=</span><span class="fl">1.5</span>)</span>
+<span id="cb35-6"><a href="#cb35-6" aria-hidden="true" tabindex="-1"></a>ax.text(var_numpy, ax.get_ylim()[<span class="dv">1</span>] <span class="op">*</span> <span class="fl">0.85</span>, <span class="ss">f"  5% VaR</span><span class="ch">\n</span><span class="ss">  </span><span class="sc">{</span>usd(var_numpy)<span class="sc">}</span><span class="ss">"</span>, fontsize<span class="op">=</span><span class="dv">9</span>)</span>
+<span id="cb35-7"><a href="#cb35-7" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"Net cash flow in one day (USD)"</span>)</span>
+<span id="cb35-8"><a href="#cb35-8" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"Number of days"</span>)</span>
+<span id="cb35-9"><a href="#cb35-9" aria-hidden="true" tabindex="-1"></a>ax.xaxis.set_major_formatter(<span class="kw">lambda</span> v, _: usd(v <span class="op">/</span> <span class="dv">1000</span>) <span class="op">+</span> <span class="st">"k"</span>)</span>
+<span id="cb35-10"><a href="#cb35-10" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Daily net cash flow and its 5% value at risk"</span>)</span>
+<span id="cb35-11"><a href="#cb35-11" aria-hidden="true" tabindex="-1"></a>ax.legend(loc<span class="op">=</span><span class="st">"upper left"</span>)</span>
+<span id="cb35-12"><a href="#cb35-12" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb35-13"><a href="#cb35-13" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-ch28-var" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ch28-var-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch28-moments-entropy-quantiles_files/figure-html/fig-ch28-var-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ch28-var-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;28.9: Riverbend’s daily net cash flow in 2025 (sample data). The shaded bars are the worst 5% of days, at or below the 5% value at risk (dashed line). They are the days when rent, payroll and sales tax leave the bank.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The treasurer now has a sentence for the board: “On 5% of days, our cash falls by about $41,000 or more. On those days it falls by about $60,000 on average.” The second number is the <strong>expected shortfall</strong>, the average of the worst days. Regulators prefer it to VaR, because VaR says where the bad days start but not how bad they get.</p>
+<p>The same quantile works on the cash balance itself (the last line of the output above). On 5% of days in 2025, Riverbend’s operating account ended the day with less than about $390,000. That gives the treasurer a level to watch, and a reason to keep the credit line open.</p>
+<div class="callout callout-style-default callout-important callout-titled" title="Historical VaR looks backwards">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Historical VaR looks backwards
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>We computed <strong>historical VaR</strong>: a quantile of what already happened. It assumes next year looks like this year. A new lease, a second roastery or a bad coffee harvest would change the tail. With only one year of data, the 5% VaR rests on just 19 days. In <a href="ch29-distributions.html" class="quarto-xref"><span>Chapter 29</span></a> we fit distributions to tails, and in <a href="ch30-central-limit-theorem.html" class="quarto-xref"><span>Chapter 30</span></a> we learn how sure we can be about numbers estimated from small samples.</p>
+</div>
+</div>
+</section>
+<section id="summary" class="level2" data-number="28.6">
+<h2 data-number="28.6" class="anchored" data-anchor-id="summary"><span class="header-section-number">28.6</span> Summary</h2>
+<ul>
+<li><strong>Moments</strong> are averages of powers. Raw moment <span class="math inline">\(m'_k = \frac1n\sum x_i^k\)</span>, central moment <span class="math inline">\(m_k = \frac1n\sum (x_i - \bar{x})^k\)</span>. The first raw moment is the mean; the second central moment is the variance.</li>
+<li><strong>Skewness</strong> <span class="math inline">\(g_1 = m_3 / m_2^{3/2}\)</span> says which tail is longer. Invoices are skewed right, cost ratios are symmetric, a stormy year is skewed left.</li>
+<li><strong>Excess kurtosis</strong> <span class="math inline">\(m_4 / m_2^2 - 3\)</span> says how heavy the tails are compared with a normal curve. Commodity prices and cash flows have fat tails: extreme days happen far more often than a bell curve predicts.</li>
+<li><strong>Shannon entropy</strong> <span class="math inline">\(H = -\sum p_i \log_2 p_i\)</span> measures how unpredictable a category is, in bits. Low entropy means concentrated (one vendor, one payment day); high entropy means spread out.</li>
+<li><strong>Quantiles</strong> read the CDF backwards. <strong>Quartiles</strong> cut the data into four parts; the <strong>IQR</strong> <span class="math inline">\(= Q_3 - Q_1\)</span> is a robust spread. A <strong>box plot</strong> draws them.</li>
+<li>The <strong>1.5 × IQR rule</strong> flags values beyond <span class="math inline">\(Q_1 - 1.5\,\text{IQR}\)</span> and <span class="math inline">\(Q_3 + 1.5\,\text{IQR}\)</span>. Apply it within like-for-like groups. It catches keying errors but also flags genuine busy days.</li>
+<li><strong>Value at risk</strong> is a low quantile of daily results: Riverbend’s 5% VaR of daily cash flow is about $41,000.</li>
+</ul>
+</section>
+<section id="try-it-yourself" class="level2" data-number="28.7">
+<h2 data-number="28.7" class="anchored" data-anchor-id="try-it-yourself"><span class="header-section-number">28.7</span> Try it yourself</h2>
+<ol type="1">
+<li>Compute the skewness and excess kurtosis of daily <strong>online</strong> sales. Is the shape closer to the invoices or to the cost ratio?</li>
+<li>Compute the entropy of the <code>source</code> column of the journal lines (POS, INV, WEB, AR, …). Which source would you remove to lower the entropy most?</li>
+<li>Rerun the outlier rule with 3 × IQR instead of 1.5 × IQR. How many genuine lines are still flagged? Are all three planted errors still caught?</li>
+<li>Compute the 1% and 10% value at risk of daily cash flow. How many days does each one rest on? Which one would you trust more, and why?</li>
+</ol>
+</section>
+<section id="words-to-remember" class="level2" data-number="28.8">
+<h2 data-number="28.8" class="anchored" data-anchor-id="words-to-remember"><span class="header-section-number">28.8</span> Words to remember</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 40%">
+<col style="width: 60%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Word</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Moment</td>
+<td>Average of the values (or their distances from the mean) raised to a power</td>
+</tr>
+<tr class="even">
+<td>Raw / central moment</td>
+<td>Moment of the values as they are / of their distances from the mean</td>
+</tr>
+<tr class="odd">
+<td>Skewness</td>
+<td>Which tail is longer; positive means a long right tail</td>
+</tr>
+<tr class="even">
+<td>Kurtosis</td>
+<td>How heavy the tails are; excess kurtosis compares with a normal curve</td>
+</tr>
+<tr class="odd">
+<td>Fat (heavy) tails</td>
+<td>Extreme values happen more often than a normal curve predicts</td>
+</tr>
+<tr class="even">
+<td>Entropy</td>
+<td>How unpredictable a category is, in bits</td>
+</tr>
+<tr class="odd">
+<td>Normalized entropy</td>
+<td>Entropy divided by its maximum, from 0 to 1</td>
+</tr>
+<tr class="even">
+<td>Concentration risk</td>
+<td>Too much depends on one supplier, customer or account</td>
+</tr>
+<tr class="odd">
+<td>Quantile</td>
+<td>The value below which a given share of the data lies</td>
+</tr>
+<tr class="even">
+<td>Percentile</td>
+<td>A quantile written in percent</td>
+</tr>
+<tr class="odd">
+<td>Quartiles</td>
+<td><span class="math inline">\(Q_1\)</span>, <span class="math inline">\(Q_2\)</span>, <span class="math inline">\(Q_3\)</span>: the cuts at 25%, 50% and 75%</td>
+</tr>
+<tr class="even">
+<td>IQR</td>
+<td>Interquartile range, <span class="math inline">\(Q_3 - Q_1\)</span>: the width of the middle half</td>
+</tr>
+<tr class="odd">
+<td>Box plot</td>
+<td>A chart of the quartiles, whiskers and outliers</td>
+</tr>
+<tr class="even">
+<td>Outlier</td>
+<td>A value far from the rest of the data</td>
+</tr>
+<tr class="odd">
+<td>False positive</td>
+<td>A flag on something that is actually fine</td>
+</tr>
+<tr class="even">
+<td>Value at risk (VaR)</td>
+<td>A low quantile of results: how bad the bad days are</td>
+</tr>
+<tr class="odd">
+<td>Expected shortfall</td>
+<td>The average of the results beyond the VaR</td>
+</tr>
+</tbody>
+</table>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const onCopySuccess = function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  }
+  const getTextToCopy = function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+    text: getTextToCopy
+  });
+  clipboard.on('success', onCopySuccess);
+  if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+    const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+      text: getTextToCopy,
+      container: window.document.getElementById('quarto-embedded-source-code-modal')
+    });
+    clipboardModal.on('success', onCopySuccess);
+  }
+    var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+    var mailtoRegex = new RegExp(/^mailto:/);
+      var filterRegex = new RegExp("https:\/\/amitxshukla\.github\.io\/GeneralLedger\/");
+    var isInternal = (href) => {
+        return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+    }
+    // Inspect non-navigation links and adorn them if external
+ 	var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+    for (var i=0; i<links.length; i++) {
+      const link = links[i];
+      if (!isInternal(link.href)) {
+        // undo the damage that might have been done by quarto-nav.js in the case of
+        // links that we want to consider external
+        if (link.dataset.originalHref !== undefined) {
+          link.href = link.dataset.originalHref;
+        }
+      }
+    }
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      if (note) {
+        return note.innerHTML;
+      } else {
+        return "";
+      }
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../part4/ch27-descriptive-statistics.html" class="pagination-link" aria-label="Descriptive statistics">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Descriptive statistics</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../part4/ch29-distributions.html" class="pagination-link" aria-label="Discrete and continuous distributions">
+        <span class="nav-page-text"><span class="chapter-number">29</span>&nbsp; <span class="chapter-title">Discrete and continuous distributions</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

@@ -1,0 +1,2152 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.6.40">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>11&nbsp; Sub-ledgers and source documents – General Ledger from Scratch</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js" integrity="sha512-bLT0Qm9VnAYZDflyKcBaQ2gg0hSYNQrJ8RilYldYQ1FxQYoCLtUjuuRuZo+fjqhx/qtq/1itJ0C2ejDxltZVFg==" crossorigin="anonymous"></script><script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../part2/ch12-postgres.html" rel="next">
+<link href="../part1/ch10-periods-closing.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-7542c3b3bfb46e5d3b7604853742ac02.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-96b2c36e5d297639c4f7a73bccf00ef7.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<script src="../site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="../site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="../site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" integrity="sha512-c3Nl8+7g4LMSTdrm621y7kf9v3SDPnhxLNhcjFJbKECVnmZHTdo+IRO05sNLTH/D3vA6u1X32ehoLC7WFVdheg==" crossorigin="anonymous"></script>
+
+<script type="application/javascript">define('jquery', [],function() {return window.jQuery;})</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN") {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="nav-sidebar floating">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part2/ch11-subledgers.html">Part 2: Building the ledger</a></li><li class="breadcrumb-item"><a href="../part2/ch11-subledgers.html"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Sub-ledgers and source documents</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">General Ledger from Scratch</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/AmitXShukla/GeneralLedger" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 1: Accounting and ERP basics</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch01-what-is-erp.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">What an ERP is, and why the ledger sits at its core</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch02-reading-finances.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Reading a company’s finances</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch03-setting-up-python.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Setting up Python</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch04-double-entry.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Double-entry bookkeeping in plain Python</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch05-chart-of-accounts.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">The chart of accounts and ledger dimensions</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch06-gl-processes.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">GL processes: journals, templates, uploads and allocations</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch07-gl-data-model.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">The GL data model</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch08-journal-entries.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Journal entries and the rule that debits equal credits</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch09-sqlite.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Storing the ledger in SQLite</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch10-periods-closing.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Periods, trial balance and closing</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 2: Building the ledger</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch11-subledgers.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Sub-ledgers and source documents</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch12-postgres.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Moving the ledger from SQLite to Postgres with SQLAlchemy</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch13-loading-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Loading data: CSV, Excel, web pages and ERP extracts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch14-elt-etl.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">ELT vs ETL</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch15-synthetic-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">Generating a synthetic company’s data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch16-financial-statements.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">Financial statements</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch17-currencies-business-units.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">Multiple currencies and business units</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 3: Analytics and visualization</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch18-self-service-analytics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">Self-service analytics</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch19-interactive-dashboards.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Interactive dashboards</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch20-operational-dashboards.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Operational dashboards</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 4: Math foundations for ML4GL</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch21-what-is-ml.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">What machine learning is</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch22-finance-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">Finance data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch23-probability-basics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">Probability: sample space, axioms and consequences</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch24-conditional-probability-bayes.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">Joint, marginal and conditional probability, and Bayes’ theorem</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch25-counting.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Counting: permutations and combinations</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch26-pmf-pdf-cdf.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Probability distribution functions: PMF, PDF and CDF</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch27-descriptive-statistics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Descriptive statistics</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch28-moments-entropy-quantiles.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">28</span>&nbsp; <span class="chapter-title">Moments, skewness, kurtosis, entropy and quantiles</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch29-distributions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">29</span>&nbsp; <span class="chapter-title">Discrete and continuous distributions</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch30-central-limit-theorem.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">30</span>&nbsp; <span class="chapter-title">The central limit theorem</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch31-hypothesis-tests.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">31</span>&nbsp; <span class="chapter-title">Hypothesis tests and p-values on ledger data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch32-streaming-statistics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">32</span>&nbsp; <span class="chapter-title">Real-time ledger analytics with streaming statistics</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch33-derivatives-autodiff.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">33</span>&nbsp; <span class="chapter-title">Derivatives, gradients, Jacobians, Hessians and automatic differentiation</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch34-taylor-fourier.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">34</span>&nbsp; <span class="chapter-title">Taylor series and Fourier transforms</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch35-optimization.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">35</span>&nbsp; <span class="chapter-title">Optimization: loss functions, gradient descent and linear regression</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 5: ML for GL</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch36-time-series.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">36</span>&nbsp; <span class="chapter-title">Time series: forecasting balances, statements and spend</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch37-anomaly-detection.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">37</span>&nbsp; <span class="chapter-title">Anomaly detection in journal entries</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch38-neural-networks.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">38</span>&nbsp; <span class="chapter-title">Neural networks</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch39-deep-learning-gl.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">39</span>&nbsp; <span class="chapter-title">Training and predicting with deep learning on GL data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch40-nlp-for-gl.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">40</span>&nbsp; <span class="chapter-title">NLP for GL</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch41-transformers-llms.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">41</span>&nbsp; <span class="chapter-title">Transformers and LLMs for finance text</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch42-graph-analytics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">42</span>&nbsp; <span class="chapter-title">Graph analytics in Neo4j</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true">
+ <span class="menu-text">Appendices</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-6" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../appendix-julia.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">A</span>&nbsp; <span class="chapter-title">The same ledger in Julia</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#who-owes-us-the-money" id="toc-who-owes-us-the-money" class="nav-link active" data-scroll-target="#who-owes-us-the-money"><span class="header-section-number">11.1</span> “Who owes us the money?”</a></li>
+  <li><a href="#what-is-a-sub-ledger" id="toc-what-is-a-sub-ledger" class="nav-link" data-scroll-target="#what-is-a-sub-ledger"><span class="header-section-number">11.2</span> What is a sub-ledger?</a>
+  <ul class="collapse">
+  <li><a href="#the-devil-is-in-the-details" id="toc-the-devil-is-in-the-details" class="nav-link" data-scroll-target="#the-devil-is-in-the-details"><span class="header-section-number">11.2.1</span> The devil is in the details</a></li>
+  </ul></li>
+  <li><a href="#source-documents" id="toc-source-documents" class="nav-link" data-scroll-target="#source-documents"><span class="header-section-number">11.3</span> Source documents</a></li>
+  <li><a href="#documents-in-python" id="toc-documents-in-python" class="nav-link" data-scroll-target="#documents-in-python"><span class="header-section-number">11.4</span> Documents in Python</a>
+  <ul class="collapse">
+  <li><a href="#payment-terms-and-due-dates" id="toc-payment-terms-and-due-dates" class="nav-link" data-scroll-target="#payment-terms-and-due-dates"><span class="header-section-number">11.4.1</span> Payment terms and due dates</a></li>
+  </ul></li>
+  <li><a href="#a-month-of-wholesale-business" id="toc-a-month-of-wholesale-business" class="nav-link" data-scroll-target="#a-month-of-wholesale-business"><span class="header-section-number">11.5</span> A month of wholesale business</a></li>
+  <li><a href="#posting-through-the-sub-ledger" id="toc-posting-through-the-sub-ledger" class="nav-link" data-scroll-target="#posting-through-the-sub-ledger"><span class="header-section-number">11.6</span> Posting through the sub-ledger</a></li>
+  <li><a href="#drill-down-from-the-gl-to-the-document" id="toc-drill-down-from-the-gl-to-the-document" class="nav-link" data-scroll-target="#drill-down-from-the-gl-to-the-document"><span class="header-section-number">11.7</span> Drill-down: from the GL to the document</a></li>
+  <li><a href="#open-items" id="toc-open-items" class="nav-link" data-scroll-target="#open-items"><span class="header-section-number">11.8</span> Open items</a></li>
+  <li><a href="#the-aging-report" id="toc-the-aging-report" class="nav-link" data-scroll-target="#the-aging-report"><span class="header-section-number">11.9</span> The aging report</a></li>
+  <li><a href="#the-payables-side" id="toc-the-payables-side" class="nav-link" data-scroll-target="#the-payables-side"><span class="header-section-number">11.10</span> The payables side</a></li>
+  <li><a href="#reconciling-the-sub-ledger-to-the-gl" id="toc-reconciling-the-sub-ledger-to-the-gl" class="nav-link" data-scroll-target="#reconciling-the-sub-ledger-to-the-gl"><span class="header-section-number">11.11</span> Reconciling the sub-ledger to the GL</a>
+  <ul class="collapse">
+  <li><a href="#a-manual-journal-breaks-the-reconciliation" id="toc-a-manual-journal-breaks-the-reconciliation" class="nav-link" data-scroll-target="#a-manual-journal-breaks-the-reconciliation"><span class="header-section-number">11.11.1</span> A manual journal breaks the reconciliation</a></li>
+  <li><a href="#finding-the-culprit" id="toc-finding-the-culprit" class="nav-link" data-scroll-target="#finding-the-culprit"><span class="header-section-number">11.11.2</span> Finding the culprit</a></li>
+  <li><a href="#the-fix" id="toc-the-fix" class="nav-link" data-scroll-target="#the-fix"><span class="header-section-number">11.11.3</span> The fix</a></li>
+  </ul></li>
+  <li><a href="#where-this-goes-next" id="toc-where-this-goes-next" class="nav-link" data-scroll-target="#where-this-goes-next"><span class="header-section-number">11.12</span> Where this goes next</a></li>
+  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary"><span class="header-section-number">11.13</span> Summary</a></li>
+  <li><a href="#try-it-yourself" id="toc-try-it-yourself" class="nav-link" data-scroll-target="#try-it-yourself"><span class="header-section-number">11.14</span> Try it yourself</a></li>
+  <li><a href="#words-to-remember" id="toc-words-to-remember" class="nav-link" data-scroll-target="#words-to-remember"><span class="header-section-number">11.15</span> Words to remember</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part2/ch11-subledgers.html">Part 2: Building the ledger</a></li><li class="breadcrumb-item"><a href="../part2/ch11-subledgers.html"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Sub-ledgers and source documents</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span id="sec-ch11" class="quarto-section-identifier"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Sub-ledgers and source documents</span></span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p><strong>In this chapter</strong></p>
+<ul>
+<li>What a sub-ledger is, and why the general ledger keeps only a summary.</li>
+<li>Source documents: invoices, vouchers, receipts and payments.</li>
+<li>Control accounts, and how to drill down from a GL entry to the document behind it.</li>
+<li>Open items, payment terms, due dates and the aging report.</li>
+<li>How to reconcile a sub-ledger to the GL, and what breaks when someone posts straight to a control account.</li>
+</ul>
+<section id="who-owes-us-the-money" class="level2" data-number="11.1">
+<h2 data-number="11.1" class="anchored" data-anchor-id="who-owes-us-the-money"><span class="header-section-number">11.1</span> “Who owes us the money?”</h2>
+<p>It is the last day of March. Riverbend’s owner looks at the balance sheet and sees <strong>Accounts Receivable: $77,398</strong>. That is money that wholesale customers owe the company for coffee they already received.</p>
+<p>The owner asks three simple questions:</p>
+<ol type="1">
+<li>Which customers owe us this money?</li>
+<li>Which invoices are still unpaid?</li>
+<li>Who is late, and by how many days?</li>
+</ol>
+<p>The general ledger cannot answer any of them. Account 1100 knows the total. It knows that money went in and out. It does not know that one grocery chain always pays half of each invoice on time and the other half weeks later.</p>
+<p>That detail lives somewhere else: in a <strong>sub-ledger</strong>. In this chapter we build sub-ledgers for receivables and payables, connect them to our general ledger, and learn how to prove that the two always agree.</p>
+</section>
+<section id="what-is-a-sub-ledger" class="level2" data-number="11.2">
+<h2 data-number="11.2" class="anchored" data-anchor-id="what-is-a-sub-ledger"><span class="header-section-number">11.2</span> What is a sub-ledger?</h2>
+<p>A <strong>sub-ledger</strong> is a detailed book for one area of the business. It keeps one row for every document, with all the facts a person needs to do their daily job: customer, invoice number, due date, what was paid.</p>
+<p>The general ledger keeps only the accounting result of each document: which account went up, which went down, and by how much.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 20%">
+<col style="width: 28%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Sub-ledger</th>
+<th>Detail it keeps</th>
+<th>Control account at Riverbend</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Accounts Receivable (AR)</td>
+<td>Customers, invoices, receipts, due dates</td>
+<td>1100 Accounts Receivable</td>
+</tr>
+<tr class="even">
+<td>Accounts Payable (AP)</td>
+<td>Suppliers, bills, payments, due dates</td>
+<td>2000 Accounts Payable</td>
+</tr>
+<tr class="odd">
+<td>Fixed Assets (FA)</td>
+<td>Each machine, its cost, its life, its depreciation</td>
+<td>1500 Roasting Equipment, 1510 Accumulated Depreciation</td>
+</tr>
+<tr class="even">
+<td>Inventory (INV)</td>
+<td>Each item, quantity, warehouse, unit cost</td>
+<td>1200 Green Coffee, 1210 Roasted Coffee</td>
+</tr>
+</tbody>
+</table>
+<p>The last column is the link. A <strong>control account</strong> is a GL account whose balance is the total of one sub-ledger. Account 1100 is the control account for receivables. Its balance must always equal the sum of every unpaid customer invoice in the AR sub-ledger. Nobody should post to it directly. Only the sub-ledger posts there.</p>
+<section id="the-devil-is-in-the-details" class="level3" data-number="11.2.1">
+<h3 data-number="11.2.1" class="anchored" data-anchor-id="the-devil-is-in-the-details"><span class="header-section-number">11.2.1</span> The devil is in the details</h3>
+<p>My old Julia book had a short note that I still repeat in every project: <strong>the devil is in the details</strong>. The GL tells you <em>that</em> receivables went up. The sub-ledger tells you <em>why</em>.</p>
+<p>Think of the data in layers, from summary to detail:</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div id="fig-detail-layers" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-detail-layers-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div>
+<pre class="mermaid mermaid-js" data-label="fig-detail-layers">%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart TB
+    B["GL balance&lt;br/&gt;1100 Accounts Receivable"] --&gt; E["Journal entries&lt;br/&gt;one per invoice or receipt"]
+    E --&gt; L["Journal lines&lt;br/&gt;debit 1100, credit 4100, credit 2200"]
+    L --&gt; D["Sub-ledger documents&lt;br/&gt;INV-2027 to a grocery chain, net 30"]
+    D --&gt; X["Document detail&lt;br/&gt;40 kg espresso beans, 12 kg decaf, delivery address"]
+</pre>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-detail-layers-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;11.1: From summary to detail. The GL balance is the top. Accounting lines are the lowest level of the ledger. Sub-ledger documents explain each line.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>Accounting lines are the lowest level of the general ledger itself. Each line is one amount on one account. Below the lines, the sub-ledger holds the business story: the customer, the products, the terms. When an auditor or a manager asks “why?”, you follow the arrows down. When a report asks “how much?”, you stay at the top.</p>
+<p>Why not keep everything in the GL? Three reasons:</p>
+<ul>
+<li><strong>Size.</strong> A big company sends millions of invoices a year. Putting every customer, product and address in the GL would make it huge and slow. The GL needs only accounts and amounts.</li>
+<li><strong>Different users.</strong> The collections team works with customers and due dates every day. The accountant works with accounts and periods. Each team gets the screen it needs.</li>
+<li><strong>Control.</strong> Each sub-ledger has its own rules: credit limits for customers, approval of supplier bills, depreciation methods for machines. The GL does not have to know these rules.</li>
+</ul>
+</section>
+</section>
+<section id="source-documents" class="level2" data-number="11.3">
+<h2 data-number="11.3" class="anchored" data-anchor-id="source-documents"><span class="header-section-number">11.3</span> Source documents</h2>
+<p>A <strong>source document</strong> is the business paper (or screen, or file) that proves something happened. Every entry from a sub-ledger starts with one. Here are the four we build in this chapter.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 22%">
+<col style="width: 35%">
+<col style="width: 42%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Document</th>
+<th>Who creates it</th>
+<th>GL entry it makes</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Customer invoice</strong></td>
+<td>We send it to a customer</td>
+<td>Debit 1100 AR, credit 4100 Wholesale Sales (and 2200 Sales Tax)</td>
+</tr>
+<tr class="even">
+<td><strong>Cash receipt</strong></td>
+<td>We record money from a customer</td>
+<td>Debit 1000 Cash, credit 1100 AR</td>
+</tr>
+<tr class="odd">
+<td><strong>Supplier invoice (voucher)</strong></td>
+<td>A supplier sends it to us</td>
+<td>Debit 1200 Inventory (or an expense), credit 2000 AP</td>
+</tr>
+<tr class="even">
+<td><strong>Supplier payment</strong></td>
+<td>We pay a supplier</td>
+<td>Debit 2000 AP, credit 1000 Cash</td>
+</tr>
+</tbody>
+</table>
+<p>In payables, people often call a supplier invoice a <strong>voucher</strong>. The word comes from the days when a clerk stapled the bill, the purchase order and the receiving slip together and “vouched” that they matched. PeopleSoft and Oracle still use the word.</p>
+<p>Notice the pattern. Invoices put money <em>into</em> the control account. Receipts and payments take it <em>out</em>. Whatever is left in the control account is the total of the invoices nobody has paid yet.</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div id="fig-document-flow" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-document-flow-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div>
+<pre class="mermaid mermaid-js" data-label="fig-document-flow">%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    subgraph AR["AR sub-ledger"]
+        INV["Customer invoice&lt;br/&gt;INV-2027"]
+        RCT["Cash receipt&lt;br/&gt;RCT-2027-1"]
+    end
+    INV -- "to_journal()" --&gt; J1["Journal entry&lt;br/&gt;Dr 1100 / Cr 4100"]
+    RCT -- "to_journal()" --&gt; J2["Journal entry&lt;br/&gt;Dr 1000 / Cr 1100"]
+    J1 --&gt; GL1100[("GL control account&lt;br/&gt;1100 Accounts Receivable")]
+    J2 --&gt; GL1100
+    J2 --&gt; GL1000[("GL 1000 Cash")]
+    J1 -. "entry_id" .-&gt; INV
+    J2 -. "entry_id" .-&gt; RCT
+</pre>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-document-flow-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;11.2: Each source document creates one journal entry. The entry lands on the control account in the general ledger, and the document stays in the sub-ledger with a link to the entry.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The dotted arrows are as important as the solid ones. After posting, each document remembers the <code>entry_id</code> of its journal entry. Each journal entry keeps the document number in its <code>reference</code> field. So we can travel both ways: from the GL down to the document, and from the document up to the GL.</p>
+</section>
+<section id="documents-in-python" class="level2" data-number="11.4">
+<h2 data-number="11.4" class="anchored" data-anchor-id="documents-in-python"><span class="header-section-number">11.4</span> Documents in Python</h2>
+<p>Our package has a module <code>erp_gl.subledger</code> with one class for each document. They all share a few fields: a document number, a date, a <strong>party</strong> (the customer or supplier) and an amount. Each class knows how to turn itself into a journal entry with <code>to_journal()</code>.</p>
+<p>First, a party. A party has an id, a name, a kind, and <strong>payment terms</strong>: the number of days the customer has to pay. “Net 30” means the customer must pay within 30 days of the invoice date.</p>
+<div id="fd12e038" class="cell" data-execution_count="1">
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> datetime <span class="im">import</span> date</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> decimal <span class="im">import</span> Decimal</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_gl.subledger <span class="im">import</span> Party, CustomerInvoice</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>grocer <span class="op">=</span> Party(<span class="st">"C900"</span>, <span class="st">"Pine Street Grocers"</span>, <span class="st">"customer"</span>, payment_terms_days<span class="op">=</span><span class="dv">30</span>)</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>inv <span class="op">=</span> CustomerInvoice(<span class="st">"INV-1999"</span>, date(<span class="dv">2025</span>, <span class="dv">3</span>, <span class="dv">4</span>), grocer, Decimal(<span class="st">"1840.00"</span>))</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Invoice:"</span>, inv.doc_no, <span class="st">"for"</span>, inv.party.name)</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Amount: "</span>, inv.total, <span class="st">"| due on"</span>, inv.due_date)</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> line <span class="kw">in</span> inv.to_journal().lines:</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"  </span><span class="sc">{</span>line<span class="sc">.</span>account<span class="sc">}</span><span class="ss">  debit </span><span class="sc">{</span>line<span class="sc">.</span>debit<span class="sc">:&gt;9}</span><span class="ss">  credit </span><span class="sc">{</span>line<span class="sc">.</span>credit<span class="sc">:&gt;9}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Invoice: INV-1999 for Pine Street Grocers
+Amount:  1840.00 | due on 2025-04-03
+  1100  debit   1840.00  credit      0.00
+  4100  debit      0.00  credit   1840.00</code></pre>
+</div>
+</div>
+<p>The invoice did not post anything yet. It only <em>described</em> the entry it would make. Posting happens when we hand the document to a sub-ledger, as we see below.</p>
+<section id="payment-terms-and-due-dates" class="level3" data-number="11.4.1">
+<h3 data-number="11.4.1" class="anchored" data-anchor-id="payment-terms-and-due-dates"><span class="header-section-number">11.4.1</span> Payment terms and due dates</h3>
+<p>The due date is simple date math:</p>
+<p><span class="math display">\[
+d_{\text{due}} = d_{\text{invoice}} + t
+\]</span></p>
+<ul>
+<li><span class="math inline">\(d_{\text{due}}\)</span> is the due date.</li>
+<li><span class="math inline">\(d_{\text{invoice}}\)</span> is the invoice date.</li>
+<li><span class="math inline">\(t\)</span> is the payment terms in days, like 30 for “net 30”.</li>
+</ul>
+<p>On any date, we can ask how late an unpaid invoice is:</p>
+<p><span class="math display">\[
+\text{days overdue} = \max\left(0,\; d_{\text{as of}} - d_{\text{due}}\right)
+\]</span></p>
+<ul>
+<li><span class="math inline">\(d_{\text{as of}}\)</span> is the date of the report, for example 31 March.</li>
+<li>The <span class="math inline">\(\max(0, \dots)\)</span> part means an invoice that is not due yet has zero days overdue, not a negative number.</li>
+</ul>
+<p>In Python, the same two formulas:</p>
+<div id="ff5078d5" class="cell" data-execution_count="2">
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> datetime <span class="im">import</span> timedelta</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>as_of <span class="op">=</span> date(<span class="dv">2025</span>, <span class="dv">4</span>, <span class="dv">20</span>)</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>due <span class="op">=</span> inv.doc_date <span class="op">+</span> timedelta(days<span class="op">=</span>inv.party.payment_terms_days)</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>days_overdue <span class="op">=</span> <span class="bu">max</span>(<span class="dv">0</span>, (as_of <span class="op">-</span> due).days)</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Due </span><span class="sc">{</span>due<span class="sc">}</span><span class="ss">, on </span><span class="sc">{</span>as_of<span class="sc">}</span><span class="ss"> it is </span><span class="sc">{</span>days_overdue<span class="sc">}</span><span class="ss"> days overdue"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Due 2025-04-03, on 2025-04-20 it is 17 days overdue</code></pre>
+</div>
+</div>
+</section>
+</section>
+<section id="a-month-of-wholesale-business" class="level2" data-number="11.5">
+<h2 data-number="11.5" class="anchored" data-anchor-id="a-month-of-wholesale-business"><span class="header-section-number">11.5</span> A month of wholesale business</h2>
+<p>Now let’s build something closer to real life. Riverbend sells roasted beans to grocery chains, restaurants, hotels and offices. We create eight wholesale customers. Each one has its own payment terms and its own payment habit.</p>
+<div class="callout callout-style-default callout-note callout-titled" title="This is sample data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This is sample data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Riverbend Coffee Roasters and its customers are not real. Faker makes up the company names (with a fixed seed, so you get the same names), and numpy picks invoice amounts and payment dates. The data mimics a real wholesale business: invoices go out on Tuesdays and Thursdays (delivery days), amounts follow a lognormal curve (many small orders, a few big ones), offices pay sales tax but grocery stores and restaurants buy for resale and do not, most customers pay close to the due date, some pay slowly, one pays in two halves, and two are always late. Most collections teams know customers exactly like these.</p>
+</div>
+</div>
+<div id="ae666834" class="cell" data-execution_count="3">
+<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> faker <span class="im">import</span> Faker</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>fake <span class="op">=</span> Faker(<span class="st">"en_US"</span>)</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>Faker.seed(<span class="dv">2025</span>)</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">11</span>)</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>plan <span class="op">=</span> [(<span class="st">"Grocery"</span>, <span class="dv">30</span>, <span class="st">"on time"</span>), (<span class="st">"Grocery"</span>, <span class="dv">30</span>, <span class="st">"slow"</span>), (<span class="st">"Restaurant"</span>, <span class="dv">15</span>, <span class="st">"on time"</span>),</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>        (<span class="st">"Hotel"</span>, <span class="dv">45</span>, <span class="st">"slow"</span>), (<span class="st">"Office"</span>, <span class="dv">30</span>, <span class="st">"on time"</span>), (<span class="st">"Grocery"</span>, <span class="dv">30</span>, <span class="st">"partial"</span>),</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>        (<span class="st">"Office"</span>, <span class="dv">30</span>, <span class="st">"late"</span>), (<span class="st">"Restaurant"</span>, <span class="dv">15</span>, <span class="st">"late"</span>)]</span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>customers <span class="op">=</span> pd.DataFrame([</span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>    {<span class="st">"party"</span>: Party(<span class="ss">f"C</span><span class="sc">{</span>i<span class="sc">:03d}</span><span class="ss">"</span>, fake.company(), <span class="st">"customer"</span>, terms),</span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>     <span class="st">"segment"</span>: segment, <span class="st">"habit"</span>: habit}</span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> i, (segment, terms, habit) <span class="kw">in</span> <span class="bu">enumerate</span>(plan, start<span class="op">=</span><span class="dv">1</span>)])</span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a>customers[<span class="st">"name"</span>] <span class="op">=</span> [p.name <span class="cf">for</span> p <span class="kw">in</span> customers.party]</span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a>customers[<span class="st">"terms"</span>] <span class="op">=</span> [p.payment_terms_days <span class="cf">for</span> p <span class="kw">in</span> customers.party]</span>
+<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a>customers[[<span class="st">"name"</span>, <span class="st">"segment"</span>, <span class="st">"terms"</span>, <span class="st">"habit"</span>]]</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="3">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">name</th>
+<th data-quarto-table-cell-role="th">segment</th>
+<th data-quarto-table-cell-role="th">terms</th>
+<th data-quarto-table-cell-role="th">habit</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>Miller, Monroe and Arroyo</td>
+<td>Grocery</td>
+<td>30</td>
+<td>on time</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>Smith, Mcpherson and Hudson</td>
+<td>Grocery</td>
+<td>30</td>
+<td>slow</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>Reyes Inc</td>
+<td>Restaurant</td>
+<td>15</td>
+<td>on time</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>Wilson and Sons</td>
+<td>Hotel</td>
+<td>45</td>
+<td>slow</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>Garcia-Williams</td>
+<td>Office</td>
+<td>30</td>
+<td>on time</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">5</td>
+<td>Spencer Inc</td>
+<td>Grocery</td>
+<td>30</td>
+<td>partial</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">6</td>
+<td>Carrillo Inc</td>
+<td>Office</td>
+<td>30</td>
+<td>late</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">7</td>
+<td>Perez, Hartman and Casey</td>
+<td>Restaurant</td>
+<td>15</td>
+<td>late</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>The <code>habit</code> column is our secret. A real ERP does not know it. The collections team learns it from experience, and the aging report shows it, as we will see. We use it here only to generate payment dates.</p>
+<p>Next, a helper that decides when a customer pays an invoice. It returns a list of <code>(date, amount)</code> pairs, because the partial payer pays in two parts. One in five invoices of a late customer is <strong>disputed</strong>: the customer says the delivery was wrong and does not pay at all.</p>
+<div id="d02e3477" class="cell" data-execution_count="4">
+<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> payment_plan(inv, habit):</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>    due <span class="op">=</span> inv.due_date</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> habit <span class="op">==</span> <span class="st">"on time"</span>:</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> [(due <span class="op">+</span> timedelta(days<span class="op">=</span><span class="bu">int</span>(rng.integers(<span class="op">-</span><span class="dv">5</span>, <span class="dv">4</span>))), inv.total)]</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> habit <span class="op">==</span> <span class="st">"slow"</span>:</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> [(due <span class="op">+</span> timedelta(days<span class="op">=</span><span class="bu">int</span>(rng.integers(<span class="dv">10</span>, <span class="dv">30</span>))), inv.total)]</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> habit <span class="op">==</span> <span class="st">"partial"</span>:</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>        half <span class="op">=</span> (inv.total <span class="op">/</span> <span class="dv">2</span>).quantize(Decimal(<span class="st">"0.01"</span>))</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> [(due <span class="op">+</span> timedelta(days<span class="op">=</span><span class="bu">int</span>(rng.integers(<span class="dv">0</span>, <span class="dv">6</span>))), half),</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>                (due <span class="op">+</span> timedelta(days<span class="op">=</span><span class="bu">int</span>(rng.integers(<span class="dv">35</span>, <span class="dv">60</span>))), inv.total <span class="op">-</span> half)]</span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> rng.random() <span class="op">&lt;</span> <span class="fl">0.2</span>:          <span class="co"># late payer, and this invoice is disputed</span></span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> []</span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> [(due <span class="op">+</span> timedelta(days<span class="op">=</span><span class="bu">int</span>(rng.integers(<span class="dv">45</span>, <span class="dv">100</span>))), inv.total)]</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>Now we write invoices from early December 2024 to the end of March 2025. March is the month we are closing. The earlier months matter because some customers still owe money from December.</p>
+<div id="e152d986" class="cell" data-execution_count="5">
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_gl.subledger <span class="im">import</span> CashReceipt</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>start, month_end <span class="op">=</span> date(<span class="dv">2024</span>, <span class="dv">12</span>, <span class="dv">2</span>), date(<span class="dv">2025</span>, <span class="dv">3</span>, <span class="dv">31</span>)</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>documents, inv_no, day <span class="op">=</span> [], <span class="dv">2000</span>, start</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a><span class="cf">while</span> day <span class="op">&lt;=</span> month_end:</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> day.weekday() <span class="kw">in</span> (<span class="dv">1</span>, <span class="dv">3</span>):                       <span class="co"># Tuesday and Thursday deliveries</span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(<span class="bu">int</span>(rng.integers(<span class="dv">1</span>, <span class="dv">4</span>))):</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>            c <span class="op">=</span> customers.iloc[<span class="bu">int</span>(rng.integers(<span class="dv">0</span>, <span class="bu">len</span>(customers)))]</span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>            inv_no <span class="op">+=</span> <span class="dv">1</span></span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>            amount <span class="op">=</span> Decimal(<span class="bu">str</span>(<span class="bu">round</span>(rng.lognormal(np.log(<span class="dv">2_400</span>), <span class="fl">0.5</span>), <span class="dv">2</span>)))</span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>            tax <span class="op">=</span> Decimal(<span class="st">"0.08"</span>) <span class="cf">if</span> c.segment <span class="op">==</span> <span class="st">"Office"</span> <span class="cf">else</span> Decimal(<span class="st">"0"</span>)</span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>            inv <span class="op">=</span> CustomerInvoice(<span class="ss">f"INV-</span><span class="sc">{</span>inv_no<span class="sc">}</span><span class="ss">"</span>, day, c.party, amount, tax_rate<span class="op">=</span>tax)</span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>            documents.append(inv)</span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>            <span class="cf">for</span> k, (paid_on, amt) <span class="kw">in</span> <span class="bu">enumerate</span>(payment_plan(inv, c.habit), start<span class="op">=</span><span class="dv">1</span>):</span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a>                <span class="cf">if</span> paid_on <span class="op">&lt;=</span> month_end:              <span class="co"># only what happened by 31 March</span></span>
+<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a>                    documents.append(CashReceipt(<span class="ss">f"RCT-</span><span class="sc">{</span>inv_no<span class="sc">}</span><span class="ss">-</span><span class="sc">{</span>k<span class="sc">}</span><span class="ss">"</span>, paid_on, c.party,</span>
+<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a>                                                 amt, applies_to<span class="op">=</span>inv.doc_no))</span>
+<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a>    day <span class="op">+=</span> timedelta(days<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a>kinds <span class="op">=</span> pd.Series([<span class="bu">type</span>(d).<span class="va">__name__</span> <span class="cf">for</span> d <span class="kw">in</span> documents]).value_counts()</span>
+<span id="cb7-21"><a href="#cb7-21" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(kinds.to_string())</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>CustomerInvoice    75
+CashReceipt        52</code></pre>
+</div>
+</div>
+</section>
+<section id="posting-through-the-sub-ledger" class="level2" data-number="11.6">
+<h2 data-number="11.6" class="anchored" data-anchor-id="posting-through-the-sub-ledger"><span class="header-section-number">11.6</span> Posting through the sub-ledger</h2>
+<p>A <code>SubLedger</code> has a name and a control account. Its <code>post()</code> method does three things:</p>
+<ol type="1">
+<li>Asks the document for its journal entry (<code>to_journal()</code>).</li>
+<li>Posts that entry into the GL with <code>gl.post()</code>, our <code>post_journal()</code> from <a href="../part1/ch08-journal-entries.html" class="quarto-xref"><span>Chapter 8</span></a>. All the usual checks run: balance, valid accounts, open period.</li>
+<li>Saves the new <code>entry_id</code> on the document, and keeps the document.</li>
+</ol>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div id="fig-post-sequence" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-post-sequence-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div>
+<pre class="mermaid mermaid-js" data-label="fig-post-sequence">%%{init: {"flowchart": {"htmlLabels": false}}}%%
+sequenceDiagram
+    participant U as Billing clerk
+    participant AR as AR sub-ledger
+    participant D as CustomerInvoice
+    participant GL as General ledger
+    U-&gt;&gt;AR: post(INV-2027)
+    AR-&gt;&gt;D: to_journal()
+    D--&gt;&gt;AR: entry: Dr 1100, Cr 4100
+    AR-&gt;&gt;GL: post(entry)
+    GL-&gt;&gt;GL: check balance, accounts, period
+    GL--&gt;&gt;AR: posted, entry_id = 31
+    AR-&gt;&gt;D: remember entry_id 31
+    AR--&gt;&gt;U: INV-2027 is posted
+</pre>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-post-sequence-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;11.3: What happens when the AR sub-ledger posts one customer invoice.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>We start a small, fresh ledger that holds only the wholesale business, so the numbers are easy to follow. The opening entry puts some cash in the bank. Then we post every document in date order.</p>
+<div id="04f2d518" class="cell" data-execution_count="6">
+<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_gl <span class="im">import</span> Ledger, JournalEntry</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_gl.subledger <span class="im">import</span> SubLedger</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>gl <span class="op">=</span> Ledger()</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>gl.post(JournalEntry(start, <span class="st">"Opening balances"</span>, source<span class="op">=</span><span class="st">"GL"</span>, reference<span class="op">=</span><span class="st">"OPEN-001"</span>)</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>        .debit(<span class="st">"1000"</span>, <span class="dv">250_000</span>).credit(<span class="st">"3000"</span>, <span class="dv">250_000</span>))</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>ar <span class="op">=</span> SubLedger(<span class="st">"Receivables"</span>, control_account<span class="op">=</span><span class="st">"1100"</span>)</span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> doc <span class="kw">in</span> <span class="bu">sorted</span>(documents, key<span class="op">=</span><span class="kw">lambda</span> d: (d.doc_date, d.doc_no)):</span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>    ar.post(doc, gl)</span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Documents in AR sub-ledger: </span><span class="sc">{</span><span class="bu">len</span>(ar.documents)<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Journal entries in the GL:  </span><span class="sc">{</span><span class="bu">len</span>(gl.entries)<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"GL balance of 1100 on </span><span class="sc">{</span>month_end<span class="sc">}</span><span class="ss">: $</span><span class="sc">{</span>gl<span class="sc">.</span>balance(<span class="st">'1100'</span>, as_of<span class="op">=</span>month_end)<span class="sc">:,}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Documents in AR sub-ledger: 127
+Journal entries in the GL:  128
+GL balance of 1100 on 2025-03-31: $77,398.14</code></pre>
+</div>
+</div>
+<p>Every document became exactly one journal entry. The GL knows the total. The sub-ledger knows the story.</p>
+</section>
+<section id="drill-down-from-the-gl-to-the-document" class="level2" data-number="11.7">
+<h2 data-number="11.7" class="anchored" data-anchor-id="drill-down-from-the-gl-to-the-document"><span class="header-section-number">11.7</span> Drill-down: from the GL to the document</h2>
+<p><strong>Drill-down</strong> means starting from a number in a report and clicking your way to the details behind it. Every ERP has it. In Oracle you click a journal line and see the invoice. In SAP you double-click a line in a balance report. Here it is two small lookups.</p>
+<p>Let’s say an auditor picks one large debit on account 1100 and asks “what is this?”.</p>
+<div id="6658a001" class="cell" data-execution_count="7">
+<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>lines <span class="op">=</span> gl.lines_frame()</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>ar_lines <span class="op">=</span> lines[lines.account <span class="op">==</span> <span class="st">"1100"</span>]</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>picked <span class="op">=</span> ar_lines.sort_values(<span class="st">"debit"</span>, ascending<span class="op">=</span><span class="va">False</span>).iloc[<span class="dv">0</span>]</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"GL line:"</span>, picked.entry_id, picked.date.date(), picked.description,</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"debit </span><span class="sc">{</span>picked<span class="sc">.</span>debit<span class="sc">:,.2f}</span><span class="ss">"</span>)</span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>by_entry <span class="op">=</span> {d.entry_id: d <span class="cf">for</span> d <span class="kw">in</span> ar.documents}     <span class="co"># the drill-down index</span></span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>doc <span class="op">=</span> by_entry[picked.entry_id]</span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Document:"</span>, doc.doc_no, <span class="st">"|"</span>, doc.party.name, <span class="st">"| net"</span>, doc.amount,</span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>      <span class="st">"+ tax"</span>, doc.tax, <span class="st">"| due"</span>, doc.due_date)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>GL line: 67 2025-02-06 Invoice INV-2049 to Miller, Monroe and Arroyo debit 8,673.08
+Document: INV-2049 | Miller, Monroe and Arroyo | net 8673.08 + tax 0.00 | due 2025-03-08</code></pre>
+</div>
+</div>
+<p>And the other way. A customer calls about invoice INV-2027. Which GL entries touched it? We use the <code>reference</code> field.</p>
+<div id="6aced382" class="cell" data-execution_count="8">
+<div class="sourceCode cell-code" id="cb13"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>ref <span class="op">=</span> <span class="st">"INV-2027"</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>lines[lines.reference <span class="op">==</span> ref][[<span class="st">"entry_id"</span>, <span class="st">"date"</span>, <span class="st">"description"</span>,</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>                               <span class="st">"account"</span>, <span class="st">"debit"</span>, <span class="st">"credit"</span>]]</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="8">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">entry_id</th>
+<th data-quarto-table-cell-role="th">date</th>
+<th data-quarto-table-cell-role="th">description</th>
+<th data-quarto-table-cell-role="th">account</th>
+<th data-quarto-table-cell-role="th">debit</th>
+<th data-quarto-table-cell-role="th">credit</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">63</td>
+<td>31</td>
+<td>2025-01-07</td>
+<td>Invoice INV-2027 to Spencer Inc</td>
+<td>1100</td>
+<td>4052.90</td>
+<td>0.00</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">64</td>
+<td>31</td>
+<td>2025-01-07</td>
+<td>Invoice INV-2027 to Spencer Inc</td>
+<td>4100</td>
+<td>0.00</td>
+<td>4052.90</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">150</td>
+<td>72</td>
+<td>2025-02-11</td>
+<td>Receipt from Spencer Inc for INV-2027</td>
+<td>1000</td>
+<td>2026.45</td>
+<td>0.00</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">151</td>
+<td>72</td>
+<td>2025-02-11</td>
+<td>Receipt from Spencer Inc for INV-2027</td>
+<td>1100</td>
+<td>0.00</td>
+<td>2026.45</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">227</td>
+<td>109</td>
+<td>2025-03-14</td>
+<td>Receipt from Spencer Inc for INV-2027</td>
+<td>1000</td>
+<td>2026.45</td>
+<td>0.00</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">228</td>
+<td>109</td>
+<td>2025-03-14</td>
+<td>Receipt from Spencer Inc for INV-2027</td>
+<td>1100</td>
+<td>0.00</td>
+<td>2026.45</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>The invoice created one entry. The two receipts created two more. The grocery chain paid half, then the second half weeks later. This is the full life of one invoice, read straight from the ledger.</p>
+</section>
+<section id="open-items" class="level2" data-number="11.8">
+<h2 data-number="11.8" class="anchored" data-anchor-id="open-items"><span class="header-section-number">11.8</span> Open items</h2>
+<p>An <strong>open item</strong> is a document that is not finished yet: an invoice that is not fully paid. Once the customer pays everything, the item is <strong>closed</strong> (or “cleared”, in SAP words).</p>
+<p><code>ar.open_items(as_of)</code> takes every invoice up to a date, subtracts every receipt that applies to it, and keeps the ones with money left.</p>
+<div id="aded8fd9" class="cell" data-execution_count="9">
+<div class="sourceCode cell-code" id="cb14"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>open_ar <span class="op">=</span> ar.open_items(month_end)</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Open invoices on </span><span class="sc">{</span>month_end<span class="sc">}</span><span class="ss">: </span><span class="sc">{</span><span class="bu">len</span>(open_ar)<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>open_ar.sort_values(<span class="st">"days_overdue"</span>, ascending<span class="op">=</span><span class="va">False</span>).head(<span class="dv">8</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Open invoices on 2025-03-31: 31</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="9">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">doc_no</th>
+<th data-quarto-table-cell-role="th">party</th>
+<th data-quarto-table-cell-role="th">doc_date</th>
+<th data-quarto-table-cell-role="th">due_date</th>
+<th data-quarto-table-cell-role="th">open_amount</th>
+<th data-quarto-table-cell-role="th">days_overdue</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>INV-2003</td>
+<td>Perez, Hartman and Casey</td>
+<td>2024-12-05</td>
+<td>2024-12-20</td>
+<td>3190.99</td>
+<td>101</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">2</td>
+<td>INV-2019</td>
+<td>Perez, Hartman and Casey</td>
+<td>2024-12-26</td>
+<td>2025-01-10</td>
+<td>1578.36</td>
+<td>80</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">1</td>
+<td>INV-2012</td>
+<td>Carrillo Inc</td>
+<td>2024-12-17</td>
+<td>2025-01-16</td>
+<td>1229.00</td>
+<td>74</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>INV-2026</td>
+<td>Carrillo Inc</td>
+<td>2025-01-02</td>
+<td>2025-02-01</td>
+<td>2081.11</td>
+<td>58</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">6</td>
+<td>INV-2038</td>
+<td>Perez, Hartman and Casey</td>
+<td>2025-01-21</td>
+<td>2025-02-05</td>
+<td>6601.17</td>
+<td>54</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">4</td>
+<td>INV-2032</td>
+<td>Spencer Inc</td>
+<td>2025-01-14</td>
+<td>2025-02-13</td>
+<td>546.37</td>
+<td>46</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">5</td>
+<td>INV-2036</td>
+<td>Carrillo Inc</td>
+<td>2025-01-16</td>
+<td>2025-02-15</td>
+<td>1164.86</td>
+<td>44</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">7</td>
+<td>INV-2040</td>
+<td>Spencer Inc</td>
+<td>2025-01-23</td>
+<td>2025-02-22</td>
+<td>1481.31</td>
+<td>37</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>The top of this list is exactly what the collections team needs on Monday morning. The late customers have invoices that are two or three months past due, and the partial payer shows up with half amounts.</p>
+</section>
+<section id="the-aging-report" class="level2" data-number="11.9">
+<h2 data-number="11.9" class="anchored" data-anchor-id="the-aging-report"><span class="header-section-number">11.9</span> The aging report</h2>
+<p>An <strong>aging report</strong> groups open items by how late they are. Every finance team in the world reads it at month end. The usual groups, or <strong>buckets</strong>, are:</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Bucket</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Current</td>
+<td>Not due yet</td>
+</tr>
+<tr class="even">
+<td>1-30</td>
+<td>1 to 30 days past the due date</td>
+</tr>
+<tr class="odd">
+<td>31-60</td>
+<td>31 to 60 days late</td>
+</tr>
+<tr class="even">
+<td>61-90</td>
+<td>61 to 90 days late</td>
+</tr>
+<tr class="odd">
+<td>90+</td>
+<td>More than 90 days late; often a problem</td>
+</tr>
+</tbody>
+</table>
+<p>The function <code>aging_buckets()</code> does this with <code>pandas.cut</code>.</p>
+<div id="cell-fig-ar-aging" class="cell" data-execution_count="10">
+<div class="sourceCode cell-code" id="cb16"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_gl.subledger <span class="im">import</span> aging_buckets</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>aging <span class="op">=</span> aging_buckets(open_ar)</span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>colors <span class="op">=</span> [<span class="st">"#3b7d6e"</span>, <span class="st">"#c8a27c"</span>, <span class="st">"#d08c3a"</span>, <span class="st">"#b5562f"</span>, <span class="st">"#7a1f1f"</span>]</span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots()</span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a>bars <span class="op">=</span> ax.bar(aging.index.astype(<span class="bu">str</span>), aging.values, color<span class="op">=</span>colors)</span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a>ax.bar_label(bars, labels<span class="op">=</span>[<span class="ss">f"$</span><span class="sc">{</span>v<span class="sc">:,.0f}</span><span class="ss">"</span> <span class="cf">for</span> v <span class="kw">in</span> aging.values], padding<span class="op">=</span><span class="dv">3</span>)</span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a>ax.margins(y<span class="op">=</span><span class="fl">0.12</span>)                                  <span class="co"># room for the labels on top</span></span>
+<span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"Days past due date"</span>)</span>
+<span id="cb16-12"><a href="#cb16-12" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"Open amount (USD)"</span>)</span>
+<span id="cb16-13"><a href="#cb16-13" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Accounts receivable aging, 31 March 2025"</span>)</span>
+<span id="cb16-14"><a href="#cb16-14" aria-hidden="true" tabindex="-1"></a>ax.yaxis.set_major_formatter(<span class="kw">lambda</span> v, _: <span class="ss">f"$</span><span class="sc">{</span>v<span class="op">/</span><span class="dv">1000</span><span class="sc">:,.0f}</span><span class="ss">k"</span>)</span>
+<span id="cb16-15"><a href="#cb16-15" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb16-16"><a href="#cb16-16" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-ar-aging" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ar-aging-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch11-subledgers_files/figure-html/fig-ar-aging-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ar-aging-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;11.4: Riverbend’s receivables aging on 31 March 2025 (sample data). Most money is current, but a real amount is more than a month late.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The total of all buckets is the total of the open items. The shape tells a story. A healthy business has most of its money in “Current” and very little in “90+”. Money in the 90+ bucket is often money you will never get. Accountants may have to record it as a <strong>bad debt</strong>, an expense for money that customers will not pay.</p>
+<p>The same report by customer shows <em>who</em> is behind.</p>
+<div id="cell-fig-ar-aging-customer" class="cell" data-execution_count="11">
+<div class="sourceCode cell-code" id="cb17"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>open_ar[<span class="st">"bucket"</span>] <span class="op">=</span> pd.cut(open_ar.days_overdue, bins<span class="op">=</span>[<span class="op">-</span><span class="dv">1</span>, <span class="dv">0</span>, <span class="dv">30</span>, <span class="dv">60</span>, <span class="dv">90</span>, <span class="dv">10_000</span>],</span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>                           labels<span class="op">=</span>aging.index)</span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>by_customer <span class="op">=</span> open_ar.pivot_table(index<span class="op">=</span><span class="st">"party"</span>, columns<span class="op">=</span><span class="st">"bucket"</span>, values<span class="op">=</span><span class="st">"open_amount"</span>,</span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>                                  aggfunc<span class="op">=</span><span class="st">"sum"</span>, observed<span class="op">=</span><span class="va">False</span>).fillna(<span class="dv">0</span>)</span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>by_customer <span class="op">=</span> by_customer.loc[by_customer.<span class="bu">sum</span>(axis<span class="op">=</span><span class="dv">1</span>).sort_values().index]</span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a>ax <span class="op">=</span> by_customer.plot(kind<span class="op">=</span><span class="st">"barh"</span>, stacked<span class="op">=</span><span class="va">True</span>, color<span class="op">=</span>colors, figsize<span class="op">=</span>(<span class="dv">8</span>, <span class="dv">4</span>))</span>
+<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"Open amount (USD)"</span>)</span>
+<span id="cb17-9"><a href="#cb17-9" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">""</span>)</span>
+<span id="cb17-10"><a href="#cb17-10" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Who owes Riverbend money on 31 March 2025?"</span>)</span>
+<span id="cb17-11"><a href="#cb17-11" aria-hidden="true" tabindex="-1"></a>ax.xaxis.set_major_formatter(<span class="kw">lambda</span> v, _: <span class="ss">f"$</span><span class="sc">{</span>v<span class="op">/</span><span class="dv">1000</span><span class="sc">:,.0f}</span><span class="ss">k"</span>)</span>
+<span id="cb17-12"><a href="#cb17-12" aria-hidden="true" tabindex="-1"></a>ax.legend(title<span class="op">=</span><span class="st">"Days late"</span>, loc<span class="op">=</span><span class="st">"lower right"</span>)</span>
+<span id="cb17-13"><a href="#cb17-13" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb17-14"><a href="#cb17-14" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-ar-aging-customer" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ar-aging-customer-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch11-subledgers_files/figure-html/fig-ar-aging-customer-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ar-aging-customer-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;11.5: Open receivables per customer, split into aging buckets (sample data). Two customers hold most of the late money.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>Look at the colors. The customers with the darker bars are the “late” ones from our hidden <code>habit</code> column. The aging report found them without knowing the secret. This is why collectors trust it.</p>
+</section>
+<section id="the-payables-side" class="level2" data-number="11.10">
+<h2 data-number="11.10" class="anchored" data-anchor-id="the-payables-side"><span class="header-section-number">11.10</span> The payables side</h2>
+<p>Accounts payable is the mirror image. Riverbend is now the customer. Suppliers send bills, and Riverbend pays them. The control account is 2000 Accounts Payable, a liability.</p>
+<div class="callout callout-style-default callout-note callout-titled" title="This is sample data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This is sample data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>These suppliers are made up with Faker, and the bills come from numpy with a fixed seed. They mimic a small roastery: a green coffee importer billed every Monday on 14-day terms, a packaging supplier on the 1st and 15th on 30-day terms, and a dairy for the cafes every Friday on 15-day terms. Riverbend pays most bills on the due date, as careful companies do. It holds one dairy bill from 7 March, because part of that delivery arrived spoiled.</p>
+</div>
+</div>
+<div id="2d6de563" class="cell" data-execution_count="12">
+<div class="sourceCode cell-code" id="cb18"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_gl.subledger <span class="im">import</span> SupplierInvoice, SupplierPayment</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>Faker.seed(<span class="dv">7</span>)</span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>suppliers <span class="op">=</span> [  <span class="co"># (party, when billed, typical bill, GL account, department)</span></span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>    (Party(<span class="st">"V001"</span>, fake.company(), <span class="st">"supplier"</span>, <span class="dv">14</span>), <span class="st">"Mon"</span>, <span class="dv">21_000</span>, <span class="st">"1200"</span>, <span class="st">"D100"</span>),</span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a>    (Party(<span class="st">"V002"</span>, fake.company(), <span class="st">"supplier"</span>, <span class="dv">30</span>), <span class="st">"1st/15th"</span>, <span class="dv">3_800</span>, <span class="st">"5000"</span>, <span class="st">"D100"</span>),</span>
+<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a>    (Party(<span class="st">"V003"</span>, fake.company(), <span class="st">"supplier"</span>, <span class="dv">15</span>), <span class="st">"Fri"</span>, <span class="dv">1_600</span>, <span class="st">"5000"</span>, <span class="st">"D200"</span>),</span>
+<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a>]</span>
+<span id="cb18-9"><a href="#cb18-9" aria-hidden="true" tabindex="-1"></a>bills, bill_no, day <span class="op">=</span> [], <span class="dv">500</span>, date(<span class="dv">2025</span>, <span class="dv">2</span>, <span class="dv">1</span>)</span>
+<span id="cb18-10"><a href="#cb18-10" aria-hidden="true" tabindex="-1"></a><span class="cf">while</span> day <span class="op">&lt;=</span> month_end:</span>
+<span id="cb18-11"><a href="#cb18-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> party, when, typical, account, dept <span class="kw">in</span> suppliers:</span>
+<span id="cb18-12"><a href="#cb18-12" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> (when <span class="op">==</span> <span class="st">"Mon"</span> <span class="kw">and</span> day.weekday() <span class="op">==</span> <span class="dv">0</span>) <span class="kw">or</span> (when <span class="op">==</span> <span class="st">"Fri"</span> <span class="kw">and</span> day.weekday() <span class="op">==</span> <span class="dv">4</span>) <span class="op">\</span></span>
+<span id="cb18-13"><a href="#cb18-13" aria-hidden="true" tabindex="-1"></a>                <span class="kw">or</span> (when <span class="op">==</span> <span class="st">"1st/15th"</span> <span class="kw">and</span> day.day <span class="kw">in</span> (<span class="dv">1</span>, <span class="dv">15</span>)):</span>
+<span id="cb18-14"><a href="#cb18-14" aria-hidden="true" tabindex="-1"></a>            bill_no <span class="op">+=</span> <span class="dv">1</span></span>
+<span id="cb18-15"><a href="#cb18-15" aria-hidden="true" tabindex="-1"></a>            amt <span class="op">=</span> Decimal(<span class="bu">str</span>(<span class="bu">round</span>(rng.normal(typical, typical <span class="op">*</span> <span class="fl">0.1</span>), <span class="dv">2</span>)))</span>
+<span id="cb18-16"><a href="#cb18-16" aria-hidden="true" tabindex="-1"></a>            bill <span class="op">=</span> SupplierInvoice(<span class="ss">f"BILL-</span><span class="sc">{</span>bill_no<span class="sc">}</span><span class="ss">"</span>, day, party, amt,</span>
+<span id="cb18-17"><a href="#cb18-17" aria-hidden="true" tabindex="-1"></a>                                   expense_account<span class="op">=</span>account, department<span class="op">=</span>dept)</span>
+<span id="cb18-18"><a href="#cb18-18" aria-hidden="true" tabindex="-1"></a>            bills.append(bill)</span>
+<span id="cb18-19"><a href="#cb18-19" aria-hidden="true" tabindex="-1"></a>            on_hold <span class="op">=</span> party.party_id <span class="op">==</span> <span class="st">"V003"</span> <span class="kw">and</span> day <span class="op">==</span> date(<span class="dv">2025</span>, <span class="dv">3</span>, <span class="dv">7</span>)</span>
+<span id="cb18-20"><a href="#cb18-20" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> <span class="kw">not</span> on_hold <span class="kw">and</span> bill.due_date <span class="op">&lt;=</span> month_end:   <span class="co"># we pay on the due date</span></span>
+<span id="cb18-21"><a href="#cb18-21" aria-hidden="true" tabindex="-1"></a>                bills.append(SupplierPayment(<span class="ss">f"PAY-</span><span class="sc">{</span>bill_no<span class="sc">}</span><span class="ss">"</span>, bill.due_date, party, amt,</span>
+<span id="cb18-22"><a href="#cb18-22" aria-hidden="true" tabindex="-1"></a>                                             applies_to<span class="op">=</span>bill.doc_no))</span>
+<span id="cb18-23"><a href="#cb18-23" aria-hidden="true" tabindex="-1"></a>    day <span class="op">+=</span> timedelta(days<span class="op">=</span><span class="dv">1</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>Posting works exactly as for receivables, with a second sub-ledger whose control account is 2000.</p>
+<div id="abeb8f60" class="cell" data-execution_count="13">
+<div class="sourceCode cell-code" id="cb19"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>ap <span class="op">=</span> SubLedger(<span class="st">"Payables"</span>, control_account<span class="op">=</span><span class="st">"2000"</span>)</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> doc <span class="kw">in</span> <span class="bu">sorted</span>(bills, key<span class="op">=</span><span class="kw">lambda</span> d: (d.doc_date, d.doc_no)):</span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>    ap.post(doc, gl)</span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a>open_ap <span class="op">=</span> ap.open_items(month_end)</span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a>open_ap.groupby(<span class="st">"party"</span>).open_amount.agg([<span class="st">"count"</span>, <span class="st">"sum"</span>])</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="13">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">count</th>
+<th data-quarto-table-cell-role="th">sum</th>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">party</th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">Diaz Inc</td>
+<td>3</td>
+<td>4954.48</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">Gould-Foster</td>
+<td>2</td>
+<td>44699.59</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">Jones PLC</td>
+<td>1</td>
+<td>4178.93</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>The open payables are the bills Riverbend still has to pay. Most are not due yet, because Riverbend pays on time. The only late one is the dairy bill on hold. The treasury team uses this list to plan how much cash it needs next month.</p>
+<div id="cell-fig-ar-ap-aging" class="cell" data-execution_count="14">
+<div class="sourceCode cell-code" id="cb20"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>both <span class="op">=</span> pd.DataFrame({<span class="st">"Receivables (we are owed)"</span>: aging_buckets(open_ar),</span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>                     <span class="st">"Payables (we owe)"</span>: aging_buckets(open_ap)})</span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>ax <span class="op">=</span> both.plot(kind<span class="op">=</span><span class="st">"bar"</span>, color<span class="op">=</span>[<span class="st">"#3b7d6e"</span>, <span class="st">"#6f4e37"</span>], figsize<span class="op">=</span>(<span class="dv">8</span>, <span class="dv">4</span>), rot<span class="op">=</span><span class="dv">0</span>)</span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"Days past due date"</span>)</span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"Open amount (USD)"</span>)</span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Aging of receivables and payables, 31 March 2025"</span>)</span>
+<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a>ax.yaxis.set_major_formatter(<span class="kw">lambda</span> v, _: <span class="ss">f"$</span><span class="sc">{</span>v<span class="op">/</span><span class="dv">1000</span><span class="sc">:,.0f}</span><span class="ss">k"</span>)</span>
+<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb20-9"><a href="#cb20-9" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-ar-ap-aging" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ar-ap-aging-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch11-subledgers_files/figure-html/fig-ar-ap-aging-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ar-ap-aging-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;11.6: Receivables and payables aging side by side on 31 March 2025 (sample data). Riverbend pays its suppliers faster than its customers pay Riverbend.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="reconciling-the-sub-ledger-to-the-gl" class="level2" data-number="11.11">
+<h2 data-number="11.11" class="anchored" data-anchor-id="reconciling-the-sub-ledger-to-the-gl"><span class="header-section-number">11.11</span> Reconciling the sub-ledger to the GL</h2>
+<p>Now the most important check of the chapter. The sub-ledger and the GL are two separate books. They must tell the same story. The rule is:</p>
+<p><span class="math display">\[
+\sum_{i=1}^{n} \text{open item}_i = \text{control account balance}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(n\)</span> is the number of open items in the sub-ledger on a given date.</li>
+<li><span class="math inline">\(\text{open item}_i\)</span> is the unpaid amount of item number <span class="math inline">\(i\)</span>.</li>
+<li>The <strong>control account balance</strong> is the GL balance of 1100 (for AR) or 2000 (for AP) on the same date.</li>
+</ul>
+<p>Checking this rule is called <strong>sub-ledger to GL reconciliation</strong>. In <a href="../part1/ch10-periods-closing.html" class="quarto-xref"><span>Chapter 10</span></a> we listed it as one step of the month-end close. Here is the same rule in Python:</p>
+<div id="c2c52b13" class="cell" data-execution_count="15">
+<div class="sourceCode cell-code" id="cb21"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>sum_open <span class="op">=</span> open_ar.open_amount.<span class="bu">sum</span>()</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>control <span class="op">=</span> gl.balance(<span class="st">"1100"</span>, as_of<span class="op">=</span>month_end)</span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Sum of open AR items: $</span><span class="sc">{</span>sum_open<span class="sc">:,.2f}</span><span class="ss">"</span>)</span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"GL control account:   $</span><span class="sc">{</span>control<span class="sc">:,.2f}</span><span class="ss">"</span>)</span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"AR:"</span>, ar.reconcile(gl, month_end))</span>
+<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"AP:"</span>, ap.reconcile(gl, month_end))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Sum of open AR items: $77,398.14
+GL control account:   $77,398.14
+AR: {'subledger': Decimal('77398.14'), 'gl': Decimal('77398.14'), 'difference': Decimal('0.00')}
+AP: {'subledger': Decimal('53833.00'), 'gl': Decimal('53833.00'), 'difference': Decimal('0.00')}</code></pre>
+</div>
+</div>
+<p>Both differences are zero. This is no surprise. Every entry on 1100 and 2000 came from a sub-ledger document, so the two books cannot disagree. The trouble starts when someone skips the sub-ledger.</p>
+<section id="a-manual-journal-breaks-the-reconciliation" class="level3" data-number="11.11.1">
+<h3 data-number="11.11.1" class="anchored" data-anchor-id="a-manual-journal-breaks-the-reconciliation"><span class="header-section-number">11.11.1</span> A manual journal breaks the reconciliation</h3>
+<p>Here is a story that happens in many companies. On 20 March, the sales manager calls the accounting team. Last week a restaurant got an extra delivery of espresso beans, but nobody sent an invoice. The month is almost over and revenue is too low. A busy accountant fixes it in the quickest way: a <strong>manual journal</strong> in the GL. Debit 1100, credit 4100, $1,500.</p>
+<div id="8c63cd83" class="cell" data-execution_count="16">
+<div class="sourceCode cell-code" id="cb23"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>restaurant <span class="op">=</span> customers.party.iloc[<span class="dv">2</span>]          <span class="co"># the customer that got the beans</span></span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>manual <span class="op">=</span> gl.post(JournalEntry(date(<span class="dv">2025</span>, <span class="dv">3</span>, <span class="dv">20</span>), <span class="st">"Extra espresso delivery, not invoiced"</span>,</span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>                              source<span class="op">=</span><span class="st">"GL"</span>, reference<span class="op">=</span><span class="st">"ADJ-0320"</span>)</span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a>                 .debit(<span class="st">"1100"</span>, <span class="dv">1_500</span>, department<span class="op">=</span><span class="st">"D300"</span>)</span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>                 .credit(<span class="st">"4100"</span>, <span class="dv">1_500</span>, department<span class="op">=</span><span class="st">"D300"</span>))</span>
+<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Manual journal posted, entry_id"</span>, manual.entry_id)</span>
+<span id="cb23-7"><a href="#cb23-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"AR:"</span>, ar.reconcile(gl, month_end))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Manual journal posted, entry_id 166
+AR: {'subledger': Decimal('77398.14'), 'gl': Decimal('78898.14'), 'difference': Decimal('1500.00')}</code></pre>
+</div>
+</div>
+<p>Revenue in the GL is now right. The GL balance of 1100 is also right. But the sub-ledger has no invoice for this $1,500. No customer owes it in the AR detail, so:</p>
+<ul>
+<li>The customer never gets an invoice, and never pays.</li>
+<li>The collections team will never chase it, because it is not on the aging report.</li>
+<li>The two books disagree by $1,500, and at month end someone must explain the difference.</li>
+</ul>
+<p>The chart below shows the two books day by day in March. They follow each other perfectly until the 20th. Then a gap opens and stays open.</p>
+<div id="cell-fig-recon-break" class="cell" data-execution_count="17">
+<div class="sourceCode cell-code" id="cb25"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.dates <span class="im">as</span> mdates</span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a>days <span class="op">=</span> pd.date_range(<span class="st">"2025-03-01"</span>, month_end)</span>
+<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a>gl_side <span class="op">=</span> [<span class="bu">float</span>(gl.balance(<span class="st">"1100"</span>, as_of<span class="op">=</span>d.date())) <span class="cf">for</span> d <span class="kw">in</span> days]</span>
+<span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a>sub_side <span class="op">=</span> [ar.open_items(d.date()).open_amount.<span class="bu">sum</span>() <span class="cf">for</span> d <span class="kw">in</span> days]</span>
+<span id="cb25-6"><a href="#cb25-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-7"><a href="#cb25-7" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots()</span>
+<span id="cb25-8"><a href="#cb25-8" aria-hidden="true" tabindex="-1"></a>ax.plot(days, gl_side, color<span class="op">=</span><span class="st">"#6f4e37"</span>, linewidth<span class="op">=</span><span class="dv">3</span>, label<span class="op">=</span><span class="st">"GL control account 1100"</span>)</span>
+<span id="cb25-9"><a href="#cb25-9" aria-hidden="true" tabindex="-1"></a>ax.plot(days, sub_side, color<span class="op">=</span><span class="st">"#3b7d6e"</span>, linestyle<span class="op">=</span><span class="st">"--"</span>, label<span class="op">=</span><span class="st">"Sum of open AR items"</span>)</span>
+<span id="cb25-10"><a href="#cb25-10" aria-hidden="true" tabindex="-1"></a>ax.axvline(pd.Timestamp(<span class="st">"2025-03-20"</span>), color<span class="op">=</span><span class="st">"grey"</span>, linestyle<span class="op">=</span><span class="st">":"</span>)</span>
+<span id="cb25-11"><a href="#cb25-11" aria-hidden="true" tabindex="-1"></a>ax.annotate(<span class="st">"manual journal</span><span class="ch">\n</span><span class="st">+$1,500"</span>, (pd.Timestamp(<span class="st">"2025-03-20"</span>), <span class="bu">max</span>(gl_side)),</span>
+<span id="cb25-12"><a href="#cb25-12" aria-hidden="true" tabindex="-1"></a>            xytext<span class="op">=</span>(<span class="dv">8</span>, <span class="op">-</span><span class="dv">10</span>), textcoords<span class="op">=</span><span class="st">"offset points"</span>, fontsize<span class="op">=</span><span class="dv">9</span>)</span>
+<span id="cb25-13"><a href="#cb25-13" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Two books, one story? AR in March 2025"</span>)</span>
+<span id="cb25-14"><a href="#cb25-14" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"Balance (USD)"</span>)</span>
+<span id="cb25-15"><a href="#cb25-15" aria-hidden="true" tabindex="-1"></a>ax.yaxis.set_major_formatter(<span class="kw">lambda</span> v, _: <span class="ss">f"$</span><span class="sc">{</span>v<span class="op">/</span><span class="dv">1000</span><span class="sc">:,.0f}</span><span class="ss">k"</span>)</span>
+<span id="cb25-16"><a href="#cb25-16" aria-hidden="true" tabindex="-1"></a>ax.legend(loc<span class="op">=</span><span class="st">"lower right"</span>)</span>
+<span id="cb25-17"><a href="#cb25-17" aria-hidden="true" tabindex="-1"></a>ax.xaxis.set_major_formatter(mdates.DateFormatter(<span class="st">"</span><span class="sc">%d</span><span class="st"> %b"</span>))</span>
+<span id="cb25-18"><a href="#cb25-18" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb25-19"><a href="#cb25-19" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-recon-break" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-recon-break-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch11-subledgers_files/figure-html/fig-recon-break-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-recon-break-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;11.7: The AR control account in the GL and the sum of open AR items, day by day in March 2025 (sample data). The manual journal on 20 March opens a gap of $1,500.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="finding-the-culprit" class="level3" data-number="11.11.2">
+<h3 data-number="11.11.2" class="anchored" data-anchor-id="finding-the-culprit"><span class="header-section-number">11.11.2</span> Finding the culprit</h3>
+<p>In a real company, the difference is rarely one clean round number. So we need a method, not luck. The method: list every GL line on the control account whose entry did <strong>not</strong> come from a sub-ledger document. Those are the suspects.</p>
+<div id="72fc33e5" class="cell" data-execution_count="18">
+<div class="sourceCode cell-code" id="cb26"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>from_subledger <span class="op">=</span> {d.entry_id <span class="cf">for</span> d <span class="kw">in</span> ar.documents}</span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>lines <span class="op">=</span> gl.lines_frame()</span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>suspects <span class="op">=</span> lines[(lines.account <span class="op">==</span> <span class="st">"1100"</span>) <span class="op">&amp;</span> <span class="op">~</span>lines.entry_id.isin(from_subledger)]</span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a>suspects[[<span class="st">"entry_id"</span>, <span class="st">"date"</span>, <span class="st">"source"</span>, <span class="st">"reference"</span>, <span class="st">"description"</span>, <span class="st">"debit"</span>, <span class="st">"credit"</span>]]</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="18">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">entry_id</th>
+<th data-quarto-table-cell-role="th">date</th>
+<th data-quarto-table-cell-role="th">source</th>
+<th data-quarto-table-cell-role="th">reference</th>
+<th data-quarto-table-cell-role="th">description</th>
+<th data-quarto-table-cell-role="th">debit</th>
+<th data-quarto-table-cell-role="th">credit</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">343</td>
+<td>166</td>
+<td>2025-03-20</td>
+<td>GL</td>
+<td>ADJ-0320</td>
+<td>Extra espresso delivery, not invoiced</td>
+<td>1500.0</td>
+<td>0.0</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>One line, with source <code>GL</code>. We found it.</p>
+</section>
+<section id="the-fix" class="level3" data-number="11.11.3">
+<h3 data-number="11.11.3" class="anchored" data-anchor-id="the-fix"><span class="header-section-number">11.11.3</span> The fix</h3>
+<p>We never delete a posted entry. <a href="../part1/ch08-journal-entries.html" class="quarto-xref"><span>Chapter 8</span></a> taught us to <strong>reverse</strong> it instead. Then we do what should have happened in the first place: create a real invoice in the AR sub-ledger.</p>
+<div id="9a548fcd" class="cell" data-execution_count="19">
+<div class="sourceCode cell-code" id="cb27"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>gl.reverse(manual, month_end, reason<span class="op">=</span><span class="st">"moved to AR invoice"</span>)</span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>ar.post(CustomerInvoice(<span class="st">"INV-2999"</span>, month_end, restaurant, Decimal(<span class="st">"1500.00"</span>)), gl)</span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"AR:"</span>, ar.reconcile(gl, month_end))</span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a>lines <span class="op">=</span> gl.lines_frame()</span>
+<span id="cb27-6"><a href="#cb27-6" aria-hidden="true" tabindex="-1"></a>march_sales <span class="op">=</span> lines[(lines.account <span class="op">==</span> <span class="st">"4100"</span>) <span class="op">&amp;</span> (lines.period <span class="op">==</span> <span class="st">"2025-03"</span>)]</span>
+<span id="cb27-7"><a href="#cb27-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Wholesale sales in March: $</span><span class="sc">{</span>march_sales<span class="sc">.</span>credit<span class="sc">.</span><span class="bu">sum</span>() <span class="op">-</span> march_sales<span class="sc">.</span>debit<span class="sc">.</span><span class="bu">sum</span>()<span class="sc">:,.2f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>AR: {'subledger': Decimal('78898.14'), 'gl': Decimal('78898.14'), 'difference': Decimal('0.00')}
+Wholesale sales in March: $46,846.01</code></pre>
+</div>
+</div>
+<p>The difference is zero again. Revenue is still right, because the reversal took $1,500 out and the invoice put it back in. And now the restaurant gets an invoice, with a due date, on the aging report.</p>
+<div class="callout callout-style-default callout-tip callout-titled" title="In the real world">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+In the real world
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Real ERPs stop this mistake before it happens. In SAP, the AR and AP control accounts are set up as <strong>reconciliation accounts</strong>, and the system refuses a direct posting to them. Oracle has a “control account” setting on the account that does the same. Many companies also run a daily report of manual journals on control accounts. In Riverbend’s small ledger you could add the same rule with a few lines of Python. Try it in the exercises.</p>
+</div>
+</div>
+<div class="callout callout-style-default callout-warning callout-titled" title="Common mistakes">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Common mistakes
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>Posting straight to a control account.</strong> Always go through the sub-ledger, even for a “quick fix”.</li>
+<li><strong>Reconciling on different dates.</strong> The open items and the GL balance must be “as of” the same day. A receipt on 1 April does not belong in the March reconciliation.</li>
+<li><strong>Applying a receipt to the wrong invoice.</strong> The totals still reconcile, but the aging report lies. The customer gets a reminder for an invoice they already paid.</li>
+<li><strong>Deleting a wrong document.</strong> Reverse or credit it. Deleting breaks the drill-down and the audit trail.</li>
+</ul>
+</div>
+</div>
+</section>
+</section>
+<section id="where-this-goes-next" class="level2" data-number="11.12">
+<h2 data-number="11.12" class="anchored" data-anchor-id="where-this-goes-next"><span class="header-section-number">11.12</span> Where this goes next</h2>
+<p>What we built here is small: four document types, two sub-ledgers and one link (<code>entry_id</code> and <code>reference</code>). But it is the same idea that the largest ERPs use. Every module keeps its own detail and sends one summarized entry to the GL.</p>
+<p>Books 2 and 3 of this series grow these few classes into full business processes. Book 2 builds <strong>procure-to-pay</strong>: purchase requests, orders, goods receipts, three-way matching and supplier payments. Book 3 builds <strong>order-to-cash</strong>: online orders, shipments, invoices and cash collection. Both books post into this same general ledger, through this same pattern of source documents and control accounts.</p>
+<p>In the next chapter, <a href="ch12-postgres.html" class="quarto-xref"><span>Chapter 12</span></a>, we move our ledger out of memory and into Postgres, a real database server that many users can share.</p>
+</section>
+<section id="summary" class="level2" data-number="11.13">
+<h2 data-number="11.13" class="anchored" data-anchor-id="summary"><span class="header-section-number">11.13</span> Summary</h2>
+<ul>
+<li>A <strong>sub-ledger</strong> keeps the detail of one business area. The GL keeps only the accounting summary. The devil is in the details.</li>
+<li><strong>Source documents</strong> (invoices, vouchers, receipts, payments) create journal entries through the sub-ledger.</li>
+<li>A <strong>control account</strong> (1100 AR, 2000 AP) holds the total of one sub-ledger. Only the sub-ledger should post to it.</li>
+<li><code>entry_id</code> and <code>reference</code> link documents and GL entries, so we can <strong>drill down</strong> in both directions.</li>
+<li><strong>Open items</strong> are unpaid documents. The due date is <span class="math inline">\(d_{\text{invoice}} + t\)</span>. The <strong>aging report</strong> groups open items by days overdue.</li>
+<li>Reconciliation proves <span class="math inline">\(\sum \text{open items} = \text{control account
+balance}\)</span>. A manual journal on a control account breaks it. Reverse the journal and post a real document to fix it.</li>
+</ul>
+</section>
+<section id="try-it-yourself" class="level2" data-number="11.14">
+<h2 data-number="11.14" class="anchored" data-anchor-id="try-it-yourself"><span class="header-section-number">11.14</span> Try it yourself</h2>
+<ol type="1">
+<li>Write a function <code>post_manual_journal(gl, entry)</code> that raises an error if any line uses account 1100 or 2000. Try to post the $1,500 manual journal with it.</li>
+<li>Change the “late” habit so that 50% of invoices are disputed instead of 20%. How do the aging buckets in <a href="#fig-ar-aging" class="quarto-xref">Figure&nbsp;<span>11.4</span></a> change?</li>
+<li><strong>Days sales outstanding</strong> (DSO) measures how fast customers pay: <span class="math inline">\(\text{DSO} = \frac{\text{AR balance}}{\text{credit sales in the period}}
+\times \text{days in the period}\)</span>. Compute it for the 90 days that end on 31 March.</li>
+<li>Run the AP aging as of 15 March instead of 31 March. Then reconcile AP on that date. Is the difference still zero? Why?</li>
+</ol>
+</section>
+<section id="words-to-remember" class="level2" data-number="11.15">
+<h2 data-number="11.15" class="anchored" data-anchor-id="words-to-remember"><span class="header-section-number">11.15</span> Words to remember</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 40%">
+<col style="width: 60%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Word</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Sub-ledger</td>
+<td>A detailed book for one business area, such as receivables or payables</td>
+</tr>
+<tr class="even">
+<td>Source document</td>
+<td>The business paper or record that proves something happened, such as an invoice</td>
+</tr>
+<tr class="odd">
+<td>Voucher</td>
+<td>Another name for a supplier invoice in payables</td>
+</tr>
+<tr class="even">
+<td>Control account</td>
+<td>A GL account whose balance is the total of one sub-ledger</td>
+</tr>
+<tr class="odd">
+<td>Party</td>
+<td>A customer or a supplier</td>
+</tr>
+<tr class="even">
+<td>Payment terms</td>
+<td>The number of days a customer has to pay, like “net 30”</td>
+</tr>
+<tr class="odd">
+<td>Due date</td>
+<td>The last day to pay: invoice date plus payment terms</td>
+</tr>
+<tr class="even">
+<td>Drill-down</td>
+<td>Going from a number in a report to the details behind it</td>
+</tr>
+<tr class="odd">
+<td>Open item</td>
+<td>A document that is not fully paid yet</td>
+</tr>
+<tr class="even">
+<td>Aging report</td>
+<td>Open items grouped by how many days they are late</td>
+</tr>
+<tr class="odd">
+<td>Bad debt</td>
+<td>An expense for money that a customer will not pay</td>
+</tr>
+<tr class="even">
+<td>Reconciliation</td>
+<td>Checking that two books, here the sub-ledger and the GL, give the same total</td>
+</tr>
+<tr class="odd">
+<td>Manual journal</td>
+<td>A journal entry typed directly into the GL, not created by a sub-ledger</td>
+</tr>
+</tbody>
+</table>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const onCopySuccess = function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  }
+  const getTextToCopy = function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+    text: getTextToCopy
+  });
+  clipboard.on('success', onCopySuccess);
+  if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+    const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+      text: getTextToCopy,
+      container: window.document.getElementById('quarto-embedded-source-code-modal')
+    });
+    clipboardModal.on('success', onCopySuccess);
+  }
+    var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+    var mailtoRegex = new RegExp(/^mailto:/);
+      var filterRegex = new RegExp("https:\/\/amitxshukla\.github\.io\/GeneralLedger\/");
+    var isInternal = (href) => {
+        return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+    }
+    // Inspect non-navigation links and adorn them if external
+ 	var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+    for (var i=0; i<links.length; i++) {
+      const link = links[i];
+      if (!isInternal(link.href)) {
+        // undo the damage that might have been done by quarto-nav.js in the case of
+        // links that we want to consider external
+        if (link.dataset.originalHref !== undefined) {
+          link.href = link.dataset.originalHref;
+        }
+      }
+    }
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      if (note) {
+        return note.innerHTML;
+      } else {
+        return "";
+      }
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../part1/ch10-periods-closing.html" class="pagination-link" aria-label="Periods, trial balance and closing">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Periods, trial balance and closing</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../part2/ch12-postgres.html" class="pagination-link" aria-label="Moving the ledger from SQLite to Postgres with SQLAlchemy">
+        <span class="nav-page-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Moving the ledger from SQLite to Postgres with SQLAlchemy</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

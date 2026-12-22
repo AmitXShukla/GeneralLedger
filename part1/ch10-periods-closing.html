@@ -1,0 +1,2423 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.6.40">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>10&nbsp; Periods, trial balance and closing – General Ledger from Scratch</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js" integrity="sha512-bLT0Qm9VnAYZDflyKcBaQ2gg0hSYNQrJ8RilYldYQ1FxQYoCLtUjuuRuZo+fjqhx/qtq/1itJ0C2ejDxltZVFg==" crossorigin="anonymous"></script><script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../part2/ch11-subledgers.html" rel="next">
+<link href="../part1/ch09-sqlite.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-7542c3b3bfb46e5d3b7604853742ac02.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-96b2c36e5d297639c4f7a73bccf00ef7.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<script src="../site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="../site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="../site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" integrity="sha512-c3Nl8+7g4LMSTdrm621y7kf9v3SDPnhxLNhcjFJbKECVnmZHTdo+IRO05sNLTH/D3vA6u1X32ehoLC7WFVdheg==" crossorigin="anonymous"></script>
+
+<script type="application/javascript">define('jquery', [],function() {return window.jQuery;})</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN") {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="nav-sidebar floating">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part1/ch01-what-is-erp.html">Part 1: Accounting and ERP basics</a></li><li class="breadcrumb-item"><a href="../part1/ch10-periods-closing.html"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Periods, trial balance and closing</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">General Ledger from Scratch</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/AmitXShukla/GeneralLedger" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 1: Accounting and ERP basics</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch01-what-is-erp.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">What an ERP is, and why the ledger sits at its core</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch02-reading-finances.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Reading a company’s finances</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch03-setting-up-python.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Setting up Python</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch04-double-entry.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Double-entry bookkeeping in plain Python</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch05-chart-of-accounts.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">The chart of accounts and ledger dimensions</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch06-gl-processes.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">GL processes: journals, templates, uploads and allocations</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch07-gl-data-model.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">The GL data model</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch08-journal-entries.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Journal entries and the rule that debits equal credits</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch09-sqlite.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Storing the ledger in SQLite</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch10-periods-closing.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Periods, trial balance and closing</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 2: Building the ledger</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch11-subledgers.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Sub-ledgers and source documents</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch12-postgres.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Moving the ledger from SQLite to Postgres with SQLAlchemy</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch13-loading-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Loading data: CSV, Excel, web pages and ERP extracts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch14-elt-etl.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">ELT vs ETL</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch15-synthetic-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">Generating a synthetic company’s data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch16-financial-statements.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">Financial statements</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch17-currencies-business-units.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">Multiple currencies and business units</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 3: Analytics and visualization</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch18-self-service-analytics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">Self-service analytics</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch19-interactive-dashboards.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Interactive dashboards</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch20-operational-dashboards.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Operational dashboards</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 4: Math foundations for ML4GL</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch21-what-is-ml.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">What machine learning is</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch22-finance-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">Finance data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch23-probability-basics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">Probability: sample space, axioms and consequences</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch24-conditional-probability-bayes.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">Joint, marginal and conditional probability, and Bayes’ theorem</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch25-counting.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Counting: permutations and combinations</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch26-pmf-pdf-cdf.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Probability distribution functions: PMF, PDF and CDF</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch27-descriptive-statistics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Descriptive statistics</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch28-moments-entropy-quantiles.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">28</span>&nbsp; <span class="chapter-title">Moments, skewness, kurtosis, entropy and quantiles</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch29-distributions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">29</span>&nbsp; <span class="chapter-title">Discrete and continuous distributions</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch30-central-limit-theorem.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">30</span>&nbsp; <span class="chapter-title">The central limit theorem</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch31-hypothesis-tests.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">31</span>&nbsp; <span class="chapter-title">Hypothesis tests and p-values on ledger data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch32-streaming-statistics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">32</span>&nbsp; <span class="chapter-title">Real-time ledger analytics with streaming statistics</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch33-derivatives-autodiff.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">33</span>&nbsp; <span class="chapter-title">Derivatives, gradients, Jacobians, Hessians and automatic differentiation</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch34-taylor-fourier.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">34</span>&nbsp; <span class="chapter-title">Taylor series and Fourier transforms</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch35-optimization.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">35</span>&nbsp; <span class="chapter-title">Optimization: loss functions, gradient descent and linear regression</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 5: ML for GL</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch36-time-series.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">36</span>&nbsp; <span class="chapter-title">Time series: forecasting balances, statements and spend</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch37-anomaly-detection.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">37</span>&nbsp; <span class="chapter-title">Anomaly detection in journal entries</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch38-neural-networks.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">38</span>&nbsp; <span class="chapter-title">Neural networks</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch39-deep-learning-gl.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">39</span>&nbsp; <span class="chapter-title">Training and predicting with deep learning on GL data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch40-nlp-for-gl.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">40</span>&nbsp; <span class="chapter-title">NLP for GL</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch41-transformers-llms.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">41</span>&nbsp; <span class="chapter-title">Transformers and LLMs for finance text</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch42-graph-analytics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">42</span>&nbsp; <span class="chapter-title">Graph analytics in Neo4j</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true">
+ <span class="menu-text">Appendices</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-6" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../appendix-julia.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">A</span>&nbsp; <span class="chapter-title">The same ledger in Julia</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#can-you-just-put-it-in-december" id="toc-can-you-just-put-it-in-december" class="nav-link active" data-scroll-target="#can-you-just-put-it-in-december"><span class="header-section-number">10.1</span> “Can you just put it in December?”</a></li>
+  <li><a href="#fiscal-periods-and-fiscal-years" id="toc-fiscal-periods-and-fiscal-years" class="nav-link" data-scroll-target="#fiscal-periods-and-fiscal-years"><span class="header-section-number">10.2</span> Fiscal periods and fiscal years</a>
+  <ul class="collapse">
+  <li><a href="#open-and-closed-periods" id="toc-open-and-closed-periods" class="nav-link" data-scroll-target="#open-and-closed-periods"><span class="header-section-number">10.2.1</span> Open and closed periods</a></li>
+  </ul></li>
+  <li><a href="#cut-off-every-entry-in-its-own-month" id="toc-cut-off-every-entry-in-its-own-month" class="nav-link" data-scroll-target="#cut-off-every-entry-in-its-own-month"><span class="header-section-number">10.3</span> Cut-off: every entry in its own month</a></li>
+  <li><a href="#the-trial-balance" id="toc-the-trial-balance" class="nav-link" data-scroll-target="#the-trial-balance"><span class="header-section-number">10.4</span> The trial balance</a>
+  <ul class="collapse">
+  <li><a href="#what-the-trial-balance-proves" id="toc-what-the-trial-balance-proves" class="nav-link" data-scroll-target="#what-the-trial-balance-proves"><span class="header-section-number">10.4.1</span> What the trial balance proves</a></li>
+  <li><a href="#what-the-trial-balance-does-not-prove" id="toc-what-the-trial-balance-does-not-prove" class="nav-link" data-scroll-target="#what-the-trial-balance-does-not-prove"><span class="header-section-number">10.4.2</span> What the trial balance does not prove</a></li>
+  </ul></li>
+  <li><a href="#the-month-end-close" id="toc-the-month-end-close" class="nav-link" data-scroll-target="#the-month-end-close"><span class="header-section-number">10.5</span> The month-end close</a></li>
+  <li><a href="#closing-entries-and-retained-earnings" id="toc-closing-entries-and-retained-earnings" class="nav-link" data-scroll-target="#closing-entries-and-retained-earnings"><span class="header-section-number">10.6</span> Closing entries and retained earnings</a>
+  <ul class="collapse">
+  <li><a href="#the-math" id="toc-the-math" class="nav-link" data-scroll-target="#the-math"><span class="header-section-number">10.6.1</span> The math</a></li>
+  <li><a href="#close_period-step-by-step" id="toc-close_period-step-by-step" class="nav-link" data-scroll-target="#close_period-step-by-step"><span class="header-section-number">10.6.2</span> close_period() step by step</a></li>
+  </ul></li>
+  <li><a href="#period-locking" id="toc-period-locking" class="nav-link" data-scroll-target="#period-locking"><span class="header-section-number">10.7</span> Period locking</a></li>
+  <li><a href="#pre-closing-and-post-closing-trial-balance" id="toc-pre-closing-and-post-closing-trial-balance" class="nav-link" data-scroll-target="#pre-closing-and-post-closing-trial-balance"><span class="header-section-number">10.8</span> Pre-closing and post-closing trial balance</a></li>
+  <li><a href="#closing-the-whole-year" id="toc-closing-the-whole-year" class="nav-link" data-scroll-target="#closing-the-whole-year"><span class="header-section-number">10.9</span> Closing the whole year</a></li>
+  <li><a href="#year-end-close" id="toc-year-end-close" class="nav-link" data-scroll-target="#year-end-close"><span class="header-section-number">10.10</span> Year-end close</a></li>
+  <li><a href="#what-we-built-in-part-1" id="toc-what-we-built-in-part-1" class="nav-link" data-scroll-target="#what-we-built-in-part-1"><span class="header-section-number">10.11</span> What we built in Part 1</a></li>
+  <li><a href="#looking-ahead-to-part-2" id="toc-looking-ahead-to-part-2" class="nav-link" data-scroll-target="#looking-ahead-to-part-2"><span class="header-section-number">10.12</span> Looking ahead to Part 2</a></li>
+  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary"><span class="header-section-number">10.13</span> Summary</a></li>
+  <li><a href="#try-it-yourself" id="toc-try-it-yourself" class="nav-link" data-scroll-target="#try-it-yourself"><span class="header-section-number">10.14</span> Try it yourself</a></li>
+  <li><a href="#words-to-remember" id="toc-words-to-remember" class="nav-link" data-scroll-target="#words-to-remember"><span class="header-section-number">10.15</span> Words to remember</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part1/ch01-what-is-erp.html">Part 1: Accounting and ERP basics</a></li><li class="breadcrumb-item"><a href="../part1/ch10-periods-closing.html"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Periods, trial balance and closing</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span id="sec-ch10" class="quarto-section-identifier"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Periods, trial balance and closing</span></span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p><strong>In this chapter</strong></p>
+<ul>
+<li>What fiscal periods, quarters and fiscal years are, and why each period is open or closed.</li>
+<li>Why cut-off matters: every entry must land in the month it belongs to.</li>
+<li>What the trial balance proves, and the errors it cannot catch.</li>
+<li>How the month-end close works, and how closing entries move profit into retained earnings.</li>
+<li>How period locking stops late entries, and what happens at year end.</li>
+</ul>
+<section id="can-you-just-put-it-in-december" class="level2" data-number="10.1">
+<h2 data-number="10.1" class="anchored" data-anchor-id="can-you-just-put-it-in-december"><span class="header-section-number">10.1</span> “Can you just put it in December?”</h2>
+<p>It is 6 January. The sales manager at Riverbend walks into the finance office with a wholesale invoice. The coffee was delivered to a grocery chain on 30 December. The invoice was printed, but nobody entered it.</p>
+<p>“Can you post it today? It’s the same money.”</p>
+<p>It is the same money, but it is not the same month. The delivery happened in December, so the sale belongs to December. If it goes into January, December’s revenue is too low and January’s is too high. Two monthly reports are now wrong, and the yearly report puts the sale in the wrong year, which also changes the tax bill.</p>
+<p>Now the opposite problem. It is 20 February, and someone tries to post a forgotten January bill. January’s reports went to the bank two weeks ago. Should the system allow it?</p>
+<p>This chapter is about time in the ledger: how we cut the year into periods, how we check and close each one, and how we stop entries from landing in a month that is already finished.</p>
+</section>
+<section id="fiscal-periods-and-fiscal-years" class="level2" data-number="10.2">
+<h2 data-number="10.2" class="anchored" data-anchor-id="fiscal-periods-and-fiscal-years"><span class="header-section-number">10.2</span> Fiscal periods and fiscal years</h2>
+<p>A <strong>fiscal year</strong> is the twelve-month year a company uses for its accounts. A <strong>fiscal period</strong> is one part of it, almost always one month. Three periods make a <strong>quarter</strong>.</p>
+<p>Many companies use the calendar year: January to December. Many do not. The fiscal year usually ends after the busiest season, when things are quiet and the books are easier to close.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 29%">
+<col style="width: 42%">
+<col style="width: 27%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Organization</th>
+<th>Fiscal year starts</th>
+<th>Period 1 is</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Riverbend Coffee Roasters (and many small companies)</td>
+<td>1 January</td>
+<td>January</td>
+</tr>
+<tr class="even">
+<td>Microsoft</td>
+<td>1 July</td>
+<td>July</td>
+</tr>
+<tr class="odd">
+<td>US federal government</td>
+<td>1 October</td>
+<td>October</td>
+</tr>
+</tbody>
+</table>
+<p>Riverbend uses the calendar year. In our code, a period is simply the text <code>"2025-01"</code>, and <code>Ledger.period_of()</code> turns a date into its period. Here is a small helper that builds a fiscal calendar for any start month. It shows how period numbers and calendar months can differ.</p>
+<div id="48b9f139" class="cell" data-execution_count="1">
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> fiscal_calendar(fiscal_year, start_month<span class="op">=</span><span class="dv">1</span>):</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""One row per fiscal period. The fiscal year is named after the year it ends in."""</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    first_day <span class="op">=</span> pd.Timestamp(year<span class="op">=</span>fiscal_year <span class="cf">if</span> start_month <span class="op">==</span> <span class="dv">1</span> <span class="cf">else</span> fiscal_year <span class="op">-</span> <span class="dv">1</span>,</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>                             month<span class="op">=</span>start_month, day<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    rows <span class="op">=</span> []</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> n <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">12</span>):</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>        start <span class="op">=</span> first_day <span class="op">+</span> pd.DateOffset(months<span class="op">=</span>n)</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>        rows.append({<span class="st">"fiscal_year"</span>: <span class="ss">f"FY</span><span class="sc">{</span>fiscal_year<span class="sc">}</span><span class="ss">"</span>, <span class="st">"period_no"</span>: n <span class="op">+</span> <span class="dv">1</span>,</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>                     <span class="st">"quarter"</span>: <span class="ss">f"Q</span><span class="sc">{</span>n <span class="op">//</span> <span class="dv">3</span> <span class="op">+</span> <span class="dv">1</span><span class="sc">}</span><span class="ss">"</span>, <span class="st">"calendar_month"</span>: start.strftime(<span class="st">"%Y-%m"</span>),</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>                     <span class="st">"start"</span>: start.date(), <span class="st">"end"</span>: (start <span class="op">+</span> pd.offsets.MonthEnd(<span class="dv">0</span>)).date()})</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> pd.DataFrame(rows)</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>fiscal_calendar(<span class="dv">2025</span>).head(<span class="dv">4</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="1">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">fiscal_year</th>
+<th data-quarto-table-cell-role="th">period_no</th>
+<th data-quarto-table-cell-role="th">quarter</th>
+<th data-quarto-table-cell-role="th">calendar_month</th>
+<th data-quarto-table-cell-role="th">start</th>
+<th data-quarto-table-cell-role="th">end</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>FY2025</td>
+<td>1</td>
+<td>Q1</td>
+<td>2025-01</td>
+<td>2025-01-01</td>
+<td>2025-01-31</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>FY2025</td>
+<td>2</td>
+<td>Q1</td>
+<td>2025-02</td>
+<td>2025-02-01</td>
+<td>2025-02-28</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>FY2025</td>
+<td>3</td>
+<td>Q1</td>
+<td>2025-03</td>
+<td>2025-03-01</td>
+<td>2025-03-31</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>FY2025</td>
+<td>4</td>
+<td>Q2</td>
+<td>2025-04</td>
+<td>2025-04-01</td>
+<td>2025-04-30</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>For a company whose year starts in July, period 1 of FY2025 is July 2024:</p>
+<div id="0dc7431e" class="cell" data-execution_count="2">
+<div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>fiscal_calendar(<span class="dv">2025</span>, start_month<span class="op">=</span><span class="dv">7</span>).iloc[[<span class="dv">0</span>, <span class="dv">5</span>, <span class="dv">6</span>, <span class="dv">11</span>]]</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="2">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">fiscal_year</th>
+<th data-quarto-table-cell-role="th">period_no</th>
+<th data-quarto-table-cell-role="th">quarter</th>
+<th data-quarto-table-cell-role="th">calendar_month</th>
+<th data-quarto-table-cell-role="th">start</th>
+<th data-quarto-table-cell-role="th">end</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>FY2025</td>
+<td>1</td>
+<td>Q1</td>
+<td>2024-07</td>
+<td>2024-07-01</td>
+<td>2024-07-31</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">5</td>
+<td>FY2025</td>
+<td>6</td>
+<td>Q2</td>
+<td>2024-12</td>
+<td>2024-12-01</td>
+<td>2024-12-31</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">6</td>
+<td>FY2025</td>
+<td>7</td>
+<td>Q3</td>
+<td>2025-01</td>
+<td>2025-01-01</td>
+<td>2025-01-31</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">11</td>
+<td>FY2025</td>
+<td>12</td>
+<td>Q4</td>
+<td>2025-06</td>
+<td>2025-06-01</td>
+<td>2025-06-30</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<div class="callout callout-style-default callout-tip callout-titled" title="In the real world">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+In the real world
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Big ERPs keep the fiscal calendar in its own table. Retailers often use a “4-4-5” calendar, where each quarter has two four-week periods and one five-week period, so every period ends on a Saturday. Many ERPs also have a <strong>period 13</strong>, or an adjustment period, for the last year-end corrections that the auditors ask for. Our ledger uses simple calendar months, which is what most small companies do.</p>
+</div>
+</div>
+<section id="open-and-closed-periods" class="level3" data-number="10.2.1">
+<h3 data-number="10.2.1" class="anchored" data-anchor-id="open-and-closed-periods"><span class="header-section-number">10.2.1</span> Open and closed periods</h3>
+<p>Each period has a <strong>status</strong>. The simplest version has two values:</p>
+<ul>
+<li><strong>Open</strong>: entries can be posted into this period.</li>
+<li><strong>Closed</strong>: the period is finished. Nobody can post into it.</li>
+</ul>
+<p>Real ERPs have a few more. Oracle General Ledger, for example, has “Never Opened”, “Future Entry”, “Open”, “Closed” and “Permanently Closed”. The idea is always the same.</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div id="fig-period-status" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-period-status-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div>
+<pre class="mermaid mermaid-js" data-label="fig-period-status">%%{init: {"flowchart": {"htmlLabels": false}}}%%
+stateDiagram-v2
+    [*] --&gt; Future: calendar created
+    Future --&gt; Open: month starts
+    Open --&gt; Closed: month-end close done
+    Closed --&gt; Open: reopen (needs approval)
+    Closed --&gt; PermanentlyClosed: year-end audit done
+    PermanentlyClosed --&gt; [*]
+</pre>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-period-status-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;10.1: The life of a fiscal period. A closed period can be reopened only with approval. A permanently closed period never opens again.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>In our <code>Ledger</code>, closed periods live in the set <code>gl.closed_periods</code>. In <a href="ch09-sqlite.html" class="quarto-xref"><span>Chapter 9</span></a> we saw that the SQLite table <code>fiscal_period</code> stores the same status, so every user sees it.</p>
+</section>
+</section>
+<section id="cut-off-every-entry-in-its-own-month" class="level2" data-number="10.3">
+<h2 data-number="10.3" class="anchored" data-anchor-id="cut-off-every-entry-in-its-own-month"><span class="header-section-number">10.3</span> Cut-off: every entry in its own month</h2>
+<p><strong>Cut-off</strong> is the rule that each entry is recorded in the period when the event happened, not when someone got around to typing it. The delivery date decides a sale. The date the service was used decides a cost. The accrual we posted in <a href="ch08-journal-entries.html" class="quarto-xref"><span>Chapter 8</span></a> is a cut-off tool: it put December’s payroll cost into December, even though the payment came in January.</p>
+<p>Let’s see what the late invoice from the opening story does to December. We load Riverbend’s sample year.</p>
+<div class="callout callout-style-default callout-note callout-titled" title="This is sample data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This is sample data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Riverbend Coffee Roasters is not a real company. <code>build_sample_ledger()</code> creates one year of entries with numpy and Faker, using a fixed seed, so your numbers match the book. It mimics a real small business: daily cafe sales that rise on weekends and in winter, wholesale invoices twice a week, payroll on the 15th and the last day of each month, rent and bills on the 1st, and depreciation, loan interest and sales tax at month end. Real ERP data has the same shape, so everything in this chapter works on a real ledger too.</p>
+</div>
+</div>
+<div id="4bf35b07" class="cell" data-execution_count="3">
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> datetime <span class="im">import</span> date</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_gl.sample_data <span class="im">import</span> build_sample_ledger</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>gl <span class="op">=</span> build_sample_ledger()</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>lines <span class="op">=</span> gl.lines_frame()</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>dec_wholesale <span class="op">=</span> lines[(lines.period <span class="op">==</span> <span class="st">"2025-12"</span>) <span class="op">&amp;</span> (lines.account <span class="op">==</span> <span class="st">"4100"</span>)]</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>dec_wholesale[[<span class="st">"entry_id"</span>, <span class="st">"date"</span>, <span class="st">"reference"</span>, <span class="st">"description"</span>, <span class="st">"credit"</span>]].tail(<span class="dv">3</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="3">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">entry_id</th>
+<th data-quarto-table-cell-role="th">date</th>
+<th data-quarto-table-cell-role="th">reference</th>
+<th data-quarto-table-cell-role="th">description</th>
+<th data-quarto-table-cell-role="th">credit</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">9140</td>
+<td>3791</td>
+<td>2025-12-23</td>
+<td>INV-1102</td>
+<td>Wholesale invoice</td>
+<td>3469.46</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">9188</td>
+<td>3811</td>
+<td>2025-12-25</td>
+<td>INV-1103</td>
+<td>Wholesale invoice</td>
+<td>2057.71</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">9306</td>
+<td>3860</td>
+<td>2025-12-30</td>
+<td>INV-1104</td>
+<td>Wholesale invoice</td>
+<td>3933.25</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>The last wholesale invoice of the year is <code>INV-1104</code>, delivered on 30 December. What if it had been posted in January instead?</p>
+<div id="9849b854" class="cell" data-execution_count="4">
+<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>late <span class="op">=</span> dec_wholesale[dec_wholesale.reference <span class="op">==</span> <span class="st">"INV-1104"</span>].credit.<span class="bu">sum</span>()</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>total <span class="op">=</span> dec_wholesale.credit.<span class="bu">sum</span>()</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"December wholesale revenue, correct cut-off: </span><span class="sc">{</span>total<span class="sc">:&gt;10,.2f}</span><span class="ss">"</span>)</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"December wholesale revenue, invoice in Jan:  </span><span class="sc">{</span>total <span class="op">-</span> late<span class="sc">:&gt;10,.2f}</span><span class="ss">"</span>)</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Revenue moved to the wrong year:             </span><span class="sc">{</span>late<span class="sc">:&gt;10,.2f}</span><span class="ss"> (</span><span class="sc">{</span>late <span class="op">/</span> total<span class="sc">:.0%}</span><span class="ss">)"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>December wholesale revenue, correct cut-off:  41,857.64
+December wholesale revenue, invoice in Jan:   37,924.39
+Revenue moved to the wrong year:               3,933.25 (9%)</code></pre>
+</div>
+</div>
+<p>One forgotten invoice moves about a tenth of December’s wholesale revenue into the next year. The cost of that coffee would stay in December, because the warehouse shipped it on time. So December would show the cost without the sale. That is why finance teams check cut-off carefully at every month end, and even more at year end.</p>
+</section>
+<section id="the-trial-balance" class="level2" data-number="10.4">
+<h2 data-number="10.4" class="anchored" data-anchor-id="the-trial-balance"><span class="header-section-number">10.4</span> The trial balance</h2>
+<p>At month end, the first report an accountant runs is the <strong>trial balance</strong>. It lists every account with its balance, in a debit column or a credit column. We met it in <a href="ch09-sqlite.html" class="quarto-xref"><span>Chapter 9</span></a>. Here it is for the end of January, with <code>as_of</code> so that we see only entries up to that date.</p>
+<div id="ce12f4de" class="cell" data-execution_count="5">
+<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>tb_jan <span class="op">=</span> gl.trial_balance(as_of<span class="op">=</span>date(<span class="dv">2025</span>, <span class="dv">1</span>, <span class="dv">31</span>))</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Debits:  </span><span class="sc">{</span>tb_jan<span class="sc">.</span>debit<span class="sc">.</span><span class="bu">sum</span>()<span class="sc">:&gt;14,.2f}</span><span class="ss">"</span>)</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Credits: </span><span class="sc">{</span>tb_jan<span class="sc">.</span>credit<span class="sc">.</span><span class="bu">sum</span>()<span class="sc">:&gt;14,.2f}</span><span class="ss">"</span>)</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>tb_jan.style.<span class="bu">format</span>({<span class="st">"debit"</span>: <span class="st">"</span><span class="sc">{:,.2f}</span><span class="st">"</span>, <span class="st">"credit"</span>: <span class="st">"</span><span class="sc">{:,.2f}</span><span class="st">"</span>})</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Debits:      903,380.67
+Credits:     903,380.67</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="5">
+<style type="text/css">
+</style>
+
+<table id="T_3477a" class="caption-top table table-sm table-striped small" data-quarto-postprocess="true">
+<thead>
+<tr class="header">
+<th class="blank level0" data-quarto-table-cell-role="th">&nbsp;</th>
+<th id="T_3477a_level0_col0" class="col_heading level0 col0" data-quarto-table-cell-role="th">account</th>
+<th id="T_3477a_level0_col1" class="col_heading level0 col1" data-quarto-table-cell-role="th">name</th>
+<th id="T_3477a_level0_col2" class="col_heading level0 col2" data-quarto-table-cell-role="th">type</th>
+<th id="T_3477a_level0_col3" class="col_heading level0 col3" data-quarto-table-cell-role="th">debit</th>
+<th id="T_3477a_level0_col4" class="col_heading level0 col4" data-quarto-table-cell-role="th">credit</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td id="T_3477a_level0_row0" class="row_heading level0 row0" data-quarto-table-cell-role="th">0</td>
+<td id="T_3477a_row0_col0" class="data row0 col0">1000</td>
+<td id="T_3477a_row0_col1" class="data row0 col1">Cash - Operating Bank</td>
+<td id="T_3477a_row0_col2" class="data row0 col2">asset</td>
+<td id="T_3477a_row0_col3" class="data row0 col3">376,409.04</td>
+<td id="T_3477a_row0_col4" class="data row0 col4">0.00</td>
+</tr>
+<tr class="even">
+<td id="T_3477a_level0_row1" class="row_heading level0 row1" data-quarto-table-cell-role="th">1</td>
+<td id="T_3477a_row1_col0" class="data row1 col0">1100</td>
+<td id="T_3477a_row1_col1" class="data row1 col1">Accounts Receivable</td>
+<td id="T_3477a_row1_col2" class="data row1 col2">asset</td>
+<td id="T_3477a_row1_col3" class="data row1 col3">39,267.21</td>
+<td id="T_3477a_row1_col4" class="data row1 col4">0.00</td>
+</tr>
+<tr class="odd">
+<td id="T_3477a_level0_row2" class="row_heading level0 row2" data-quarto-table-cell-role="th">2</td>
+<td id="T_3477a_row2_col0" class="data row2 col0">1210</td>
+<td id="T_3477a_row2_col1" class="data row2 col1">Inventory - Roasted Coffee</td>
+<td id="T_3477a_row2_col2" class="data row2 col2">asset</td>
+<td id="T_3477a_row2_col3" class="data row2 col3">46,115.47</td>
+<td id="T_3477a_row2_col4" class="data row2 col4">0.00</td>
+</tr>
+<tr class="even">
+<td id="T_3477a_level0_row3" class="row_heading level0 row3" data-quarto-table-cell-role="th">3</td>
+<td id="T_3477a_row3_col0" class="data row3 col0">1500</td>
+<td id="T_3477a_row3_col1" class="data row3 col1">Roasting Equipment</td>
+<td id="T_3477a_row3_col2" class="data row3 col2">asset</td>
+<td id="T_3477a_row3_col3" class="data row3 col3">180,000.00</td>
+<td id="T_3477a_row3_col4" class="data row3 col4">0.00</td>
+</tr>
+<tr class="odd">
+<td id="T_3477a_level0_row4" class="row_heading level0 row4" data-quarto-table-cell-role="th">4</td>
+<td id="T_3477a_row4_col0" class="data row4 col0">1510</td>
+<td id="T_3477a_row4_col1" class="data row4 col1">Accumulated Depreciation</td>
+<td id="T_3477a_row4_col2" class="data row4 col2">asset</td>
+<td id="T_3477a_row4_col3" class="data row4 col3">0.00</td>
+<td id="T_3477a_row4_col4" class="data row4 col4">3,000.00</td>
+</tr>
+<tr class="even">
+<td id="T_3477a_level0_row5" class="row_heading level0 row5" data-quarto-table-cell-role="th">5</td>
+<td id="T_3477a_row5_col0" class="data row5 col0">2000</td>
+<td id="T_3477a_row5_col1" class="data row5 col1">Accounts Payable</td>
+<td id="T_3477a_row5_col2" class="data row5 col2">liability</td>
+<td id="T_3477a_row5_col3" class="data row5 col3">0.00</td>
+<td id="T_3477a_row5_col4" class="data row5 col4">44,996.12</td>
+</tr>
+<tr class="odd">
+<td id="T_3477a_level0_row6" class="row_heading level0 row6" data-quarto-table-cell-role="th">6</td>
+<td id="T_3477a_row6_col0" class="data row6 col0">2500</td>
+<td id="T_3477a_row6_col1" class="data row6 col1">Bank Loan</td>
+<td id="T_3477a_row6_col2" class="data row6 col2">liability</td>
+<td id="T_3477a_row6_col3" class="data row6 col3">0.00</td>
+<td id="T_3477a_row6_col4" class="data row6 col4">100,000.00</td>
+</tr>
+<tr class="even">
+<td id="T_3477a_level0_row7" class="row_heading level0 row7" data-quarto-table-cell-role="th">7</td>
+<td id="T_3477a_row7_col0" class="data row7 col0">3000</td>
+<td id="T_3477a_row7_col1" class="data row7 col1">Owner Capital</td>
+<td id="T_3477a_row7_col2" class="data row7 col2">equity</td>
+<td id="T_3477a_row7_col3" class="data row7 col3">0.00</td>
+<td id="T_3477a_row7_col4" class="data row7 col4">390,000.00</td>
+</tr>
+<tr class="odd">
+<td id="T_3477a_level0_row8" class="row_heading level0 row8" data-quarto-table-cell-role="th">8</td>
+<td id="T_3477a_row8_col0" class="data row8 col0">4000</td>
+<td id="T_3477a_row8_col1" class="data row8 col1">Cafe Sales</td>
+<td id="T_3477a_row8_col2" class="data row8 col2">revenue</td>
+<td id="T_3477a_row8_col3" class="data row8 col3">0.00</td>
+<td id="T_3477a_row8_col4" class="data row8 col4">305,474.55</td>
+</tr>
+<tr class="even">
+<td id="T_3477a_level0_row9" class="row_heading level0 row9" data-quarto-table-cell-role="th">9</td>
+<td id="T_3477a_row9_col0" class="data row9 col0">4100</td>
+<td id="T_3477a_row9_col1" class="data row9 col1">Wholesale Sales</td>
+<td id="T_3477a_row9_col2" class="data row9 col2">revenue</td>
+<td id="T_3477a_row9_col3" class="data row9 col3">0.00</td>
+<td id="T_3477a_row9_col4" class="data row9 col4">39,267.21</td>
+</tr>
+<tr class="odd">
+<td id="T_3477a_level0_row10" class="row_heading level0 row10" data-quarto-table-cell-role="th">10</td>
+<td id="T_3477a_row10_col0" class="data row10 col0">4200</td>
+<td id="T_3477a_row10_col1" class="data row10 col1">Online Sales</td>
+<td id="T_3477a_row10_col2" class="data row10 col2">revenue</td>
+<td id="T_3477a_row10_col3" class="data row10 col3">0.00</td>
+<td id="T_3477a_row10_col4" class="data row10 col4">20,642.79</td>
+</tr>
+<tr class="even">
+<td id="T_3477a_level0_row11" class="row_heading level0 row11" data-quarto-table-cell-role="th">11</td>
+<td id="T_3477a_row11_col0" class="data row11 col0">5000</td>
+<td id="T_3477a_row11_col1" class="data row11 col1">Cost of Goods Sold</td>
+<td id="T_3477a_row11_col2" class="data row11 col2">expense</td>
+<td id="T_3477a_row11_col3" class="data row11 col3">109,296.56</td>
+<td id="T_3477a_row11_col4" class="data row11 col4">0.00</td>
+</tr>
+<tr class="odd">
+<td id="T_3477a_level0_row12" class="row_heading level0 row12" data-quarto-table-cell-role="th">12</td>
+<td id="T_3477a_row12_col0" class="data row12 col0">6000</td>
+<td id="T_3477a_row12_col1" class="data row12 col1">Salaries and Wages</td>
+<td id="T_3477a_row12_col2" class="data row12 col2">expense</td>
+<td id="T_3477a_row12_col3" class="data row12 col3">100,518.61</td>
+<td id="T_3477a_row12_col4" class="data row12 col4">0.00</td>
+</tr>
+<tr class="even">
+<td id="T_3477a_level0_row13" class="row_heading level0 row13" data-quarto-table-cell-role="th">13</td>
+<td id="T_3477a_row13_col0" class="data row13 col0">6100</td>
+<td id="T_3477a_row13_col1" class="data row13 col1">Rent</td>
+<td id="T_3477a_row13_col2" class="data row13 col2">expense</td>
+<td id="T_3477a_row13_col3" class="data row13 col3">35,500.00</td>
+<td id="T_3477a_row13_col4" class="data row13 col4">0.00</td>
+</tr>
+<tr class="odd">
+<td id="T_3477a_level0_row14" class="row_heading level0 row14" data-quarto-table-cell-role="th">14</td>
+<td id="T_3477a_row14_col0" class="data row14 col0">6200</td>
+<td id="T_3477a_row14_col1" class="data row14 col1">Utilities</td>
+<td id="T_3477a_row14_col2" class="data row14 col2">expense</td>
+<td id="T_3477a_row14_col3" class="data row14 col3">5,133.39</td>
+<td id="T_3477a_row14_col4" class="data row14 col4">0.00</td>
+</tr>
+<tr class="even">
+<td id="T_3477a_level0_row15" class="row_heading level0 row15" data-quarto-table-cell-role="th">15</td>
+<td id="T_3477a_row15_col0" class="data row15 col0">6300</td>
+<td id="T_3477a_row15_col1" class="data row15 col1">Marketing</td>
+<td id="T_3477a_row15_col2" class="data row15 col2">expense</td>
+<td id="T_3477a_row15_col3" class="data row15 col3">5,707.06</td>
+<td id="T_3477a_row15_col4" class="data row15 col4">0.00</td>
+</tr>
+<tr class="odd">
+<td id="T_3477a_level0_row16" class="row_heading level0 row16" data-quarto-table-cell-role="th">16</td>
+<td id="T_3477a_row16_col0" class="data row16 col0">6400</td>
+<td id="T_3477a_row16_col1" class="data row16 col1">Depreciation Expense</td>
+<td id="T_3477a_row16_col2" class="data row16 col2">expense</td>
+<td id="T_3477a_row16_col3" class="data row16 col3">3,000.00</td>
+<td id="T_3477a_row16_col4" class="data row16 col4">0.00</td>
+</tr>
+<tr class="even">
+<td id="T_3477a_level0_row17" class="row_heading level0 row17" data-quarto-table-cell-role="th">17</td>
+<td id="T_3477a_row17_col0" class="data row17 col0">6500</td>
+<td id="T_3477a_row17_col1" class="data row17 col1">Bank Fees and Interest</td>
+<td id="T_3477a_row17_col2" class="data row17 col2">expense</td>
+<td id="T_3477a_row17_col3" class="data row17 col3">583.33</td>
+<td id="T_3477a_row17_col4" class="data row17 col4">0.00</td>
+</tr>
+<tr class="odd">
+<td id="T_3477a_level0_row18" class="row_heading level0 row18" data-quarto-table-cell-role="th">18</td>
+<td id="T_3477a_row18_col0" class="data row18 col0">6600</td>
+<td id="T_3477a_row18_col1" class="data row18 col1">Office and Software</td>
+<td id="T_3477a_row18_col2" class="data row18 col2">expense</td>
+<td id="T_3477a_row18_col3" class="data row18 col3">1,850.00</td>
+<td id="T_3477a_row18_col4" class="data row18 col4">0.00</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>The two columns add up to the same total. That is the main thing a trial balance proves.</p>
+<section id="what-the-trial-balance-proves" class="level3" data-number="10.4.1">
+<h3 data-number="10.4.1" class="anchored" data-anchor-id="what-the-trial-balance-proves"><span class="header-section-number">10.4.1</span> What the trial balance proves</h3>
+<p>Because every posted entry is balanced (<a href="ch08-journal-entries.html" class="quarto-xref"><span>Chapter 8</span></a>), the whole ledger must be balanced too. If the trial balance does not balance, something is badly wrong: an entry got into the ledger without passing the posting checks, or a report reads the data wrongly. In our ledger, the <code>post()</code> door makes this almost impossible. In old systems, and in spreadsheets, it was a real check.</p>
+<p>The trial balance is also the starting point for every financial statement. The asset, liability and equity rows become the balance sheet. The revenue and expense rows become the income statement.</p>
+</section>
+<section id="what-the-trial-balance-does-not-prove" class="level3" data-number="10.4.2">
+<h3 data-number="10.4.2" class="anchored" data-anchor-id="what-the-trial-balance-does-not-prove"><span class="header-section-number">10.4.2</span> What the trial balance does not prove</h3>
+<p>A balanced trial balance does <strong>not</strong> mean the books are right. It only means every mistake was a balanced mistake. Let’s make three such mistakes in a small ledger and watch the trial balance stay happy.</p>
+<div id="f8da03db" class="cell" data-execution_count="6">
+<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_gl <span class="im">import</span> Ledger, JournalEntry, money</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> tb_totals(ledger):</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>    tb <span class="op">=</span> ledger.trial_balance()</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="ss">f"debits </span><span class="sc">{</span>tb<span class="sc">.</span>debit<span class="sc">.</span><span class="bu">sum</span>()<span class="sc">:,.2f}</span><span class="ss"> = credits </span><span class="sc">{</span>tb<span class="sc">.</span>credit<span class="sc">.</span><span class="bu">sum</span>()<span class="sc">:,.2f}</span><span class="ss">"</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>oops <span class="op">=</span> Ledger()</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>oops.post(JournalEntry(date(<span class="dv">2025</span>, <span class="dv">3</span>, <span class="dv">1</span>), <span class="st">"Owner capital"</span>).debit(<span class="st">"1000"</span>, <span class="dv">50_000</span>).credit(<span class="st">"3000"</span>, <span class="dv">50_000</span>))</span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a><span class="co"># 1. Wrong account: the electricity bill goes to Marketing, not Utilities</span></span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>oops.post(JournalEntry(date(<span class="dv">2025</span>, <span class="dv">3</span>, <span class="dv">3</span>), <span class="st">"Electricity"</span>).debit(<span class="st">"6300"</span>, <span class="dv">1_180</span>).credit(<span class="st">"1000"</span>, <span class="dv">1_180</span>))</span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a><span class="co"># 2. Missing entry: the March rent was paid but never posted (no code at all)</span></span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a><span class="co"># 3. Two equal mistakes: a 5,000 sale typed as 50,000 on both lines</span></span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>oops.post(JournalEntry(date(<span class="dv">2025</span>, <span class="dv">3</span>, <span class="dv">5</span>), <span class="st">"Wholesale INV-1042"</span>).debit(<span class="st">"1100"</span>, <span class="dv">50_000</span>).credit(<span class="st">"4100"</span>, <span class="dv">50_000</span>))</span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(tb_totals(oops))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>debits 100,000.00 = credits 100,000.00</code></pre>
+</div>
+</div>
+<p>The trial balance balances. Yet the ledger has three serious errors:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 13%">
+<col style="width: 16%">
+<col style="width: 69%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Error</th>
+<th>Example</th>
+<th>Why the trial balance cannot see it</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Wrong account</td>
+<td>Electricity posted to Marketing</td>
+<td>Debit and credit are still equal</td>
+</tr>
+<tr class="even">
+<td>Missing entry</td>
+<td>Rent paid but never posted</td>
+<td>Nothing posted means nothing out of balance</td>
+</tr>
+<tr class="odd">
+<td>Two equal mistakes</td>
+<td>5,000 typed as 50,000 on both lines</td>
+<td>Both sides are wrong by the same amount</td>
+</tr>
+<tr class="even">
+<td>Reversed sides</td>
+<td>Debit and credit swapped</td>
+<td>The totals do not change</td>
+</tr>
+</tbody>
+</table>
+<p>To find these errors, accountants use other checks: comparing the bank balance with the bank statement (a <strong>bank reconciliation</strong>), comparing each account with last month and last year (a <strong>flux analysis</strong>), and looking at large or unusual entries. Parts 3 to 5 of this book build tools for exactly these checks.</p>
+</section>
+</section>
+<section id="the-month-end-close" class="level2" data-number="10.5">
+<h2 data-number="10.5" class="anchored" data-anchor-id="the-month-end-close"><span class="header-section-number">10.5</span> The month-end close</h2>
+<p>The <strong>month-end close</strong> is the work finance does at the start of each month to finish the previous one. It ends when the period is locked and the reports are out. A typical small company closes in three to five working days. Large companies can take ten days or more, with hundreds of people, and good teams can bring that down to three by automating the boring steps. Most of that work is the checklist below.</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div id="fig-close-checklist" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-close-checklist-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div>
+<pre class="mermaid mermaid-js" data-label="fig-close-checklist">%%{init: {"flowchart": {"htmlLabels": false}}}%%
+gantt
+    title Closing January at Riverbend
+    dateFormat YYYY-MM-DD
+    axisFormat %a %d
+    section Sub-ledgers
+    Last AR invoices and cut-off check   :a1, 2025-02-03, 1d
+    AP bills received, accrue the rest   :a2, 2025-02-03, 2d
+    Inventory count and cost of sales    :a3, 2025-02-04, 1d
+    section General ledger
+    Payroll and other accruals           :b1, 2025-02-04, 1d
+    Depreciation and interest            :b2, 2025-02-04, 1d
+    Bank reconciliation                  :b3, 2025-02-05, 1d
+    section Review
+    Trial balance review                 :c1, 2025-02-05, 1d
+    Flux analysis vs last month          :c2, 2025-02-06, 1d
+    section Close
+    Closing entry and lock the period    :d1, 2025-02-07, 1d
+    Financial statements to owners       :d2, 2025-02-07, 1d
+</pre>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-close-checklist-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;10.2: A typical month-end close checklist for January, spread over the first five working days of February.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The order matters. The sub-ledgers (AP, AR, inventory, payroll) must finish first, because they post into the GL. Then the GL team posts its own month-end entries, such as accruals and depreciation. Then everyone reviews. Only at the very end do we run the closing entry and lock the period.</p>
+</section>
+<section id="closing-entries-and-retained-earnings" class="level2" data-number="10.6">
+<h2 data-number="10.6" class="anchored" data-anchor-id="closing-entries-and-retained-earnings"><span class="header-section-number">10.6</span> Closing entries and retained earnings</h2>
+<p>Revenue and expense accounts measure one period. At the end of the period, their balances are “used up”: they tell us the profit, and the profit then belongs to the owners. A <strong>closing entry</strong> moves every revenue and expense balance to zero and puts the difference into <strong>retained earnings</strong>, the equity account that holds the profit the company has kept over the years.</p>
+<p>Accounts that are emptied at closing are called <strong>temporary accounts</strong> (revenue and expense). Accounts that carry their balance forward are called <strong>permanent accounts</strong> (assets, liabilities and equity).</p>
+<section id="the-math" class="level3" data-number="10.6.1">
+<h3 data-number="10.6.1" class="anchored" data-anchor-id="the-math"><span class="header-section-number">10.6.1</span> The math</h3>
+<p>First, the <strong>net income</strong> (profit) of the period:</p>
+<p><span class="math display">\[
+NI = \sum R - \sum X
+\]</span></p>
+<ul>
+<li><span class="math inline">\(NI\)</span> is the net income of the period. If it is negative, it is a loss.</li>
+<li><span class="math inline">\(\sum R\)</span> is the total of all revenue account balances.</li>
+<li><span class="math inline">\(\sum X\)</span> is the total of all expense account balances.</li>
+</ul>
+<p>Then retained earnings at the end of the period:</p>
+<p><span class="math display">\[
+RE_{end} = RE_{start} + NI - \text{Dividends}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(RE_{start}\)</span> is retained earnings at the start of the period.</li>
+<li><span class="math inline">\(NI\)</span> is the net income from the first formula.</li>
+<li><span class="math inline">\(\text{Dividends}\)</span> is the money paid out to the owners in the period.</li>
+<li><span class="math inline">\(RE_{end}\)</span> is retained earnings after the close.</li>
+</ul>
+<p>Here is January’s net income, computed from the journal lines in Python:</p>
+<div id="717eafdc" class="cell" data-execution_count="7">
+<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>jan <span class="op">=</span> lines[lines.period <span class="op">==</span> <span class="st">"2025-01"</span>]</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>revenue <span class="op">=</span> jan[jan.account_type <span class="op">==</span> <span class="st">"revenue"</span>]</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>expense <span class="op">=</span> jan[jan.account_type <span class="op">==</span> <span class="st">"expense"</span>]</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>R <span class="op">=</span> (revenue.credit <span class="op">-</span> revenue.debit).<span class="bu">sum</span>()     <span class="co"># revenue: credit is the normal side</span></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>X <span class="op">=</span> (expense.debit <span class="op">-</span> expense.credit).<span class="bu">sum</span>()     <span class="co"># expense: debit is the normal side</span></span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>NI <span class="op">=</span> R <span class="op">-</span> X</span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Revenue  sum R = </span><span class="sc">{</span>R<span class="sc">:&gt;12,.2f}</span><span class="ss">"</span>)</span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Expenses sum X = </span><span class="sc">{</span>X<span class="sc">:&gt;12,.2f}</span><span class="ss">"</span>)</span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Net income  NI = </span><span class="sc">{</span>NI<span class="sc">:&gt;12,.2f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Revenue  sum R =   365,384.55
+Expenses sum X =   261,588.95
+Net income  NI =   103,795.60</code></pre>
+</div>
+</div>
+<p>Riverbend made a profit of about 104,000 in January, one of its strongest cafe months.</p>
+</section>
+<section id="close_period-step-by-step" class="level3" data-number="10.6.2">
+<h3 data-number="10.6.2" class="anchored" data-anchor-id="close_period-step-by-step"><span class="header-section-number">10.6.2</span> close_period() step by step</h3>
+<p><code>Ledger.close_period()</code> in <code>src/erp_gl/ledger.py</code> does the close. Here is the core of it:</p>
+<div class="sourceCode" id="cb12"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> acct, amt <span class="kw">in</span> <span class="bu">sorted</span>(net.items()):    <span class="co"># net signed balance per revenue/expense account</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> amt <span class="op">&gt;</span> <span class="dv">0</span>:      <span class="co"># expense with a debit balance -&gt; credit it to zero</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>        closing.credit(acct, amt)</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">elif</span> amt <span class="op">&lt;</span> <span class="dv">0</span>:    <span class="co"># revenue with a credit balance -&gt; debit it to zero</span></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>        closing.debit(acct, <span class="op">-</span>amt)</span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>    profit <span class="op">-=</span> amt</span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> profit <span class="op">&gt;</span> <span class="dv">0</span>:</span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>    closing.credit(retained_earnings, profit)</span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a><span class="cf">elif</span> profit <span class="op">&lt;</span> <span class="dv">0</span>:</span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a>    closing.debit(retained_earnings, <span class="op">-</span>profit)</span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a>entry <span class="op">=</span> <span class="va">self</span>.post(closing) <span class="cf">if</span> <span class="bu">len</span>(closing.lines) <span class="op">&gt;=</span> <span class="dv">2</span> <span class="cf">else</span> <span class="va">None</span></span>
+<span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a><span class="va">self</span>.closed_periods.add(period)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>It works in four steps:</p>
+<ol type="1">
+<li>Add up the signed balance of each revenue and expense account, using only the lines in this period.</li>
+<li>Build one entry, dated the last day of the period, with <code>source =    "CLOSE"</code>. Each account gets a line on its <em>opposite</em> side, for the same amount, so its balance becomes zero.</li>
+<li>The difference goes to account 3100 Retained Earnings. A profit is a credit (equity goes up). A loss is a debit.</li>
+<li>Post the entry through the normal <code>post()</code> door, then add the period to <code>closed_periods</code>.</li>
+</ol>
+<p>Notice step 4. The closing entry is a normal journal entry, checked like any other. It must balance, and it does, because the retained earnings line is exactly the difference.</p>
+<div id="3f1681ff" class="cell" data-execution_count="8">
+<div class="sourceCode cell-code" id="cb13"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>closing <span class="op">=</span> gl.close_period(<span class="st">"2025-01"</span>)</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>pd.DataFrame([{<span class="st">"account"</span>: l.account, <span class="st">"name"</span>: gl.chart[l.account].name,</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>               <span class="st">"debit"</span>: <span class="bu">float</span>(l.debit), <span class="st">"credit"</span>: <span class="bu">float</span>(l.credit)}</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>              <span class="cf">for</span> l <span class="kw">in</span> closing.lines]).style.<span class="bu">format</span>({<span class="st">"debit"</span>: <span class="st">"</span><span class="sc">{:,.2f}</span><span class="st">"</span>, <span class="st">"credit"</span>: <span class="st">"</span><span class="sc">{:,.2f}</span><span class="st">"</span>})</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="8">
+<style type="text/css">
+</style>
+
+<table id="T_348d4" class="caption-top table table-sm table-striped small" data-quarto-postprocess="true">
+<thead>
+<tr class="header">
+<th class="blank level0" data-quarto-table-cell-role="th">&nbsp;</th>
+<th id="T_348d4_level0_col0" class="col_heading level0 col0" data-quarto-table-cell-role="th">account</th>
+<th id="T_348d4_level0_col1" class="col_heading level0 col1" data-quarto-table-cell-role="th">name</th>
+<th id="T_348d4_level0_col2" class="col_heading level0 col2" data-quarto-table-cell-role="th">debit</th>
+<th id="T_348d4_level0_col3" class="col_heading level0 col3" data-quarto-table-cell-role="th">credit</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td id="T_348d4_level0_row0" class="row_heading level0 row0" data-quarto-table-cell-role="th">0</td>
+<td id="T_348d4_row0_col0" class="data row0 col0">4000</td>
+<td id="T_348d4_row0_col1" class="data row0 col1">Cafe Sales</td>
+<td id="T_348d4_row0_col2" class="data row0 col2">305,474.55</td>
+<td id="T_348d4_row0_col3" class="data row0 col3">0.00</td>
+</tr>
+<tr class="even">
+<td id="T_348d4_level0_row1" class="row_heading level0 row1" data-quarto-table-cell-role="th">1</td>
+<td id="T_348d4_row1_col0" class="data row1 col0">4100</td>
+<td id="T_348d4_row1_col1" class="data row1 col1">Wholesale Sales</td>
+<td id="T_348d4_row1_col2" class="data row1 col2">39,267.21</td>
+<td id="T_348d4_row1_col3" class="data row1 col3">0.00</td>
+</tr>
+<tr class="odd">
+<td id="T_348d4_level0_row2" class="row_heading level0 row2" data-quarto-table-cell-role="th">2</td>
+<td id="T_348d4_row2_col0" class="data row2 col0">4200</td>
+<td id="T_348d4_row2_col1" class="data row2 col1">Online Sales</td>
+<td id="T_348d4_row2_col2" class="data row2 col2">20,642.79</td>
+<td id="T_348d4_row2_col3" class="data row2 col3">0.00</td>
+</tr>
+<tr class="even">
+<td id="T_348d4_level0_row3" class="row_heading level0 row3" data-quarto-table-cell-role="th">3</td>
+<td id="T_348d4_row3_col0" class="data row3 col0">5000</td>
+<td id="T_348d4_row3_col1" class="data row3 col1">Cost of Goods Sold</td>
+<td id="T_348d4_row3_col2" class="data row3 col2">0.00</td>
+<td id="T_348d4_row3_col3" class="data row3 col3">109,296.56</td>
+</tr>
+<tr class="odd">
+<td id="T_348d4_level0_row4" class="row_heading level0 row4" data-quarto-table-cell-role="th">4</td>
+<td id="T_348d4_row4_col0" class="data row4 col0">6000</td>
+<td id="T_348d4_row4_col1" class="data row4 col1">Salaries and Wages</td>
+<td id="T_348d4_row4_col2" class="data row4 col2">0.00</td>
+<td id="T_348d4_row4_col3" class="data row4 col3">100,518.61</td>
+</tr>
+<tr class="even">
+<td id="T_348d4_level0_row5" class="row_heading level0 row5" data-quarto-table-cell-role="th">5</td>
+<td id="T_348d4_row5_col0" class="data row5 col0">6100</td>
+<td id="T_348d4_row5_col1" class="data row5 col1">Rent</td>
+<td id="T_348d4_row5_col2" class="data row5 col2">0.00</td>
+<td id="T_348d4_row5_col3" class="data row5 col3">35,500.00</td>
+</tr>
+<tr class="odd">
+<td id="T_348d4_level0_row6" class="row_heading level0 row6" data-quarto-table-cell-role="th">6</td>
+<td id="T_348d4_row6_col0" class="data row6 col0">6200</td>
+<td id="T_348d4_row6_col1" class="data row6 col1">Utilities</td>
+<td id="T_348d4_row6_col2" class="data row6 col2">0.00</td>
+<td id="T_348d4_row6_col3" class="data row6 col3">5,133.39</td>
+</tr>
+<tr class="even">
+<td id="T_348d4_level0_row7" class="row_heading level0 row7" data-quarto-table-cell-role="th">7</td>
+<td id="T_348d4_row7_col0" class="data row7 col0">6300</td>
+<td id="T_348d4_row7_col1" class="data row7 col1">Marketing</td>
+<td id="T_348d4_row7_col2" class="data row7 col2">0.00</td>
+<td id="T_348d4_row7_col3" class="data row7 col3">5,707.06</td>
+</tr>
+<tr class="odd">
+<td id="T_348d4_level0_row8" class="row_heading level0 row8" data-quarto-table-cell-role="th">8</td>
+<td id="T_348d4_row8_col0" class="data row8 col0">6400</td>
+<td id="T_348d4_row8_col1" class="data row8 col1">Depreciation Expense</td>
+<td id="T_348d4_row8_col2" class="data row8 col2">0.00</td>
+<td id="T_348d4_row8_col3" class="data row8 col3">3,000.00</td>
+</tr>
+<tr class="even">
+<td id="T_348d4_level0_row9" class="row_heading level0 row9" data-quarto-table-cell-role="th">9</td>
+<td id="T_348d4_row9_col0" class="data row9 col0">6500</td>
+<td id="T_348d4_row9_col1" class="data row9 col1">Bank Fees and Interest</td>
+<td id="T_348d4_row9_col2" class="data row9 col2">0.00</td>
+<td id="T_348d4_row9_col3" class="data row9 col3">583.33</td>
+</tr>
+<tr class="odd">
+<td id="T_348d4_level0_row10" class="row_heading level0 row10" data-quarto-table-cell-role="th">10</td>
+<td id="T_348d4_row10_col0" class="data row10 col0">6600</td>
+<td id="T_348d4_row10_col1" class="data row10 col1">Office and Software</td>
+<td id="T_348d4_row10_col2" class="data row10 col2">0.00</td>
+<td id="T_348d4_row10_col3" class="data row10 col3">1,850.00</td>
+</tr>
+<tr class="even">
+<td id="T_348d4_level0_row11" class="row_heading level0 row11" data-quarto-table-cell-role="th">11</td>
+<td id="T_348d4_row11_col0" class="data row11 col0">3100</td>
+<td id="T_348d4_row11_col1" class="data row11 col1">Retained Earnings</td>
+<td id="T_348d4_row11_col2" class="data row11 col2">0.00</td>
+<td id="T_348d4_row11_col3" class="data row11 col3">103,795.60</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>Revenue accounts get debits, expense accounts get credits, and the last line credits retained earnings with January’s profit. Let’s check that the January revenue and expense accounts are now at zero, and that retained earnings went up by exactly <span class="math inline">\(NI\)</span>.</p>
+<div id="01d58134" class="cell" data-execution_count="9">
+<div class="sourceCode cell-code" id="cb14"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>lines <span class="op">=</span> gl.lines_frame()          <span class="co"># read again: it now has the closing entry</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>jan <span class="op">=</span> lines[(lines.period <span class="op">==</span> <span class="st">"2025-01"</span>) <span class="op">&amp;</span> lines.account_type.isin([<span class="st">"revenue"</span>, <span class="st">"expense"</span>])]</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>left <span class="op">=</span> (jan.debit <span class="op">-</span> jan.credit).groupby(jan.account).<span class="bu">sum</span>().<span class="bu">round</span>(<span class="dv">2</span>)</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Revenue and expense accounts left with a January balance:"</span>, (left <span class="op">!=</span> <span class="dv">0</span>).<span class="bu">sum</span>())</span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Retained earnings now: </span><span class="sc">{</span>gl<span class="sc">.</span>balance(<span class="st">'3100'</span>)<span class="sc">:&gt;12,}</span><span class="ss">"</span>)</span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"January net income:    </span><span class="sc">{</span>NI<span class="sc">:&gt;12,.2f}</span><span class="ss">"</span>)</span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"RE_end = RE_start + NI - Dividends:"</span>, gl.balance(<span class="st">"3100"</span>) <span class="op">==</span> money(<span class="dv">0</span> <span class="op">+</span> NI <span class="op">-</span> <span class="dv">0</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Revenue and expense accounts left with a January balance: 0
+Retained earnings now:   103,795.60
+January net income:      103,795.60
+RE_end = RE_start + NI - Dividends: True</code></pre>
+</div>
+</div>
+<p><span class="math inline">\(RE_{start}\)</span> was zero, because Riverbend started business on 1 January. There were no dividends. So <span class="math inline">\(RE_{end} = NI\)</span>.</p>
+</section>
+</section>
+<section id="period-locking" class="level2" data-number="10.7">
+<h2 data-number="10.7" class="anchored" data-anchor-id="period-locking"><span class="header-section-number">10.7</span> Period locking</h2>
+<p>January is now closed. Let’s try the late wholesale invoice from the start of the chapter, but this time dated in January.</p>
+<div id="40038fb9" class="cell" data-execution_count="10">
+<div class="sourceCode cell-code" id="cb16"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_gl <span class="im">import</span> PeriodClosedError</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>late_invoice <span class="op">=</span> (JournalEntry(date(<span class="dv">2025</span>, <span class="dv">1</span>, <span class="dv">30</span>), <span class="st">"Wholesale invoice (late)"</span>, source<span class="op">=</span><span class="st">"AR"</span>,</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>                             reference<span class="op">=</span><span class="st">"INV-1999"</span>)</span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>                .debit(<span class="st">"1100"</span>, <span class="dv">1_200</span>, department<span class="op">=</span><span class="st">"D300"</span>, location<span class="op">=</span><span class="st">"SEA"</span>)</span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>                .credit(<span class="st">"4100"</span>, <span class="dv">1_200</span>, department<span class="op">=</span><span class="st">"D300"</span>, location<span class="op">=</span><span class="st">"SEA"</span>))</span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a><span class="cf">try</span>:</span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a>    gl.post(late_invoice)</span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a><span class="cf">except</span> PeriodClosedError <span class="im">as</span> err:</span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="st">"Rejected:"</span>, err)</span>
+<span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Status:"</span>, late_invoice.status)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Rejected: Period 2025-01 is closed.
+Status: draft</code></pre>
+</div>
+</div>
+<p><code>post()</code> checks the period first, before it even looks at the lines. This is <strong>period locking</strong>. It protects reports that have already gone out. The January numbers the owners read last week are still the January numbers in the ledger today.</p>
+<p>So what does the accountant do with the late invoice? There are two honest choices:</p>
+<ul>
+<li><strong>Post it in the current open period</strong> (February), with a clear description. For small amounts this is the normal practice.</li>
+<li><strong>Reopen January</strong>, post it, and close again. This needs approval, because January’s reports change. Companies do this for large amounts, and almost never after the year-end audit.</li>
+</ul>
+<p>Riverbend takes the first path:</p>
+<div id="60ba16c0" class="cell" data-execution_count="11">
+<div class="sourceCode cell-code" id="cb18"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>fix <span class="op">=</span> gl.post(JournalEntry(date(<span class="dv">2025</span>, <span class="dv">2</span>, <span class="dv">3</span>), <span class="st">"Wholesale invoice dated 30 Jan, posted late"</span>,</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>                           source<span class="op">=</span><span class="st">"AR"</span>, reference<span class="op">=</span><span class="st">"INV-1999"</span>)</span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>              .debit(<span class="st">"1100"</span>, <span class="dv">1_200</span>, department<span class="op">=</span><span class="st">"D300"</span>, location<span class="op">=</span><span class="st">"SEA"</span>)</span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>              .credit(<span class="st">"4100"</span>, <span class="dv">1_200</span>, department<span class="op">=</span><span class="st">"D300"</span>, location<span class="op">=</span><span class="st">"SEA"</span>))</span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(fix.entry_date, fix.status, fix.reference)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>2025-02-03 posted INV-1999</code></pre>
+</div>
+</div>
+<div class="callout callout-style-default callout-warning callout-titled" title="Common mistakes">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Common mistakes
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>Changing the date to get past the lock.</strong> Typing 1 February on a January event hides a cut-off error. Keep the real story in the description, as above, so the auditor can follow it.</li>
+<li><strong>Reopening periods as a habit.</strong> If a team reopens last month every week, the close is not really done. Fix the process that makes entries late.</li>
+<li><strong>Closing before the sub-ledgers finish.</strong> AP or payroll entries that arrive after the lock end up in the wrong month.</li>
+</ul>
+</div>
+</div>
+</section>
+<section id="pre-closing-and-post-closing-trial-balance" class="level2" data-number="10.8">
+<h2 data-number="10.8" class="anchored" data-anchor-id="pre-closing-and-post-closing-trial-balance"><span class="header-section-number">10.8</span> Pre-closing and post-closing trial balance</h2>
+<p>After the close, <code>gl.trial_balance(as_of=date(2025, 1, 31))</code> includes the closing entry. Revenue and expense accounts are zero, so they are not in the report. That is a <strong>post-closing trial balance</strong>: only permanent accounts are left.</p>
+<p>The report before the closing entry is the <strong>pre-closing trial balance</strong>. It still shows revenue and expenses, and it is the one we need for the income statement. Our <code>trial_balance()</code> cannot leave out the closing entries, so we build both from the lines with a small helper.</p>
+<div id="89ccb0ac" class="cell" data-execution_count="12">
+<div class="sourceCode cell-code" id="cb20"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> trial_balance_from_lines(df):</span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>    net <span class="op">=</span> (df.debit <span class="op">-</span> df.credit).groupby([df.account, df.account_name, df.account_type]).<span class="bu">sum</span>()</span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>    net <span class="op">=</span> net.<span class="bu">round</span>(<span class="dv">2</span>)</span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>    net <span class="op">=</span> net[net <span class="op">!=</span> <span class="dv">0</span>].reset_index(name<span class="op">=</span><span class="st">"net"</span>)</span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a>    net[<span class="st">"debit"</span>] <span class="op">=</span> net.net.clip(lower<span class="op">=</span><span class="dv">0</span>)</span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a>    net[<span class="st">"credit"</span>] <span class="op">=</span> (<span class="op">-</span>net.net).clip(lower<span class="op">=</span><span class="dv">0</span>)</span>
+<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> net.drop(columns<span class="op">=</span><span class="st">"net"</span>)</span>
+<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-9"><a href="#cb20-9" aria-hidden="true" tabindex="-1"></a>jan_lines <span class="op">=</span> lines[lines.date <span class="op">&lt;=</span> <span class="st">"2025-01-31"</span>]</span>
+<span id="cb20-10"><a href="#cb20-10" aria-hidden="true" tabindex="-1"></a>pre <span class="op">=</span> trial_balance_from_lines(jan_lines[jan_lines.source <span class="op">!=</span> <span class="st">"CLOSE"</span>])</span>
+<span id="cb20-11"><a href="#cb20-11" aria-hidden="true" tabindex="-1"></a>post <span class="op">=</span> trial_balance_from_lines(jan_lines)</span>
+<span id="cb20-12"><a href="#cb20-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-13"><a href="#cb20-13" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> name, tb <span class="kw">in</span> [(<span class="st">"Pre-closing"</span>, pre), (<span class="st">"Post-closing"</span>, post)]:</span>
+<span id="cb20-14"><a href="#cb20-14" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>name<span class="sc">:&lt;13}</span><span class="ss"> </span><span class="sc">{</span><span class="bu">len</span>(tb)<span class="sc">:&gt;2}</span><span class="ss"> accounts, types: </span><span class="sc">{</span><span class="bu">sorted</span>(tb.account_type.unique())<span class="sc">}</span><span class="ss">, "</span></span>
+<span id="cb20-15"><a href="#cb20-15" aria-hidden="true" tabindex="-1"></a>          <span class="ss">f"debits = credits: </span><span class="sc">{</span><span class="bu">round</span>(tb.debit.<span class="bu">sum</span>(), <span class="dv">2</span>) <span class="op">==</span> <span class="bu">round</span>(tb.credit.<span class="bu">sum</span>(), <span class="dv">2</span>)<span class="sc">}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Pre-closing   19 accounts, types: ['asset', 'equity', 'expense', 'liability', 'revenue'], debits = credits: True
+Post-closing   9 accounts, types: ['asset', 'equity', 'liability'], debits = credits: True</code></pre>
+</div>
+</div>
+<p>Both balance. The pre-closing report has all five account types. The post-closing report has only assets, liabilities and equity, and its retained earnings row now holds January’s profit.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 17%">
+<col style="width: 13%">
+<col style="width: 47%">
+<col style="width: 21%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Report</th>
+<th>When</th>
+<th>Revenue and expenses</th>
+<th>Used for</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Pre-closing trial balance</td>
+<td>Before the closing entry</td>
+<td>Shown</td>
+<td>Income statement, review</td>
+</tr>
+<tr class="even">
+<td>Post-closing trial balance</td>
+<td>After the closing entry</td>
+<td>All zero</td>
+<td>Balance sheet, opening balances of the next period</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="closing-the-whole-year" class="level2" data-number="10.9">
+<h2 data-number="10.9" class="anchored" data-anchor-id="closing-the-whole-year"><span class="header-section-number">10.9</span> Closing the whole year</h2>
+<p>Let’s close the other eleven months. Before we close December, the owners take a distribution of 150,000. In a corporation this is called a <strong>dividend</strong>: profit paid out to the owners. It reduces retained earnings directly. It is not an expense, so it does not change net income.</p>
+<div id="a7e63cf0" class="cell" data-execution_count="13">
+<div class="sourceCode cell-code" id="cb22"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>gl.post(JournalEntry(date(<span class="dv">2025</span>, <span class="dv">12</span>, <span class="dv">19</span>), <span class="st">"Dividend to owners"</span>, source<span class="op">=</span><span class="st">"GL"</span>,</span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>                     reference<span class="op">=</span><span class="st">"DIV-2025"</span>)</span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>        .debit(<span class="st">"3100"</span>, <span class="dv">150_000</span>).credit(<span class="st">"1000"</span>, <span class="dv">150_000</span>))</span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a>months <span class="op">=</span> [<span class="ss">f"2025-</span><span class="sc">{</span>m<span class="sc">:02d}</span><span class="ss">"</span> <span class="cf">for</span> m <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">2</span>, <span class="dv">13</span>)]</span>
+<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a>closings <span class="op">=</span> {<span class="st">"2025-01"</span>: closing}</span>
+<span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> period <span class="kw">in</span> months:</span>
+<span id="cb22-8"><a href="#cb22-8" aria-hidden="true" tabindex="-1"></a>    closings[period] <span class="op">=</span> gl.close_period(period)</span>
+<span id="cb22-9"><a href="#cb22-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-10"><a href="#cb22-10" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Closed periods:"</span>, <span class="bu">len</span>(gl.closed_periods))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Closed periods: 12</code></pre>
+</div>
+</div>
+<p>Each closing entry’s retained earnings line is that month’s net income. We collect them, together with the retained earnings balance at each month end.</p>
+<div id="385cb27c" class="cell" data-execution_count="14">
+<div class="sourceCode cell-code" id="cb24"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> net_income_of(entry):</span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>    re <span class="op">=</span> [l <span class="cf">for</span> l <span class="kw">in</span> entry.lines <span class="cf">if</span> l.account <span class="op">==</span> <span class="st">"3100"</span>][<span class="dv">0</span>]</span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="bu">float</span>(re.credit <span class="op">-</span> re.debit)</span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a>summary <span class="op">=</span> pd.DataFrame({</span>
+<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">"period"</span>: <span class="bu">list</span>(closings),</span>
+<span id="cb24-7"><a href="#cb24-7" aria-hidden="true" tabindex="-1"></a>    <span class="st">"net_income"</span>: [net_income_of(e) <span class="cf">for</span> e <span class="kw">in</span> closings.values()],</span>
+<span id="cb24-8"><a href="#cb24-8" aria-hidden="true" tabindex="-1"></a>    <span class="st">"retained_earnings"</span>: [<span class="bu">float</span>(gl.balance(<span class="st">"3100"</span>, as_of<span class="op">=</span>e.entry_date)) <span class="cf">for</span> e <span class="kw">in</span> closings.values()],</span>
+<span id="cb24-9"><a href="#cb24-9" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cb24-10"><a href="#cb24-10" aria-hidden="true" tabindex="-1"></a>summary.style.<span class="bu">format</span>({<span class="st">"net_income"</span>: <span class="st">"</span><span class="sc">{:,.2f}</span><span class="st">"</span>, <span class="st">"retained_earnings"</span>: <span class="st">"</span><span class="sc">{:,.2f}</span><span class="st">"</span>})</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="14">
+<style type="text/css">
+</style>
+
+<table id="T_b3569" class="caption-top table table-sm table-striped small" data-quarto-postprocess="true">
+<thead>
+<tr class="header">
+<th class="blank level0" data-quarto-table-cell-role="th">&nbsp;</th>
+<th id="T_b3569_level0_col0" class="col_heading level0 col0" data-quarto-table-cell-role="th">period</th>
+<th id="T_b3569_level0_col1" class="col_heading level0 col1" data-quarto-table-cell-role="th">net_income</th>
+<th id="T_b3569_level0_col2" class="col_heading level0 col2" data-quarto-table-cell-role="th">retained_earnings</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td id="T_b3569_level0_row0" class="row_heading level0 row0" data-quarto-table-cell-role="th">0</td>
+<td id="T_b3569_row0_col0" class="data row0 col0">2025-01</td>
+<td id="T_b3569_row0_col1" class="data row0 col1">103,795.60</td>
+<td id="T_b3569_row0_col2" class="data row0 col2">103,795.60</td>
+</tr>
+<tr class="even">
+<td id="T_b3569_level0_row1" class="row_heading level0 row1" data-quarto-table-cell-role="th">1</td>
+<td id="T_b3569_row1_col0" class="data row1 col0">2025-02</td>
+<td id="T_b3569_row1_col1" class="data row1 col1">73,537.71</td>
+<td id="T_b3569_row1_col2" class="data row1 col2">177,333.31</td>
+</tr>
+<tr class="odd">
+<td id="T_b3569_level0_row2" class="row_heading level0 row2" data-quarto-table-cell-role="th">2</td>
+<td id="T_b3569_row2_col0" class="data row2 col0">2025-03</td>
+<td id="T_b3569_row2_col1" class="data row2 col1">96,192.17</td>
+<td id="T_b3569_row2_col2" class="data row2 col2">273,525.48</td>
+</tr>
+<tr class="even">
+<td id="T_b3569_level0_row3" class="row_heading level0 row3" data-quarto-table-cell-role="th">3</td>
+<td id="T_b3569_row3_col0" class="data row3 col0">2025-04</td>
+<td id="T_b3569_row3_col1" class="data row3 col1">70,883.56</td>
+<td id="T_b3569_row3_col2" class="data row3 col2">344,409.04</td>
+</tr>
+<tr class="odd">
+<td id="T_b3569_level0_row4" class="row_heading level0 row4" data-quarto-table-cell-role="th">4</td>
+<td id="T_b3569_row4_col0" class="data row4 col0">2025-05</td>
+<td id="T_b3569_row4_col1" class="data row4 col1">71,417.71</td>
+<td id="T_b3569_row4_col2" class="data row4 col2">415,826.75</td>
+</tr>
+<tr class="even">
+<td id="T_b3569_level0_row5" class="row_heading level0 row5" data-quarto-table-cell-role="th">5</td>
+<td id="T_b3569_row5_col0" class="data row5 col0">2025-06</td>
+<td id="T_b3569_row5_col1" class="data row5 col1">48,465.38</td>
+<td id="T_b3569_row5_col2" class="data row5 col2">464,292.13</td>
+</tr>
+<tr class="odd">
+<td id="T_b3569_level0_row6" class="row_heading level0 row6" data-quarto-table-cell-role="th">6</td>
+<td id="T_b3569_row6_col0" class="data row6 col0">2025-07</td>
+<td id="T_b3569_row6_col1" class="data row6 col1">59,849.11</td>
+<td id="T_b3569_row6_col2" class="data row6 col2">524,141.24</td>
+</tr>
+<tr class="even">
+<td id="T_b3569_level0_row7" class="row_heading level0 row7" data-quarto-table-cell-role="th">7</td>
+<td id="T_b3569_row7_col0" class="data row7 col0">2025-08</td>
+<td id="T_b3569_row7_col1" class="data row7 col1">67,389.33</td>
+<td id="T_b3569_row7_col2" class="data row7 col2">591,530.57</td>
+</tr>
+<tr class="odd">
+<td id="T_b3569_level0_row8" class="row_heading level0 row8" data-quarto-table-cell-role="th">8</td>
+<td id="T_b3569_row8_col0" class="data row8 col0">2025-09</td>
+<td id="T_b3569_row8_col1" class="data row8 col1">61,991.33</td>
+<td id="T_b3569_row8_col2" class="data row8 col2">653,521.90</td>
+</tr>
+<tr class="even">
+<td id="T_b3569_level0_row9" class="row_heading level0 row9" data-quarto-table-cell-role="th">9</td>
+<td id="T_b3569_row9_col0" class="data row9 col0">2025-10</td>
+<td id="T_b3569_row9_col1" class="data row9 col1">89,804.27</td>
+<td id="T_b3569_row9_col2" class="data row9 col2">743,326.17</td>
+</tr>
+<tr class="odd">
+<td id="T_b3569_level0_row10" class="row_heading level0 row10" data-quarto-table-cell-role="th">10</td>
+<td id="T_b3569_row10_col0" class="data row10 col0">2025-11</td>
+<td id="T_b3569_row10_col1" class="data row10 col1">97,907.67</td>
+<td id="T_b3569_row10_col2" class="data row10 col2">841,233.84</td>
+</tr>
+<tr class="even">
+<td id="T_b3569_level0_row11" class="row_heading level0 row11" data-quarto-table-cell-role="th">11</td>
+<td id="T_b3569_row11_col0" class="data row11 col0">2025-12</td>
+<td id="T_b3569_row11_col1" class="data row11 col1">112,070.86</td>
+<td id="T_b3569_row11_col2" class="data row11 col2">803,304.70</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div id="cell-fig-net-income-re" class="cell" data-execution_count="15">
+<div class="sourceCode cell-code" id="cb25"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a>fig, (ax1, ax2) <span class="op">=</span> plt.subplots(<span class="dv">2</span>, <span class="dv">1</span>, figsize<span class="op">=</span>(<span class="dv">8</span>, <span class="dv">6</span>), sharex<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a>ax1.bar(summary.period, summary.net_income, color<span class="op">=</span><span class="st">"#6f4e37"</span>)</span>
+<span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a>ax1.set_ylabel(<span class="st">"Net income (USD)"</span>)</span>
+<span id="cb25-6"><a href="#cb25-6" aria-hidden="true" tabindex="-1"></a>ax1.set_title(<span class="st">"Monthly net income"</span>)</span>
+<span id="cb25-7"><a href="#cb25-7" aria-hidden="true" tabindex="-1"></a>ax1.yaxis.set_major_formatter(<span class="kw">lambda</span> v, _: <span class="ss">f"$</span><span class="sc">{</span>v<span class="op">/</span><span class="dv">1000</span><span class="sc">:,.0f}</span><span class="ss">k"</span>)</span>
+<span id="cb25-8"><a href="#cb25-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-9"><a href="#cb25-9" aria-hidden="true" tabindex="-1"></a>ax2.plot(summary.period, summary.retained_earnings, marker<span class="op">=</span><span class="st">"o"</span>, color<span class="op">=</span><span class="st">"#3b7d6e"</span>)</span>
+<span id="cb25-10"><a href="#cb25-10" aria-hidden="true" tabindex="-1"></a>ax2.set_ylabel(<span class="st">"Retained earnings (USD)"</span>)</span>
+<span id="cb25-11"><a href="#cb25-11" aria-hidden="true" tabindex="-1"></a>ax2.set_title(<span class="st">"Retained earnings after each close"</span>)</span>
+<span id="cb25-12"><a href="#cb25-12" aria-hidden="true" tabindex="-1"></a>ax2.yaxis.set_major_formatter(<span class="kw">lambda</span> v, _: <span class="ss">f"$</span><span class="sc">{</span>v<span class="op">/</span><span class="dv">1000</span><span class="sc">:,.0f}</span><span class="ss">k"</span>)</span>
+<span id="cb25-13"><a href="#cb25-13" aria-hidden="true" tabindex="-1"></a>ax2.annotate(<span class="st">"Dividend 150k"</span>, xy<span class="op">=</span>(<span class="dv">11</span>, summary.retained_earnings.iloc[<span class="op">-</span><span class="dv">1</span>]),</span>
+<span id="cb25-14"><a href="#cb25-14" aria-hidden="true" tabindex="-1"></a>             xytext<span class="op">=</span>(<span class="fl">8.5</span>, summary.retained_earnings.iloc[<span class="op">-</span><span class="dv">1</span>] <span class="op">-</span> <span class="dv">300_000</span>),</span>
+<span id="cb25-15"><a href="#cb25-15" aria-hidden="true" tabindex="-1"></a>             arrowprops<span class="op">=</span><span class="bu">dict</span>(arrowstyle<span class="op">=</span><span class="st">"-&gt;"</span>))</span>
+<span id="cb25-16"><a href="#cb25-16" aria-hidden="true" tabindex="-1"></a>plt.xticks(rotation<span class="op">=</span><span class="dv">45</span>)</span>
+<span id="cb25-17"><a href="#cb25-17" aria-hidden="true" tabindex="-1"></a>plt.xlabel(<span class="st">"Fiscal period"</span>)</span>
+<span id="cb25-18"><a href="#cb25-18" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb25-19"><a href="#cb25-19" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-net-income-re" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-net-income-re-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch10-periods-closing_files/figure-html/fig-net-income-re-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-net-income-re-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;10.3: Riverbend’s monthly net income (top) and the growth of retained earnings after each month-end close (bottom). The December drop is the dividend (sample data).
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>Net income follows the cafe season: higher in winter, lower in summer. Retained earnings climbs every month, because every month made a profit, and steps down in December because of the dividend. Let’s check the yearly formula:</p>
+<div id="4c3e4aaa" class="cell" data-execution_count="16">
+<div class="sourceCode cell-code" id="cb26"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>NI_year <span class="op">=</span> summary.net_income.<span class="bu">sum</span>()</span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>dividends <span class="op">=</span> <span class="dv">150_000</span></span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>RE_end <span class="op">=</span> <span class="dv">0</span> <span class="op">+</span> NI_year <span class="op">-</span> dividends</span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Net income 2025:          </span><span class="sc">{</span>NI_year<span class="sc">:&gt;14,.2f}</span><span class="ss">"</span>)</span>
+<span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Dividends:                </span><span class="sc">{</span>dividends<span class="sc">:&gt;14,.2f}</span><span class="ss">"</span>)</span>
+<span id="cb26-7"><a href="#cb26-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"RE_end by the formula:    </span><span class="sc">{</span>RE_end<span class="sc">:&gt;14,.2f}</span><span class="ss">"</span>)</span>
+<span id="cb26-8"><a href="#cb26-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"RE_end in the ledger:     </span><span class="sc">{</span><span class="bu">float</span>(gl.balance(<span class="st">'3100'</span>))<span class="sc">:&gt;14,.2f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Net income 2025:              953,304.70
+Dividends:                    150,000.00
+RE_end by the formula:        803,304.70
+RE_end in the ledger:         803,304.70</code></pre>
+</div>
+</div>
+<p>The formula and the ledger agree to the cent.</p>
+</section>
+<section id="year-end-close" class="level2" data-number="10.10">
+<h2 data-number="10.10" class="anchored" data-anchor-id="year-end-close"><span class="header-section-number">10.10</span> Year-end close</h2>
+<p>At the end of the fiscal year, the closing work is bigger:</p>
+<ol type="1">
+<li><strong>Close December</strong> like any other month.</li>
+<li><strong>Make sure every temporary account is zero</strong> for the whole year.</li>
+<li><strong>Carry forward</strong> the permanent accounts. The post-closing trial balance of 31 December becomes the opening balance of 1 January.</li>
+<li><strong>Open the new year</strong> and its first period.</li>
+<li>After the auditors finish, <strong>permanently close</strong> the year.</li>
+</ol>
+<p>Here is Riverbend’s post-closing trial balance for the year. It is exactly what the books will start with on 1 January 2026.</p>
+<div id="ec880ba8" class="cell" data-execution_count="17">
+<div class="sourceCode cell-code" id="cb28"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>year_end <span class="op">=</span> gl.trial_balance()</span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Account types left:"</span>, <span class="bu">sorted</span>(year_end.<span class="bu">type</span>.unique()))</span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Debits = credits: </span><span class="sc">{</span>year_end<span class="sc">.</span>debit<span class="sc">.</span><span class="bu">sum</span>()<span class="sc">:,.2f}</span><span class="ss"> = </span><span class="sc">{</span>year_end<span class="sc">.</span>credit<span class="sc">.</span><span class="bu">sum</span>()<span class="sc">:,.2f}</span><span class="ss">"</span>)</span>
+<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a>year_end.style.<span class="bu">format</span>({<span class="st">"debit"</span>: <span class="st">"</span><span class="sc">{:,.2f}</span><span class="st">"</span>, <span class="st">"credit"</span>: <span class="st">"</span><span class="sc">{:,.2f}</span><span class="st">"</span>})</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Account types left: ['asset', 'equity', 'liability']
+Debits = credits: 1,377,537.76 = 1,377,537.76</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="17">
+<style type="text/css">
+</style>
+
+<table id="T_43f0f" class="caption-top table table-sm table-striped small" data-quarto-postprocess="true">
+<thead>
+<tr class="header">
+<th class="blank level0" data-quarto-table-cell-role="th">&nbsp;</th>
+<th id="T_43f0f_level0_col0" class="col_heading level0 col0" data-quarto-table-cell-role="th">account</th>
+<th id="T_43f0f_level0_col1" class="col_heading level0 col1" data-quarto-table-cell-role="th">name</th>
+<th id="T_43f0f_level0_col2" class="col_heading level0 col2" data-quarto-table-cell-role="th">type</th>
+<th id="T_43f0f_level0_col3" class="col_heading level0 col3" data-quarto-table-cell-role="th">debit</th>
+<th id="T_43f0f_level0_col4" class="col_heading level0 col4" data-quarto-table-cell-role="th">credit</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td id="T_43f0f_level0_row0" class="row_heading level0 row0" data-quarto-table-cell-role="th">0</td>
+<td id="T_43f0f_row0_col0" class="data row0 col0">1000</td>
+<td id="T_43f0f_row0_col1" class="data row0 col1">Cash - Operating Bank</td>
+<td id="T_43f0f_row0_col2" class="data row0 col2">asset</td>
+<td id="T_43f0f_row0_col3" class="data row0 col3">1,016,626.52</td>
+<td id="T_43f0f_row0_col4" class="data row0 col4">0.00</td>
+</tr>
+<tr class="even">
+<td id="T_43f0f_level0_row1" class="row_heading level0 row1" data-quarto-table-cell-role="th">1</td>
+<td id="T_43f0f_row1_col0" class="data row1 col0">1100</td>
+<td id="T_43f0f_row1_col1" class="data row1 col1">Accounts Receivable</td>
+<td id="T_43f0f_row1_col2" class="data row1 col2">asset</td>
+<td id="T_43f0f_row1_col3" class="data row1 col3">33,275.77</td>
+<td id="T_43f0f_row1_col4" class="data row1 col4">0.00</td>
+</tr>
+<tr class="odd">
+<td id="T_43f0f_level0_row2" class="row_heading level0 row2" data-quarto-table-cell-role="th">2</td>
+<td id="T_43f0f_row2_col0" class="data row2 col0">1210</td>
+<td id="T_43f0f_row2_col1" class="data row2 col1">Inventory - Roasted Coffee</td>
+<td id="T_43f0f_row2_col2" class="data row2 col2">asset</td>
+<td id="T_43f0f_row2_col3" class="data row2 col3">147,635.47</td>
+<td id="T_43f0f_row2_col4" class="data row2 col4">0.00</td>
+</tr>
+<tr class="even">
+<td id="T_43f0f_level0_row3" class="row_heading level0 row3" data-quarto-table-cell-role="th">3</td>
+<td id="T_43f0f_row3_col0" class="data row3 col0">1500</td>
+<td id="T_43f0f_row3_col1" class="data row3 col1">Roasting Equipment</td>
+<td id="T_43f0f_row3_col2" class="data row3 col2">asset</td>
+<td id="T_43f0f_row3_col3" class="data row3 col3">180,000.00</td>
+<td id="T_43f0f_row3_col4" class="data row3 col4">0.00</td>
+</tr>
+<tr class="odd">
+<td id="T_43f0f_level0_row4" class="row_heading level0 row4" data-quarto-table-cell-role="th">4</td>
+<td id="T_43f0f_row4_col0" class="data row4 col0">1510</td>
+<td id="T_43f0f_row4_col1" class="data row4 col1">Accumulated Depreciation</td>
+<td id="T_43f0f_row4_col2" class="data row4 col2">asset</td>
+<td id="T_43f0f_row4_col3" class="data row4 col3">0.00</td>
+<td id="T_43f0f_row4_col4" class="data row4 col4">36,000.00</td>
+</tr>
+<tr class="even">
+<td id="T_43f0f_level0_row5" class="row_heading level0 row5" data-quarto-table-cell-role="th">5</td>
+<td id="T_43f0f_row5_col0" class="data row5 col0">2000</td>
+<td id="T_43f0f_row5_col1" class="data row5 col1">Accounts Payable</td>
+<td id="T_43f0f_row5_col2" class="data row5 col2">liability</td>
+<td id="T_43f0f_row5_col3" class="data row5 col3">0.00</td>
+<td id="T_43f0f_row5_col4" class="data row5 col4">48,233.06</td>
+</tr>
+<tr class="odd">
+<td id="T_43f0f_level0_row6" class="row_heading level0 row6" data-quarto-table-cell-role="th">6</td>
+<td id="T_43f0f_row6_col0" class="data row6 col0">2500</td>
+<td id="T_43f0f_row6_col1" class="data row6 col1">Bank Loan</td>
+<td id="T_43f0f_row6_col2" class="data row6 col2">liability</td>
+<td id="T_43f0f_row6_col3" class="data row6 col3">0.00</td>
+<td id="T_43f0f_row6_col4" class="data row6 col4">100,000.00</td>
+</tr>
+<tr class="even">
+<td id="T_43f0f_level0_row7" class="row_heading level0 row7" data-quarto-table-cell-role="th">7</td>
+<td id="T_43f0f_row7_col0" class="data row7 col0">3000</td>
+<td id="T_43f0f_row7_col1" class="data row7 col1">Owner Capital</td>
+<td id="T_43f0f_row7_col2" class="data row7 col2">equity</td>
+<td id="T_43f0f_row7_col3" class="data row7 col3">0.00</td>
+<td id="T_43f0f_row7_col4" class="data row7 col4">390,000.00</td>
+</tr>
+<tr class="odd">
+<td id="T_43f0f_level0_row8" class="row_heading level0 row8" data-quarto-table-cell-role="th">8</td>
+<td id="T_43f0f_row8_col0" class="data row8 col0">3100</td>
+<td id="T_43f0f_row8_col1" class="data row8 col1">Retained Earnings</td>
+<td id="T_43f0f_row8_col2" class="data row8 col2">equity</td>
+<td id="T_43f0f_row8_col3" class="data row8 col3">0.00</td>
+<td id="T_43f0f_row8_col4" class="data row8 col4">803,304.70</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>Only assets, liabilities and equity remain. Retained earnings holds the year’s profit minus the dividend. Nothing was lost on the way: the profit simply moved from twelve months of revenue and expense lines into one equity account.</p>
+<div class="callout callout-style-default callout-note callout-titled" title="Monthly closing entries or one yearly entry?">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Monthly closing entries or one yearly entry?
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Our <code>close_period()</code> posts a closing entry every month. This makes each month’s profit very easy to see, and it is how we learn the idea. Many large ERPs (Oracle, PeopleSoft, SAP) work differently. Their monthly close only <em>locks</em> the period. Revenue and expense accounts keep growing all year, so a year-to-date income statement is one simple query. Then a single <strong>year-end close</strong> process moves the whole year’s profit into retained earnings and carries the balances forward. The end result on 31 December is the same. When you read a real ledger, first find out which way it closes. In our ledger, an income statement must leave out entries with <code>source == "CLOSE"</code>, as the pre-closing trial balance did.</p>
+</div>
+</div>
+</section>
+<section id="what-we-built-in-part-1" class="level2" data-number="10.11">
+<h2 data-number="10.11" class="anchored" data-anchor-id="what-we-built-in-part-1"><span class="header-section-number">10.11</span> What we built in Part 1</h2>
+<p>This chapter ends Part 1. Let’s look back at the journey.</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div id="fig-part1-recap" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-part1-recap-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div>
+<pre class="mermaid mermaid-js" data-label="fig-part1-recap">%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    A[Debits and credits&lt;br/&gt;ch 4] --&gt; B[Chart of accounts&lt;br/&gt;and dimensions&lt;br/&gt;ch 5]
+    B --&gt; C[GL processes&lt;br/&gt;ch 6]
+    C --&gt; D[GL data model&lt;br/&gt;ch 7]
+    D --&gt; E[Journal entries&lt;br/&gt;and posting&lt;br/&gt;ch 8]
+    E --&gt; F[SQLite storage&lt;br/&gt;ch 9]
+    F --&gt; G[Periods, trial balance&lt;br/&gt;and closing&lt;br/&gt;ch 10]
+</pre>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-part1-recap-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;10.4: What we built in Part 1: from one balanced entry to a closed fiscal year stored in a database.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 32%">
+<col style="width: 67%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Chapter</th>
+<th>What we can now do</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><a href="ch04-double-entry.html" class="quarto-xref"><span>Chapter 4</span></a></td>
+<td>Explain debits, credits and normal balances</td>
+</tr>
+<tr class="even">
+<td><a href="ch05-chart-of-accounts.html" class="quarto-xref"><span>Chapter 5</span></a></td>
+<td>Organize accounts with a chart of accounts, departments and locations</td>
+</tr>
+<tr class="odd">
+<td><a href="ch06-gl-processes.html" class="quarto-xref"><span>Chapter 6</span></a></td>
+<td>Describe how journals arrive: templates, uploads, allocations</td>
+</tr>
+<tr class="even">
+<td><a href="ch07-gl-data-model.html" class="quarto-xref"><span>Chapter 7</span></a></td>
+<td>Store a ledger as headers, lines and balances, and drill down</td>
+</tr>
+<tr class="odd">
+<td><a href="ch08-journal-entries.html" class="quarto-xref"><span>Chapter 8</span></a></td>
+<td>Build, validate and post journal entries, and fix them with reversals</td>
+</tr>
+<tr class="even">
+<td><a href="ch09-sqlite.html" class="quarto-xref"><span>Chapter 9</span></a></td>
+<td>Save the ledger in SQLite and answer questions with SQL</td>
+</tr>
+<tr class="odd">
+<td><a href="#sec-ch10" class="quarto-xref"><span>Chapter 10</span></a></td>
+<td>Close periods, lock them, and move profit into retained earnings</td>
+</tr>
+</tbody>
+</table>
+<p>The <code>erp_gl</code> package is small, a few hundred lines of Python, but it follows the same rules as every large ERP: one door for posting, balanced entries, a fixed chart of accounts, periods that close and stay closed, and an audit trail that never deletes anything.</p>
+</section>
+<section id="looking-ahead-to-part-2" class="level2" data-number="10.12">
+<h2 data-number="10.12" class="anchored" data-anchor-id="looking-ahead-to-part-2"><span class="header-section-number">10.12</span> Looking ahead to Part 2</h2>
+<p>In Part 2 we turn this small ledger into a more complete system. We add <strong>sub-ledgers</strong>, the detailed books behind the GL, because the devil is in the details: the AP invoice behind a payable, the customer behind a receivable. We move the database from SQLite to <strong>Postgres</strong> in chapter 12, using SQLAlchemy, and we load data from files and other systems. Then we build the reports everyone asks for: the <strong>balance sheet</strong>, the <strong>income statement</strong> and the <strong>cash flow statement</strong>, all straight from the ledger. Finally, we handle money in more than one currency.</p>
+</section>
+<section id="summary" class="level2" data-number="10.13">
+<h2 data-number="10.13" class="anchored" data-anchor-id="summary"><span class="header-section-number">10.13</span> Summary</h2>
+<ul>
+<li>A <strong>fiscal year</strong> is the company’s accounting year. It is split into twelve <strong>fiscal periods</strong>, grouped into four quarters.</li>
+<li>Each period is <strong>open</strong> or <strong>closed</strong>. Closed periods are locked.</li>
+<li><strong>Cut-off</strong> means every entry lands in the period when the event happened.</li>
+<li>The <strong>trial balance</strong> proves that debits equal credits. It cannot find wrong accounts, missing entries, equal mistakes on both sides or swapped sides.</li>
+<li>The <strong>month-end close</strong> is a checklist: sub-ledgers first, then GL entries, review, closing entry and lock.</li>
+<li>The <strong>closing entry</strong> sets revenue and expenses to zero and moves the profit to retained earnings: <span class="math inline">\(NI = \sum R - \sum X\)</span> and <span class="math inline">\(RE_{end} = RE_{start} + NI - \text{Dividends}\)</span>.</li>
+<li><code>post()</code> raises <code>PeriodClosedError</code> for any entry dated in a closed period.</li>
+<li>The <strong>pre-closing</strong> trial balance shows all accounts. The <strong>post-closing</strong> trial balance shows only permanent accounts and becomes next year’s opening balance.</li>
+</ul>
+</section>
+<section id="try-it-yourself" class="level2" data-number="10.14">
+<h2 data-number="10.14" class="anchored" data-anchor-id="try-it-yourself"><span class="header-section-number">10.14</span> Try it yourself</h2>
+<ol type="1">
+<li>Build a fresh ledger with <code>build_sample_ledger(months=3)</code>. Close January and February only. Then post a late March entry. Does it work? Now try a late January entry.</li>
+<li>Write a function <code>reopen_period(ledger, period)</code> that removes a period from <code>closed_periods</code>. What else should a real reopen do? (Think about the closing entry that is already posted.)</li>
+<li>Use <code>trial_balance_from_lines()</code> to build a pre-closing trial balance for the whole year. Compute <span class="math inline">\(NI\)</span> from it and check that it matches <code>summary.net_income.sum()</code>.</li>
+<li>Change the dividend to 1,500,000. What happens to retained earnings? What does a negative retained earnings balance tell the owners?</li>
+</ol>
+</section>
+<section id="words-to-remember" class="level2" data-number="10.15">
+<h2 data-number="10.15" class="anchored" data-anchor-id="words-to-remember"><span class="header-section-number">10.15</span> Words to remember</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 40%">
+<col style="width: 60%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Word</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Fiscal year</td>
+<td>The twelve-month year a company uses for its accounts</td>
+</tr>
+<tr class="even">
+<td>Fiscal period</td>
+<td>One part of the fiscal year, usually one month</td>
+</tr>
+<tr class="odd">
+<td>Quarter</td>
+<td>Three fiscal periods</td>
+</tr>
+<tr class="even">
+<td>Open period</td>
+<td>A period that still accepts entries</td>
+</tr>
+<tr class="odd">
+<td>Closed period</td>
+<td>A finished period that no longer accepts entries</td>
+</tr>
+<tr class="even">
+<td>Cut-off</td>
+<td>Recording each entry in the period when the event happened</td>
+</tr>
+<tr class="odd">
+<td>Trial balance</td>
+<td>A list of all accounts with their debit or credit balances</td>
+</tr>
+<tr class="even">
+<td>Month-end close</td>
+<td>The work to finish a month: entries, checks, closing and lock</td>
+</tr>
+<tr class="odd">
+<td>Closing entry</td>
+<td>The entry that moves revenue and expense balances to retained earnings</td>
+</tr>
+<tr class="even">
+<td>Net income</td>
+<td>Revenue minus expenses for a period; a loss if negative</td>
+</tr>
+<tr class="odd">
+<td>Retained earnings</td>
+<td>The equity account that holds the profit the company has kept</td>
+</tr>
+<tr class="even">
+<td>Dividend</td>
+<td>Profit paid out to the owners</td>
+</tr>
+<tr class="odd">
+<td>Temporary account</td>
+<td>An account emptied at closing: revenue and expense</td>
+</tr>
+<tr class="even">
+<td>Permanent account</td>
+<td>An account that carries its balance forward: asset, liability, equity</td>
+</tr>
+<tr class="odd">
+<td>Period locking</td>
+<td>Refusing entries dated in a closed period</td>
+</tr>
+<tr class="even">
+<td>Pre-closing trial balance</td>
+<td>The trial balance before closing entries</td>
+</tr>
+<tr class="odd">
+<td>Post-closing trial balance</td>
+<td>The trial balance after closing entries; only permanent accounts remain</td>
+</tr>
+<tr class="even">
+<td>Year-end close</td>
+<td>Closing the last period, carrying balances forward and opening the new year</td>
+</tr>
+</tbody>
+</table>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const onCopySuccess = function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  }
+  const getTextToCopy = function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+    text: getTextToCopy
+  });
+  clipboard.on('success', onCopySuccess);
+  if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+    const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+      text: getTextToCopy,
+      container: window.document.getElementById('quarto-embedded-source-code-modal')
+    });
+    clipboardModal.on('success', onCopySuccess);
+  }
+    var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+    var mailtoRegex = new RegExp(/^mailto:/);
+      var filterRegex = new RegExp("https:\/\/amitxshukla\.github\.io\/GeneralLedger\/");
+    var isInternal = (href) => {
+        return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+    }
+    // Inspect non-navigation links and adorn them if external
+ 	var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+    for (var i=0; i<links.length; i++) {
+      const link = links[i];
+      if (!isInternal(link.href)) {
+        // undo the damage that might have been done by quarto-nav.js in the case of
+        // links that we want to consider external
+        if (link.dataset.originalHref !== undefined) {
+          link.href = link.dataset.originalHref;
+        }
+      }
+    }
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      if (note) {
+        return note.innerHTML;
+      } else {
+        return "";
+      }
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../part1/ch09-sqlite.html" class="pagination-link" aria-label="Storing the ledger in SQLite">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Storing the ledger in SQLite</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../part2/ch11-subledgers.html" class="pagination-link" aria-label="Sub-ledgers and source documents">
+        <span class="nav-page-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Sub-ledgers and source documents</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

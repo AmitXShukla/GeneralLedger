@@ -1,0 +1,2377 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.6.40">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>17&nbsp; Multiple currencies and business units – General Ledger from Scratch</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js" integrity="sha512-bLT0Qm9VnAYZDflyKcBaQ2gg0hSYNQrJ8RilYldYQ1FxQYoCLtUjuuRuZo+fjqhx/qtq/1itJ0C2ejDxltZVFg==" crossorigin="anonymous"></script><script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../part3/ch18-self-service-analytics.html" rel="next">
+<link href="../part2/ch16-financial-statements.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-7542c3b3bfb46e5d3b7604853742ac02.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-96b2c36e5d297639c4f7a73bccf00ef7.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<script src="../site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="../site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="../site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" integrity="sha512-c3Nl8+7g4LMSTdrm621y7kf9v3SDPnhxLNhcjFJbKECVnmZHTdo+IRO05sNLTH/D3vA6u1X32ehoLC7WFVdheg==" crossorigin="anonymous"></script>
+
+<script type="application/javascript">define('jquery', [],function() {return window.jQuery;})</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN") {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="nav-sidebar floating">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part2/ch11-subledgers.html">Part 2: Building the ledger</a></li><li class="breadcrumb-item"><a href="../part2/ch17-currencies-business-units.html"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">Multiple currencies and business units</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">General Ledger from Scratch</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/AmitXShukla/GeneralLedger" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 1: Accounting and ERP basics</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch01-what-is-erp.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">What an ERP is, and why the ledger sits at its core</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch02-reading-finances.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Reading a company’s finances</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch03-setting-up-python.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Setting up Python</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch04-double-entry.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Double-entry bookkeeping in plain Python</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch05-chart-of-accounts.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">The chart of accounts and ledger dimensions</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch06-gl-processes.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">GL processes: journals, templates, uploads and allocations</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch07-gl-data-model.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">The GL data model</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch08-journal-entries.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Journal entries and the rule that debits equal credits</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch09-sqlite.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Storing the ledger in SQLite</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch10-periods-closing.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Periods, trial balance and closing</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 2: Building the ledger</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch11-subledgers.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Sub-ledgers and source documents</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch12-postgres.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Moving the ledger from SQLite to Postgres with SQLAlchemy</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch13-loading-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Loading data: CSV, Excel, web pages and ERP extracts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch14-elt-etl.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">ELT vs ETL</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch15-synthetic-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">Generating a synthetic company’s data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch16-financial-statements.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">Financial statements</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch17-currencies-business-units.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">Multiple currencies and business units</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 3: Analytics and visualization</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch18-self-service-analytics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">Self-service analytics</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch19-interactive-dashboards.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Interactive dashboards</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch20-operational-dashboards.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Operational dashboards</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 4: Math foundations for ML4GL</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch21-what-is-ml.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">What machine learning is</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch22-finance-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">Finance data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch23-probability-basics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">Probability: sample space, axioms and consequences</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch24-conditional-probability-bayes.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">Joint, marginal and conditional probability, and Bayes’ theorem</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch25-counting.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Counting: permutations and combinations</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch26-pmf-pdf-cdf.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Probability distribution functions: PMF, PDF and CDF</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch27-descriptive-statistics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Descriptive statistics</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch28-moments-entropy-quantiles.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">28</span>&nbsp; <span class="chapter-title">Moments, skewness, kurtosis, entropy and quantiles</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch29-distributions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">29</span>&nbsp; <span class="chapter-title">Discrete and continuous distributions</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch30-central-limit-theorem.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">30</span>&nbsp; <span class="chapter-title">The central limit theorem</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch31-hypothesis-tests.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">31</span>&nbsp; <span class="chapter-title">Hypothesis tests and p-values on ledger data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch32-streaming-statistics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">32</span>&nbsp; <span class="chapter-title">Real-time ledger analytics with streaming statistics</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch33-derivatives-autodiff.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">33</span>&nbsp; <span class="chapter-title">Derivatives, gradients, Jacobians, Hessians and automatic differentiation</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch34-taylor-fourier.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">34</span>&nbsp; <span class="chapter-title">Taylor series and Fourier transforms</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch35-optimization.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">35</span>&nbsp; <span class="chapter-title">Optimization: loss functions, gradient descent and linear regression</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 5: ML for GL</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch36-time-series.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">36</span>&nbsp; <span class="chapter-title">Time series: forecasting balances, statements and spend</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch37-anomaly-detection.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">37</span>&nbsp; <span class="chapter-title">Anomaly detection in journal entries</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch38-neural-networks.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">38</span>&nbsp; <span class="chapter-title">Neural networks</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch39-deep-learning-gl.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">39</span>&nbsp; <span class="chapter-title">Training and predicting with deep learning on GL data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch40-nlp-for-gl.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">40</span>&nbsp; <span class="chapter-title">NLP for GL</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch41-transformers-llms.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">41</span>&nbsp; <span class="chapter-title">Transformers and LLMs for finance text</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch42-graph-analytics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">42</span>&nbsp; <span class="chapter-title">Graph analytics in Neo4j</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true">
+ <span class="menu-text">Appendices</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-6" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../appendix-julia.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">A</span>&nbsp; <span class="chapter-title">The same ledger in Julia</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#a-cafe-in-vancouver" id="toc-a-cafe-in-vancouver" class="nav-link active" data-scroll-target="#a-cafe-in-vancouver"><span class="header-section-number">17.1</span> A cafe in Vancouver</a></li>
+  <li><a href="#what-is-a-business-unit" id="toc-what-is-a-business-unit" class="nav-link" data-scroll-target="#what-is-a-business-unit"><span class="header-section-number">17.2</span> What is a business unit?</a></li>
+  <li><a href="#three-kinds-of-currency" id="toc-three-kinds-of-currency" class="nav-link" data-scroll-target="#three-kinds-of-currency"><span class="header-section-number">17.3</span> Three kinds of currency</a></li>
+  <li><a href="#exchange-rate-tables" id="toc-exchange-rate-tables" class="nav-link" data-scroll-target="#exchange-rate-tables"><span class="header-section-number">17.4</span> Exchange rate tables</a></li>
+  <li><a href="#a-us-dollar-invoice-in-the-canadian-books" id="toc-a-us-dollar-invoice-in-the-canadian-books" class="nav-link" data-scroll-target="#a-us-dollar-invoice-in-the-canadian-books"><span class="header-section-number">17.5</span> A US dollar invoice in the Canadian books</a>
+  <ul class="collapse">
+  <li><a href="#the-math" id="toc-the-math" class="nav-link" data-scroll-target="#the-math"><span class="header-section-number">17.5.1</span> The math</a></li>
+  <li><a href="#the-two-journal-entries" id="toc-the-two-journal-entries" class="nav-link" data-scroll-target="#the-two-journal-entries"><span class="header-section-number">17.5.2</span> The two journal entries</a></li>
+  </ul></li>
+  <li><a href="#translating-a-trial-balance" id="toc-translating-a-trial-balance" class="nav-link" data-scroll-target="#translating-a-trial-balance"><span class="header-section-number">17.6</span> Translating a trial balance</a>
+  <ul class="collapse">
+  <li><a href="#why-the-table-needs-a-cta" id="toc-why-the-table-needs-a-cta" class="nav-link" data-scroll-target="#why-the-table-needs-a-cta"><span class="header-section-number">17.6.1</span> Why the table needs a CTA</a></li>
+  </ul></li>
+  <li><a href="#consolidation-one-report-for-the-group" id="toc-consolidation-one-report-for-the-group" class="nav-link" data-scroll-target="#consolidation-one-report-for-the-group"><span class="header-section-number">17.7</span> Consolidation: one report for the group</a></li>
+  <li><a href="#intercompany-money-that-never-left-the-group" id="toc-intercompany-money-that-never-left-the-group" class="nav-link" data-scroll-target="#intercompany-money-that-never-left-the-group"><span class="header-section-number">17.8</span> Intercompany: money that never left the group</a>
+  <ul class="collapse">
+  <li><a href="#the-elimination-entry" id="toc-the-elimination-entry" class="nav-link" data-scroll-target="#the-elimination-entry"><span class="header-section-number">17.8.1</span> The elimination entry</a></li>
+  </ul></li>
+  <li><a href="#revenue-by-business-unit-month-by-month" id="toc-revenue-by-business-unit-month-by-month" class="nav-link" data-scroll-target="#revenue-by-business-unit-month-by-month"><span class="header-section-number">17.9</span> Revenue by business unit, month by month</a></li>
+  <li><a href="#both-business-units-in-one-database" id="toc-both-business-units-in-one-database" class="nav-link" data-scroll-target="#both-business-units-in-one-database"><span class="header-section-number">17.10</span> Both business units in one database</a></li>
+  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary"><span class="header-section-number">17.11</span> Summary</a></li>
+  <li><a href="#try-it-yourself" id="toc-try-it-yourself" class="nav-link" data-scroll-target="#try-it-yourself"><span class="header-section-number">17.12</span> Try it yourself</a></li>
+  <li><a href="#words-to-remember" id="toc-words-to-remember" class="nav-link" data-scroll-target="#words-to-remember"><span class="header-section-number">17.13</span> Words to remember</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part2/ch11-subledgers.html">Part 2: Building the ledger</a></li><li class="breadcrumb-item"><a href="../part2/ch17-currencies-business-units.html"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">Multiple currencies and business units</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span id="sec-ch17" class="quarto-section-identifier"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">Multiple currencies and business units</span></span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p><strong>In this chapter</strong></p>
+<ul>
+<li>What a business unit is, and how SAP, Oracle and PeopleSoft name it.</li>
+<li>The three currencies every multinational ledger deals with: transaction, functional and reporting.</li>
+<li>How to record a foreign-currency invoice, and where a realized exchange gain or loss comes from.</li>
+<li>How to translate a Canadian trial balance into US dollars, and why we need a translation adjustment (CTA).</li>
+<li>How to consolidate two business units into one group report, and why intercompany sales must be eliminated.</li>
+</ul>
+<section id="a-cafe-in-vancouver" class="level2" data-number="17.1">
+<h2 data-number="17.1" class="anchored" data-anchor-id="a-cafe-in-vancouver"><span class="header-section-number">17.1</span> A cafe in Vancouver</h2>
+<p>Riverbend Coffee Roasters is doing well. The owners open their first cafe outside the United States, in Vancouver, Canada. Canadian law asks for a Canadian company, so they create <strong>Riverbend Coffee Canada</strong>. It has its own bank account in Canadian dollars, its own staff, its own tax number and its own books.</p>
+<p>At the end of the year, the bank that gave Riverbend its loan asks a simple question: “How much money did the whole group make?”</p>
+<p>The answer is not simple. The Seattle books are in US dollars (USD). The Vancouver books are in Canadian dollars (CAD). One Canadian dollar was worth about 70 US cents in January and about 73 US cents in December. Every number in the Canadian books must be converted before we can add it to a US number. And the Canadian cafe buys its coffee from the Seattle roastery, so part of the money just moved from one pocket of the group to another.</p>
+<p>This is usually the point where a small company’s spreadsheet stops working. A group close can take two extra weeks only because nobody agrees on which exchange rate to use. In this chapter we build the logic step by step, with real numbers, so that you know exactly what the ERP does at each step.</p>
+</section>
+<section id="what-is-a-business-unit" class="level2" data-number="17.2">
+<h2 data-number="17.2" class="anchored" data-anchor-id="what-is-a-business-unit"><span class="header-section-number">17.2</span> What is a business unit?</h2>
+<p>A <strong>business unit</strong> is a separate set of books inside one company or group. Each unit has its own ledger, its own trial balance and its own financial statements. Very often a business unit is a legal company in one country, like Riverbend Coffee Canada. Some groups also create units for divisions that are not separate companies.</p>
+<p>Every large ERP has this idea, but each one gives it a different name:</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>ERP</th>
+<th>Name for a separate set of books</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>PeopleSoft</td>
+<td>Business unit</td>
+</tr>
+<tr class="even">
+<td>SAP</td>
+<td>Company code</td>
+</tr>
+<tr class="odd">
+<td>Oracle Cloud ERP</td>
+<td>Ledger and legal entity</td>
+</tr>
+<tr class="even">
+<td>Microsoft Dynamics</td>
+<td>Legal entity (company)</td>
+</tr>
+<tr class="odd">
+<td>NetSuite</td>
+<td>Subsidiary</td>
+</tr>
+</tbody>
+</table>
+<p>The <strong>group</strong> is the whole family of business units that the same owners control. The group’s report is called a <strong>consolidated</strong> report. It shows all units together, as if they were one company.</p>
+<p>In our package, each <code>Ledger</code> object is one business unit. It now has two new attributes: <code>business_unit</code> (a short code) and <code>currency</code>. Riverbend has two units:</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div id="fig-group-structure" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-group-structure-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div>
+<pre class="mermaid mermaid-js" data-label="fig-group-structure">%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart TD
+    G["Riverbend Group&lt;br/&gt;reports in USD"] --&gt; US["US01&lt;br/&gt;Riverbend Coffee Roasters&lt;br/&gt;Seattle roastery + 4 cafes&lt;br/&gt;books in USD"]
+    G --&gt; CA["CA01&lt;br/&gt;Riverbend Coffee Canada&lt;br/&gt;1 cafe in Vancouver (YVR)&lt;br/&gt;books in CAD"]
+    US -. "sells roasted coffee to" .-&gt; CA
+</pre>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-group-structure-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;17.1: The Riverbend group. Each business unit keeps its own books in its own currency. The group reports in US dollars.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>Let’s build both ledgers. <code>build_sample_ledger()</code> gives us the US unit, and <code>build_canada_ledger()</code> gives us the Canadian unit.</p>
+<div class="callout callout-style-default callout-note callout-titled" title="This is sample data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This is sample data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Riverbend Coffee Roasters and Riverbend Coffee Canada are not real companies. We generate both ledgers with numpy and a fixed seed, so your numbers match the book. The US unit has daily sales in four cafes, wholesale, online orders, payroll and monthly bills. The Canadian unit has one Vancouver cafe that sells coffee every day (more on weekends and in winter), adds 5% GST (the Canadian sales tax in British Columbia), pays rent on the 1st and wages twice a month, and buys roasted coffee every Monday. Real business units look the same in shape, so everything here works on real ledgers too.</p>
+</div>
+</div>
+<div id="86cdb794" class="cell" data-execution_count="1">
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> datetime <span class="im">import</span> date</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_gl.sample_data <span class="im">import</span> build_sample_ledger, build_canada_ledger</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>us <span class="op">=</span> build_sample_ledger()</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>ca <span class="op">=</span> build_canada_ledger()</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> gl <span class="kw">in</span> (us, ca):</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>gl<span class="sc">.</span>business_unit<span class="sc">}</span><span class="ss">  </span><span class="sc">{</span>gl<span class="sc">.</span>company<span class="sc">:&lt;28}</span><span class="ss"> currency=</span><span class="sc">{</span>gl<span class="sc">.</span>currency<span class="sc">}</span><span class="ss">  "</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>          <span class="ss">f"entries=</span><span class="sc">{</span><span class="bu">len</span>(gl.entries)<span class="sc">:,}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>US01  Riverbend Coffee Roasters    currency=USD  entries=3,876
+CA01  Riverbend Coffee Canada      currency=CAD  entries=843</code></pre>
+</div>
+</div>
+<p><code>lines_frame()</code> now has a <code>business_unit</code> column as its first column. This is important. When we put the lines of both units into one table, we still know where each line came from.</p>
+<div id="14350c44" class="cell" data-execution_count="2">
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>lines <span class="op">=</span> pd.concat([us.lines_frame(), ca.lines_frame()], ignore_index<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>(lines[lines.account <span class="op">==</span> <span class="st">"4000"</span>]</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    .groupby(<span class="st">"business_unit"</span>)[[<span class="st">"credit"</span>]].<span class="bu">sum</span>()</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    .rename(columns<span class="op">=</span>{<span class="st">"credit"</span>: <span class="st">"cafe_sales_local"</span>})</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>    .style.<span class="bu">format</span>(<span class="st">"</span><span class="sc">{:,.2f}</span><span class="st">"</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="2">
+<style type="text/css">
+</style>
+
+<table id="T_b2e5f" class="caption-top table table-sm table-striped small" data-quarto-postprocess="true">
+<thead>
+<tr class="header">
+<th class="blank level0" data-quarto-table-cell-role="th">&nbsp;</th>
+<th id="T_b2e5f_level0_col0" class="col_heading level0 col0" data-quarto-table-cell-role="th">cafe_sales_local</th>
+</tr>
+<tr class="even">
+<th class="index_name level0" data-quarto-table-cell-role="th">business_unit</th>
+<th class="blank col0" data-quarto-table-cell-role="th">&nbsp;</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td id="T_b2e5f_level0_row0" class="row_heading level0 row0" data-quarto-table-cell-role="th">CA01</td>
+<td id="T_b2e5f_row0_col0" class="data row0 col0">1,028,736.20</td>
+</tr>
+<tr class="even">
+<td id="T_b2e5f_level0_row1" class="row_heading level0 row1" data-quarto-table-cell-role="th">US01</td>
+<td id="T_b2e5f_row1_col0" class="data row1 col0">3,233,593.19</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>This table is not wrong, but it is dangerous. The US number is in US dollars and the Canadian number is in Canadian dollars. If you add them, you get a number that means nothing. The rest of the chapter is about doing the addition correctly.</p>
+</section>
+<section id="three-kinds-of-currency" class="level2" data-number="17.3">
+<h2 data-number="17.3" class="anchored" data-anchor-id="three-kinds-of-currency"><span class="header-section-number">17.3</span> Three kinds of currency</h2>
+<p>A ledger with more than one currency deals with three kinds of currency. The names sound alike, so let’s define them carefully.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 17%">
+<col style="width: 26%">
+<col style="width: 55%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Word</th>
+<th>Meaning</th>
+<th>Riverbend example</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Transaction currency</strong></td>
+<td>The currency written on one document: an invoice, a receipt, a bank transfer</td>
+<td>A grinder bought from a US supplier, invoiced in USD</td>
+</tr>
+<tr class="even">
+<td><strong>Functional currency</strong></td>
+<td>The main currency of the place where a unit does business. Its books are kept in it</td>
+<td>US01: USD. CA01: CAD</td>
+</tr>
+<tr class="odd">
+<td><strong>Reporting currency</strong></td>
+<td>The currency of the group’s consolidated report</td>
+<td>USD for the whole group</td>
+</tr>
+</tbody>
+</table>
+<p>Most transactions use the functional currency, and nothing special happens. When a document uses another currency, the unit must convert it before it can post the entry. That is our first job. The second job comes at the end of the period: convert the whole unit’s books into the reporting currency. That is called <strong>translation</strong>.</p>
+</section>
+<section id="exchange-rate-tables" class="level2" data-number="17.4">
+<h2 data-number="17.4" class="anchored" data-anchor-id="exchange-rate-tables"><span class="header-section-number">17.4</span> Exchange rate tables</h2>
+<p>An <strong>exchange rate</strong> tells us how much one unit of one currency is worth in another currency. Every ERP keeps an <strong>exchange rate table</strong> with one row per date and currency pair. Finance teams load it every day from a bank or a data provider.</p>
+<p>The function <code>sample_rates()</code> in <code>erp_gl.fx</code> gives us one year of daily rates for CAD, MXN (Mexican peso) and EUR (euro). Each row says how many US dollars one unit of the foreign currency is worth.</p>
+<div id="412f58ed" class="cell" data-execution_count="3">
+<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_gl <span class="im">import</span> fx</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>rates <span class="op">=</span> fx.sample_rates()</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(rates.head(<span class="dv">3</span>))</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>()</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(rates.groupby(<span class="st">"currency"</span>).usd_per_unit.agg([<span class="st">"min"</span>, <span class="st">"max"</span>, <span class="st">"mean"</span>]).<span class="bu">round</span>(<span class="dv">4</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>        date currency  usd_per_unit
+0 2025-01-01      CAD      0.700072
+1 2025-01-02      CAD      0.702933
+2 2025-01-03      CAD      0.705521
+
+             min     max    mean
+currency                        
+CAD       0.6871  0.7375  0.7100
+EUR       0.9640  1.0602  1.0150
+MXN       0.0464  0.0511  0.0489
+USD       1.0000  1.0000  1.0000</code></pre>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="This is sample data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This is sample data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>These are not real market rates. <code>sample_rates()</code> starts each currency near its real level at the start of 2025 (1 CAD is about 0.70 USD, 1 EUR about 1.04 USD, 1 MXN about 0.049 USD). Then it moves the rate a tiny random step every day, with a fixed seed. This is called a <strong>random walk</strong>. Real exchange rates behave very much like this over weeks and months: nobody can predict tomorrow’s change, small changes are common, big changes are rare, and the changes add up over time into trends that look real.</p>
+</div>
+</div>
+<p>The math of the random walk is short. We work with the logarithm of the rate, because a 1% move should mean the same thing for a rate of 0.70 and for a rate of 1.04:</p>
+<p><span class="math display">\[
+\ln r_t = \ln r_{t-1} + \varepsilon_t, \qquad \varepsilon_t \sim \mathcal{N}(0, \sigma^2)
+\]</span></p>
+<ul>
+<li><span class="math inline">\(r_t\)</span> is the rate on day <span class="math inline">\(t\)</span>, and <span class="math inline">\(r_{t-1}\)</span> is the rate the day before.</li>
+<li><span class="math inline">\(\varepsilon_t\)</span> is a small random change for day <span class="math inline">\(t\)</span>. It comes from a normal distribution with mean 0.</li>
+<li><span class="math inline">\(\sigma\)</span> is the size of a typical daily change: 0.3% for CAD, 0.6% for MXN and 0.4% for EUR in our sample.</li>
+</ul>
+<p>If we take <span class="math inline">\(e\)</span> to the power of both sides, we get <span class="math inline">\(r_t = r_{t-1} \times e^{\varepsilon_t}\)</span>. So each day the rate is multiplied by a number very close to 1. In Python, we add up all the daily steps with <code>cumsum()</code> and then use <code>exp()</code>:</p>
+<div id="5ed96628" class="cell" data-execution_count="4">
+<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">1</span>)</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>steps <span class="op">=</span> rng.normal(<span class="dv">0</span>, <span class="fl">0.003</span>, <span class="dv">5</span>)          <span class="co"># five daily changes for CAD</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>walk <span class="op">=</span> <span class="fl">0.70</span> <span class="op">*</span> np.exp(np.cumsum(steps))   <span class="co"># ln r_t = ln r_(t-1) + e_t</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(np.<span class="bu">round</span>(walk, <span class="dv">4</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[0.7007 0.7025 0.7032 0.7004 0.7023]</code></pre>
+</div>
+</div>
+<p>Now let’s plot the three currencies. They have very different levels, so we show each one in its own panel.</p>
+<div id="cell-fig-fx-rates" class="cell" data-execution_count="5">
+<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">3</span>, <span class="dv">1</span>, figsize<span class="op">=</span>(<span class="dv">8</span>, <span class="dv">7</span>), sharex<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>colors <span class="op">=</span> {<span class="st">"CAD"</span>: <span class="st">"#6f4e37"</span>, <span class="st">"MXN"</span>: <span class="st">"#3b7d6e"</span>, <span class="st">"EUR"</span>: <span class="st">"#c8a165"</span>}</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> ax, ccy <span class="kw">in</span> <span class="bu">zip</span>(axes, [<span class="st">"CAD"</span>, <span class="st">"MXN"</span>, <span class="st">"EUR"</span>]):</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>    r <span class="op">=</span> rates[rates.currency <span class="op">==</span> ccy]</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>    ax.plot(r.date, r.usd_per_unit, color<span class="op">=</span>colors[ccy])</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>    ax.set_title(<span class="ss">f"1 </span><span class="sc">{</span>ccy<span class="sc">}</span><span class="ss"> in USD"</span>)</span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>    ax.set_ylabel(<span class="st">"USD"</span>)</span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>    ax.grid(alpha<span class="op">=</span><span class="fl">0.3</span>)</span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>axes[<span class="op">-</span><span class="dv">1</span>].set_xlabel(<span class="st">"Date (2025)"</span>)</span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-fx-rates" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-fx-rates-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch17-currencies-business-units_files/figure-html/fig-fx-rates-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-fx-rates-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;17.2: Sample daily exchange rates for 2025, in US dollars per unit of foreign currency. Each line is a random walk that starts near the real 2025 level (sample data).
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The Canadian dollar starts the year near 0.70 USD, dips in February and climbs to about 0.73 USD in December. That is a move of about 5%. On a million dollars of sales, 5% is fifty thousand dollars. That is why the choice of rate matters.</p>
+<p>Two helper functions read the table for us:</p>
+<ul>
+<li><code>rate_on(rates, "CAD", day)</code> gives the rate on one day. If there is no rate for that day, it uses the last rate before it.</li>
+<li><code>average_rate(rates, "CAD", start, end)</code> gives the average of the daily rates in a period.</li>
+</ul>
+<div id="288dfc6c" class="cell" data-execution_count="6">
+<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>start, end <span class="op">=</span> date(<span class="dv">2025</span>, <span class="dv">1</span>, <span class="dv">1</span>), date(<span class="dv">2025</span>, <span class="dv">12</span>, <span class="dv">31</span>)</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"CAD rate on 1 Jan 2025 : </span><span class="sc">{</span>fx<span class="sc">.</span>rate_on(rates, <span class="st">'CAD'</span>, start)<span class="sc">:.6f}</span><span class="ss">"</span>)</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"CAD rate on 31 Dec 2025: </span><span class="sc">{</span>fx<span class="sc">.</span>rate_on(rates, <span class="st">'CAD'</span>, end)<span class="sc">:.6f}</span><span class="ss">"</span>)</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"CAD average for 2025   : </span><span class="sc">{</span>fx<span class="sc">.</span>average_rate(rates, <span class="st">'CAD'</span>, start, end)<span class="sc">:.6f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>CAD rate on 1 Jan 2025 : 0.700072
+CAD rate on 31 Dec 2025: 0.733287
+CAD average for 2025   : 0.709998</code></pre>
+</div>
+</div>
+<p>Keep these three numbers in mind. We will meet them again as the <strong>historical rate</strong>, the <strong>closing rate</strong> and the <strong>average rate</strong>.</p>
+</section>
+<section id="a-us-dollar-invoice-in-the-canadian-books" class="level2" data-number="17.5">
+<h2 data-number="17.5" class="anchored" data-anchor-id="a-us-dollar-invoice-in-the-canadian-books"><span class="header-section-number">17.5</span> A US dollar invoice in the Canadian books</h2>
+<p>Our sample data is clean: the Canadian unit buys and sells only in CAD. Real life is not so clean. Let’s add one realistic transaction.</p>
+<p>On 16 February 2025 the Vancouver cafe buys a new coffee grinder from a supplier in Oregon. The supplier sends invoice <code>INV-77310</code> for <strong>USD 8,500</strong>, due in 60 days. The Canadian books are in CAD, so the accountant must convert the invoice before posting it.</p>
+<p>The rule is simple. Record the invoice at the <strong>spot rate</strong> on the invoice date. The spot rate is the exchange rate on that day. Our table gives US dollars per Canadian dollar, so we turn it upside down to get Canadian dollars per US dollar.</p>
+<div id="fe8d991e" class="cell" data-execution_count="7">
+<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>invoice_date, pay_date <span class="op">=</span> date(<span class="dv">2025</span>, <span class="dv">2</span>, <span class="dv">16</span>), date(<span class="dv">2025</span>, <span class="dv">4</span>, <span class="dv">17</span>)</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>amount_usd <span class="op">=</span> <span class="fl">8_500.00</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>r_inv <span class="op">=</span> <span class="dv">1</span> <span class="op">/</span> fx.rate_on(rates, <span class="st">"CAD"</span>, invoice_date)   <span class="co"># CAD per 1 USD</span></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>r_pay <span class="op">=</span> <span class="dv">1</span> <span class="op">/</span> fx.rate_on(rates, <span class="st">"CAD"</span>, pay_date)</span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>cad_at_invoice <span class="op">=</span> <span class="bu">round</span>(amount_usd <span class="op">*</span> r_inv, <span class="dv">2</span>)</span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>cad_at_payment <span class="op">=</span> <span class="bu">round</span>(amount_usd <span class="op">*</span> r_pay, <span class="dv">2</span>)</span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Rate on invoice date: 1 USD = </span><span class="sc">{</span>r_inv<span class="sc">:.4f}</span><span class="ss"> CAD -&gt; </span><span class="sc">{</span>cad_at_invoice<span class="sc">:&gt;10,.2f}</span><span class="ss"> CAD"</span>)</span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Rate on payment date: 1 USD = </span><span class="sc">{</span>r_pay<span class="sc">:.4f}</span><span class="ss"> CAD -&gt; </span><span class="sc">{</span>cad_at_payment<span class="sc">:&gt;10,.2f}</span><span class="ss"> CAD"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Rate on invoice date: 1 USD = 1.4549 CAD -&gt;  12,367.00 CAD
+Rate on payment date: 1 USD = 1.4271 CAD -&gt;  12,130.43 CAD</code></pre>
+</div>
+</div>
+<p>The cafe owes USD 8,500. That number does not change. But on the day of the invoice, USD 8,500 was worth about 12,367 CAD. Two months later, when the cafe pays, the Canadian dollar is stronger. Buying USD 8,500 now costs only about 12,130 CAD. The cafe pays fewer Canadian dollars than it recorded. The difference is a <strong>realized exchange gain</strong>. “Realized” means the money has really moved: the invoice is paid and the gain is final.</p>
+<section id="the-math" class="level3" data-number="17.5.1">
+<h3 data-number="17.5.1" class="anchored" data-anchor-id="the-math"><span class="header-section-number">17.5.1</span> The math</h3>
+<p>For an amount that you will <strong>receive</strong> in a foreign currency (a customer invoice), the gain is:</p>
+<p><span class="math display">\[
+\text{gain} = A_{fc} \times (r_{pay} - r_{inv})
+\]</span></p>
+<ul>
+<li><span class="math inline">\(A_{fc}\)</span> is the amount in the foreign currency (here USD 8,500).</li>
+<li><span class="math inline">\(r_{inv}\)</span> is the rate on the invoice date, in functional currency per one unit of foreign currency (CAD per USD).</li>
+<li><span class="math inline">\(r_{pay}\)</span> is the rate on the payment date, in the same units.</li>
+</ul>
+<p>If the foreign currency gets more valuable before you are paid, you receive more of your own currency, so the gain is positive.</p>
+<p>For an amount that you <strong>owe</strong> (a supplier invoice, like our grinder), the sign flips. If the foreign currency gets cheaper, you pay less:</p>
+<p><span class="math display">\[
+\text{gain} = A_{fc} \times (r_{inv} - r_{pay})
+\]</span></p>
+<p>A negative gain is a <strong>loss</strong>. In Python:</p>
+<div id="08cadc82" class="cell" data-execution_count="8">
+<div class="sourceCode cell-code" id="cb13"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>gain <span class="op">=</span> <span class="bu">round</span>(amount_usd <span class="op">*</span> (r_inv <span class="op">-</span> r_pay), <span class="dv">2</span>)    <span class="co"># we OWE this money, so r_inv - r_pay</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Realized FX gain: </span><span class="sc">{</span>gain<span class="sc">:,.2f}</span><span class="ss"> CAD"</span>)</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Check:            </span><span class="sc">{</span>cad_at_invoice <span class="op">-</span> cad_at_payment<span class="sc">:,.2f}</span><span class="ss"> CAD"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Realized FX gain: 236.57 CAD
+Check:            236.57 CAD</code></pre>
+</div>
+</div>
+</section>
+<section id="the-two-journal-entries" class="level3" data-number="17.5.2">
+<h3 data-number="17.5.2" class="anchored" data-anchor-id="the-two-journal-entries"><span class="header-section-number">17.5.2</span> The two journal entries</h3>
+<p>Our chart of accounts has no account for exchange differences yet. We add one, together with three accounts we need later in this chapter. Each <code>Ledger</code> has its own chart, so we add them to both units.</p>
+<div id="da9c24e1" class="cell" data-execution_count="9">
+<div class="sourceCode cell-code" id="cb15"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_gl <span class="im">import</span> Account, AccountType, JournalEntry</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>new_accounts <span class="op">=</span> [</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>    Account(<span class="st">"1150"</span>, <span class="st">"Intercompany Receivable"</span>, AccountType.ASSET),</span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>    Account(<span class="st">"2050"</span>, <span class="st">"Intercompany Payable"</span>, AccountType.LIABILITY),</span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>    Account(<span class="st">"4300"</span>, <span class="st">"Intercompany Sales"</span>, AccountType.REVENUE),</span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>    Account(<span class="st">"6700"</span>, <span class="st">"Foreign Exchange (Gain) Loss"</span>, AccountType.EXPENSE),</span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a>]</span>
+<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> gl <span class="kw">in</span> (us, ca):</span>
+<span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> acct <span class="kw">in</span> new_accounts:</span>
+<span id="cb15-11"><a href="#cb15-11" aria-hidden="true" tabindex="-1"></a>        gl.chart[acct.number] <span class="op">=</span> acct</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>Account 6700 is an expense account. A loss is a debit, which increases the expense. A gain is a credit, which reduces it. Many companies use one account for both, so that the net effect of exchange rates is easy to see.</p>
+<p>Now we post the invoice and the payment. Notice the memo: it keeps the original USD amount, so an auditor can check the conversion later.</p>
+<div id="30a32919" class="cell" data-execution_count="10">
+<div class="sourceCode cell-code" id="cb16"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>grinder <span class="op">=</span> JournalEntry(invoice_date, <span class="st">"Coffee grinder, US supplier"</span>, source<span class="op">=</span><span class="st">"AP"</span>,</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>                       reference<span class="op">=</span><span class="st">"INV-77310"</span>)</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>grinder.debit(<span class="st">"1500"</span>, cad_at_invoice, department<span class="op">=</span><span class="st">"D200"</span>, location<span class="op">=</span><span class="st">"YVR"</span>,</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>              memo<span class="op">=</span><span class="ss">f"USD </span><span class="sc">{</span>amount_usd<span class="sc">:,.2f}</span><span class="ss"> at </span><span class="sc">{</span>r_inv<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>grinder.credit(<span class="st">"2000"</span>, cad_at_invoice, memo<span class="op">=</span><span class="ss">f"USD </span><span class="sc">{</span>amount_usd<span class="sc">:,.2f}</span><span class="ss"> at </span><span class="sc">{</span>r_inv<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>ca.post(grinder)</span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a>payment <span class="op">=</span> JournalEntry(pay_date, <span class="st">"Pay INV-77310 in USD"</span>, source<span class="op">=</span><span class="st">"AP"</span>, reference<span class="op">=</span><span class="st">"INV-77310"</span>)</span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a>payment.debit(<span class="st">"2000"</span>, cad_at_invoice)                  <span class="co"># clear the full payable</span></span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a>payment.credit(<span class="st">"1000"</span>, cad_at_payment, memo<span class="op">=</span><span class="ss">f"USD </span><span class="sc">{</span>amount_usd<span class="sc">:,.2f}</span><span class="ss"> at </span><span class="sc">{</span>r_pay<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
+<span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a>payment.credit(<span class="st">"6700"</span>, gain, memo<span class="op">=</span><span class="st">"Realized FX gain"</span>)  <span class="co"># the difference</span></span>
+<span id="cb16-12"><a href="#cb16-12" aria-hidden="true" tabindex="-1"></a>ca.post(payment)</span>
+<span id="cb16-13"><a href="#cb16-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-14"><a href="#cb16-14" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Accounts payable after payment: </span><span class="sc">{</span>ca<span class="sc">.</span>balance(<span class="st">'2000'</span>)<span class="sc">:,.2f}</span><span class="ss"> CAD"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Accounts payable after payment: 0.00 CAD</code></pre>
+</div>
+</div>
+<p>The payable goes back to exactly zero, the bank shows what really left the account, and the difference sits in account 6700. The grinder stays at its invoice-date value, because machines and inventory are not revalued when exchange rates move.</p>
+<div class="callout callout-style-default callout-tip callout-titled" title="In the real world: unrealized gains and losses">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+In the real world: unrealized gains and losses
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>What if the invoice is still unpaid at month end? The ERP then <strong>revalues</strong> it: it converts the open USD amount again at the month-end rate and posts the difference as an <strong>unrealized</strong> gain or loss. “Unrealized” means the final amount is not known yet, because the invoice is not paid. SAP calls this job “foreign currency valuation”. Oracle and PeopleSoft call it “revaluation”. Only money items are revalued: cash, receivables and payables. We use revaluation later in this chapter.</p>
+</div>
+</div>
+</section>
+</section>
+<section id="translating-a-trial-balance" class="level2" data-number="17.6">
+<h2 data-number="17.6" class="anchored" data-anchor-id="translating-a-trial-balance"><span class="header-section-number">17.6</span> Translating a trial balance</h2>
+<p>Now the second job. At year end, the group must report in USD. We need the Canadian unit’s whole trial balance in USD. This conversion is called <strong>translation</strong>.</p>
+<p>Why not multiply every balance by one rate? Because a balance sheet shows values on one day, but an income statement shows a whole year of activity. So the accounting rules (IAS 21 internationally and ASC 830 in the US) use three rates:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 56%">
+<col style="width: 24%">
+<col style="width: 20%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Account type</th>
+<th>Rate</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Assets and liabilities</td>
+<td><strong>Closing rate</strong>, the rate on the last day</td>
+<td>They are what the unit owns and owes <em>on that day</em></td>
+</tr>
+<tr class="even">
+<td>Revenue and expenses</td>
+<td><strong>Average rate</strong> of the period</td>
+<td>They happened a little every day, all year</td>
+</tr>
+<tr class="odd">
+<td>Owner capital</td>
+<td><strong>Historical rate</strong>, the rate when the money came in</td>
+<td>The owners put in a fixed amount at that time</td>
+</tr>
+</tbody>
+</table>
+<p>For each account, the translated balance is:</p>
+<p><span class="math display">\[
+\text{net}_{USD} = \text{net}_{CAD} \times r
+\]</span></p>
+<ul>
+<li><span class="math inline">\(\text{net}_{CAD}\)</span> is the account’s balance in CAD, with debits positive and credits negative.</li>
+<li><span class="math inline">\(r\)</span> is the closing, average or historical rate, chosen by the account type, in USD per CAD.</li>
+</ul>
+<p>The function <code>translate_trial_balance()</code> does exactly this. It also adds one extra line at the bottom. Let’s run it and then look at that line.</p>
+<div id="1c143447" class="cell" data-execution_count="11">
+<div class="sourceCode cell-code" id="cb18"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>tb_ca <span class="op">=</span> fx.translate_trial_balance(ca, rates, start, end)</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>show <span class="op">=</span> tb_ca[[<span class="st">"account"</span>, <span class="st">"name"</span>, <span class="st">"net_local"</span>, <span class="st">"rate_type"</span>, <span class="st">"rate"</span>, <span class="st">"net_usd"</span>]]</span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>show.style.<span class="bu">format</span>({<span class="st">"net_local"</span>: <span class="st">"</span><span class="sc">{:,.2f}</span><span class="st">"</span>, <span class="st">"rate"</span>: <span class="st">"</span><span class="sc">{:.6f}</span><span class="st">"</span>, <span class="st">"net_usd"</span>: <span class="st">"</span><span class="sc">{:,.2f}</span><span class="st">"</span>},</span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>                  na_rep<span class="op">=</span><span class="st">""</span>).hide(axis<span class="op">=</span><span class="st">"index"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="11">
+<style type="text/css">
+</style>
+
+<table id="T_e2e73" class="caption-top table table-sm table-striped small" data-quarto-postprocess="true">
+<thead>
+<tr class="header">
+<th id="T_e2e73_level0_col0" class="col_heading level0 col0" data-quarto-table-cell-role="th">account</th>
+<th id="T_e2e73_level0_col1" class="col_heading level0 col1" data-quarto-table-cell-role="th">name</th>
+<th id="T_e2e73_level0_col2" class="col_heading level0 col2" data-quarto-table-cell-role="th">net_local</th>
+<th id="T_e2e73_level0_col3" class="col_heading level0 col3" data-quarto-table-cell-role="th">rate_type</th>
+<th id="T_e2e73_level0_col4" class="col_heading level0 col4" data-quarto-table-cell-role="th">rate</th>
+<th id="T_e2e73_level0_col5" class="col_heading level0 col5" data-quarto-table-cell-role="th">net_usd</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td id="T_e2e73_row0_col0" class="data row0 col0">1000</td>
+<td id="T_e2e73_row0_col1" class="data row0 col1">Cash - Operating Bank</td>
+<td id="T_e2e73_row0_col2" class="data row0 col2">413,025.40</td>
+<td id="T_e2e73_row0_col3" class="data row0 col3">closing</td>
+<td id="T_e2e73_row0_col4" class="data row0 col4">0.733287</td>
+<td id="T_e2e73_row0_col5" class="data row0 col5">302,866.16</td>
+</tr>
+<tr class="even">
+<td id="T_e2e73_row1_col0" class="data row1 col0">1210</td>
+<td id="T_e2e73_row1_col1" class="data row1 col1">Inventory - Roasted Coffee</td>
+<td id="T_e2e73_row1_col2" class="data row1 col2">9,680.43</td>
+<td id="T_e2e73_row1_col3" class="data row1 col3">closing</td>
+<td id="T_e2e73_row1_col4" class="data row1 col4">0.733287</td>
+<td id="T_e2e73_row1_col5" class="data row1 col5">7,098.53</td>
+</tr>
+<tr class="odd">
+<td id="T_e2e73_row2_col0" class="data row2 col0">1500</td>
+<td id="T_e2e73_row2_col1" class="data row2 col1">Roasting Equipment</td>
+<td id="T_e2e73_row2_col2" class="data row2 col2">72,367.00</td>
+<td id="T_e2e73_row2_col3" class="data row2 col3">closing</td>
+<td id="T_e2e73_row2_col4" class="data row2 col4">0.733287</td>
+<td id="T_e2e73_row2_col5" class="data row2 col5">53,065.78</td>
+</tr>
+<tr class="even">
+<td id="T_e2e73_row3_col0" class="data row3 col0">1510</td>
+<td id="T_e2e73_row3_col1" class="data row3 col1">Accumulated Depreciation</td>
+<td id="T_e2e73_row3_col2" class="data row3 col2">-12,000.00</td>
+<td id="T_e2e73_row3_col3" class="data row3 col3">closing</td>
+<td id="T_e2e73_row3_col4" class="data row3 col4">0.733287</td>
+<td id="T_e2e73_row3_col5" class="data row3 col5">-8,799.44</td>
+</tr>
+<tr class="odd">
+<td id="T_e2e73_row4_col0" class="data row4 col0">3000</td>
+<td id="T_e2e73_row4_col1" class="data row4 col1">Owner Capital</td>
+<td id="T_e2e73_row4_col2" class="data row4 col2">-225,000.00</td>
+<td id="T_e2e73_row4_col3" class="data row4 col3">historical</td>
+<td id="T_e2e73_row4_col4" class="data row4 col4">0.700072</td>
+<td id="T_e2e73_row4_col5" class="data row4 col5">-157,516.20</td>
+</tr>
+<tr class="even">
+<td id="T_e2e73_row5_col0" class="data row5 col0">4000</td>
+<td id="T_e2e73_row5_col1" class="data row5 col1">Cafe Sales</td>
+<td id="T_e2e73_row5_col2" class="data row5 col2">-1,028,736.20</td>
+<td id="T_e2e73_row5_col3" class="data row5 col3">average</td>
+<td id="T_e2e73_row5_col4" class="data row5 col4">0.709998</td>
+<td id="T_e2e73_row5_col5" class="data row5 col5">-730,400.31</td>
+</tr>
+<tr class="odd">
+<td id="T_e2e73_row6_col0" class="data row6 col0">5000</td>
+<td id="T_e2e73_row6_col1" class="data row6 col1">Cost of Goods Sold</td>
+<td id="T_e2e73_row6_col2" class="data row6 col2">318,908.18</td>
+<td id="T_e2e73_row6_col3" class="data row6 col3">average</td>
+<td id="T_e2e73_row6_col4" class="data row6 col4">0.709998</td>
+<td id="T_e2e73_row6_col5" class="data row6 col5">226,424.07</td>
+</tr>
+<tr class="even">
+<td id="T_e2e73_row7_col0" class="data row7 col0">6000</td>
+<td id="T_e2e73_row7_col1" class="data row7 col1">Salaries and Wages</td>
+<td id="T_e2e73_row7_col2" class="data row7 col2">322,391.76</td>
+<td id="T_e2e73_row7_col3" class="data row7 col3">average</td>
+<td id="T_e2e73_row7_col4" class="data row7 col4">0.709998</td>
+<td id="T_e2e73_row7_col5" class="data row7 col5">228,897.40</td>
+</tr>
+<tr class="odd">
+<td id="T_e2e73_row8_col0" class="data row8 col0">6100</td>
+<td id="T_e2e73_row8_col1" class="data row8 col1">Rent</td>
+<td id="T_e2e73_row8_col2" class="data row8 col2">117,600.00</td>
+<td id="T_e2e73_row8_col3" class="data row8 col3">average</td>
+<td id="T_e2e73_row8_col4" class="data row8 col4">0.709998</td>
+<td id="T_e2e73_row8_col5" class="data row8 col5">83,495.73</td>
+</tr>
+<tr class="even">
+<td id="T_e2e73_row9_col0" class="data row9 col0">6400</td>
+<td id="T_e2e73_row9_col1" class="data row9 col1">Depreciation Expense</td>
+<td id="T_e2e73_row9_col2" class="data row9 col2">12,000.00</td>
+<td id="T_e2e73_row9_col3" class="data row9 col3">average</td>
+<td id="T_e2e73_row9_col4" class="data row9 col4">0.709998</td>
+<td id="T_e2e73_row9_col5" class="data row9 col5">8,519.97</td>
+</tr>
+<tr class="odd">
+<td id="T_e2e73_row10_col0" class="data row10 col0">6700</td>
+<td id="T_e2e73_row10_col1" class="data row10 col1">Foreign Exchange (Gain) Loss</td>
+<td id="T_e2e73_row10_col2" class="data row10 col2">-236.57</td>
+<td id="T_e2e73_row10_col3" class="data row10 col3">average</td>
+<td id="T_e2e73_row10_col4" class="data row10 col4">0.709998</td>
+<td id="T_e2e73_row10_col5" class="data row10 col5">-167.96</td>
+</tr>
+<tr class="even">
+<td id="T_e2e73_row11_col0" class="data row11 col0">3900</td>
+<td id="T_e2e73_row11_col1" class="data row11 col1">Translation adjustment (CTA)</td>
+<td id="T_e2e73_row11_col2" class="data row11 col2">0.00</td>
+<td id="T_e2e73_row11_col3" class="data row11 col3">plug</td>
+<td id="T_e2e73_row11_col4" class="data row11 col4"></td>
+<td id="T_e2e73_row11_col5" class="data row11 col5">-13,483.73</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>Read the table from top to bottom. Cash, inventory and equipment (including the new grinder) use the closing rate. Owner capital uses the rate of 1 January, when the owners put the money in. Sales and expenses use the average rate. The exchange gain from the grinder (account 6700) is an expense line like the others.</p>
+<section id="why-the-table-needs-a-cta" class="level3" data-number="17.6.1">
+<h3 data-number="17.6.1" class="anchored" data-anchor-id="why-the-table-needs-a-cta"><span class="header-section-number">17.6.1</span> Why the table needs a CTA</h3>
+<p>In CAD, debits and credits are equal, because the Canadian books balance. But we multiplied different lines by different rates. After that, the USD column no longer adds up to zero. The function adds one line, account 3900, with the amount that makes it balance again. This line is called the <strong>cumulative translation adjustment</strong>, or <strong>CTA</strong>.</p>
+<p><span class="math display">\[
+\text{CTA} = -\sum_{i} \text{net}_{USD,i}
+\]</span></p>
+<ul>
+<li>The sum runs over every translated account <span class="math inline">\(i\)</span>.</li>
+<li>The minus sign gives the amount that brings the total back to zero.</li>
+</ul>
+<div id="bb280507" class="cell" data-execution_count="12">
+<div class="sourceCode cell-code" id="cb19"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>before_cta <span class="op">=</span> tb_ca[tb_ca.account <span class="op">!=</span> <span class="st">"3900"</span>].net_usd.<span class="bu">sum</span>()</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>cta <span class="op">=</span> tb_ca.loc[tb_ca.account <span class="op">==</span> <span class="st">"3900"</span>, <span class="st">"net_usd"</span>].item()</span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"USD total before CTA: </span><span class="sc">{</span>before_cta<span class="sc">:&gt;12,.2f}</span><span class="ss">"</span>)</span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"CTA (account 3900):   </span><span class="sc">{</span>cta<span class="sc">:&gt;12,.2f}</span><span class="ss">"</span>)</span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"USD total after CTA:  </span><span class="sc">{</span><span class="bu">round</span>(tb_ca.net_usd.<span class="bu">sum</span>(), <span class="dv">2</span>) <span class="op">+</span> <span class="dv">0</span><span class="sc">:&gt;12,.2f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>USD total before CTA:    13,483.73
+CTA (account 3900):     -13,483.73
+USD total after CTA:          0.00</code></pre>
+</div>
+</div>
+<p>The CTA is a credit (a negative number in our sign rule), so it adds to equity. In plain words:</p>
+<blockquote class="blockquote">
+<p>At year end, the Canadian unit’s net assets are worth more US dollars than we can explain with capital and profit. The reason is that the Canadian dollar got stronger during the year. The CTA holds that extra value.</p>
+</blockquote>
+<p>We can see this as a bridge. The owners put in capital at the historical rate. The cafe earned its profit a little every day, so we value the profit at the average rate. At year end, the net assets (assets minus liabilities) are valued at the closing rate. The gap is the CTA:</p>
+<p><span class="math display">\[
+\text{CTA} = NA_{end} \times r_{close} - \left(C \times r_{hist} + NI \times r_{avg}\right)
+\]</span></p>
+<ul>
+<li><span class="math inline">\(NA_{end}\)</span> is net assets at year end in CAD, and <span class="math inline">\(r_{close}\)</span> is the closing rate.</li>
+<li><span class="math inline">\(C\)</span> is owner capital in CAD, and <span class="math inline">\(r_{hist}\)</span> is the historical rate.</li>
+<li><span class="math inline">\(NI\)</span> is net income for the year in CAD, and <span class="math inline">\(r_{avg}\)</span> is the average rate.</li>
+</ul>
+<p>Here the CTA is written as a positive number when it is a gain. In Python:</p>
+<div id="2b779f38" class="cell" data-execution_count="13">
+<div class="sourceCode cell-code" id="cb21"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>usd <span class="op">=</span> tb_ca.set_index(<span class="st">"account"</span>).net_usd</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>types <span class="op">=</span> tb_ca.set_index(<span class="st">"account"</span>).<span class="bu">type</span></span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>capital_usd <span class="op">=</span> <span class="op">-</span>usd[types <span class="op">==</span> <span class="st">"equity"</span>].drop(<span class="st">"3900"</span>).<span class="bu">sum</span>()</span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a>profit_usd <span class="op">=</span> <span class="op">-</span>usd[types.isin([<span class="st">"revenue"</span>, <span class="st">"expense"</span>])].<span class="bu">sum</span>()</span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a>net_assets_usd <span class="op">=</span> usd[types.isin([<span class="st">"asset"</span>, <span class="st">"liability"</span>])].<span class="bu">sum</span>()</span>
+<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a>cta_gain <span class="op">=</span> net_assets_usd <span class="op">-</span> (capital_usd <span class="op">+</span> profit_usd)</span>
+<span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-8"><a href="#cb21-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Capital at historical rate:   </span><span class="sc">{</span>capital_usd<span class="sc">:&gt;12,.2f}</span><span class="ss">"</span>)</span>
+<span id="cb21-9"><a href="#cb21-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"+ Net income at average rate: </span><span class="sc">{</span>profit_usd<span class="sc">:&gt;12,.2f}</span><span class="ss">"</span>)</span>
+<span id="cb21-10"><a href="#cb21-10" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"+ CTA (translation gain):     </span><span class="sc">{</span>cta_gain<span class="sc">:&gt;12,.2f}</span><span class="ss">"</span>)</span>
+<span id="cb21-11"><a href="#cb21-11" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"= Net assets at closing rate: </span><span class="sc">{</span>net_assets_usd<span class="sc">:&gt;12,.2f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Capital at historical rate:     157,516.20
++ Net income at average rate:   183,231.10
++ CTA (translation gain):        13,483.73
+= Net assets at closing rate:   354,231.03</code></pre>
+</div>
+</div>
+<div id="cell-fig-cta-bridge" class="cell" data-execution_count="14">
+<div class="sourceCode cell-code" id="cb23"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>labels <span class="op">=</span> [<span class="st">"Capital</span><span class="ch">\n</span><span class="st">(historical)"</span>, <span class="st">"Net income</span><span class="ch">\n</span><span class="st">(average)"</span>, <span class="st">"CTA"</span>, <span class="st">"Net assets</span><span class="ch">\n</span><span class="st">(closing)"</span>]</span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>values <span class="op">=</span> [capital_usd, profit_usd, cta_gain, net_assets_usd]</span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>bottoms <span class="op">=</span> [<span class="dv">0</span>, capital_usd, capital_usd <span class="op">+</span> profit_usd, <span class="dv">0</span>]</span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">8</span>, <span class="dv">4</span>))</span>
+<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a>ax.bar(labels, values, bottom<span class="op">=</span>bottoms,</span>
+<span id="cb23-7"><a href="#cb23-7" aria-hidden="true" tabindex="-1"></a>       color<span class="op">=</span>[<span class="st">"#6f4e37"</span>, <span class="st">"#3b7d6e"</span>, <span class="st">"#c8a165"</span>, <span class="st">"#555555"</span>])</span>
+<span id="cb23-8"><a href="#cb23-8" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> x, (v, b) <span class="kw">in</span> <span class="bu">enumerate</span>(<span class="bu">zip</span>(values, bottoms)):</span>
+<span id="cb23-9"><a href="#cb23-9" aria-hidden="true" tabindex="-1"></a>    ax.text(x, b <span class="op">+</span> v <span class="op">+</span> <span class="dv">5_000</span>, <span class="ss">f"$</span><span class="sc">{</span>v<span class="sc">:,.0f}</span><span class="ss">"</span>, ha<span class="op">=</span><span class="st">"center"</span>)</span>
+<span id="cb23-10"><a href="#cb23-10" aria-hidden="true" tabindex="-1"></a>ax.set_ylim(<span class="dv">0</span>, net_assets_usd <span class="op">*</span> <span class="fl">1.12</span>)</span>
+<span id="cb23-11"><a href="#cb23-11" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"USD"</span>)</span>
+<span id="cb23-12"><a href="#cb23-12" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"CA01 net assets bridge, 2025"</span>)</span>
+<span id="cb23-13"><a href="#cb23-13" aria-hidden="true" tabindex="-1"></a>ax.yaxis.set_major_formatter(<span class="kw">lambda</span> v, _: <span class="ss">f"$</span><span class="sc">{</span>v<span class="op">/</span><span class="dv">1000</span><span class="sc">:,.0f}</span><span class="ss">k"</span>)</span>
+<span id="cb23-14"><a href="#cb23-14" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb23-15"><a href="#cb23-15" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-cta-bridge" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-cta-bridge-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch17-currencies-business-units_files/figure-html/fig-cta-bridge-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-cta-bridge-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;17.3: Where the Canadian unit’s year-end net assets come from, in USD. Capital and profit explain most of it. The CTA is the extra value from a stronger Canadian dollar (sample data).
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>Three things to remember about the CTA:</p>
+<ol type="1">
+<li>It is <strong>not</strong> profit. It does not go into the income statement. It sits in equity, in a part called “other comprehensive income”.</li>
+<li>It is <strong>cumulative</strong>. Each year adds to it. It moves into profit only if the group sells or closes the foreign unit.</li>
+<li>If the Canadian dollar had become weaker, the CTA would be a debit, a translation loss.</li>
+</ol>
+<div class="callout callout-style-default callout-warning callout-titled" title="Common mistakes">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Common mistakes
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>One rate for everything.</strong> Then the CTA is zero, but revenue and expenses are wrong, because the whole year is valued at the December rate.</li>
+<li><strong>Putting the CTA into profit.</strong> The CTA is a valuation difference, not a result of selling coffee. It belongs in equity.</li>
+<li><strong>Translating retained earnings again every year.</strong> Past profits stay at the rates of past years. Real systems store translated retained earnings year by year, and never recompute them with today’s rate.</li>
+</ul>
+</div>
+</div>
+</section>
+</section>
+<section id="consolidation-one-report-for-the-group" class="level2" data-number="17.7">
+<h2 data-number="17.7" class="anchored" data-anchor-id="consolidation-one-report-for-the-group"><span class="header-section-number">17.7</span> Consolidation: one report for the group</h2>
+<p>Translation gives us the Canadian books in USD. Now we can add the two units together. This step is called <strong>consolidation</strong>. The flow looks like this:</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div id="fig-consolidation-flow" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-consolidation-flow-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div>
+<pre class="mermaid mermaid-js" data-label="fig-consolidation-flow">%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    A["US01 ledger&lt;br/&gt;(USD)"] --&gt; TA["US01 trial balance&lt;br/&gt;already in USD"]
+    B["CA01 ledger&lt;br/&gt;(CAD)"] --&gt; TB["CA01 trial balance&lt;br/&gt;(CAD)"]
+    R[("Exchange rate&lt;br/&gt;table")] --&gt; T
+    TB --&gt; T["Translate&lt;br/&gt;closing / average /&lt;br/&gt;historical + CTA"]
+    TA --&gt; C["Add account&lt;br/&gt;by account"]
+    T --&gt; C
+    C --&gt; E["Eliminate&lt;br/&gt;intercompany"]
+    E --&gt; G["Group trial balance&lt;br/&gt;and statements (USD)"]
+</pre>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-consolidation-flow-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;17.4: From two ledgers in two currencies to one group report in USD.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>We call <code>translate_trial_balance()</code> for the US unit as well. Its currency is USD, so every rate is 1.0 and its CTA is zero. That keeps the code the same for every unit. If the group opens a cafe in Mexico next year, we only add one more ledger to the list.</p>
+<div id="b00625de" class="cell" data-execution_count="15">
+<div class="sourceCode cell-code" id="cb24"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>tb_us <span class="op">=</span> fx.translate_trial_balance(us, rates, start, end)</span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"US01 CTA: </span><span class="sc">{</span>tb_us<span class="sc">.</span>loc[tb_us.account <span class="op">==</span> <span class="st">'3900'</span>, <span class="st">'net_usd'</span>]<span class="sc">.</span>item()<span class="sc">:,.2f}</span><span class="ss">"</span>)</span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a>group_tb <span class="op">=</span> fx.consolidate([tb_us, tb_ca])</span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Group trial balance total: </span><span class="sc">{</span><span class="bu">round</span>(group_tb.net_usd.<span class="bu">sum</span>(), <span class="dv">2</span>) <span class="op">+</span> <span class="dv">0</span><span class="sc">:,.2f}</span><span class="ss">"</span>)</span>
+<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a>group_tb.head(<span class="dv">8</span>).style.<span class="bu">format</span>({<span class="st">"net_usd"</span>: <span class="st">"</span><span class="sc">{:,.2f}</span><span class="st">"</span>}).hide(axis<span class="op">=</span><span class="st">"index"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>US01 CTA: 0.00
+Group trial balance total: 0.00</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="15">
+<style type="text/css">
+</style>
+
+<table id="T_e8ac9" class="caption-top table table-sm table-striped small" data-quarto-postprocess="true">
+<thead>
+<tr class="header">
+<th id="T_e8ac9_level0_col0" class="col_heading level0 col0" data-quarto-table-cell-role="th">account</th>
+<th id="T_e8ac9_level0_col1" class="col_heading level0 col1" data-quarto-table-cell-role="th">name</th>
+<th id="T_e8ac9_level0_col2" class="col_heading level0 col2" data-quarto-table-cell-role="th">type</th>
+<th id="T_e8ac9_level0_col3" class="col_heading level0 col3" data-quarto-table-cell-role="th">net_usd</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td id="T_e8ac9_row0_col0" class="data row0 col0">1000</td>
+<td id="T_e8ac9_row0_col1" class="data row0 col1">Cash - Operating Bank</td>
+<td id="T_e8ac9_row0_col2" class="data row0 col2">asset</td>
+<td id="T_e8ac9_row0_col3" class="data row0 col3">1,469,492.68</td>
+</tr>
+<tr class="even">
+<td id="T_e8ac9_row1_col0" class="data row1 col0">1100</td>
+<td id="T_e8ac9_row1_col1" class="data row1 col1">Accounts Receivable</td>
+<td id="T_e8ac9_row1_col2" class="data row1 col2">asset</td>
+<td id="T_e8ac9_row1_col3" class="data row1 col3">32,075.77</td>
+</tr>
+<tr class="odd">
+<td id="T_e8ac9_row2_col0" class="data row2 col0">1210</td>
+<td id="T_e8ac9_row2_col1" class="data row2 col1">Inventory - Roasted Coffee</td>
+<td id="T_e8ac9_row2_col2" class="data row2 col2">asset</td>
+<td id="T_e8ac9_row2_col3" class="data row2 col3">154,734.00</td>
+</tr>
+<tr class="even">
+<td id="T_e8ac9_row3_col0" class="data row3 col0">1500</td>
+<td id="T_e8ac9_row3_col1" class="data row3 col1">Roasting Equipment</td>
+<td id="T_e8ac9_row3_col2" class="data row3 col2">asset</td>
+<td id="T_e8ac9_row3_col3" class="data row3 col3">233,065.78</td>
+</tr>
+<tr class="odd">
+<td id="T_e8ac9_row4_col0" class="data row4 col0">1510</td>
+<td id="T_e8ac9_row4_col1" class="data row4 col1">Accumulated Depreciation</td>
+<td id="T_e8ac9_row4_col2" class="data row4 col2">asset</td>
+<td id="T_e8ac9_row4_col3" class="data row4 col3">-44,799.44</td>
+</tr>
+<tr class="even">
+<td id="T_e8ac9_row5_col0" class="data row5 col0">2000</td>
+<td id="T_e8ac9_row5_col1" class="data row5 col1">Accounts Payable</td>
+<td id="T_e8ac9_row5_col2" class="data row5 col2">liability</td>
+<td id="T_e8ac9_row5_col3" class="data row5 col3">-48,233.06</td>
+</tr>
+<tr class="odd">
+<td id="T_e8ac9_row6_col0" class="data row6 col0">2500</td>
+<td id="T_e8ac9_row6_col1" class="data row6 col1">Bank Loan</td>
+<td id="T_e8ac9_row6_col2" class="data row6 col2">liability</td>
+<td id="T_e8ac9_row6_col3" class="data row6 col3">-100,000.00</td>
+</tr>
+<tr class="even">
+<td id="T_e8ac9_row7_col0" class="data row7 col0">3000</td>
+<td id="T_e8ac9_row7_col1" class="data row7 col1">Owner Capital</td>
+<td id="T_e8ac9_row7_col2" class="data row7 col2">equity</td>
+<td id="T_e8ac9_row7_col3" class="data row7 col3">-547,516.20</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p><code>consolidate()</code> adds the USD balances account by account. The group trial balance still adds up to zero, because each unit’s translated trial balance adds up to zero.</p>
+<p>Now the report the bank asked for. We keep the income statement simple: revenue, expenses and net income, by business unit and for the group.</p>
+<div id="8e30048a" class="cell" data-execution_count="16">
+<div class="sourceCode cell-code" id="cb26"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> income_statement_by_unit(translated):</span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>    allb <span class="op">=</span> pd.concat(translated, ignore_index<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>    pl <span class="op">=</span> allb[allb.<span class="bu">type</span>.isin([<span class="st">"revenue"</span>, <span class="st">"expense"</span>])]</span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a>    table <span class="op">=</span> pl.pivot_table(index<span class="op">=</span><span class="st">"type"</span>, columns<span class="op">=</span><span class="st">"business_unit"</span>,</span>
+<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a>                           values<span class="op">=</span><span class="st">"net_usd"</span>, aggfunc<span class="op">=</span><span class="st">"sum"</span>, fill_value<span class="op">=</span><span class="fl">0.0</span>)</span>
+<span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a>    table.loc[<span class="st">"revenue"</span>] <span class="op">*=</span> <span class="op">-</span><span class="dv">1</span>                     <span class="co"># credits shown as positive revenue</span></span>
+<span id="cb26-7"><a href="#cb26-7" aria-hidden="true" tabindex="-1"></a>    table.loc[<span class="st">"net income"</span>] <span class="op">=</span> table.loc[<span class="st">"revenue"</span>] <span class="op">-</span> table.loc[<span class="st">"expense"</span>]</span>
+<span id="cb26-8"><a href="#cb26-8" aria-hidden="true" tabindex="-1"></a>    table[<span class="st">"Group"</span>] <span class="op">=</span> table.<span class="bu">sum</span>(axis<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb26-9"><a href="#cb26-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> table.loc[[<span class="st">"revenue"</span>, <span class="st">"expense"</span>, <span class="st">"net income"</span>]]</span>
+<span id="cb26-10"><a href="#cb26-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-11"><a href="#cb26-11" aria-hidden="true" tabindex="-1"></a>income_statement_by_unit([tb_us, tb_ca]).style.<span class="bu">format</span>(<span class="st">"</span><span class="sc">{:,.2f}</span><span class="st">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="16">
+<style type="text/css">
+</style>
+
+<table id="T_6af00" class="caption-top table table-sm table-striped small" data-quarto-postprocess="true">
+<thead>
+<tr class="header">
+<th class="index_name level0" data-quarto-table-cell-role="th">business_unit</th>
+<th id="T_6af00_level0_col0" class="col_heading level0 col0" data-quarto-table-cell-role="th">CA01</th>
+<th id="T_6af00_level0_col1" class="col_heading level0 col1" data-quarto-table-cell-role="th">US01</th>
+<th id="T_6af00_level0_col2" class="col_heading level0 col2" data-quarto-table-cell-role="th">Group</th>
+</tr>
+<tr class="even">
+<th class="index_name level0" data-quarto-table-cell-role="th">type</th>
+<th class="blank col0" data-quarto-table-cell-role="th">&nbsp;</th>
+<th class="blank col1" data-quarto-table-cell-role="th">&nbsp;</th>
+<th class="blank col2" data-quarto-table-cell-role="th">&nbsp;</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td id="T_6af00_level0_row0" class="row_heading level0 row0" data-quarto-table-cell-role="th">revenue</td>
+<td id="T_6af00_row0_col0" class="data row0 col0">730,400.31</td>
+<td id="T_6af00_row0_col1" class="data row0 col1">3,868,672.70</td>
+<td id="T_6af00_row0_col2" class="data row0 col2">4,599,073.01</td>
+</tr>
+<tr class="even">
+<td id="T_6af00_level0_row1" class="row_heading level0 row1" data-quarto-table-cell-role="th">expense</td>
+<td id="T_6af00_row1_col0" class="data row1 col0">547,169.21</td>
+<td id="T_6af00_row1_col1" class="data row1 col1">2,916,568.00</td>
+<td id="T_6af00_row1_col2" class="data row1 col2">3,463,737.21</td>
+</tr>
+<tr class="odd">
+<td id="T_6af00_level0_row2" class="row_heading level0 row2" data-quarto-table-cell-role="th">net income</td>
+<td id="T_6af00_row2_col0" class="data row2 col0">183,231.10</td>
+<td id="T_6af00_row2_col1" class="data row2 col1">952,104.70</td>
+<td id="T_6af00_row2_col2" class="data row2 col2">1,135,335.80</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>The Vancouver cafe adds about 730,000 USD of revenue and about 183,000 USD of net income to the group. Now both units are in the same currency, so we can compare them and add them.</p>
+</section>
+<section id="intercompany-money-that-never-left-the-group" class="level2" data-number="17.8">
+<h2 data-number="17.8" class="anchored" data-anchor-id="intercompany-money-that-never-left-the-group"><span class="header-section-number">17.8</span> Intercompany: money that never left the group</h2>
+<p>The Canadian cafe buys its roasted coffee from the Seattle roastery. For the two units, this is a real sale and a real purchase. Seattle sends an invoice, and Vancouver owes money. Each unit records it in its own books.</p>
+<p>For the group, nothing happened. The coffee moved from one part of the group to another. No outside customer paid anything. If we simply add the two units, the group shows a sale to itself. Group revenue looks bigger than it is, and the group shows money it owes to itself.</p>
+<p>A sale between two units of the same group is an <strong>intercompany</strong> transaction. At consolidation, we remove it with an <strong>elimination entry</strong>: a journal entry that exists only in the group’s books, never in a unit’s books, and cancels the intercompany amounts.</p>
+<div class="callout callout-style-default callout-note callout-titled" title="This is sample data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This is sample data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>In our generated ledgers, the Canadian cafe pays for its weekly coffee in cash, and the US ledger does not record these sales. This keeps the earlier chapters simple. Here we add one intercompany invoice by hand to both ledgers, the way a real ERP would record it. The invoice number, amount and cost are made up, but they are the size of a real weekly coffee order for one busy cafe.</p>
+</div>
+</div>
+<p>On 15 December, Seattle ships roasted coffee to Vancouver with invoice <code>IC-2025-0412</code> for <strong>USD 6,400</strong>. Group policy says intercompany invoices are in USD. Seattle’s own cost for this coffee was USD 2,880.</p>
+<div id="c3992e33" class="cell" data-execution_count="17">
+<div class="sourceCode cell-code" id="cb27"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>ic_date, ic_amount, ic_cost <span class="op">=</span> date(<span class="dv">2025</span>, <span class="dv">12</span>, <span class="dv">15</span>), <span class="fl">6_400.00</span>, <span class="fl">2_880.00</span></span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a>us.post(JournalEntry(ic_date, <span class="st">"Roasted coffee to CA01"</span>, source<span class="op">=</span><span class="st">"AR"</span>, reference<span class="op">=</span><span class="st">"IC-2025-0412"</span>)</span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a>        .debit(<span class="st">"1150"</span>, ic_amount, department<span class="op">=</span><span class="st">"D300"</span>, location<span class="op">=</span><span class="st">"SEA"</span>)</span>
+<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a>        .credit(<span class="st">"4300"</span>, ic_amount, department<span class="op">=</span><span class="st">"D300"</span>, location<span class="op">=</span><span class="st">"SEA"</span>))</span>
+<span id="cb27-6"><a href="#cb27-6" aria-hidden="true" tabindex="-1"></a>us.post(JournalEntry(ic_date, <span class="st">"Cost of coffee to CA01"</span>, source<span class="op">=</span><span class="st">"INV"</span>, reference<span class="op">=</span><span class="st">"IC-2025-0412"</span>)</span>
+<span id="cb27-7"><a href="#cb27-7" aria-hidden="true" tabindex="-1"></a>        .debit(<span class="st">"5000"</span>, ic_cost, department<span class="op">=</span><span class="st">"D300"</span>, location<span class="op">=</span><span class="st">"SEA"</span>)</span>
+<span id="cb27-8"><a href="#cb27-8" aria-hidden="true" tabindex="-1"></a>        .credit(<span class="st">"1210"</span>, ic_cost, department<span class="op">=</span><span class="st">"D100"</span>, location<span class="op">=</span><span class="st">"SEA"</span>))</span>
+<span id="cb27-9"><a href="#cb27-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-10"><a href="#cb27-10" aria-hidden="true" tabindex="-1"></a>r_ic <span class="op">=</span> <span class="dv">1</span> <span class="op">/</span> fx.rate_on(rates, <span class="st">"CAD"</span>, ic_date)          <span class="co"># CAD per USD on the invoice date</span></span>
+<span id="cb27-11"><a href="#cb27-11" aria-hidden="true" tabindex="-1"></a>ic_cad <span class="op">=</span> <span class="bu">round</span>(ic_amount <span class="op">*</span> r_ic, <span class="dv">2</span>)</span>
+<span id="cb27-12"><a href="#cb27-12" aria-hidden="true" tabindex="-1"></a>ca.post(JournalEntry(ic_date, <span class="st">"Roasted coffee from US01"</span>, source<span class="op">=</span><span class="st">"AP"</span>, reference<span class="op">=</span><span class="st">"IC-2025-0412"</span>)</span>
+<span id="cb27-13"><a href="#cb27-13" aria-hidden="true" tabindex="-1"></a>        .debit(<span class="st">"5000"</span>, ic_cad, department<span class="op">=</span><span class="st">"D200"</span>, location<span class="op">=</span><span class="st">"YVR"</span>,</span>
+<span id="cb27-14"><a href="#cb27-14" aria-hidden="true" tabindex="-1"></a>               memo<span class="op">=</span><span class="ss">f"USD </span><span class="sc">{</span>ic_amount<span class="sc">:,.2f}</span><span class="ss"> at </span><span class="sc">{</span>r_ic<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
+<span id="cb27-15"><a href="#cb27-15" aria-hidden="true" tabindex="-1"></a>        .credit(<span class="st">"2050"</span>, ic_cad, memo<span class="op">=</span><span class="ss">f"USD </span><span class="sc">{</span>ic_amount<span class="sc">:,.2f}</span><span class="ss"> at </span><span class="sc">{</span>r_ic<span class="sc">:.4f}</span><span class="ss">"</span>))</span>
+<span id="cb27-16"><a href="#cb27-16" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"CA01 records the USD invoice as </span><span class="sc">{</span>ic_cad<span class="sc">:,.2f}</span><span class="ss"> CAD"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>CA01 records the USD invoice as 8,791.34 CAD</code></pre>
+</div>
+</div>
+<p>The Vancouver cafe used the coffee in December, so it goes straight to cost of goods sold. At 31 December the invoice is still unpaid. It is a USD payable in CAD books, so the Canadian unit revalues it at the closing rate, as the callout earlier described. The result is an unrealized exchange difference.</p>
+<div id="cf5afc21" class="cell" data-execution_count="18">
+<div class="sourceCode cell-code" id="cb29"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>r_close <span class="op">=</span> <span class="dv">1</span> <span class="op">/</span> fx.rate_on(rates, <span class="st">"CAD"</span>, end)</span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a>payable_at_close <span class="op">=</span> <span class="bu">round</span>(ic_amount <span class="op">*</span> r_close, <span class="dv">2</span>)</span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a>reval <span class="op">=</span> <span class="bu">round</span>(ic_cad <span class="op">-</span> payable_at_close, <span class="dv">2</span>)      <span class="co"># positive: we owe fewer CAD now</span></span>
+<span id="cb29-4"><a href="#cb29-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb29-5"><a href="#cb29-5" aria-hidden="true" tabindex="-1"></a>ca.post(JournalEntry(end, <span class="st">"Revalue USD payable IC-2025-0412"</span>, source<span class="op">=</span><span class="st">"GL"</span>,</span>
+<span id="cb29-6"><a href="#cb29-6" aria-hidden="true" tabindex="-1"></a>                     reference<span class="op">=</span><span class="st">"IC-2025-0412"</span>)</span>
+<span id="cb29-7"><a href="#cb29-7" aria-hidden="true" tabindex="-1"></a>        .debit(<span class="st">"2050"</span>, reval, memo<span class="op">=</span><span class="st">"Unrealized FX gain"</span>)</span>
+<span id="cb29-8"><a href="#cb29-8" aria-hidden="true" tabindex="-1"></a>        .credit(<span class="st">"6700"</span>, reval, memo<span class="op">=</span><span class="st">"Unrealized FX gain"</span>))</span>
+<span id="cb29-9"><a href="#cb29-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Payable at closing rate: </span><span class="sc">{</span>payable_at_close<span class="sc">:,.2f}</span><span class="ss"> CAD  (unrealized gain </span><span class="sc">{</span>reval<span class="sc">:,.2f}</span><span class="ss">)"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Payable at closing rate: 8,727.82 CAD  (unrealized gain 63.52)</code></pre>
+</div>
+</div>
+<p>Now we translate both units again and look only at the intercompany lines.</p>
+<div id="d3dac97d" class="cell" data-execution_count="19">
+<div class="sourceCode cell-code" id="cb31"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a>tb_us <span class="op">=</span> fx.translate_trial_balance(us, rates, start, end)</span>
+<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a>tb_ca <span class="op">=</span> fx.translate_trial_balance(ca, rates, start, end)</span>
+<span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a>both <span class="op">=</span> pd.concat([tb_us, tb_ca], ignore_index<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb31-4"><a href="#cb31-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb31-5"><a href="#cb31-5" aria-hidden="true" tabindex="-1"></a>ic_lines <span class="op">=</span> both[both.account.isin([<span class="st">"1150"</span>, <span class="st">"2050"</span>, <span class="st">"4300"</span>])]</span>
+<span id="cb31-6"><a href="#cb31-6" aria-hidden="true" tabindex="-1"></a>ic_lines[[<span class="st">"business_unit"</span>, <span class="st">"account"</span>, <span class="st">"name"</span>, <span class="st">"net_local"</span>, <span class="st">"net_usd"</span>]].style.<span class="bu">format</span>(</span>
+<span id="cb31-7"><a href="#cb31-7" aria-hidden="true" tabindex="-1"></a>    {<span class="st">"net_local"</span>: <span class="st">"</span><span class="sc">{:,.2f}</span><span class="st">"</span>, <span class="st">"net_usd"</span>: <span class="st">"</span><span class="sc">{:,.2f}</span><span class="st">"</span>}).hide(axis<span class="op">=</span><span class="st">"index"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="19">
+<style type="text/css">
+</style>
+
+<table id="T_831bb" class="caption-top table table-sm table-striped small" data-quarto-postprocess="true">
+<thead>
+<tr class="header">
+<th id="T_831bb_level0_col0" class="col_heading level0 col0" data-quarto-table-cell-role="th">business_unit</th>
+<th id="T_831bb_level0_col1" class="col_heading level0 col1" data-quarto-table-cell-role="th">account</th>
+<th id="T_831bb_level0_col2" class="col_heading level0 col2" data-quarto-table-cell-role="th">name</th>
+<th id="T_831bb_level0_col3" class="col_heading level0 col3" data-quarto-table-cell-role="th">net_local</th>
+<th id="T_831bb_level0_col4" class="col_heading level0 col4" data-quarto-table-cell-role="th">net_usd</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td id="T_831bb_row0_col0" class="data row0 col0">US01</td>
+<td id="T_831bb_row0_col1" class="data row0 col1">1150</td>
+<td id="T_831bb_row0_col2" class="data row0 col2">Intercompany Receivable</td>
+<td id="T_831bb_row0_col3" class="data row0 col3">6,400.00</td>
+<td id="T_831bb_row0_col4" class="data row0 col4">6,400.00</td>
+</tr>
+<tr class="even">
+<td id="T_831bb_row1_col0" class="data row1 col0">US01</td>
+<td id="T_831bb_row1_col1" class="data row1 col1">4300</td>
+<td id="T_831bb_row1_col2" class="data row1 col2">Intercompany Sales</td>
+<td id="T_831bb_row1_col3" class="data row1 col3">-6,400.00</td>
+<td id="T_831bb_row1_col4" class="data row1 col4">-6,400.00</td>
+</tr>
+<tr class="odd">
+<td id="T_831bb_row2_col0" class="data row2 col0">CA01</td>
+<td id="T_831bb_row2_col1" class="data row2 col1">2050</td>
+<td id="T_831bb_row2_col2" class="data row2 col2">Intercompany Payable</td>
+<td id="T_831bb_row2_col3" class="data row2 col3">-8,727.82</td>
+<td id="T_831bb_row2_col4" class="data row2 col4">-6,400.00</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>Seattle has a receivable of USD 6,400. Vancouver has a payable of USD 6,400 after translation. Vancouver revalued the payable at the closing rate, and translation also uses the closing rate, so the two numbers match to the cent. They are two sides of the same invoice.</p>
+<section id="the-elimination-entry" class="level3" data-number="17.8.1">
+<h3 data-number="17.8.1" class="anchored" data-anchor-id="the-elimination-entry"><span class="header-section-number">17.8.1</span> The elimination entry</h3>
+<p>The elimination entry has two parts:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 23%">
+<col style="width: 26%">
+<col style="width: 30%">
+<col style="width: 19%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Part</th>
+<th>Debit</th>
+<th>Credit</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Balances</td>
+<td>2050 Intercompany Payable 6,400</td>
+<td>1150 Intercompany Receivable 6,400</td>
+<td>The group does not owe money to itself</td>
+</tr>
+<tr class="even">
+<td>Sales and cost</td>
+<td>4300 Intercompany Sales 6,400</td>
+<td>5000 Cost of Goods Sold 6,400</td>
+<td>The group did not sell to itself. Vancouver’s cost was Seattle’s price</td>
+</tr>
+</tbody>
+</table>
+<p>After the elimination, the group shows only the real cost of the coffee (Seattle’s USD 2,880) and only the sales to outside customers. The elimination entry is balanced, so the group trial balance still adds up to zero. Group net income does not change, because the same amount comes out of revenue and out of cost.</p>
+<div id="e16db1ed" class="cell" data-execution_count="20">
+<div class="sourceCode cell-code" id="cb32"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>elimination <span class="op">=</span> pd.DataFrame([</span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"ELIM"</span>, <span class="st">"2050"</span>, <span class="st">"Intercompany Payable"</span>,    <span class="st">"liability"</span>,  ic_amount),</span>
+<span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"ELIM"</span>, <span class="st">"1150"</span>, <span class="st">"Intercompany Receivable"</span>, <span class="st">"asset"</span>,     <span class="op">-</span>ic_amount),</span>
+<span id="cb32-4"><a href="#cb32-4" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"ELIM"</span>, <span class="st">"4300"</span>, <span class="st">"Intercompany Sales"</span>,      <span class="st">"revenue"</span>,    ic_amount),</span>
+<span id="cb32-5"><a href="#cb32-5" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"ELIM"</span>, <span class="st">"5000"</span>, <span class="st">"Cost of Goods Sold"</span>,      <span class="st">"expense"</span>,   <span class="op">-</span>ic_amount),</span>
+<span id="cb32-6"><a href="#cb32-6" aria-hidden="true" tabindex="-1"></a>], columns<span class="op">=</span>[<span class="st">"business_unit"</span>, <span class="st">"account"</span>, <span class="st">"name"</span>, <span class="st">"type"</span>, <span class="st">"net_usd"</span>])</span>
+<span id="cb32-7"><a href="#cb32-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Elimination entry balances: </span><span class="sc">{</span>elimination<span class="sc">.</span>net_usd<span class="sc">.</span><span class="bu">sum</span>() <span class="op">==</span> <span class="dv">0</span><span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb32-8"><a href="#cb32-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-9"><a href="#cb32-9" aria-hidden="true" tabindex="-1"></a>group_tb <span class="op">=</span> fx.consolidate([tb_us, tb_ca, elimination])</span>
+<span id="cb32-10"><a href="#cb32-10" aria-hidden="true" tabindex="-1"></a>(group_tb[group_tb.account.isin([<span class="st">"1150"</span>, <span class="st">"2050"</span>, <span class="st">"4300"</span>])]</span>
+<span id="cb32-11"><a href="#cb32-11" aria-hidden="true" tabindex="-1"></a>    .style.<span class="bu">format</span>({<span class="st">"net_usd"</span>: <span class="st">"</span><span class="sc">{:,.2f}</span><span class="st">"</span>}).hide(axis<span class="op">=</span><span class="st">"index"</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Elimination entry balances: True</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="20">
+<style type="text/css">
+</style>
+
+<table id="T_a76aa" class="caption-top table table-sm table-striped small" data-quarto-postprocess="true">
+<thead>
+<tr class="header">
+<th id="T_a76aa_level0_col0" class="col_heading level0 col0" data-quarto-table-cell-role="th">account</th>
+<th id="T_a76aa_level0_col1" class="col_heading level0 col1" data-quarto-table-cell-role="th">name</th>
+<th id="T_a76aa_level0_col2" class="col_heading level0 col2" data-quarto-table-cell-role="th">type</th>
+<th id="T_a76aa_level0_col3" class="col_heading level0 col3" data-quarto-table-cell-role="th">net_usd</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td id="T_a76aa_row0_col0" class="data row0 col0">1150</td>
+<td id="T_a76aa_row0_col1" class="data row0 col1">Intercompany Receivable</td>
+<td id="T_a76aa_row0_col2" class="data row0 col2">asset</td>
+<td id="T_a76aa_row0_col3" class="data row0 col3">0.00</td>
+</tr>
+<tr class="even">
+<td id="T_a76aa_row1_col0" class="data row1 col0">2050</td>
+<td id="T_a76aa_row1_col1" class="data row1 col1">Intercompany Payable</td>
+<td id="T_a76aa_row1_col2" class="data row1 col2">liability</td>
+<td id="T_a76aa_row1_col3" class="data row1 col3">0.00</td>
+</tr>
+<tr class="odd">
+<td id="T_a76aa_row2_col0" class="data row2 col0">4300</td>
+<td id="T_a76aa_row2_col1" class="data row2 col1">Intercompany Sales</td>
+<td id="T_a76aa_row2_col2" class="data row2 col2">revenue</td>
+<td id="T_a76aa_row2_col3" class="data row2 col3">0.00</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>The intercompany accounts are now zero in the group. We treated the elimination like a third, very small “business unit” called <code>ELIM</code>. Real consolidation tools do something similar. They keep eliminations in a separate column or a separate ledger, so that the units’ own books never change.</p>
+<div id="5441c1b8" class="cell" data-execution_count="21">
+<div class="sourceCode cell-code" id="cb34"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>is_before <span class="op">=</span> income_statement_by_unit([tb_us, tb_ca])</span>
+<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a>is_after <span class="op">=</span> income_statement_by_unit([tb_us, tb_ca, elimination])</span>
+<span id="cb34-3"><a href="#cb34-3" aria-hidden="true" tabindex="-1"></a>pd.DataFrame({<span class="st">"before elimination"</span>: is_before[<span class="st">"Group"</span>],</span>
+<span id="cb34-4"><a href="#cb34-4" aria-hidden="true" tabindex="-1"></a>              <span class="st">"eliminations"</span>: is_after[<span class="st">"ELIM"</span>],</span>
+<span id="cb34-5"><a href="#cb34-5" aria-hidden="true" tabindex="-1"></a>              <span class="st">"after elimination"</span>: is_after[<span class="st">"Group"</span>]}).style.<span class="bu">format</span>(<span class="st">"</span><span class="sc">{:,.2f}</span><span class="st">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="21">
+<style type="text/css">
+</style>
+
+<table id="T_35e40" class="caption-top table table-sm table-striped small" data-quarto-postprocess="true">
+<thead>
+<tr class="header">
+<th class="blank level0" data-quarto-table-cell-role="th">&nbsp;</th>
+<th id="T_35e40_level0_col0" class="col_heading level0 col0" data-quarto-table-cell-role="th">before elimination</th>
+<th id="T_35e40_level0_col1" class="col_heading level0 col1" data-quarto-table-cell-role="th">eliminations</th>
+<th id="T_35e40_level0_col2" class="col_heading level0 col2" data-quarto-table-cell-role="th">after elimination</th>
+</tr>
+<tr class="even">
+<th class="index_name level0" data-quarto-table-cell-role="th">type</th>
+<th class="blank col0" data-quarto-table-cell-role="th">&nbsp;</th>
+<th class="blank col1" data-quarto-table-cell-role="th">&nbsp;</th>
+<th class="blank col2" data-quarto-table-cell-role="th">&nbsp;</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td id="T_35e40_level0_row0" class="row_heading level0 row0" data-quarto-table-cell-role="th">revenue</td>
+<td id="T_35e40_row0_col0" class="data row0 col0">4,605,473.01</td>
+<td id="T_35e40_row0_col1" class="data row0 col1">-6,400.00</td>
+<td id="T_35e40_row0_col2" class="data row0 col2">4,599,073.01</td>
+</tr>
+<tr class="even">
+<td id="T_35e40_level0_row1" class="row_heading level0 row1" data-quarto-table-cell-role="th">expense</td>
+<td id="T_35e40_row1_col0" class="data row1 col0">3,472,813.94</td>
+<td id="T_35e40_row1_col1" class="data row1 col1">-6,400.00</td>
+<td id="T_35e40_row1_col2" class="data row1 col2">3,466,413.94</td>
+</tr>
+<tr class="odd">
+<td id="T_35e40_level0_row2" class="row_heading level0 row2" data-quarto-table-cell-role="th">net income</td>
+<td id="T_35e40_row2_col0" class="data row2 col0">1,132,659.07</td>
+<td id="T_35e40_row2_col1" class="data row2 col1">0.00</td>
+<td id="T_35e40_row2_col2" class="data row2 col2">1,132,659.07</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>Group revenue and group expenses both go down by USD 6,400. Group net income stays the same.</p>
+<div class="callout callout-style-default callout-tip callout-titled" title="In the real world">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+In the real world
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>In real groups, the two sides of an intercompany invoice often do not match. One unit posts in December, the other in January. One unit uses a different rate. Someone types the wrong amount. Even in our small example, Vancouver’s cost was translated at the average rate, so in USD it is a little less than 6,400. Group accountants call these differences <strong>intercompany mismatches</strong>. Before every group close, they run a report that pairs each receivable with its payable and lists the differences. In practice, this report is one of the main reasons a group close takes longer than a unit close. Good ERPs help by creating both sides of an intercompany invoice at the same time, from one document.</p>
+</div>
+</div>
+</section>
+</section>
+<section id="revenue-by-business-unit-month-by-month" class="level2" data-number="17.9">
+<h2 data-number="17.9" class="anchored" data-anchor-id="revenue-by-business-unit-month-by-month"><span class="header-section-number">17.9</span> Revenue by business unit, month by month</h2>
+<p>A group report is easier to understand with a chart. Let’s show each unit’s outside revenue in USD for every month. For a monthly view, we translate each month at that month’s own average rate. Most groups do this for their monthly reports.</p>
+<div id="4c64f861" class="cell" data-execution_count="22">
+<div class="sourceCode cell-code" id="cb35"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a>lines <span class="op">=</span> pd.concat([us.lines_frame(), ca.lines_frame()], ignore_index<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a>revenue <span class="op">=</span> lines[(lines.account_type <span class="op">==</span> <span class="st">"revenue"</span>) <span class="op">&amp;</span> (lines.account <span class="op">!=</span> <span class="st">"4300"</span>)]</span>
+<span id="cb35-3"><a href="#cb35-3" aria-hidden="true" tabindex="-1"></a>monthly <span class="op">=</span> (revenue.assign(local<span class="op">=</span>revenue.credit <span class="op">-</span> revenue.debit)</span>
+<span id="cb35-4"><a href="#cb35-4" aria-hidden="true" tabindex="-1"></a>                  .groupby([<span class="st">"period"</span>, <span class="st">"business_unit"</span>]).local.<span class="bu">sum</span>().reset_index())</span>
+<span id="cb35-5"><a href="#cb35-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb35-6"><a href="#cb35-6" aria-hidden="true" tabindex="-1"></a>rates[<span class="st">"period"</span>] <span class="op">=</span> rates.date.dt.strftime(<span class="st">"%Y-%m"</span>)</span>
+<span id="cb35-7"><a href="#cb35-7" aria-hidden="true" tabindex="-1"></a>avg <span class="op">=</span> rates.groupby([<span class="st">"period"</span>, <span class="st">"currency"</span>]).usd_per_unit.mean().reset_index()</span>
+<span id="cb35-8"><a href="#cb35-8" aria-hidden="true" tabindex="-1"></a>unit_ccy <span class="op">=</span> {us.business_unit: us.currency, ca.business_unit: ca.currency}</span>
+<span id="cb35-9"><a href="#cb35-9" aria-hidden="true" tabindex="-1"></a>monthly[<span class="st">"currency"</span>] <span class="op">=</span> monthly.business_unit.<span class="bu">map</span>(unit_ccy)</span>
+<span id="cb35-10"><a href="#cb35-10" aria-hidden="true" tabindex="-1"></a>monthly <span class="op">=</span> monthly.merge(avg, on<span class="op">=</span>[<span class="st">"period"</span>, <span class="st">"currency"</span>])</span>
+<span id="cb35-11"><a href="#cb35-11" aria-hidden="true" tabindex="-1"></a>monthly[<span class="st">"usd"</span>] <span class="op">=</span> monthly.local <span class="op">*</span> monthly.usd_per_unit</span>
+<span id="cb35-12"><a href="#cb35-12" aria-hidden="true" tabindex="-1"></a>chart <span class="op">=</span> monthly.pivot(index<span class="op">=</span><span class="st">"period"</span>, columns<span class="op">=</span><span class="st">"business_unit"</span>, values<span class="op">=</span><span class="st">"usd"</span>)</span>
+<span id="cb35-13"><a href="#cb35-13" aria-hidden="true" tabindex="-1"></a>chart.head(<span class="dv">3</span>).style.<span class="bu">format</span>(<span class="st">"</span><span class="sc">{:,.2f}</span><span class="st">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="22">
+<style type="text/css">
+</style>
+
+<table id="T_cae11" class="caption-top table table-sm table-striped small" data-quarto-postprocess="true">
+<thead>
+<tr class="header">
+<th class="index_name level0" data-quarto-table-cell-role="th">business_unit</th>
+<th id="T_cae11_level0_col0" class="col_heading level0 col0" data-quarto-table-cell-role="th">CA01</th>
+<th id="T_cae11_level0_col1" class="col_heading level0 col1" data-quarto-table-cell-role="th">US01</th>
+</tr>
+<tr class="even">
+<th class="index_name level0" data-quarto-table-cell-role="th">period</th>
+<th class="blank col0" data-quarto-table-cell-role="th">&nbsp;</th>
+<th class="blank col1" data-quarto-table-cell-role="th">&nbsp;</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td id="T_cae11_level0_row0" class="row_heading level0 row0" data-quarto-table-cell-role="th">2025-01</td>
+<td id="T_cae11_row0_col0" class="data row0 col0">68,527.68</td>
+<td id="T_cae11_row0_col1" class="data row0 col1">365,384.55</td>
+</tr>
+<tr class="even">
+<td id="T_cae11_level0_row1" class="row_heading level0 row1" data-quarto-table-cell-role="th">2025-02</td>
+<td id="T_cae11_row1_col0" class="data row1 col0">62,316.73</td>
+<td id="T_cae11_row1_col1" class="data row1 col1">316,042.93</td>
+</tr>
+<tr class="odd">
+<td id="T_cae11_level0_row2" class="row_heading level0 row2" data-quarto-table-cell-role="th">2025-03</td>
+<td id="T_cae11_row2_col0" class="data row2 col0">65,700.01</td>
+<td id="T_cae11_row2_col1" class="data row2 col1">344,817.20</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div id="cell-fig-revenue-by-bu" class="cell" data-execution_count="23">
+<div class="sourceCode cell-code" id="cb36"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">8</span>, <span class="fl">4.5</span>))</span>
+<span id="cb36-2"><a href="#cb36-2" aria-hidden="true" tabindex="-1"></a>ax.bar(chart.index, chart[<span class="st">"US01"</span>], color<span class="op">=</span><span class="st">"#6f4e37"</span>, label<span class="op">=</span><span class="st">"US01 (USD)"</span>)</span>
+<span id="cb36-3"><a href="#cb36-3" aria-hidden="true" tabindex="-1"></a>ax.bar(chart.index, chart[<span class="st">"CA01"</span>], bottom<span class="op">=</span>chart[<span class="st">"US01"</span>], color<span class="op">=</span><span class="st">"#c8a165"</span>,</span>
+<span id="cb36-4"><a href="#cb36-4" aria-hidden="true" tabindex="-1"></a>       label<span class="op">=</span><span class="st">"CA01 (CAD, translated)"</span>)</span>
+<span id="cb36-5"><a href="#cb36-5" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Group revenue by business unit, in USD"</span>)</span>
+<span id="cb36-6"><a href="#cb36-6" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"Fiscal period"</span>)</span>
+<span id="cb36-7"><a href="#cb36-7" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"Revenue (USD)"</span>)</span>
+<span id="cb36-8"><a href="#cb36-8" aria-hidden="true" tabindex="-1"></a>ax.yaxis.set_major_formatter(<span class="kw">lambda</span> v, _: <span class="ss">f"$</span><span class="sc">{</span>v<span class="op">/</span><span class="dv">1000</span><span class="sc">:,.0f}</span><span class="ss">k"</span>)</span>
+<span id="cb36-9"><a href="#cb36-9" aria-hidden="true" tabindex="-1"></a>ax.set_ylim(<span class="dv">0</span>, chart.<span class="bu">sum</span>(axis<span class="op">=</span><span class="dv">1</span>).<span class="bu">max</span>() <span class="op">*</span> <span class="fl">1.18</span>)</span>
+<span id="cb36-10"><a href="#cb36-10" aria-hidden="true" tabindex="-1"></a>ax.legend(loc<span class="op">=</span><span class="st">"upper center"</span>, ncol<span class="op">=</span><span class="dv">2</span>)</span>
+<span id="cb36-11"><a href="#cb36-11" aria-hidden="true" tabindex="-1"></a>plt.xticks(rotation<span class="op">=</span><span class="dv">45</span>)</span>
+<span id="cb36-12"><a href="#cb36-12" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb36-13"><a href="#cb36-13" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-revenue-by-bu" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-revenue-by-bu-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch17-currencies-business-units_files/figure-html/fig-revenue-by-bu-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-revenue-by-bu-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;17.5: Outside revenue of the Riverbend group by business unit, translated into USD at each month’s average rate. Intercompany sales are left out (sample data).
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>Both units follow the coffee season: busier in winter, quieter in summer. The Canadian part is about one sixth of the group. If the Canadian dollar falls next year, its bars get shorter, even if the cafe sells the same number of lattes. When you show this chart to managers, say how much of a change comes from the business and how much from the exchange rate.</p>
+</section>
+<section id="both-business-units-in-one-database" class="level2" data-number="17.10">
+<h2 data-number="17.10" class="anchored" data-anchor-id="both-business-units-in-one-database"><span class="header-section-number">17.10</span> Both business units in one database</h2>
+<p>In <a href="ch12-postgres.html" class="quarto-xref"><span>Chapter 12</span></a> we stored the ledger in a database with SQLAlchemy. The <code>journal_header</code> table has a <code>business_unit</code> column, and the <code>business_unit</code> table stores the currency of each unit. So one database can hold the books of the whole group. The database also has an <code>exchange_rate</code> table.</p>
+<p>As in the other Part 2 chapters, the database URL comes from the environment variable <code>GL_DATABASE_URL</code>. If it is not set, we use a SQLite file in a temporary folder.</p>
+<div id="76e2da1e" class="cell" data-execution_count="24">
+<div class="sourceCode cell-code" id="cb37"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> os, tempfile</span>
+<span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sqlalchemy <span class="im">import</span> insert</span>
+<span id="cb37-3"><a href="#cb37-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sqlalchemy.orm <span class="im">import</span> Session</span>
+<span id="cb37-4"><a href="#cb37-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_gl <span class="im">import</span> db</span>
+<span id="cb37-5"><a href="#cb37-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-6"><a href="#cb37-6" aria-hidden="true" tabindex="-1"></a>workdir <span class="op">=</span> tempfile.mkdtemp()</span>
+<span id="cb37-7"><a href="#cb37-7" aria-hidden="true" tabindex="-1"></a>url <span class="op">=</span> os.environ.get(<span class="st">"GL_DATABASE_URL"</span>, <span class="ss">f"sqlite:///</span><span class="sc">{</span>workdir<span class="sc">}</span><span class="ss">/riverbend.db"</span>)</span>
+<span id="cb37-8"><a href="#cb37-8" aria-hidden="true" tabindex="-1"></a>engine <span class="op">=</span> db.get_engine(url)</span>
+<span id="cb37-9"><a href="#cb37-9" aria-hidden="true" tabindex="-1"></a>db.create_schema(engine, drop_first<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb37-10"><a href="#cb37-10" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Database:"</span>, engine.dialect.name)</span>
+<span id="cb37-11"><a href="#cb37-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-12"><a href="#cb37-12" aria-hidden="true" tabindex="-1"></a><span class="cf">with</span> Session(engine) <span class="im">as</span> session:</span>
+<span id="cb37-13"><a href="#cb37-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> gl <span class="kw">in</span> (us, ca):</span>
+<span id="cb37-14"><a href="#cb37-14" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(gl.business_unit, <span class="st">"entries saved:"</span>, db.save_ledger(gl, session))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Database: postgresql
+US01 entries saved: 3878
+CA01 entries saved: 847</code></pre>
+</div>
+</div>
+<p>Now we save the daily CAD and USD rates into <code>exchange_rate</code>. Each row says: on this date, one unit of <code>from_currency</code> is worth <code>rate</code> units of <code>to_currency</code>.</p>
+<div id="f51fcdde" class="cell" data-execution_count="25">
+<div class="sourceCode cell-code" id="cb39"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a>fx_rows <span class="op">=</span> [{<span class="st">"rate_date"</span>: d.date(), <span class="st">"from_currency"</span>: c, <span class="st">"to_currency"</span>: <span class="st">"USD"</span>,</span>
+<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a>            <span class="st">"rate"</span>: <span class="bu">round</span>(r, <span class="dv">6</span>)}</span>
+<span id="cb39-3"><a href="#cb39-3" aria-hidden="true" tabindex="-1"></a>           <span class="cf">for</span> d, c, r <span class="kw">in</span> rates[rates.currency.isin([<span class="st">"CAD"</span>, <span class="st">"USD"</span>])]</span>
+<span id="cb39-4"><a href="#cb39-4" aria-hidden="true" tabindex="-1"></a>                          [[<span class="st">"date"</span>, <span class="st">"currency"</span>, <span class="st">"usd_per_unit"</span>]].itertuples(index<span class="op">=</span><span class="va">False</span>)]</span>
+<span id="cb39-5"><a href="#cb39-5" aria-hidden="true" tabindex="-1"></a><span class="cf">with</span> Session(engine) <span class="im">as</span> session:</span>
+<span id="cb39-6"><a href="#cb39-6" aria-hidden="true" tabindex="-1"></a>    session.execute(insert(db.ExchangeRate), fx_rows)</span>
+<span id="cb39-7"><a href="#cb39-7" aria-hidden="true" tabindex="-1"></a>    session.commit()</span>
+<span id="cb39-8"><a href="#cb39-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span><span class="bu">len</span>(fx_rows)<span class="sc">:,}</span><span class="ss"> exchange rates saved"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>730 exchange rates saved</code></pre>
+</div>
+</div>
+<p>The SQL query below answers the bank’s question for revenue. It joins each revenue line to its unit’s currency and to the rate of the posting date. So every day’s sales are translated at that day’s rate.</p>
+<div id="7d9b5fb1" class="cell" data-execution_count="26">
+<div class="sourceCode cell-code" id="cb41"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sqlalchemy <span class="im">import</span> text</span>
+<span id="cb41-2"><a href="#cb41-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb41-3"><a href="#cb41-3" aria-hidden="true" tabindex="-1"></a>sql <span class="op">=</span> text(<span class="st">"""</span></span>
+<span id="cb41-4"><a href="#cb41-4" aria-hidden="true" tabindex="-1"></a><span class="st">    SELECT h.business_unit, b.currency,</span></span>
+<span id="cb41-5"><a href="#cb41-5" aria-hidden="true" tabindex="-1"></a><span class="st">           SUM(l.credit - l.debit)            AS revenue_local,</span></span>
+<span id="cb41-6"><a href="#cb41-6" aria-hidden="true" tabindex="-1"></a><span class="st">           SUM((l.credit - l.debit) * x.rate) AS revenue_usd</span></span>
+<span id="cb41-7"><a href="#cb41-7" aria-hidden="true" tabindex="-1"></a><span class="st">    FROM journal_line l</span></span>
+<span id="cb41-8"><a href="#cb41-8" aria-hidden="true" tabindex="-1"></a><span class="st">    JOIN journal_header h ON h.id = l.header_id</span></span>
+<span id="cb41-9"><a href="#cb41-9" aria-hidden="true" tabindex="-1"></a><span class="st">    JOIN account a        ON a.number = l.account</span></span>
+<span id="cb41-10"><a href="#cb41-10" aria-hidden="true" tabindex="-1"></a><span class="st">    JOIN business_unit b  ON b.code = h.business_unit</span></span>
+<span id="cb41-11"><a href="#cb41-11" aria-hidden="true" tabindex="-1"></a><span class="st">    JOIN exchange_rate x  ON x.rate_date = h.entry_date</span></span>
+<span id="cb41-12"><a href="#cb41-12" aria-hidden="true" tabindex="-1"></a><span class="st">                         AND x.from_currency = b.currency AND x.to_currency = 'USD'</span></span>
+<span id="cb41-13"><a href="#cb41-13" aria-hidden="true" tabindex="-1"></a><span class="st">    WHERE a.type = 'revenue' AND a.number &lt;&gt; '4300'</span></span>
+<span id="cb41-14"><a href="#cb41-14" aria-hidden="true" tabindex="-1"></a><span class="st">    GROUP BY h.business_unit, b.currency</span></span>
+<span id="cb41-15"><a href="#cb41-15" aria-hidden="true" tabindex="-1"></a><span class="st">    ORDER BY h.business_unit DESC</span></span>
+<span id="cb41-16"><a href="#cb41-16" aria-hidden="true" tabindex="-1"></a><span class="st">"""</span>)</span>
+<span id="cb41-17"><a href="#cb41-17" aria-hidden="true" tabindex="-1"></a><span class="cf">with</span> engine.<span class="ex">connect</span>() <span class="im">as</span> conn:</span>
+<span id="cb41-18"><a href="#cb41-18" aria-hidden="true" tabindex="-1"></a>    by_unit <span class="op">=</span> pd.read_sql(sql, conn)</span>
+<span id="cb41-19"><a href="#cb41-19" aria-hidden="true" tabindex="-1"></a>money_cols <span class="op">=</span> [<span class="st">"revenue_local"</span>, <span class="st">"revenue_usd"</span>]</span>
+<span id="cb41-20"><a href="#cb41-20" aria-hidden="true" tabindex="-1"></a>by_unit[money_cols] <span class="op">=</span> by_unit[money_cols].astype(<span class="bu">float</span>)</span>
+<span id="cb41-21"><a href="#cb41-21" aria-hidden="true" tabindex="-1"></a>by_unit.style.<span class="bu">format</span>({c: <span class="st">"</span><span class="sc">{:,.2f}</span><span class="st">"</span> <span class="cf">for</span> c <span class="kw">in</span> money_cols}).hide(axis<span class="op">=</span><span class="st">"index"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="26">
+<style type="text/css">
+</style>
+
+<table id="T_267f3" class="caption-top table table-sm table-striped small" data-quarto-postprocess="true">
+<thead>
+<tr class="header">
+<th id="T_267f3_level0_col0" class="col_heading level0 col0" data-quarto-table-cell-role="th">business_unit</th>
+<th id="T_267f3_level0_col1" class="col_heading level0 col1" data-quarto-table-cell-role="th">currency</th>
+<th id="T_267f3_level0_col2" class="col_heading level0 col2" data-quarto-table-cell-role="th">revenue_local</th>
+<th id="T_267f3_level0_col3" class="col_heading level0 col3" data-quarto-table-cell-role="th">revenue_usd</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td id="T_267f3_row0_col0" class="data row0 col0">US01</td>
+<td id="T_267f3_row0_col1" class="data row0 col1">USD</td>
+<td id="T_267f3_row0_col2" class="data row0 col2">3,868,672.70</td>
+<td id="T_267f3_row0_col3" class="data row0 col3">3,868,672.70</td>
+</tr>
+<tr class="even">
+<td id="T_267f3_row1_col0" class="data row1 col0">CA01</td>
+<td id="T_267f3_row1_col1" class="data row1 col1">CAD</td>
+<td id="T_267f3_row1_col2" class="data row1 col2">1,028,736.20</td>
+<td id="T_267f3_row1_col3" class="data row1 col3">730,262.70</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>The Canadian revenue in USD is very close to the yearly average-rate number, but not the same. With daily rates, a busy day’s rate counts more. The average rate gives every day the same weight. The accounting rules accept an average rate when it is close to the daily rates. The important thing is to pick one method, write it down and use it every month.</p>
+</section>
+<section id="summary" class="level2" data-number="17.11">
+<h2 data-number="17.11" class="anchored" data-anchor-id="summary"><span class="header-section-number">17.11</span> Summary</h2>
+<ul>
+<li>A <strong>business unit</strong> is a separate set of books inside a group: “business unit” in PeopleSoft, “company code” in SAP, “ledger” and “legal entity” in Oracle. In <code>erp_gl</code>, each <code>Ledger</code> has a <code>business_unit</code> and a <code>currency</code>.</li>
+<li>The <strong>transaction currency</strong> is on the document, the <strong>functional currency</strong> is the unit’s own currency, and the <strong>reporting currency</strong> is the group’s currency.</li>
+<li>Record a foreign-currency invoice at the <strong>spot rate</strong> of the invoice date. When it is paid at another rate, book a <strong>realized</strong> gain or loss: <span class="math inline">\(\text{gain} = A_{fc} \times (r_{pay} - r_{inv})\)</span> for money you receive, with the opposite sign for money you owe. Open items are <strong>revalued</strong> at month end, which gives an <strong>unrealized</strong> gain or loss.</li>
+<li>Our sample exchange rates are a <strong>random walk</strong>, <span class="math inline">\(\ln r_t = \ln r_{t-1} + \varepsilon_t\)</span>, which mimics how real rates move over short periods.</li>
+<li><strong>Translation</strong> uses the closing rate for assets and liabilities, the average rate for revenue and expenses, and the historical rate for capital. The <strong>CTA</strong> makes the translated trial balance balance. It sits in equity, not in profit.</li>
+<li><strong>Consolidation</strong> adds the translated trial balances account by account. <strong>Elimination entries</strong> remove intercompany receivables, payables, sales and costs, so the group shows only business with the outside world.</li>
+</ul>
+</section>
+<section id="try-it-yourself" class="level2" data-number="17.12">
+<h2 data-number="17.12" class="anchored" data-anchor-id="try-it-yourself"><span class="header-section-number">17.12</span> Try it yourself</h2>
+<ol type="1">
+<li>Change the grinder’s invoice date to 7 April 2025 and keep the payment date of 17 April. Is the exchange difference now a gain or a loss? Use <a href="#fig-fx-rates" class="quarto-xref">Figure&nbsp;<span>17.2</span></a> and the formula to guess before you run the code.</li>
+<li>Translate the Canadian trial balance with the closing rate for <em>every</em> line. What is the CTA now? How much does Canadian revenue in USD change compared with the average rate?</li>
+<li>Riverbend opens a cafe in Mexico City. Build a third ledger with <code>Ledger(company="Riverbend Coffee Mexico", business_unit="MX01",    currency="MXN")</code>, post an opening entry and a few days of sales in pesos, translate it with the <code>MXN</code> rates and add it to the consolidation.</li>
+<li>Write a SQL query that lists revenue by business unit <strong>and month</strong> in USD. Compare the result with <a href="#fig-revenue-by-bu" class="quarto-xref">Figure&nbsp;<span>17.5</span></a>.</li>
+</ol>
+</section>
+<section id="words-to-remember" class="level2" data-number="17.13">
+<h2 data-number="17.13" class="anchored" data-anchor-id="words-to-remember"><span class="header-section-number">17.13</span> Words to remember</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 40%">
+<col style="width: 60%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Word</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Business unit</td>
+<td>A separate set of books inside a company or group (SAP: company code; Oracle: ledger or legal entity)</td>
+</tr>
+<tr class="even">
+<td>Group</td>
+<td>All business units controlled by the same owners</td>
+</tr>
+<tr class="odd">
+<td>Consolidation</td>
+<td>Adding the business units together into one group report</td>
+</tr>
+<tr class="even">
+<td>Transaction currency</td>
+<td>The currency written on one document</td>
+</tr>
+<tr class="odd">
+<td>Functional currency</td>
+<td>The main currency of a unit; its books are kept in it</td>
+</tr>
+<tr class="even">
+<td>Reporting currency</td>
+<td>The currency of the group’s consolidated report</td>
+</tr>
+<tr class="odd">
+<td>Exchange rate</td>
+<td>How much one unit of a currency is worth in another currency</td>
+</tr>
+<tr class="even">
+<td>Spot rate</td>
+<td>The exchange rate on one given day</td>
+</tr>
+<tr class="odd">
+<td>Realized gain or loss</td>
+<td>The exchange difference when a foreign-currency invoice is paid</td>
+</tr>
+<tr class="even">
+<td>Unrealized gain or loss</td>
+<td>The exchange difference on an open invoice, when it is revalued at period end</td>
+</tr>
+<tr class="odd">
+<td>Revaluation</td>
+<td>Converting open foreign-currency items again at the period-end rate</td>
+</tr>
+<tr class="even">
+<td>Random walk</td>
+<td>A series where each value is the last value plus a small random change</td>
+</tr>
+<tr class="odd">
+<td>Translation</td>
+<td>Converting a whole unit’s trial balance into the reporting currency</td>
+</tr>
+<tr class="even">
+<td>Closing rate</td>
+<td>The rate on the last day of the period; used for assets and liabilities</td>
+</tr>
+<tr class="odd">
+<td>Average rate</td>
+<td>The average of the daily rates in a period; used for revenue and expenses</td>
+</tr>
+<tr class="even">
+<td>Historical rate</td>
+<td>The rate when an amount first came in; used for capital</td>
+</tr>
+<tr class="odd">
+<td>CTA</td>
+<td>Cumulative translation adjustment: the equity line that makes a translated trial balance balance</td>
+</tr>
+<tr class="even">
+<td>Intercompany</td>
+<td>A transaction between two units of the same group</td>
+</tr>
+<tr class="odd">
+<td>Elimination entry</td>
+<td>A group-only entry that cancels intercompany amounts</td>
+</tr>
+</tbody>
+</table>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const onCopySuccess = function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  }
+  const getTextToCopy = function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+    text: getTextToCopy
+  });
+  clipboard.on('success', onCopySuccess);
+  if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+    const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+      text: getTextToCopy,
+      container: window.document.getElementById('quarto-embedded-source-code-modal')
+    });
+    clipboardModal.on('success', onCopySuccess);
+  }
+    var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+    var mailtoRegex = new RegExp(/^mailto:/);
+      var filterRegex = new RegExp("https:\/\/amitxshukla\.github\.io\/GeneralLedger\/");
+    var isInternal = (href) => {
+        return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+    }
+    // Inspect non-navigation links and adorn them if external
+ 	var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+    for (var i=0; i<links.length; i++) {
+      const link = links[i];
+      if (!isInternal(link.href)) {
+        // undo the damage that might have been done by quarto-nav.js in the case of
+        // links that we want to consider external
+        if (link.dataset.originalHref !== undefined) {
+          link.href = link.dataset.originalHref;
+        }
+      }
+    }
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      if (note) {
+        return note.innerHTML;
+      } else {
+        return "";
+      }
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../part2/ch16-financial-statements.html" class="pagination-link" aria-label="Financial statements">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">Financial statements</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../part3/ch18-self-service-analytics.html" class="pagination-link" aria-label="Self-service analytics">
+        <span class="nav-page-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">Self-service analytics</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

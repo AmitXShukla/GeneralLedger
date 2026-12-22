@@ -1,0 +1,2144 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.6.40">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>33&nbsp; Derivatives, gradients, Jacobians, Hessians and automatic differentiation – General Ledger from Scratch</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js" integrity="sha512-bLT0Qm9VnAYZDflyKcBaQ2gg0hSYNQrJ8RilYldYQ1FxQYoCLtUjuuRuZo+fjqhx/qtq/1itJ0C2ejDxltZVFg==" crossorigin="anonymous"></script><script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../part4/ch34-taylor-fourier.html" rel="next">
+<link href="../part4/ch32-streaming-statistics.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-7542c3b3bfb46e5d3b7604853742ac02.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-96b2c36e5d297639c4f7a73bccf00ef7.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<script type="module" src="../site_libs/quarto-ojs/quarto-ojs-runtime.js"></script>
+<link href="../site_libs/quarto-ojs/quarto-ojs.css" rel="stylesheet">
+<script src="../site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="../site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="../site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" integrity="sha512-c3Nl8+7g4LMSTdrm621y7kf9v3SDPnhxLNhcjFJbKECVnmZHTdo+IRO05sNLTH/D3vA6u1X32ehoLC7WFVdheg==" crossorigin="anonymous"></script>
+
+<script type="application/javascript">define('jquery', [],function() {return window.jQuery;})</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN") {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="nav-sidebar floating">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part4/ch21-what-is-ml.html">Part 4: Math foundations for ML4GL</a></li><li class="breadcrumb-item"><a href="../part4/ch33-derivatives-autodiff.html"><span class="chapter-number">33</span>&nbsp; <span class="chapter-title">Derivatives, gradients, Jacobians, Hessians and automatic differentiation</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">General Ledger from Scratch</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/AmitXShukla/GeneralLedger" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 1: Accounting and ERP basics</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch01-what-is-erp.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">What an ERP is, and why the ledger sits at its core</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch02-reading-finances.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Reading a company’s finances</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch03-setting-up-python.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Setting up Python</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch04-double-entry.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Double-entry bookkeeping in plain Python</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch05-chart-of-accounts.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">The chart of accounts and ledger dimensions</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch06-gl-processes.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">GL processes: journals, templates, uploads and allocations</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch07-gl-data-model.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">The GL data model</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch08-journal-entries.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Journal entries and the rule that debits equal credits</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch09-sqlite.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Storing the ledger in SQLite</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch10-periods-closing.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Periods, trial balance and closing</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 2: Building the ledger</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch11-subledgers.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Sub-ledgers and source documents</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch12-postgres.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Moving the ledger from SQLite to Postgres with SQLAlchemy</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch13-loading-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Loading data: CSV, Excel, web pages and ERP extracts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch14-elt-etl.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">ELT vs ETL</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch15-synthetic-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">Generating a synthetic company’s data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch16-financial-statements.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">Financial statements</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch17-currencies-business-units.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">Multiple currencies and business units</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 3: Analytics and visualization</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch18-self-service-analytics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">Self-service analytics</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch19-interactive-dashboards.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Interactive dashboards</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch20-operational-dashboards.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Operational dashboards</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 4: Math foundations for ML4GL</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch21-what-is-ml.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">What machine learning is</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch22-finance-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">Finance data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch23-probability-basics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">Probability: sample space, axioms and consequences</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch24-conditional-probability-bayes.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">Joint, marginal and conditional probability, and Bayes’ theorem</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch25-counting.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Counting: permutations and combinations</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch26-pmf-pdf-cdf.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Probability distribution functions: PMF, PDF and CDF</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch27-descriptive-statistics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Descriptive statistics</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch28-moments-entropy-quantiles.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">28</span>&nbsp; <span class="chapter-title">Moments, skewness, kurtosis, entropy and quantiles</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch29-distributions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">29</span>&nbsp; <span class="chapter-title">Discrete and continuous distributions</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch30-central-limit-theorem.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">30</span>&nbsp; <span class="chapter-title">The central limit theorem</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch31-hypothesis-tests.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">31</span>&nbsp; <span class="chapter-title">Hypothesis tests and p-values on ledger data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch32-streaming-statistics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">32</span>&nbsp; <span class="chapter-title">Real-time ledger analytics with streaming statistics</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch33-derivatives-autodiff.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">33</span>&nbsp; <span class="chapter-title">Derivatives, gradients, Jacobians, Hessians and automatic differentiation</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch34-taylor-fourier.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">34</span>&nbsp; <span class="chapter-title">Taylor series and Fourier transforms</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch35-optimization.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">35</span>&nbsp; <span class="chapter-title">Optimization: loss functions, gradient descent and linear regression</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 5: ML for GL</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch36-time-series.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">36</span>&nbsp; <span class="chapter-title">Time series: forecasting balances, statements and spend</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch37-anomaly-detection.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">37</span>&nbsp; <span class="chapter-title">Anomaly detection in journal entries</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch38-neural-networks.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">38</span>&nbsp; <span class="chapter-title">Neural networks</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch39-deep-learning-gl.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">39</span>&nbsp; <span class="chapter-title">Training and predicting with deep learning on GL data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch40-nlp-for-gl.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">40</span>&nbsp; <span class="chapter-title">NLP for GL</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch41-transformers-llms.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">41</span>&nbsp; <span class="chapter-title">Transformers and LLMs for finance text</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch42-graph-analytics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">42</span>&nbsp; <span class="chapter-title">Graph analytics in Neo4j</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true">
+ <span class="menu-text">Appendices</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-6" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../appendix-julia.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">A</span>&nbsp; <span class="chapter-title">The same ledger in Julia</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#ten-cents-on-a-latte" id="toc-ten-cents-on-a-latte" class="nav-link active" data-scroll-target="#ten-cents-on-a-latte"><span class="header-section-number">33.1</span> Ten cents on a latte</a></li>
+  <li><a href="#functions-are-machines-with-knobs" id="toc-functions-are-machines-with-knobs" class="nav-link" data-scroll-target="#functions-are-machines-with-knobs"><span class="header-section-number">33.2</span> Functions are machines with knobs</a></li>
+  <li><a href="#a-made-up-demand-curve-for-riverbend" id="toc-a-made-up-demand-curve-for-riverbend" class="nav-link" data-scroll-target="#a-made-up-demand-curve-for-riverbend"><span class="header-section-number">33.3</span> A made-up demand curve for Riverbend</a></li>
+  <li><a href="#the-derivative-speed-of-change" id="toc-the-derivative-speed-of-change" class="nav-link" data-scroll-target="#the-derivative-speed-of-change"><span class="header-section-number">33.4</span> The derivative: speed of change</a>
+  <ul class="collapse">
+  <li><a href="#marginal-cost-what-does-one-more-cup-cost" id="toc-marginal-cost-what-does-one-more-cup-cost" class="nav-link" data-scroll-target="#marginal-cost-what-does-one-more-cup-cost"><span class="header-section-number">33.4.1</span> Marginal cost: what does one more cup cost?</a></li>
+  <li><a href="#the-limit-definition" id="toc-the-limit-definition" class="nav-link" data-scroll-target="#the-limit-definition"><span class="header-section-number">33.4.2</span> The limit definition</a></li>
+  </ul></li>
+  <li><a href="#rules-that-save-us-from-limits" id="toc-rules-that-save-us-from-limits" class="nav-link" data-scroll-target="#rules-that-save-us-from-limits"><span class="header-section-number">33.5</span> Rules that save us from limits</a>
+  <ul class="collapse">
+  <li><a href="#power-rule-marginal-cost-again" id="toc-power-rule-marginal-cost-again" class="nav-link" data-scroll-target="#power-rule-marginal-cost-again"><span class="header-section-number">33.5.1</span> Power rule: marginal cost again</a></li>
+  <li><a href="#product-rule-revenue" id="toc-product-rule-revenue" class="nav-link" data-scroll-target="#product-rule-revenue"><span class="header-section-number">33.5.2</span> Product rule: revenue</a></li>
+  <li><a href="#chain-rule-profit" id="toc-chain-rule-profit" class="nav-link" data-scroll-target="#chain-rule-profit"><span class="header-section-number">33.5.3</span> Chain rule: profit</a></li>
+  <li><a href="#exponential-money-that-grows-by-itself" id="toc-exponential-money-that-grows-by-itself" class="nav-link" data-scroll-target="#exponential-money-that-grows-by-itself"><span class="header-section-number">33.5.4</span> Exponential: money that grows by itself</a></li>
+  </ul></li>
+  <li><a href="#many-inputs-partial-derivatives-and-the-gradient" id="toc-many-inputs-partial-derivatives-and-the-gradient" class="nav-link" data-scroll-target="#many-inputs-partial-derivatives-and-the-gradient"><span class="header-section-number">33.6</span> Many inputs: partial derivatives and the gradient</a></li>
+  <li><a href="#many-outputs-the-jacobian" id="toc-many-outputs-the-jacobian" class="nav-link" data-scroll-target="#many-outputs-the-jacobian"><span class="header-section-number">33.7</span> Many outputs: the Jacobian</a></li>
+  <li><a href="#curvature-the-hessian" id="toc-curvature-the-hessian" class="nav-link" data-scroll-target="#curvature-the-hessian"><span class="header-section-number">33.8</span> Curvature: the Hessian</a></li>
+  <li><a href="#automatic-differentiation" id="toc-automatic-differentiation" class="nav-link" data-scroll-target="#automatic-differentiation"><span class="header-section-number">33.9</span> Automatic differentiation</a>
+  <ul class="collapse">
+  <li><a href="#forward-mode-with-dual-numbers" id="toc-forward-mode-with-dual-numbers" class="nav-link" data-scroll-target="#forward-mode-with-dual-numbers"><span class="header-section-number">33.9.1</span> Forward mode with dual numbers</a></li>
+  <li><a href="#reverse-mode-in-plain-words" id="toc-reverse-mode-in-plain-words" class="nav-link" data-scroll-target="#reverse-mode-in-plain-words"><span class="header-section-number">33.9.2</span> Reverse mode in plain words</a></li>
+  <li><a href="#autodiff-in-real-libraries" id="toc-autodiff-in-real-libraries" class="nav-link" data-scroll-target="#autodiff-in-real-libraries"><span class="header-section-number">33.9.3</span> Autodiff in real libraries</a></li>
+  </ul></li>
+  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary"><span class="header-section-number">33.10</span> Summary</a></li>
+  <li><a href="#try-it-yourself" id="toc-try-it-yourself" class="nav-link" data-scroll-target="#try-it-yourself"><span class="header-section-number">33.11</span> Try it yourself</a></li>
+  <li><a href="#words-to-remember" id="toc-words-to-remember" class="nav-link" data-scroll-target="#words-to-remember"><span class="header-section-number">33.12</span> Words to remember</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part4/ch21-what-is-ml.html">Part 4: Math foundations for ML4GL</a></li><li class="breadcrumb-item"><a href="../part4/ch33-derivatives-autodiff.html"><span class="chapter-number">33</span>&nbsp; <span class="chapter-title">Derivatives, gradients, Jacobians, Hessians and automatic differentiation</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span id="sec-ch33" class="quarto-section-identifier"><span class="chapter-number">33</span>&nbsp; <span class="chapter-title">Derivatives, gradients, Jacobians, Hessians and automatic differentiation</span></span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p><strong>In this chapter</strong></p>
+<ul>
+<li>What a derivative is: the speed at which one number changes when we move another.</li>
+<li>How to compute a derivative three ways: with rules, with small steps (numerically), and with sympy.</li>
+<li>Partial derivatives and the gradient, using a profit function of price and marketing spend.</li>
+<li>The Jacobian and the Hessian, and how the Hessian tells a hill top from a valley.</li>
+<li>Automatic differentiation: we build forward mode from scratch with dual numbers, and we walk through reverse mode, the idea behind every deep learning library.</li>
+</ul>
+<section id="ten-cents-on-a-latte" class="level2" data-number="33.1">
+<h2 data-number="33.1" class="anchored" data-anchor-id="ten-cents-on-a-latte"><span class="header-section-number">33.1</span> Ten cents on a latte</h2>
+<p>It is a Monday morning meeting at Riverbend’s Portland cafe. The cafe manager has a question for finance: “If we raise the latte price by ten cents, do we make more money or less?”</p>
+<p>It sounds simple. A higher price brings more money for each cup. But a higher price also means some customers walk to the cafe across the street. Fewer cups are sold. The answer depends on which effect is bigger, <em>at the current price</em>.</p>
+<p>This is a question about <strong>change</strong>. We do not want the total profit. We want to know how fast profit moves when we move the price a little. In math, that speed of change is called a <strong>derivative</strong>.</p>
+<p>Derivatives are the most important tool in this part of the book. Every machine learning model in Part 5 learns by asking the same question millions of times: “If I move this knob a little, does my error go up or down, and how fast?” In <a href="ch35-optimization.html" class="quarto-xref"><span>Chapter 35</span></a> we use the answer to train models. In this chapter we learn what the answer is and how a computer finds it.</p>
+</section>
+<section id="functions-are-machines-with-knobs" class="level2" data-number="33.2">
+<h2 data-number="33.2" class="anchored" data-anchor-id="functions-are-machines-with-knobs"><span class="header-section-number">33.2</span> Functions are machines with knobs</h2>
+<p>My old Julia book started its machine learning chapter with a simple idea. A <strong>function</strong> is a machine. You put a number in, and a number comes out:</p>
+<p><span class="math display">\[
+y = f(x)
+\]</span></p>
+<ul>
+<li><span class="math inline">\(x\)</span> is the <strong>input</strong>, the knob we can turn (the latte price).</li>
+<li><span class="math inline">\(f\)</span> is the rule inside the machine.</li>
+<li><span class="math inline">\(y\)</span> is the <strong>output</strong> (the daily profit).</li>
+</ul>
+<p>When we know the rule, we can predict the output for any input. Machine learning is the art of finding a good rule when we do <em>not</em> know it, and only have examples of inputs and outputs. The old book called it “the magical function”. Derivatives tell us how to adjust the knobs of that magical function until it fits the data.</p>
+<p><a href="#fig-calculus-map" class="quarto-xref">Figure&nbsp;<span>33.1</span></a> shows where this chapter fits. Each idea builds on the one before it.</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div id="fig-calculus-map" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-calculus-map-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div>
+<pre class="mermaid mermaid-js" data-label="fig-calculus-map">%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    F["Function&lt;br/&gt;y = f(x)"] --&gt; D["Derivative&lt;br/&gt;speed of change"]
+    D --&gt; P["Partial derivatives&lt;br/&gt;many inputs"]
+    P --&gt; G["Gradient&lt;br/&gt;uphill direction"]
+    G --&gt; J["Jacobian&lt;br/&gt;many outputs"]
+    G --&gt; H["Hessian&lt;br/&gt;curvature"]
+    D --&gt; AD["Automatic&lt;br/&gt;differentiation"]
+    AD --&gt; O["Optimization&lt;br/&gt;next chapter"]
+    G --&gt; O
+    H --&gt; O
+</pre>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-calculus-map-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;33.1: The ideas of this chapter. Each one grows out of the one before, and all of them feed optimization in the next chapter.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="a-made-up-demand-curve-for-riverbend" class="level2" data-number="33.3">
+<h2 data-number="33.3" class="anchored" data-anchor-id="a-made-up-demand-curve-for-riverbend"><span class="header-section-number">33.3</span> A made-up demand curve for Riverbend</h2>
+<p>We need a function to study. Riverbend’s finance team builds a small model of one cafe day. It has three parts.</p>
+<ol type="1">
+<li><strong>Demand.</strong> At a higher price, fewer customers buy. We use a straight line: at <span class="math inline">\(\$4.00\)</span> the cafe sells 600 lattes a day, and every extra dollar of price loses 150 cups.</li>
+<li><strong>Cost.</strong> Each cup needs coffee, milk and a paper cup, about <span class="math inline">\(\$1.20\)</span>. There is also <span class="math inline">\(\$400\)</span> a day of fixed cost (part of the rent and the opening shift). On busy days the cafe needs overtime and throws away more milk, so each extra cup costs a little more than the one before.</li>
+<li><strong>Profit.</strong> Revenue (price times cups) minus cost.</li>
+</ol>
+<p>In symbols:</p>
+<p><span class="math display">\[
+q(p) = 1200 - 150\,p, \qquad
+C(q) = 400 + 1.20\,q + 0.0006\,q^2, \qquad
+\Pi(p) = p \cdot q(p) - C\big(q(p)\big)
+\]</span></p>
+<ul>
+<li><span class="math inline">\(p\)</span> is the latte price in dollars.</li>
+<li><span class="math inline">\(q(p)\)</span> is the number of cups sold per day at price <span class="math inline">\(p\)</span> (the <strong>demand curve</strong>).</li>
+<li><span class="math inline">\(C(q)\)</span> is the total daily cost of making <span class="math inline">\(q\)</span> cups.</li>
+<li><span class="math inline">\(\Pi(p)\)</span> (the Greek capital letter “pi”) is the daily profit. Economists use <span class="math inline">\(\Pi\)</span> for profit so that it does not clash with <span class="math inline">\(p\)</span> for price.</li>
+</ul>
+<div class="callout callout-style-default callout-note callout-titled" title="This is sample data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This is sample data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Riverbend Coffee Roasters is not a real company, and this demand curve is made up. We chose the numbers so they look like a real cafe: at <span class="math inline">\(\$4.80\)</span> a latte the cafe sells 480 cups and takes in about <span class="math inline">\(\$2,300\)</span> a day, close to the Portland cafe’s daily sales in the sample ledger. The average cost of a cup comes to about a third of the price, close to the share the ledger books as cost of sales. Real demand curves are not straight lines, but near today’s price a straight line is usually a good guess, and every method in this chapter works the same on a curvy one.</p>
+</div>
+</div>
+<p>Here is the model in plain Python. We add a second input, the daily marketing spend, now. We will need it later for the gradient. For now it is zero.</p>
+<div id="c6edd7ca" class="cell" data-execution_count="1">
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> math</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> sympy <span class="im">as</span> sp</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>COFFEE, CREMA, TEAL, ORANGE, BLUE <span class="op">=</span> <span class="st">"#6f4e37"</span>, <span class="st">"#c8a27c"</span>, <span class="st">"#3b7d6e"</span>, <span class="st">"#f47230"</span>, <span class="st">"#257de0"</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> cups_sold(price, marketing<span class="op">=</span><span class="fl">0.0</span>):</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Lattes sold per day. Marketing lifts demand, with diminishing returns."""</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>    lift <span class="op">=</span> <span class="dv">1</span> <span class="op">+</span> <span class="fl">0.4</span> <span class="op">*</span> (<span class="dv">1</span> <span class="op">-</span> np.exp(<span class="op">-</span>marketing <span class="op">/</span> <span class="dv">250</span>))</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> (<span class="dv">1200</span> <span class="op">-</span> <span class="dv">150</span> <span class="op">*</span> price) <span class="op">*</span> lift</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> daily_cost(cups):</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Fixed cost, plus a cup cost that rises a little on busy days."""</span></span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="dv">400</span> <span class="op">+</span> <span class="fl">1.20</span> <span class="op">*</span> cups <span class="op">+</span> <span class="fl">0.0006</span> <span class="op">*</span> cups <span class="op">**</span> <span class="dv">2</span></span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> daily_profit(price, marketing<span class="op">=</span><span class="fl">0.0</span>):</span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>    cups <span class="op">=</span> cups_sold(price, marketing)</span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> price <span class="op">*</span> cups <span class="op">-</span> daily_cost(cups) <span class="op">-</span> marketing</span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> price <span class="kw">in</span> [<span class="fl">4.00</span>, <span class="fl">4.50</span>, <span class="fl">5.00</span>, <span class="fl">5.50</span>]:</span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"price $</span><span class="sc">{</span>price<span class="sc">:.2f}</span><span class="ss">: </span><span class="sc">{</span>cups_sold(price)<span class="sc">:5.0f}</span><span class="ss"> cups, profit $</span><span class="sc">{</span>daily_profit(price)<span class="sc">:,.2f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>price $4.00:   600 cups, profit $1,064.00
+price $4.50:   525 cups, profit $1,167.12
+price $5.00:   450 cups, profit $1,188.50
+price $5.50:   375 cups, profit $1,128.12</code></pre>
+</div>
+</div>
+<p>Profit goes up from <span class="math inline">\(\$4.00\)</span> to <span class="math inline">\(\$5.00\)</span> and then down again. Somewhere in between there is a best price. To find it, and to answer the manager’s question, we need the speed of change.</p>
+</section>
+<section id="the-derivative-speed-of-change" class="level2" data-number="33.4">
+<h2 data-number="33.4" class="anchored" data-anchor-id="the-derivative-speed-of-change"><span class="header-section-number">33.4</span> The derivative: speed of change</h2>
+<section id="marginal-cost-what-does-one-more-cup-cost" class="level3" data-number="33.4.1">
+<h3 data-number="33.4.1" class="anchored" data-anchor-id="marginal-cost-what-does-one-more-cup-cost"><span class="header-section-number">33.4.1</span> Marginal cost: what does one more cup cost?</h3>
+<p>Start with the cost function. Today the cafe sells 450 cups. What does the 451st cup cost? We can just subtract:</p>
+<div id="f82ef74a" class="cell" data-execution_count="2">
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>one_more_cup <span class="op">=</span> daily_cost(<span class="dv">451</span>) <span class="op">-</span> daily_cost(<span class="dv">450</span>)</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Cost of cup number 451: $</span><span class="sc">{</span>one_more_cup<span class="sc">:.4f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Cost of cup number 451: $1.7406</code></pre>
+</div>
+</div>
+<p>Accountants and economists call this the <strong>marginal cost</strong>: the cost of one more unit. “Marginal” means “at the edge”, the next unit on top of what we already make. Here it is about <span class="math inline">\(\$1.74\)</span>, more than the <span class="math inline">\(\$1.20\)</span> base cost, because the cafe is busy and each extra cup is more expensive to make.</p>
+<p>If the latte sells for <span class="math inline">\(\$4.80\)</span>, the <strong>marginal profit</strong> of that one extra cup is the price minus the marginal cost: <span class="math inline">\(\$4.80 - \$1.74 = \$3.06\)</span>. Selling one more cup at this price is clearly worth it. The catch is that we usually cannot sell more cups without lowering the price. That is why we need the derivative of profit with respect to price, not just the cost of one cup.</p>
+</section>
+<section id="the-limit-definition" class="level3" data-number="33.4.2">
+<h3 data-number="33.4.2" class="anchored" data-anchor-id="the-limit-definition"><span class="header-section-number">33.4.2</span> The limit definition</h3>
+<p>“One more cup” is a step of size 1. A derivative uses a step that is as small as we like. The idea in words: move the input by a tiny amount <span class="math inline">\(h\)</span>, see how much the output moves, and divide. Then make <span class="math inline">\(h\)</span> smaller and smaller and watch where the answer settles.</p>
+<p><span class="math display">\[
+f'(x) = \frac{df}{dx} = \lim_{h \to 0} \frac{f(x + h) - f(x)}{h}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(f'(x)\)</span> (say “f prime of x”) and <span class="math inline">\(\frac{df}{dx}\)</span> (say “d f by d x”) are two ways to write the derivative of <span class="math inline">\(f\)</span> at the point <span class="math inline">\(x\)</span>.</li>
+<li><span class="math inline">\(h\)</span> is a small step in the input.</li>
+<li><span class="math inline">\(f(x+h) - f(x)\)</span> is how much the output changed.</li>
+<li><span class="math inline">\(\lim_{h \to 0}\)</span> means “the value this fraction gets closer and closer to, as <span class="math inline">\(h\)</span> shrinks toward zero”.</li>
+</ul>
+<p>The fraction is the slope of a straight line through two points on the curve. This line is called a <strong>secant</strong>. As <span class="math inline">\(h\)</span> shrinks, the two points come together and the secant becomes the <strong>tangent line</strong>: the straight line that just touches the curve at <span class="math inline">\(x\)</span>. The derivative is the slope of the tangent line.</p>
+<p>A computer cannot let <span class="math inline">\(h\)</span> go all the way to zero, but it can use a very small <span class="math inline">\(h\)</span>. This is called a <strong>numerical derivative</strong> or <strong>finite difference</strong>. Here it is in plain Python, for profit at <span class="math inline">\(\$4.00\)</span>:</p>
+<div id="cd0e0493" class="cell" data-execution_count="3">
+<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> forward_difference(f, x, h):</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> (f(x <span class="op">+</span> h) <span class="op">-</span> f(x)) <span class="op">/</span> h</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> central_difference(f, x, h):</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Step both ways and use the middle. Much more accurate for the same h."""</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> (f(x <span class="op">+</span> h) <span class="op">-</span> f(x <span class="op">-</span> h)) <span class="op">/</span> (<span class="dv">2</span> <span class="op">*</span> h)</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>rows <span class="op">=</span> []</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> h <span class="kw">in</span> [<span class="fl">1.0</span>, <span class="fl">0.1</span>, <span class="fl">0.01</span>, <span class="fl">0.001</span>, <span class="fl">1e-6</span>, <span class="fl">1e-10</span>, <span class="fl">1e-13</span>]:</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>    rows.append({<span class="st">"h"</span>: h,</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>                 <span class="st">"forward"</span>: forward_difference(daily_profit, <span class="fl">4.0</span>, h),</span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>                 <span class="st">"central"</span>: central_difference(daily_profit, <span class="fl">4.0</span>, h)})</span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>pd.DataFrame(rows).style.<span class="bu">format</span>({<span class="st">"h"</span>: <span class="st">"</span><span class="sc">{:g}</span><span class="st">"</span>, <span class="st">"forward"</span>: <span class="st">"</span><span class="sc">{:.6f}</span><span class="st">"</span>, <span class="st">"central"</span>: <span class="st">"</span><span class="sc">{:.6f}</span><span class="st">"</span>})</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="3">
+<style type="text/css">
+</style>
+
+<table id="T_14d44" class="caption-top table table-sm table-striped small" data-quarto-postprocess="true">
+<thead>
+<tr class="header">
+<th class="blank level0" data-quarto-table-cell-role="th">&nbsp;</th>
+<th id="T_14d44_level0_col0" class="col_heading level0 col0" data-quarto-table-cell-role="th">h</th>
+<th id="T_14d44_level0_col1" class="col_heading level0 col1" data-quarto-table-cell-role="th">forward</th>
+<th id="T_14d44_level0_col2" class="col_heading level0 col2" data-quarto-table-cell-role="th">central</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td id="T_14d44_level0_row0" class="row_heading level0 row0" data-quarto-table-cell-role="th">0</td>
+<td id="T_14d44_row0_col0" class="data row0 col0">1</td>
+<td id="T_14d44_row0_col1" class="data row0 col1">124.500000</td>
+<td id="T_14d44_row0_col2" class="data row0 col2">288.000000</td>
+</tr>
+<tr class="even">
+<td id="T_14d44_level0_row1" class="row_heading level0 row1" data-quarto-table-cell-role="th">1</td>
+<td id="T_14d44_row1_col0" class="data row1 col0">0.1</td>
+<td id="T_14d44_row1_col1" class="data row1 col1">271.650000</td>
+<td id="T_14d44_row1_col2" class="data row1 col2">288.000000</td>
+</tr>
+<tr class="odd">
+<td id="T_14d44_level0_row2" class="row_heading level0 row2" data-quarto-table-cell-role="th">2</td>
+<td id="T_14d44_row2_col0" class="data row2 col0">0.01</td>
+<td id="T_14d44_row2_col1" class="data row2 col1">286.365000</td>
+<td id="T_14d44_row2_col2" class="data row2 col2">288.000000</td>
+</tr>
+<tr class="even">
+<td id="T_14d44_level0_row3" class="row_heading level0 row3" data-quarto-table-cell-role="th">3</td>
+<td id="T_14d44_row3_col0" class="data row3 col0">0.001</td>
+<td id="T_14d44_row3_col1" class="data row3 col1">287.836500</td>
+<td id="T_14d44_row3_col2" class="data row3 col2">288.000000</td>
+</tr>
+<tr class="odd">
+<td id="T_14d44_level0_row4" class="row_heading level0 row4" data-quarto-table-cell-role="th">4</td>
+<td id="T_14d44_row4_col0" class="data row4 col0">1e-06</td>
+<td id="T_14d44_row4_col1" class="data row4 col1">287.999836</td>
+<td id="T_14d44_row4_col2" class="data row4 col2">288.000000</td>
+</tr>
+<tr class="even">
+<td id="T_14d44_level0_row5" class="row_heading level0 row5" data-quarto-table-cell-role="th">5</td>
+<td id="T_14d44_row5_col0" class="data row5 col0">1e-10</td>
+<td id="T_14d44_row5_col1" class="data row5 col1">287.998319</td>
+<td id="T_14d44_row5_col2" class="data row5 col2">287.998319</td>
+</tr>
+<tr class="odd">
+<td id="T_14d44_level0_row6" class="row_heading level0 row6" data-quarto-table-cell-role="th">6</td>
+<td id="T_14d44_row6_col0" class="data row6 col0">1e-13</td>
+<td id="T_14d44_row6_col1" class="data row6 col1">291.038305</td>
+<td id="T_14d44_row6_col2" class="data row6 col2">288.764568</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>Read the table from top to bottom. With <span class="math inline">\(h = 1\)</span> the forward difference is far off. As <span class="math inline">\(h\)</span> shrinks, both columns settle on <strong>288</strong>. So at <span class="math inline">\(\$4.00\)</span>, each extra dollar of price adds profit at a speed of about <span class="math inline">\(\$288\)</span> a day. Ten cents would add about <span class="math inline">\(\$28.80\)</span>. The manager’s answer at <span class="math inline">\(\$4.00\)</span> is: raise the price.</p>
+<p>Look at the last rows too. With <span class="math inline">\(h = 10^{-13}\)</span> the answer gets <em>worse</em>. The computer stores numbers with about 16 digits. When we subtract two almost equal profits, most of those digits cancel and only rounding noise is left. This is the main weakness of numerical derivatives. You must pick <span class="math inline">\(h\)</span> “small, but not too small”. Keep this in mind. Automatic differentiation, at the end of this chapter, has no such problem.</p>
+<p>numpy has a ready-made finite difference, <code>np.gradient</code>, which works on a whole array of values at once. It uses the central difference inside:</p>
+<div id="3e81c35d" class="cell" data-execution_count="4">
+<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>prices <span class="op">=</span> np.linspace(<span class="fl">3.5</span>, <span class="fl">6.5</span>, <span class="dv">301</span>)            <span class="co"># a price every 1 cent</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>profits <span class="op">=</span> daily_profit(prices)</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>slopes <span class="op">=</span> np.gradient(profits, prices)</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>i <span class="op">=</span> np.argmin(np.<span class="bu">abs</span>(prices <span class="op">-</span> <span class="fl">4.0</span>))</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"np.gradient at $4.00:            </span><span class="sc">{</span>slopes[i]<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"plain Python central difference: </span><span class="sc">{</span>central_difference(daily_profit, <span class="fl">4.0</span>, <span class="fl">0.01</span>)<span class="sc">:.4f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>np.gradient at $4.00:            288.0000
+plain Python central difference: 288.0000</code></pre>
+</div>
+</div>
+<p>Both agree on 288. <a href="#fig-tangent-line" class="quarto-xref">Figure&nbsp;<span>33.2</span></a> draws the profit curve with three tangent lines. Where the curve goes up, the slope is positive. At the top it is flat, slope zero. Past the top, the slope is negative and a price increase loses money.</p>
+<div id="cell-fig-tangent-line" class="cell" data-execution_count="5">
+<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">7</span>, <span class="dv">4</span>))</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>ax.plot(prices, profits, color<span class="op">=</span>COFFEE, lw<span class="op">=</span><span class="fl">2.5</span>, label<span class="op">=</span><span class="st">"daily profit"</span>)</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> p0, offset, align <span class="kw">in</span> [(<span class="fl">4.0</span>, (<span class="dv">14</span>, <span class="op">-</span><span class="dv">18</span>), <span class="st">"left"</span>), (<span class="dv">1596</span> <span class="op">/</span> <span class="dv">327</span>, (<span class="dv">0</span>, <span class="dv">10</span>), <span class="st">"center"</span>),</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>                          (<span class="fl">6.0</span>, (<span class="op">-</span><span class="dv">14</span>, <span class="op">-</span><span class="dv">22</span>), <span class="st">"right"</span>)]:</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>    y0, s0 <span class="op">=</span> daily_profit(p0), central_difference(daily_profit, p0, <span class="fl">1e-4</span>)</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>    xs <span class="op">=</span> np.array([p0 <span class="op">-</span> <span class="fl">0.45</span>, p0 <span class="op">+</span> <span class="fl">0.45</span>])</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>    ax.plot(xs, y0 <span class="op">+</span> s0 <span class="op">*</span> (xs <span class="op">-</span> p0), color<span class="op">=</span>ORANGE, lw<span class="op">=</span><span class="fl">1.8</span>)</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>    ax.scatter([p0], [y0], color<span class="op">=</span>ORANGE, zorder<span class="op">=</span><span class="dv">3</span>)</span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>    ax.annotate(<span class="ss">f"slope = </span><span class="sc">{</span><span class="bu">abs</span>(s0) <span class="cf">if</span> <span class="bu">abs</span>(s0) <span class="op">&lt;</span> <span class="fl">0.5</span> <span class="cf">else</span> s0<span class="sc">:,.0f}</span><span class="ss">"</span>, (p0, y0),</span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>                textcoords<span class="op">=</span><span class="st">"offset points"</span>, xytext<span class="op">=</span>offset, ha<span class="op">=</span>align,</span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>                bbox<span class="op">=</span><span class="bu">dict</span>(boxstyle<span class="op">=</span><span class="st">"round,pad=0.2"</span>, fc<span class="op">=</span><span class="st">"white"</span>, ec<span class="op">=</span><span class="st">"none"</span>, alpha<span class="op">=</span><span class="fl">0.9</span>))</span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>ax.set_ylim(top<span class="op">=</span><span class="dv">1250</span>)</span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"Latte price ($)"</span>)</span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"Daily profit ($)"</span>)</span>
+<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"The derivative is the slope of the tangent line"</span>)</span>
+<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a>ax.yaxis.set_major_formatter(plt.FuncFormatter(<span class="kw">lambda</span> v, _: <span class="ss">f"$</span><span class="sc">{</span>v<span class="sc">:,.0f}</span><span class="ss">"</span>))</span>
+<span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a>ax.legend(loc<span class="op">=</span><span class="st">"lower center"</span>)</span>
+<span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-tangent-line" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-tangent-line-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch33-derivatives-autodiff_files/figure-html/fig-tangent-line-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-tangent-line-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;33.2: Daily profit of one cafe against latte price (sample model). Each orange line is a tangent. Its slope is the derivative: positive before the best price, zero at the top, negative after it.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>If you read the web version, the chart below is interactive. Move the slider to choose a price and watch the tangent line roll along the curve. <a href="#fig-tangent-line" class="quarto-xref">Figure&nbsp;<span>33.2</span></a> is its static twin for print and video.</p>
+<div id="bde5f4ca" class="cell" data-execution_count="6">
+<div class="cell-output cell-output-display">
+<script type="ojs-define">{"contents": [{"name": "profit_curve", "value": {"price": [3.5, 3.51, 3.52, 3.53, 3.54, 3.55, 3.56, 3.57, 3.58, 3.59, 3.6, 3.61, 3.62, 3.63, 3.64, 3.65, 3.66, 3.67, 3.68, 3.69, 3.7, 3.71, 3.72, 3.73, 3.74, 3.75, 3.76, 3.77, 3.78, 3.79, 3.8, 3.81, 3.82, 3.83, 3.84, 3.85, 3.86, 3.87, 3.88, 3.89, 3.9, 3.91, 3.92, 3.93, 3.94, 3.95, 3.96, 3.97, 3.98, 3.99, 4.0, 4.01, 4.02, 4.03, 4.04, 4.05, 4.06, 4.07, 4.08, 4.09, 4.1, 4.11, 4.12, 4.13, 4.14, 4.15, 4.16, 4.17, 4.18, 4.19, 4.2, 4.21, 4.22, 4.23, 4.24, 4.25, 4.26, 4.27, 4.28, 4.29, 4.3, 4.31, 4.32, 4.33, 4.34, 4.35, 4.36, 4.37, 4.38, 4.39, 4.4, 4.41, 4.42, 4.43, 4.44, 4.45, 4.46, 4.47, 4.48, 4.49, 4.5, 4.51, 4.52, 4.53, 4.54, 4.55, 4.56, 4.57, 4.58, 4.59, 4.6, 4.61, 4.62, 4.63, 4.64, 4.65, 4.66, 4.67, 4.68, 4.69, 4.7, 4.71, 4.72, 4.73, 4.74, 4.75, 4.76, 4.77, 4.78, 4.79, 4.8, 4.81, 4.82, 4.83, 4.84, 4.85, 4.86, 4.87, 4.88, 4.89, 4.9, 4.91, 4.92, 4.93, 4.94, 4.95, 4.96, 4.97, 4.98, 4.99, 5.0, 5.01, 5.02, 5.03, 5.04, 5.05, 5.06, 5.07, 5.08, 5.09, 5.1, 5.11, 5.12, 5.13, 5.14, 5.15, 5.16, 5.17, 5.18, 5.19, 5.2, 5.21, 5.22, 5.23, 5.24, 5.25, 5.26, 5.27, 5.28, 5.29, 5.3, 5.31, 5.32, 5.33, 5.34, 5.35, 5.36, 5.37, 5.38, 5.39, 5.4, 5.41, 5.42, 5.43, 5.44, 5.45, 5.46, 5.47, 5.48, 5.49, 5.5, 5.51, 5.52, 5.53, 5.54, 5.55, 5.56, 5.57, 5.58, 5.59, 5.6, 5.61, 5.62, 5.63, 5.64, 5.65, 5.66, 5.67, 5.68, 5.69, 5.7, 5.71, 5.72, 5.73, 5.74, 5.75, 5.76, 5.77, 5.78, 5.79, 5.8, 5.81, 5.82, 5.83, 5.84, 5.85, 5.86, 5.87, 5.88, 5.89, 5.9, 5.91, 5.92, 5.93, 5.94, 5.95, 5.96, 5.97, 5.98, 5.99, 6.0, 6.01, 6.02, 6.03, 6.04, 6.05, 6.06, 6.07, 6.08, 6.09, 6.1, 6.11, 6.12, 6.13, 6.14, 6.15, 6.16, 6.17, 6.18, 6.19, 6.2, 6.21, 6.22, 6.23, 6.24, 6.25, 6.26, 6.27, 6.28, 6.29, 6.3, 6.31, 6.32, 6.33, 6.34, 6.35, 6.36, 6.37, 6.38, 6.39, 6.4, 6.41, 6.42, 6.43, 6.44, 6.45, 6.46, 6.47, 6.48, 6.49, 6.5], "profit": [879.12, 883.62, 888.09, 892.52, 896.92, 901.29, 905.63, 909.93, 914.2, 918.44, 922.64, 926.81, 930.95, 935.06, 939.13, 943.17, 947.18, 951.15, 955.1, 959.01, 962.88, 966.73, 970.54, 974.32, 978.07, 981.78, 985.46, 989.11, 992.73, 996.31, 999.86, 1003.38, 1006.86, 1010.31, 1013.73, 1017.12, 1020.48, 1023.8, 1027.09, 1030.34, 1033.57, 1036.76, 1039.91, 1043.04, 1046.13, 1049.19, 1052.22, 1055.21, 1058.17, 1061.1, 1064.0, 1066.86, 1069.69, 1072.49, 1075.26, 1077.99, 1080.69, 1083.36, 1085.99, 1088.6, 1091.16, 1093.7, 1096.21, 1098.68, 1101.12, 1103.52, 1105.89, 1108.23, 1110.54, 1112.82, 1115.06, 1117.27, 1119.45, 1121.59, 1123.7, 1125.78, 1127.83, 1129.84, 1131.82, 1133.77, 1135.68, 1137.57, 1139.42, 1141.23, 1143.02, 1144.77, 1146.49, 1148.18, 1149.83, 1151.45, 1153.04, 1154.6, 1156.12, 1157.61, 1159.07, 1160.49, 1161.88, 1163.24, 1164.57, 1165.86, 1167.12, 1168.35, 1169.55, 1170.71, 1171.84, 1172.94, 1174.01, 1175.04, 1176.04, 1177.01, 1177.94, 1178.84, 1179.71, 1180.55, 1181.35, 1182.12, 1182.86, 1183.56, 1184.24, 1184.88, 1185.49, 1186.06, 1186.6, 1187.11, 1187.59, 1188.03, 1188.44, 1188.82, 1189.17, 1189.48, 1189.76, 1190.01, 1190.22, 1190.4, 1190.55, 1190.67, 1190.76, 1190.81, 1190.83, 1190.81, 1190.77, 1190.69, 1190.57, 1190.43, 1190.25, 1190.04, 1189.8, 1189.52, 1189.21, 1188.87, 1188.5, 1188.09, 1187.65, 1187.18, 1186.68, 1186.14, 1185.57, 1184.97, 1184.33, 1183.67, 1182.96, 1182.23, 1181.47, 1180.67, 1179.84, 1178.97, 1178.07, 1177.14, 1176.18, 1175.19, 1174.16, 1173.1, 1172.01, 1170.88, 1169.72, 1168.53, 1167.31, 1166.05, 1164.76, 1163.44, 1162.09, 1160.7, 1159.28, 1157.82, 1156.34, 1154.82, 1153.27, 1151.69, 1150.07, 1148.42, 1146.74, 1145.03, 1143.28, 1141.5, 1139.69, 1137.84, 1135.96, 1134.05, 1132.11, 1130.13, 1128.12, 1126.08, 1124.01, 1121.9, 1119.76, 1117.59, 1115.39, 1113.15, 1110.88, 1108.58, 1106.24, 1103.87, 1101.47, 1099.04, 1096.57, 1094.07, 1091.54, 1088.97, 1086.38, 1083.75, 1081.09, 1078.39, 1075.66, 1072.9, 1070.11, 1067.28, 1064.42, 1061.53, 1058.61, 1055.65, 1052.66, 1049.64, 1046.58, 1043.49, 1040.37, 1037.22, 1034.04, 1030.82, 1027.57, 1024.28, 1020.97, 1017.62, 1014.23, 1010.82, 1007.37, 1003.89, 1000.38, 996.83, 993.25, 989.64, 986.0, 982.32, 978.61, 974.87, 971.1, 967.29, 963.45, 959.58, 955.67, 951.74, 947.76, 943.76, 939.73, 935.66, 931.56, 927.42, 923.25, 919.05, 914.82, 910.56, 906.26, 901.93, 897.57, 893.17, 888.74, 884.28, 879.79, 875.26, 870.7, 866.11, 861.48, 856.83, 852.14, 847.41, 842.66, 837.87, 833.05, 828.2, 823.31, 818.39, 813.44, 808.46, 803.44, 798.39, 793.31, 788.19, 783.04, 777.86, 772.65, 767.4, 762.12], "slope": [449.87, 448.23, 444.96, 441.69, 438.42, 435.15, 431.88, 428.61, 425.34, 422.07, 418.8, 415.53, 412.26, 408.99, 405.72, 402.45, 399.18, 395.91, 392.64, 389.37, 386.1, 382.83, 379.56, 376.29, 373.02, 369.75, 366.48, 363.21, 359.94, 356.67, 353.4, 350.13, 346.86, 343.59, 340.32, 337.05, 333.78, 330.51, 327.24, 323.97, 320.7, 317.43, 314.16, 310.89, 307.62, 304.35, 301.08, 297.81, 294.54, 291.27, 288.0, 284.73, 281.46, 278.19, 274.92, 271.65, 268.38, 265.11, 261.84, 258.57, 255.3, 252.03, 248.76, 245.49, 242.22, 238.95, 235.68, 232.41, 229.14, 225.87, 222.6, 219.33, 216.06, 212.79, 209.52, 206.25, 202.98, 199.71, 196.44, 193.17, 189.9, 186.63, 183.36, 180.09, 176.82, 173.55, 170.28, 167.01, 163.74, 160.47, 157.2, 153.93, 150.66, 147.39, 144.12, 140.85, 137.58, 134.31, 131.04, 127.77, 124.5, 121.23, 117.96, 114.69, 111.42, 108.15, 104.88, 101.61, 98.34, 95.07, 91.8, 88.53, 85.26, 81.99, 78.72, 75.45, 72.18, 68.91, 65.64, 62.37, 59.1, 55.83, 52.56, 49.29, 46.02, 42.75, 39.48, 36.21, 32.94, 29.67, 26.4, 23.13, 19.86, 16.59, 13.32, 10.05, 6.78, 3.51, 0.24, -3.03, -6.3, -9.57, -12.84, -16.11, -19.38, -22.65, -25.92, -29.19, -32.46, -35.73, -39.0, -42.27, -45.54, -48.81, -52.08, -55.35, -58.62, -61.89, -65.16, -68.43, -71.7, -74.97, -78.24, -81.51, -84.78, -88.05, -91.32, -94.59, -97.86, -101.13, -104.4, -107.67, -110.94, -114.21, -117.48, -120.75, -124.02, -127.29, -130.56, -133.83, -137.1, -140.37, -143.64, -146.91, -150.18, -153.45, -156.72, -159.99, -163.26, -166.53, -169.8, -173.07, -176.34, -179.61, -182.88, -186.15, -189.42, -192.69, -195.96, -199.23, -202.5, -205.77, -209.04, -212.31, -215.58, -218.85, -222.12, -225.39, -228.66, -231.93, -235.2, -238.47, -241.74, -245.01, -248.28, -251.55, -254.82, -258.09, -261.36, -264.63, -267.9, -271.17, -274.44, -277.71, -280.98, -284.25, -287.52, -290.79, -294.06, -297.33, -300.6, -303.87, -307.14, -310.41, -313.68, -316.95, -320.22, -323.49, -326.76, -330.03, -333.3, -336.57, -339.84, -343.11, -346.38, -349.65, -352.92, -356.19, -359.46, -362.73, -366.0, -369.27, -372.54, -375.81, -379.08, -382.35, -385.62, -388.89, -392.16, -395.43, -398.7, -401.97, -405.24, -408.51, -411.78, -415.05, -418.32, -421.59, -424.86, -428.13, -431.4, -434.67, -437.94, -441.21, -444.48, -447.75, -451.02, -454.29, -457.56, -460.83, -464.1, -467.37, -470.64, -473.91, -477.18, -480.45, -483.72, -486.99, -490.26, -493.53, -496.8, -500.07, -503.34, -506.61, -509.88, -513.15, -516.42, -519.69, -522.96, -526.23, -527.87]}}]}</script>
+</div>
+</div>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb9" data-startfrom="278" data-source-offset="0"><pre class="sourceCode js code-with-copy"><code class="sourceCode javascript" style="counter-reset: source-line 277;"><span id="cb9-278"><a href="#cb9-278" aria-hidden="true" tabindex="-1"></a>viewof price_pick <span class="op">=</span> Inputs<span class="op">.</span><span class="fu">range</span>([<span class="fl">3.5</span><span class="op">,</span> <span class="fl">6.5</span>]<span class="op">,</span> {<span class="dt">value</span><span class="op">:</span> <span class="fl">4.0</span><span class="op">,</span> <span class="dt">step</span><span class="op">:</span> <span class="fl">0.05</span><span class="op">,</span> <span class="dt">label</span><span class="op">:</span> <span class="st">"Latte price ($)"</span>})</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="ojs-cell-1" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb10" data-startfrom="282" data-source-offset="0"><pre class="sourceCode js code-with-copy"><code class="sourceCode javascript" style="counter-reset: source-line 281;"><span id="cb10-282"><a href="#cb10-282" aria-hidden="true" tabindex="-1"></a>curve_rows <span class="op">=</span> <span class="fu">transpose</span>(profit_curve)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="ojs-cell-2" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb11" data-startfrom="286" data-source-offset="0"><pre class="sourceCode js code-with-copy"><code class="sourceCode javascript" style="counter-reset: source-line 285;"><span id="cb11-286"><a href="#cb11-286" aria-hidden="true" tabindex="-1"></a>here <span class="op">=</span> curve_rows<span class="op">.</span><span class="fu">reduce</span>((a<span class="op">,</span> b) <span class="kw">=&gt;</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">abs</span>(b<span class="op">.</span><span class="at">price</span> <span class="op">-</span> price_pick) <span class="op">&lt;</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">abs</span>(a<span class="op">.</span><span class="at">price</span> <span class="op">-</span> price_pick) <span class="op">?</span> b <span class="op">:</span> a)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="ojs-cell-3" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb12" data-startfrom="290" data-source-offset="0"><pre class="sourceCode js code-with-copy"><code class="sourceCode javascript" style="counter-reset: source-line 289;"><span id="cb12-290"><a href="#cb12-290" aria-hidden="true" tabindex="-1"></a>tangent <span class="op">=</span> [<span class="op">-</span><span class="fl">0.6</span><span class="op">,</span> <span class="fl">0.6</span>]<span class="op">.</span><span class="fu">map</span>(d <span class="kw">=&gt;</span> ({<span class="dt">price</span><span class="op">:</span> here<span class="op">.</span><span class="at">price</span> <span class="op">+</span> d<span class="op">,</span> <span class="dt">profit</span><span class="op">:</span> here<span class="op">.</span><span class="at">profit</span> <span class="op">+</span> here<span class="op">.</span><span class="at">slope</span> <span class="op">*</span> d}))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="ojs-cell-4" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb13" data-startfrom="296" data-source-offset="0"><pre class="sourceCode js code-with-copy"><code class="sourceCode javascript" style="counter-reset: source-line 295;"><span id="cb13-296"><a href="#cb13-296" aria-hidden="true" tabindex="-1"></a>Plot<span class="op">.</span><span class="fu">plot</span>({</span>
+<span id="cb13-297"><a href="#cb13-297" aria-hidden="true" tabindex="-1"></a>  <span class="dt">x</span><span class="op">:</span> {<span class="dt">label</span><span class="op">:</span> <span class="st">"Latte price ($)"</span>}<span class="op">,</span></span>
+<span id="cb13-298"><a href="#cb13-298" aria-hidden="true" tabindex="-1"></a>  <span class="dt">y</span><span class="op">:</span> {<span class="dt">label</span><span class="op">:</span> <span class="st">"Daily profit ($)"</span><span class="op">,</span> <span class="dt">grid</span><span class="op">:</span> <span class="kw">true</span>}<span class="op">,</span></span>
+<span id="cb13-299"><a href="#cb13-299" aria-hidden="true" tabindex="-1"></a>  <span class="dt">marks</span><span class="op">:</span> [</span>
+<span id="cb13-300"><a href="#cb13-300" aria-hidden="true" tabindex="-1"></a>    Plot<span class="op">.</span><span class="fu">line</span>(curve_rows<span class="op">,</span> {<span class="dt">x</span><span class="op">:</span> <span class="st">"price"</span><span class="op">,</span> <span class="dt">y</span><span class="op">:</span> <span class="st">"profit"</span><span class="op">,</span> <span class="dt">stroke</span><span class="op">:</span> <span class="st">"#6f4e37"</span><span class="op">,</span> <span class="dt">strokeWidth</span><span class="op">:</span> <span class="fl">2.5</span>})<span class="op">,</span></span>
+<span id="cb13-301"><a href="#cb13-301" aria-hidden="true" tabindex="-1"></a>    Plot<span class="op">.</span><span class="fu">line</span>(tangent<span class="op">,</span> {<span class="dt">x</span><span class="op">:</span> <span class="st">"price"</span><span class="op">,</span> <span class="dt">y</span><span class="op">:</span> <span class="st">"profit"</span><span class="op">,</span> <span class="dt">stroke</span><span class="op">:</span> <span class="st">"#f47230"</span><span class="op">,</span> <span class="dt">strokeWidth</span><span class="op">:</span> <span class="dv">2</span>})<span class="op">,</span></span>
+<span id="cb13-302"><a href="#cb13-302" aria-hidden="true" tabindex="-1"></a>    Plot<span class="op">.</span><span class="fu">dot</span>([here]<span class="op">,</span> {<span class="dt">x</span><span class="op">:</span> <span class="st">"price"</span><span class="op">,</span> <span class="dt">y</span><span class="op">:</span> <span class="st">"profit"</span><span class="op">,</span> <span class="dt">r</span><span class="op">:</span> <span class="dv">5</span><span class="op">,</span> <span class="dt">fill</span><span class="op">:</span> <span class="st">"#f47230"</span>})<span class="op">,</span></span>
+<span id="cb13-303"><a href="#cb13-303" aria-hidden="true" tabindex="-1"></a>    Plot<span class="op">.</span><span class="fu">text</span>([here]<span class="op">,</span> {<span class="dt">x</span><span class="op">:</span> <span class="st">"price"</span><span class="op">,</span> <span class="dt">y</span><span class="op">:</span> <span class="st">"profit"</span><span class="op">,</span> <span class="dt">dy</span><span class="op">:</span> <span class="op">-</span><span class="dv">14</span><span class="op">,</span> <span class="dt">text</span><span class="op">:</span> d <span class="kw">=&gt;</span> <span class="vs">`slope </span><span class="sc">${</span>d<span class="op">.</span><span class="at">slope</span><span class="op">.</span><span class="fu">toFixed</span>(<span class="dv">0</span>)<span class="sc">}</span><span class="vs">`</span>})</span>
+<span id="cb13-304"><a href="#cb13-304" aria-hidden="true" tabindex="-1"></a>  ]</span>
+<span id="cb13-305"><a href="#cb13-305" aria-hidden="true" tabindex="-1"></a>})</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div id="fig-ojs-tangent" class="cell-output cell-output-display quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ojs-tangent-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div id="ojs-cell-5" data-nodetype="expression">
+
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ojs-tangent-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;33.3: Interactive: the tangent line at the chosen latte price (sample model). The label shows the derivative.
+</figcaption>
+</figure>
+</div>
+</div>
+</section>
+</section>
+<section id="rules-that-save-us-from-limits" class="level2" data-number="33.5">
+<h2 data-number="33.5" class="anchored" data-anchor-id="rules-that-save-us-from-limits"><span class="header-section-number">33.5</span> Rules that save us from limits</h2>
+<p>Nobody computes limits by hand every day. Mathematicians worked out a few rules once, and we reuse them. Here are the ones we need.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 24%">
+<col style="width: 36%">
+<col style="width: 40%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Rule</th>
+<th>Formula</th>
+<th>In words</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Constant</td>
+<td><span class="math inline">\(\frac{d}{dx}\,c = 0\)</span></td>
+<td>A fixed number does not change</td>
+</tr>
+<tr class="even">
+<td>Power</td>
+<td><span class="math inline">\(\frac{d}{dx}\,x^n = n\,x^{n-1}\)</span></td>
+<td>Bring the power down, lower it by one</td>
+</tr>
+<tr class="odd">
+<td>Constant multiple</td>
+<td><span class="math inline">\(\frac{d}{dx}\,c\,f(x) = c\,f'(x)\)</span></td>
+<td>Scaling a function scales its speed</td>
+</tr>
+<tr class="even">
+<td>Sum</td>
+<td><span class="math inline">\(\frac{d}{dx}\,[f(x) + g(x)] = f'(x) + g'(x)\)</span></td>
+<td>Speeds add up</td>
+</tr>
+<tr class="odd">
+<td>Product</td>
+<td><span class="math inline">\(\frac{d}{dx}\,[f(x)\,g(x)] = f'(x)\,g(x) + f(x)\,g'(x)\)</span></td>
+<td>Change one part at a time, then add</td>
+</tr>
+<tr class="even">
+<td>Chain</td>
+<td><span class="math inline">\(\frac{d}{dx}\,f\big(g(x)\big) = f'\big(g(x)\big)\cdot g'(x)\)</span></td>
+<td>Multiply the speeds along the chain</td>
+</tr>
+<tr class="odd">
+<td>Exponential</td>
+<td><span class="math inline">\(\frac{d}{dx}\,e^{x} = e^{x}\)</span></td>
+<td><span class="math inline">\(e^x\)</span> grows at a speed equal to itself</td>
+</tr>
+</tbody>
+</table>
+<p>In every row, <span class="math inline">\(x\)</span> is the input, <span class="math inline">\(c\)</span> is a fixed number, <span class="math inline">\(n\)</span> is a fixed power, and <span class="math inline">\(f\)</span> and <span class="math inline">\(g\)</span> are functions. We check the important rules on Riverbend functions, with plain Python numbers and with <strong>sympy</strong>. sympy is a Python library for <strong>symbolic math</strong>: it works with letters and formulas, like a student with pen and paper, instead of with numbers.</p>
+<section id="power-rule-marginal-cost-again" class="level3" data-number="33.5.1">
+<h3 data-number="33.5.1" class="anchored" data-anchor-id="power-rule-marginal-cost-again"><span class="header-section-number">33.5.1</span> Power rule: marginal cost again</h3>
+<p>With the power rule and the sum rule, the cost function’s derivative is:</p>
+<p><span class="math display">\[
+C(q) = 400 + 1.20\,q + 0.0006\,q^2
+\quad\Longrightarrow\quad
+C'(q) = 0 + 1.20 + 2 \times 0.0006\,q = 1.20 + 0.0012\,q
+\]</span></p>
+<p>At <span class="math inline">\(q = 450\)</span> this gives <span class="math inline">\(1.20 + 0.54 = 1.74\)</span>, the marginal cost we found by subtracting. Let sympy do the same work:</p>
+<div id="0fd90e4c" class="cell" data-execution_count="7">
+<div class="sourceCode cell-code" id="cb14"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>q, p, m <span class="op">=</span> sp.symbols(<span class="st">"q p m"</span>, positive<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>cost <span class="op">=</span> <span class="dv">400</span> <span class="op">+</span> sp.Rational(<span class="dv">6</span>, <span class="dv">5</span>) <span class="op">*</span> q <span class="op">+</span> sp.Rational(<span class="dv">6</span>, <span class="dv">10000</span>) <span class="op">*</span> q<span class="op">**</span><span class="dv">2</span></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>marginal_cost <span class="op">=</span> sp.diff(cost, q)</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"C'(q) ="</span>, marginal_cost)</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"sympy at 450 cups:"</span>, <span class="bu">float</span>(marginal_cost.subs(q, <span class="dv">450</span>)))</span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"plain Python:      </span><span class="sc">{</span><span class="fl">1.20</span> <span class="op">+</span> <span class="fl">0.0012</span> <span class="op">*</span> <span class="dv">450</span><span class="sc">:.2f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>C'(q) = 3*q/2500 + 6/5
+sympy at 450 cups: 1.74
+plain Python:      1.74</code></pre>
+</div>
+</div>
+<p>We write <span class="math inline">\(1.20\)</span> as <code>Rational(6, 5)</code> so that sympy keeps exact fractions instead of rounded decimals.</p>
+</section>
+<section id="product-rule-revenue" class="level3" data-number="33.5.2">
+<h3 data-number="33.5.2" class="anchored" data-anchor-id="product-rule-revenue"><span class="header-section-number">33.5.2</span> Product rule: revenue</h3>
+<p>Revenue is price times cups, and <em>both</em> depend on price. The product rule says: change the price but keep cups fixed, then change cups but keep the price fixed, and add the two effects.</p>
+<p><span class="math display">\[
+R(p) = p \cdot q(p)
+\quad\Longrightarrow\quad
+R'(p) = 1 \cdot q(p) + p \cdot q'(p) = (1200 - 150p) + p\,(-150) = 1200 - 300p
+\]</span></p>
+<ul>
+<li>The first part, <span class="math inline">\(q(p)\)</span>, is the extra money from a higher price on every cup we still sell.</li>
+<li>The second part, <span class="math inline">\(p \cdot q'(p)\)</span>, is the money lost on cups we no longer sell. It is negative.</li>
+</ul>
+<div id="7c5c5aea" class="cell" data-execution_count="8">
+<div class="sourceCode cell-code" id="cb16"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>demand <span class="op">=</span> <span class="dv">1200</span> <span class="op">-</span> <span class="dv">150</span> <span class="op">*</span> p</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>revenue <span class="op">=</span> p <span class="op">*</span> demand</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"R'(p) ="</span>, sp.expand(sp.diff(revenue, p)))</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>revenue_py <span class="op">=</span> <span class="kw">lambda</span> x: x <span class="op">*</span> (<span class="dv">1200</span> <span class="op">-</span> <span class="dv">150</span> <span class="op">*</span> x)</span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> x0 <span class="kw">in</span> [<span class="fl">4.00</span>, <span class="fl">4.50</span>]:</span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"at $</span><span class="sc">{</span>x0<span class="sc">:.2f}</span><span class="ss">: sympy </span><span class="sc">{</span><span class="bu">float</span>(sp.diff(revenue, p).subs(p, x0))<span class="sc">:8.2f}</span><span class="ss">"</span></span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>          <span class="ss">f" | finite difference </span><span class="sc">{</span>central_difference(revenue_py, x0, <span class="fl">1e-5</span>)<span class="sc">:8.2f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>R'(p) = 1200 - 300*p
+at $4.00: sympy     0.00 | finite difference     0.00
+at $4.50: sympy  -150.00 | finite difference  -150.00</code></pre>
+</div>
+</div>
+<p>At <span class="math inline">\(\$4.00\)</span> the revenue slope is exactly zero. The two effects cancel: the money from a higher price on each cup equals the money lost on cups we no longer sell. At <span class="math inline">\(\$4.50\)</span> the slope is negative, so a price rise now <em>lowers</em> revenue. Yet we saw that profit still rises up to about <span class="math inline">\(\$4.88\)</span>. The reason is cost: fewer cups also means less cost. Profit needs both parts, and that is where the chain rule comes in.</p>
+</section>
+<section id="chain-rule-profit" class="level3" data-number="33.5.3">
+<h3 data-number="33.5.3" class="anchored" data-anchor-id="chain-rule-profit"><span class="header-section-number">33.5.3</span> Chain rule: profit</h3>
+<p>Cost depends on cups, and cups depend on price. To find how cost moves when price moves, we multiply the two speeds. This is the <strong>chain rule</strong>, and it is the single most important rule for machine learning. A neural network is a long chain of small functions, and its training uses the chain rule over and over.</p>
+<p><span class="math display">\[
+\frac{dC}{dp} = \frac{dC}{dq} \cdot \frac{dq}{dp} = (1.20 + 0.0012\,q) \cdot (-150)
+\]</span></p>
+<ul>
+<li><span class="math inline">\(\frac{dC}{dq}\)</span> is the marginal cost, in dollars per cup.</li>
+<li><span class="math inline">\(\frac{dq}{dp}\)</span> is how many cups we lose per dollar of price.</li>
+<li>Their product is in dollars of cost per dollar of price. The units chain together too.</li>
+</ul>
+<p>Profit is revenue minus cost, so its derivative is <span class="math inline">\(\Pi'(p) = R'(p) - \frac{dC}{dp}\)</span>. sympy applies all the rules for us:</p>
+<div id="c15bddc7" class="cell" data-execution_count="9">
+<div class="sourceCode cell-code" id="cb18"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>profit <span class="op">=</span> revenue <span class="op">-</span> cost.subs(q, demand)</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>profit_slope <span class="op">=</span> sp.expand(sp.diff(profit, p))</span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>best_price <span class="op">=</span> sp.solve(sp.Eq(profit_slope, <span class="dv">0</span>), p)[<span class="dv">0</span>]</span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Profit'(p) ="</span>, profit_slope)</span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"slope at $4.00:"</span>, profit_slope.subs(p, <span class="dv">4</span>))</span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"best price (slope = 0): $</span><span class="sc">{</span><span class="bu">float</span>(best_price)<span class="sc">:.4f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Profit'(p) = 1596 - 327*p
+slope at $4.00: 288
+best price (slope = 0): $4.8807</code></pre>
+</div>
+</div>
+<p>The exact derivative is <span class="math inline">\(\Pi'(p) = 1596 - 327p\)</span>. At <span class="math inline">\(\$4.00\)</span> it is exactly 288, the number our finite differences approached. Setting it to zero gives the best price, about <span class="math inline">\(\$4.88\)</span>. At the top of a hill the tangent is flat. This “set the derivative to zero” trick is the oldest optimization method there is.</p>
+</section>
+<section id="exponential-money-that-grows-by-itself" class="level3" data-number="33.5.4">
+<h3 data-number="33.5.4" class="anchored" data-anchor-id="exponential-money-that-grows-by-itself"><span class="header-section-number">33.5.4</span> Exponential: money that grows by itself</h3>
+<p>The old book compared a “buddy deposit” (simple interest) with a certificate of deposit (compound interest). With <strong>continuous compounding</strong>, a deposit <span class="math inline">\(P\)</span> at yearly rate <span class="math inline">\(r\)</span> grows to <span class="math inline">\(A(t) = P\,e^{rt}\)</span> after <span class="math inline">\(t\)</span> years. By the exponential rule and the chain rule:</p>
+<p><span class="math display">\[
+\frac{dA}{dt} = P \cdot e^{rt} \cdot r = r \cdot A(t)
+\]</span></p>
+<ul>
+<li><span class="math inline">\(P\)</span> is the starting deposit, <span class="math inline">\(r\)</span> the yearly rate as a decimal, <span class="math inline">\(t\)</span> the time in years.</li>
+<li><span class="math inline">\(e \approx 2.71828\)</span> is the base of natural growth.</li>
+</ul>
+<p>In words: the balance grows at a speed equal to the rate times the balance. A bigger balance grows faster. That is what compounding means.</p>
+<div id="9d4928f0" class="cell" data-execution_count="10">
+<div class="sourceCode cell-code" id="cb20"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>P, r, t <span class="op">=</span> sp.symbols(<span class="st">"P r t"</span>, positive<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>balance <span class="op">=</span> P <span class="op">*</span> sp.exp(r <span class="op">*</span> t)</span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"dA/dt ="</span>, sp.diff(balance, t))</span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>A <span class="op">=</span> <span class="kw">lambda</span> years: <span class="dv">100_000</span> <span class="op">*</span> math.exp(<span class="fl">0.03875</span> <span class="op">*</span> years)</span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"after 7.5 years: speed $</span><span class="sc">{</span>central_difference(A, <span class="fl">7.5</span>, <span class="fl">1e-4</span>)<span class="sc">:,.2f}</span><span class="ss">/year "</span></span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"= r * A = $</span><span class="sc">{</span><span class="fl">0.03875</span> <span class="op">*</span> A(<span class="fl">7.5</span>)<span class="sc">:,.2f}</span><span class="ss">/year"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>dA/dt = P*r*exp(r*t)
+after 7.5 years: speed $5,181.89/year = r * A = $5,181.89/year</code></pre>
+</div>
+</div>
+<p>We meet this function again in <a href="ch34-taylor-fourier.html" class="quarto-xref"><span>Chapter 34</span></a>, where we approximate it with polynomials.</p>
+</section>
+</section>
+<section id="many-inputs-partial-derivatives-and-the-gradient" class="level2" data-number="33.6">
+<h2 data-number="33.6" class="anchored" data-anchor-id="many-inputs-partial-derivatives-and-the-gradient"><span class="header-section-number">33.6</span> Many inputs: partial derivatives and the gradient</h2>
+<p>Real decisions have more than one knob. The cafe manager can change the price <em>and</em> the marketing budget (local ads, loyalty offers). Our model already has both: <code>daily_profit(price, marketing)</code>. The old book called this moving from <strong>univariate</strong> (one input) to <strong>multivariate</strong> (many inputs) analysis.</p>
+<p>A <strong>partial derivative</strong> is a derivative with respect to one input while all the other inputs stay fixed. We write it with a curly <span class="math inline">\(\partial\)</span> instead of <span class="math inline">\(d\)</span>:</p>
+<p><span class="math display">\[
+\frac{\partial \Pi}{\partial p} \approx \frac{\Pi(p + h,\, m) - \Pi(p - h,\, m)}{2h},
+\qquad
+\frac{\partial \Pi}{\partial m} \approx \frac{\Pi(p,\, m + h) - \Pi(p,\, m - h)}{2h}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(\frac{\partial \Pi}{\partial p}\)</span>: how fast profit changes with price, marketing fixed.</li>
+<li><span class="math inline">\(\frac{\partial \Pi}{\partial m}\)</span>: how fast profit changes with marketing, price fixed.</li>
+<li><span class="math inline">\(m\)</span> is the daily marketing spend in dollars.</li>
+</ul>
+<p>Put all the partial derivatives in one list and you get the <strong>gradient</strong>, written with the symbol <span class="math inline">\(\nabla\)</span> (“nabla”):</p>
+<p><span class="math display">\[
+\nabla \Pi(p, m) = \begin{bmatrix} \dfrac{\partial \Pi}{\partial p} \\[2mm] \dfrac{\partial \Pi}{\partial m} \end{bmatrix}
+\]</span></p>
+<p>The gradient is an arrow. It has one important property: <strong>it points in the direction where the function goes up fastest</strong>, and its length says how steep that climb is. If you stand on a hill in fog, the gradient points to the steepest way up.</p>
+<div id="cd4c5c01" class="cell" data-execution_count="11">
+<div class="sourceCode cell-code" id="cb22"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> gradient_fd(f, point, h<span class="op">=</span><span class="fl">1e-5</span>):</span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Numerical gradient: one central difference per input."""</span></span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>    grad <span class="op">=</span> []</span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(<span class="bu">len</span>(point)):</span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a>        up, down <span class="op">=</span> <span class="bu">list</span>(point), <span class="bu">list</span>(point)</span>
+<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a>        up[i] <span class="op">+=</span> h</span>
+<span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a>        down[i] <span class="op">-=</span> h</span>
+<span id="cb22-8"><a href="#cb22-8" aria-hidden="true" tabindex="-1"></a>        grad.append((f(<span class="op">*</span>up) <span class="op">-</span> f(<span class="op">*</span>down)) <span class="op">/</span> (<span class="dv">2</span> <span class="op">*</span> h))</span>
+<span id="cb22-9"><a href="#cb22-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> grad</span>
+<span id="cb22-10"><a href="#cb22-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-11"><a href="#cb22-11" aria-hidden="true" tabindex="-1"></a>demand_2d <span class="op">=</span> (<span class="dv">1200</span> <span class="op">-</span> <span class="dv">150</span> <span class="op">*</span> p) <span class="op">*</span> (<span class="dv">1</span> <span class="op">+</span> sp.Rational(<span class="dv">2</span>, <span class="dv">5</span>) <span class="op">*</span> (<span class="dv">1</span> <span class="op">-</span> sp.exp(<span class="op">-</span>m <span class="op">/</span> <span class="dv">250</span>)))</span>
+<span id="cb22-12"><a href="#cb22-12" aria-hidden="true" tabindex="-1"></a>profit_2d <span class="op">=</span> p <span class="op">*</span> demand_2d <span class="op">-</span> cost.subs(q, demand_2d) <span class="op">-</span> m</span>
+<span id="cb22-13"><a href="#cb22-13" aria-hidden="true" tabindex="-1"></a>grad_sym <span class="op">=</span> [sp.diff(profit_2d, v) <span class="cf">for</span> v <span class="kw">in</span> (p, m)]</span>
+<span id="cb22-14"><a href="#cb22-14" aria-hidden="true" tabindex="-1"></a>g_num <span class="op">=</span> gradient_fd(daily_profit, [<span class="fl">4.0</span>, <span class="fl">100.0</span>])</span>
+<span id="cb22-15"><a href="#cb22-15" aria-hidden="true" tabindex="-1"></a>g_sym <span class="op">=</span> [<span class="bu">float</span>(g.subs({p: <span class="dv">4</span>, m: <span class="dv">100</span>})) <span class="cf">for</span> g <span class="kw">in</span> grad_sym]</span>
+<span id="cb22-16"><a href="#cb22-16" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"numerical gradient at ($4.00, $100): [</span><span class="sc">{</span>g_num[<span class="dv">0</span>]<span class="sc">:.4f}</span><span class="ss">, </span><span class="sc">{</span>g_num[<span class="dv">1</span>]<span class="sc">:.4f}</span><span class="ss">]"</span>)</span>
+<span id="cb22-17"><a href="#cb22-17" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"sympy gradient at ($4.00, $100):     [</span><span class="sc">{</span>g_sym[<span class="dv">0</span>]<span class="sc">:.4f}</span><span class="ss">, </span><span class="sc">{</span>g_sym[<span class="dv">1</span>]<span class="sc">:.4f}</span><span class="ss">]"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>numerical gradient at ($4.00, $100): [342.0994, 0.2774]
+sympy gradient at ($4.00, $100):     [342.0994, 0.2774]</code></pre>
+</div>
+</div>
+<p>At a price of <span class="math inline">\(\$4.00\)</span> and <span class="math inline">\(\$100\)</span> of marketing, profit rises about <span class="math inline">\(\$342\)</span> per dollar of price and about <span class="math inline">\(\$0.28\)</span> per dollar of marketing. The second number says: one more marketing dollar pays for itself and brings 28 cents of extra profit on top. Marketing still pays at this point, but less and less as we spend more. The best point is where both partial derivatives are zero at the same time:</p>
+<div id="fb43308f" class="cell" data-execution_count="12">
+<div class="sourceCode cell-code" id="cb24"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>best <span class="op">=</span> sp.nsolve(grad_sym, (p, m), (<span class="fl">4.9</span>, <span class="dv">200</span>))</span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>best_p, best_m <span class="op">=</span> <span class="bu">float</span>(best[<span class="dv">0</span>]), <span class="bu">float</span>(best[<span class="dv">1</span>])</span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"best price $</span><span class="sc">{</span>best_p<span class="sc">:.2f}</span><span class="ss">, best marketing $</span><span class="sc">{</span>best_m<span class="sc">:.0f}</span><span class="ss">/day, "</span></span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"profit $</span><span class="sc">{</span>daily_profit(best_p, best_m)<span class="sc">:,.0f}</span><span class="ss">/day"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>best price $4.94, best marketing $203/day, profit $1,307/day</code></pre>
+</div>
+</div>
+<p><a href="#fig-profit-contour" class="quarto-xref">Figure&nbsp;<span>33.4</span></a> shows profit as a map. Each curve joins the points with the same profit, like height lines on a hiking map. These are called <strong>contour lines</strong>. The arrows are gradients. They cross the contour lines at a right angle and point uphill, toward the best point.</p>
+<div id="cell-fig-profit-contour" class="cell" data-execution_count="13">
+<div class="sourceCode cell-code" id="cb26"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>P_grid, M_grid <span class="op">=</span> np.meshgrid(np.linspace(<span class="fl">3.5</span>, <span class="fl">6.5</span>, <span class="dv">200</span>), np.linspace(<span class="dv">0</span>, <span class="dv">600</span>, <span class="dv">200</span>))</span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>Z <span class="op">=</span> daily_profit(P_grid, M_grid)</span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">7</span>, <span class="dv">5</span>))</span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a>cs <span class="op">=</span> ax.contourf(P_grid, M_grid, Z, levels<span class="op">=</span><span class="dv">20</span>, cmap<span class="op">=</span><span class="st">"YlOrBr"</span>, alpha<span class="op">=</span><span class="fl">0.75</span>)</span>
+<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a>ax.contour(P_grid, M_grid, Z, levels<span class="op">=</span><span class="dv">20</span>, colors<span class="op">=</span><span class="st">"white"</span>, linewidths<span class="op">=</span><span class="fl">0.5</span>)</span>
+<span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a>fig.colorbar(cs, ax<span class="op">=</span>ax, label<span class="op">=</span><span class="st">"Daily profit ($)"</span>)</span>
+<span id="cb26-7"><a href="#cb26-7" aria-hidden="true" tabindex="-1"></a>rp, rm <span class="op">=</span> <span class="fl">3.0</span>, <span class="fl">600.0</span>                  <span class="co"># axis ranges, so arrows meet contours at a right angle</span></span>
+<span id="cb26-8"><a href="#cb26-8" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> pa <span class="kw">in</span> np.linspace(<span class="fl">3.8</span>, <span class="fl">6.2</span>, <span class="dv">7</span>):</span>
+<span id="cb26-9"><a href="#cb26-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> ma <span class="kw">in</span> np.linspace(<span class="dv">50</span>, <span class="dv">550</span>, <span class="dv">6</span>):</span>
+<span id="cb26-10"><a href="#cb26-10" aria-hidden="true" tabindex="-1"></a>        gp, gm <span class="op">=</span> gradient_fd(daily_profit, [pa, ma])</span>
+<span id="cb26-11"><a href="#cb26-11" aria-hidden="true" tabindex="-1"></a>        n <span class="op">=</span> math.hypot(gp <span class="op">*</span> rp, gm <span class="op">*</span> rm)</span>
+<span id="cb26-12"><a href="#cb26-12" aria-hidden="true" tabindex="-1"></a>        ax.annotate(<span class="st">""</span>, xy<span class="op">=</span>(pa <span class="op">+</span> <span class="fl">0.07</span> <span class="op">*</span> gp <span class="op">*</span> rp <span class="op">/</span> n <span class="op">*</span> rp, ma <span class="op">+</span> <span class="fl">0.07</span> <span class="op">*</span> gm <span class="op">*</span> rm <span class="op">/</span> n <span class="op">*</span> rm),</span>
+<span id="cb26-13"><a href="#cb26-13" aria-hidden="true" tabindex="-1"></a>                    xytext<span class="op">=</span>(pa, ma), arrowprops<span class="op">=</span><span class="bu">dict</span>(arrowstyle<span class="op">=</span><span class="st">"-&gt;"</span>, color<span class="op">=</span><span class="st">"#2b2622"</span>, lw<span class="op">=</span><span class="fl">1.3</span>))</span>
+<span id="cb26-14"><a href="#cb26-14" aria-hidden="true" tabindex="-1"></a>ax.scatter([best_p], [best_m], marker<span class="op">=</span><span class="st">"*"</span>, s<span class="op">=</span><span class="dv">250</span>, color<span class="op">=</span>TEAL, zorder<span class="op">=</span><span class="dv">4</span>, label<span class="op">=</span><span class="st">"best point"</span>)</span>
+<span id="cb26-15"><a href="#cb26-15" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"Latte price ($)"</span>)</span>
+<span id="cb26-16"><a href="#cb26-16" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"Marketing spend ($ per day)"</span>)</span>
+<span id="cb26-17"><a href="#cb26-17" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"The gradient points uphill"</span>)</span>
+<span id="cb26-18"><a href="#cb26-18" aria-hidden="true" tabindex="-1"></a>ax.legend(loc<span class="op">=</span><span class="st">"upper right"</span>)</span>
+<span id="cb26-19"><a href="#cb26-19" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-profit-contour" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-profit-contour-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch33-derivatives-autodiff_files/figure-html/fig-profit-contour-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-profit-contour-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;33.4: Daily profit for each mix of latte price and marketing spend (sample model). Arrows show the gradient direction (all drawn the same length). They point uphill to the best point, marked with a star.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>In <a href="ch35-optimization.html" class="quarto-xref"><span>Chapter 35</span></a> we turn this picture upside down. We will have an <em>error</em> instead of a profit, and we will walk <em>against</em> the gradient, downhill, to make the error as small as possible. That walk is called gradient descent.</p>
+</section>
+<section id="many-outputs-the-jacobian" class="level2" data-number="33.7">
+<h2 data-number="33.7" class="anchored" data-anchor-id="many-outputs-the-jacobian"><span class="header-section-number">33.7</span> Many outputs: the Jacobian</h2>
+<p>So far our function had many inputs but one output. Some functions give back several outputs at once. A cafe budget, for example, gives both a revenue and a cost figure for each choice of price and marketing:</p>
+<p><span class="math display">\[
+\mathbf{F}(p, m) = \begin{bmatrix} R(p, m) \\ C(p, m) \end{bmatrix}
+= \begin{bmatrix} p \cdot q(p, m) \\ C\big(q(p, m)\big) + m \end{bmatrix}
+\]</span></p>
+<p>The <strong>Jacobian</strong> is the table of all partial derivatives of all outputs with respect to all inputs. Each row is the gradient of one output:</p>
+<p><span class="math display">\[
+J = \begin{bmatrix}
+\dfrac{\partial R}{\partial p} &amp; \dfrac{\partial R}{\partial m} \\[3mm]
+\dfrac{\partial C}{\partial p} &amp; \dfrac{\partial C}{\partial m}
+\end{bmatrix}
+\]</span></p>
+<ul>
+<li>Rows are outputs (revenue, cost). Columns are inputs (price, marketing).</li>
+<li>The entry in row <span class="math inline">\(i\)</span>, column <span class="math inline">\(j\)</span> says how fast output <span class="math inline">\(i\)</span> moves when input <span class="math inline">\(j\)</span> moves.</li>
+</ul>
+<p>A finance analyst reads the Jacobian as a <strong>sensitivity table</strong>. It answers “what moves what” in one view. Here it is in plain Python with finite differences, checked against sympy:</p>
+<div id="657d29e1" class="cell" data-execution_count="14">
+<div class="sourceCode cell-code" id="cb27"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> revenue_and_cost(price, marketing):</span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>    cups <span class="op">=</span> cups_sold(price, marketing)</span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> [price <span class="op">*</span> cups, daily_cost(cups) <span class="op">+</span> marketing]</span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> jacobian_fd(F, point, h<span class="op">=</span><span class="fl">1e-5</span>):</span>
+<span id="cb27-6"><a href="#cb27-6" aria-hidden="true" tabindex="-1"></a>    columns <span class="op">=</span> []</span>
+<span id="cb27-7"><a href="#cb27-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> j <span class="kw">in</span> <span class="bu">range</span>(<span class="bu">len</span>(point)):</span>
+<span id="cb27-8"><a href="#cb27-8" aria-hidden="true" tabindex="-1"></a>        up, down <span class="op">=</span> <span class="bu">list</span>(point), <span class="bu">list</span>(point)</span>
+<span id="cb27-9"><a href="#cb27-9" aria-hidden="true" tabindex="-1"></a>        up[j] <span class="op">+=</span> h</span>
+<span id="cb27-10"><a href="#cb27-10" aria-hidden="true" tabindex="-1"></a>        down[j] <span class="op">-=</span> h</span>
+<span id="cb27-11"><a href="#cb27-11" aria-hidden="true" tabindex="-1"></a>        columns.append([(a <span class="op">-</span> b) <span class="op">/</span> (<span class="dv">2</span> <span class="op">*</span> h) <span class="cf">for</span> a, b <span class="kw">in</span> <span class="bu">zip</span>(F(<span class="op">*</span>up), F(<span class="op">*</span>down))])</span>
+<span id="cb27-12"><a href="#cb27-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> np.array(columns).T                     <span class="co"># rows = outputs, columns = inputs</span></span>
+<span id="cb27-13"><a href="#cb27-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-14"><a href="#cb27-14" aria-hidden="true" tabindex="-1"></a>F_sym <span class="op">=</span> sp.Matrix([p <span class="op">*</span> demand_2d, cost.subs(q, demand_2d) <span class="op">+</span> m])</span>
+<span id="cb27-15"><a href="#cb27-15" aria-hidden="true" tabindex="-1"></a>J_at <span class="op">=</span> np.array(F_sym.jacobian([p, m]).subs({p: <span class="dv">4</span>, m: <span class="dv">100</span>}).evalf(), dtype<span class="op">=</span><span class="bu">float</span>)</span>
+<span id="cb27-16"><a href="#cb27-16" aria-hidden="true" tabindex="-1"></a>J_fd <span class="op">=</span> jacobian_fd(revenue_and_cost, [<span class="fl">4.0</span>, <span class="fl">100.0</span>])</span>
+<span id="cb27-17"><a href="#cb27-17" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(pd.DataFrame(J_fd, index<span class="op">=</span>[<span class="st">"revenue"</span>, <span class="st">"cost"</span>],</span>
+<span id="cb27-18"><a href="#cb27-18" aria-hidden="true" tabindex="-1"></a>                   columns<span class="op">=</span>[<span class="st">"d/d price"</span>, <span class="st">"d/d marketing"</span>]).<span class="bu">round</span>(<span class="dv">3</span>))</span>
+<span id="cb27-19"><a href="#cb27-19" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"same as sympy:"</span>, np.allclose(J_fd, J_at))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>         d/d price  d/d marketing
+revenue      0.000          2.574
+cost      -342.099          2.297
+same as sympy: True</code></pre>
+</div>
+</div>
+<p>Profit is revenue minus cost, so the profit gradient is the first row minus the second row. Check it against the gradient we printed earlier: about <span class="math inline">\(\$342\)</span> and <span class="math inline">\(\$0.28\)</span>. Notice the zero in the top left. At <span class="math inline">\(\$4.00\)</span> revenue does not move with price (we saw why in the product rule section), so all of the profit gain from a price rise comes from lower cost. In deep learning, Jacobians appear every time one layer of a network passes a whole list of numbers to the next layer.</p>
+</section>
+<section id="curvature-the-hessian" class="level2" data-number="33.8">
+<h2 data-number="33.8" class="anchored" data-anchor-id="curvature-the-hessian"><span class="header-section-number">33.8</span> Curvature: the Hessian</h2>
+<p>The derivative tells us the slope. The <strong>second derivative</strong> tells us how the slope itself changes. It measures <strong>curvature</strong>: is the curve bending down like a hill or up like a bowl?</p>
+<p>For our one-input profit, <span class="math inline">\(\Pi'(p) = 1596 - 327p\)</span>, so <span class="math inline">\(\Pi''(p) = -327\)</span>. It is negative everywhere. The curve always bends down, so the flat point at <span class="math inline">\(\$4.88\)</span> is a hill top, a <strong>maximum</strong>. A positive second derivative would mean a valley, a <strong>minimum</strong>.</p>
+<p>With many inputs, there is one second derivative for every pair of inputs. They form a square table called the <strong>Hessian</strong>:</p>
+<p><span class="math display">\[
+H = \begin{bmatrix}
+\dfrac{\partial^2 \Pi}{\partial p^2} &amp; \dfrac{\partial^2 \Pi}{\partial p\, \partial m} \\[3mm]
+\dfrac{\partial^2 \Pi}{\partial m\, \partial p} &amp; \dfrac{\partial^2 \Pi}{\partial m^2}
+\end{bmatrix}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(\frac{\partial^2 \Pi}{\partial p^2}\)</span>: how the price slope changes as price changes.</li>
+<li><span class="math inline">\(\frac{\partial^2 \Pi}{\partial m^2}\)</span>: how the marketing slope changes as marketing changes.</li>
+<li><span class="math inline">\(\frac{\partial^2 \Pi}{\partial p\,\partial m}\)</span>: how the price slope changes as marketing changes. The two entries off the diagonal are always equal for smooth functions.</li>
+</ul>
+<p>To read a Hessian at a flat point (where the gradient is zero), we look at its <strong>eigenvalues</strong>. For now, think of them as “the curvature along the two main directions of the surface”. The rule:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 55%">
+<col style="width: 19%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Eigenvalues of <span class="math inline">\(H\)</span></th>
+<th>Shape</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>All negative</td>
+<td>Hill top</td>
+<td>Maximum</td>
+</tr>
+<tr class="even">
+<td>All positive</td>
+<td>Bowl</td>
+<td>Minimum</td>
+</tr>
+<tr class="odd">
+<td>Some positive, some negative</td>
+<td>Horse saddle</td>
+<td>Neither. Up in one direction, down in another</td>
+</tr>
+</tbody>
+</table>
+<p><a href="#fig-hessian-shapes" class="quarto-xref">Figure&nbsp;<span>33.5</span></a> shows the three shapes.</p>
+<div id="cell-fig-hessian-shapes" class="cell" data-execution_count="15">
+<div class="sourceCode cell-code" id="cb29"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>x <span class="op">=</span> y <span class="op">=</span> np.linspace(<span class="op">-</span><span class="dv">2</span>, <span class="dv">2</span>, <span class="dv">60</span>)</span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a>X, Y <span class="op">=</span> np.meshgrid(x, y)</span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a>shapes <span class="op">=</span> [(<span class="st">"Maximum: -x² - y²"</span>, <span class="op">-</span>X<span class="op">**</span><span class="dv">2</span> <span class="op">-</span> Y<span class="op">**</span><span class="dv">2</span>, <span class="st">"H eigenvalues: -2, -2"</span>),</span>
+<span id="cb29-4"><a href="#cb29-4" aria-hidden="true" tabindex="-1"></a>          (<span class="st">"Minimum: x² + y²"</span>, X<span class="op">**</span><span class="dv">2</span> <span class="op">+</span> Y<span class="op">**</span><span class="dv">2</span>, <span class="st">"H eigenvalues: 2, 2"</span>),</span>
+<span id="cb29-5"><a href="#cb29-5" aria-hidden="true" tabindex="-1"></a>          (<span class="st">"Saddle: x² - y²"</span>, X<span class="op">**</span><span class="dv">2</span> <span class="op">-</span> Y<span class="op">**</span><span class="dv">2</span>, <span class="st">"H eigenvalues: 2, -2"</span>)]</span>
+<span id="cb29-6"><a href="#cb29-6" aria-hidden="true" tabindex="-1"></a>fig <span class="op">=</span> plt.figure(figsize<span class="op">=</span>(<span class="dv">10</span>, <span class="fl">3.6</span>))</span>
+<span id="cb29-7"><a href="#cb29-7" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> k, (title, Zs, note) <span class="kw">in</span> <span class="bu">enumerate</span>(shapes, start<span class="op">=</span><span class="dv">1</span>):</span>
+<span id="cb29-8"><a href="#cb29-8" aria-hidden="true" tabindex="-1"></a>    ax <span class="op">=</span> fig.add_subplot(<span class="dv">1</span>, <span class="dv">3</span>, k, projection<span class="op">=</span><span class="st">"3d"</span>)</span>
+<span id="cb29-9"><a href="#cb29-9" aria-hidden="true" tabindex="-1"></a>    ax.plot_surface(X, Y, Zs, cmap<span class="op">=</span><span class="st">"YlOrBr"</span>, edgecolor<span class="op">=</span><span class="st">"none"</span>, alpha<span class="op">=</span><span class="fl">0.95</span>)</span>
+<span id="cb29-10"><a href="#cb29-10" aria-hidden="true" tabindex="-1"></a>    ax.scatter([<span class="dv">0</span>], [<span class="dv">0</span>], [<span class="dv">0</span>], color<span class="op">=</span>TEAL, s<span class="op">=</span><span class="dv">40</span>)</span>
+<span id="cb29-11"><a href="#cb29-11" aria-hidden="true" tabindex="-1"></a>    ax.set_title(<span class="ss">f"</span><span class="sc">{</span>title<span class="sc">}</span><span class="ch">\n</span><span class="sc">{</span>note<span class="sc">}</span><span class="ss">"</span>, fontsize<span class="op">=</span><span class="dv">10</span>)</span>
+<span id="cb29-12"><a href="#cb29-12" aria-hidden="true" tabindex="-1"></a>    ax.set_xticks([])<span class="op">;</span> ax.set_yticks([])<span class="op">;</span> ax.set_zticks([])</span>
+<span id="cb29-13"><a href="#cb29-13" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb29-14"><a href="#cb29-14" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-hessian-shapes" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-hessian-shapes-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch33-derivatives-autodiff_files/figure-html/fig-hessian-shapes-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-hessian-shapes-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;33.5: Three flat points with three different Hessians. A maximum curves down in every direction, a minimum curves up, and a saddle does both.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>Now the Hessian of Riverbend’s profit at the best point:</p>
+<div id="1d72f93e" class="cell" data-execution_count="16">
+<div class="sourceCode cell-code" id="cb30"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>H_sym <span class="op">=</span> sp.hessian(profit_2d, (p, m))</span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a>H_best <span class="op">=</span> np.array(H_sym.subs({p: best_p, m: best_m}).evalf(), dtype<span class="op">=</span><span class="bu">float</span>)</span>
+<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(pd.DataFrame(H_best, index<span class="op">=</span>[<span class="st">"price"</span>, <span class="st">"marketing"</span>], columns<span class="op">=</span>[<span class="st">"price"</span>, <span class="st">"marketing"</span>]).<span class="bu">round</span>(<span class="dv">4</span>))</span>
+<span id="cb30-4"><a href="#cb30-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"eigenvalues:"</span>, [<span class="ss">f"</span><span class="sc">{</span>v<span class="sc">:.4f}</span><span class="ss">"</span> <span class="cf">for</span> v <span class="kw">in</span> np.linalg.eigvalsh(H_best)])</span>
+<span id="cb30-5"><a href="#cb30-5" aria-hidden="true" tabindex="-1"></a><span class="co"># plain Python check of one entry: the price slope of the price slope</span></span>
+<span id="cb30-6"><a href="#cb30-6" aria-hidden="true" tabindex="-1"></a>d2 <span class="op">=</span> (daily_profit(best_p <span class="op">+</span> <span class="fl">1e-3</span>, best_m) <span class="op">-</span> <span class="dv">2</span> <span class="op">*</span> daily_profit(best_p, best_m)</span>
+<span id="cb30-7"><a href="#cb30-7" aria-hidden="true" tabindex="-1"></a>      <span class="op">+</span> daily_profit(best_p <span class="op">-</span> <span class="fl">1e-3</span>, best_m)) <span class="op">/</span> <span class="fl">1e-3</span><span class="op">**</span><span class="dv">2</span></span>
+<span id="cb30-8"><a href="#cb30-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"d2 profit / d price2: sympy </span><span class="sc">{</span>H_best[<span class="dv">0</span>, <span class="dv">0</span>]<span class="sc">:.3f}</span><span class="ss">, finite difference </span><span class="sc">{</span>d2<span class="sc">:.3f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>              price  marketing
+price     -407.0496     0.0718
+marketing    0.0718    -0.0041
+eigenvalues: ['-407.0496', '-0.0041']
+d2 profit / d price2: sympy -407.050, finite difference -407.050</code></pre>
+</div>
+</div>
+<p>Both eigenvalues are negative, so our flat point is a real maximum, not a saddle. One eigenvalue is much smaller than the other. That means the hill is very flat in the marketing direction. Spending <span class="math inline">\(\$180\)</span> or <span class="math inline">\(\$230\)</span> a day makes little difference to profit, but a few cents on the price matter a lot. This is useful business advice, and it came straight out of a second derivative.</p>
+</section>
+<section id="automatic-differentiation" class="level2" data-number="33.9">
+<h2 data-number="33.9" class="anchored" data-anchor-id="automatic-differentiation"><span class="header-section-number">33.9</span> Automatic differentiation</h2>
+<p>We now have two ways to get derivatives with a computer. There is a third:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 24%">
+<col style="width: 42%">
+<col style="width: 18%">
+<col style="width: 15%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Method</th>
+<th>How it works</th>
+<th>Good</th>
+<th>Bad</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Symbolic (sympy)</td>
+<td>Applies the rules to formulas</td>
+<td>Exact</td>
+<td>Formulas can grow huge; needs a formula, not just code</td>
+</tr>
+<tr class="even">
+<td>Numerical (finite differences)</td>
+<td>Tiny steps and subtraction</td>
+<td>Works on any code</td>
+<td>Rounding errors; one or two runs per input</td>
+</tr>
+<tr class="odd">
+<td><strong>Automatic</strong></td>
+<td>Applies the rules to each step of running code</td>
+<td>Exact <em>and</em> works on code</td>
+<td>Needs a special number type or a library</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Automatic differentiation</strong> (often shortened to <strong>autodiff</strong> or <strong>AD</strong>) is what PyTorch, TensorFlow and JAX use to train every neural network. It is not magic. Every program, however long, is built from small steps: add, multiply, divide, <code>exp</code>. We know the derivative of each small step. Autodiff carries the derivative along with the value, step by step, using the chain rule.</p>
+<p>There are two flavours: <strong>forward mode</strong> and <strong>reverse mode</strong>. We build forward mode from scratch, because it fits in one small class.</p>
+<section id="forward-mode-with-dual-numbers" class="level3" data-number="33.9.1">
+<h3 data-number="33.9.1" class="anchored" data-anchor-id="forward-mode-with-dual-numbers"><span class="header-section-number">33.9.1</span> Forward mode with dual numbers</h3>
+<p>The trick is a new kind of number, called a <strong>dual number</strong>:</p>
+<p><span class="math display">\[
+a + b\,\varepsilon, \qquad \text{where } \varepsilon^2 = 0
+\]</span></p>
+<ul>
+<li><span class="math inline">\(a\)</span> is the ordinary value.</li>
+<li><span class="math inline">\(b\)</span> is the derivative we carry along.</li>
+<li><span class="math inline">\(\varepsilon\)</span> (the Greek letter “epsilon”) is a made-up tiny number. It is not zero, but its square is zero. You can think of it as “a step so small that its square does not matter”.</li>
+</ul>
+<p>Watch what happens when we multiply two dual numbers:</p>
+<p><span class="math display">\[
+(a + b\,\varepsilon)(c + d\,\varepsilon) = ac + (ad + bc)\,\varepsilon + bd\,\varepsilon^2 = ac + (ad + bc)\,\varepsilon
+\]</span></p>
+<p>The second part, <span class="math inline">\(ad + bc\)</span>, is exactly the product rule. The arithmetic does the calculus for us. The same happens for division, <span class="math inline">\(\frac{a + b\varepsilon}{c + d\varepsilon} = \frac{a}{c} + \frac{bc - ad}{c^2}\varepsilon\)</span> (the quotient rule), and for the exponential, <span class="math inline">\(e^{a + b\varepsilon} = e^a + b\,e^a\,\varepsilon\)</span> (the chain rule). In general, if we feed <span class="math inline">\(x + 1\varepsilon\)</span> into any function <span class="math inline">\(f\)</span> built from these steps, out comes <span class="math inline">\(f(x) + f'(x)\,\varepsilon\)</span>: the value <em>and</em> the exact derivative.</p>
+<p>Here is the idea in Python. A class can define what <code>+</code>, <code>-</code>, <code>*</code> and <code>/</code> mean through special methods such as <code>__add__</code>.</p>
+<div id="9e1715c1" class="cell" data-execution_count="17">
+<div class="sourceCode cell-code" id="cb32"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> Dual:</span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""A number with a value and a derivative: value + deriv * eps, where eps**2 = 0."""</span></span>
+<span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> <span class="fu">__init__</span>(<span class="va">self</span>, value, deriv<span class="op">=</span><span class="fl">0.0</span>):</span>
+<span id="cb32-4"><a href="#cb32-4" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.value, <span class="va">self</span>.deriv <span class="op">=</span> value, deriv</span>
+<span id="cb32-5"><a href="#cb32-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-6"><a href="#cb32-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">@staticmethod</span></span>
+<span id="cb32-7"><a href="#cb32-7" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> lift(x):</span>
+<span id="cb32-8"><a href="#cb32-8" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> x <span class="cf">if</span> <span class="bu">isinstance</span>(x, Dual) <span class="cf">else</span> Dual(x, <span class="fl">0.0</span>)   <span class="co"># plain numbers have slope 0</span></span>
+<span id="cb32-9"><a href="#cb32-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-10"><a href="#cb32-10" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> <span class="fu">__add__</span>(<span class="va">self</span>, other):</span>
+<span id="cb32-11"><a href="#cb32-11" aria-hidden="true" tabindex="-1"></a>        o <span class="op">=</span> Dual.lift(other)</span>
+<span id="cb32-12"><a href="#cb32-12" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> Dual(<span class="va">self</span>.value <span class="op">+</span> o.value, <span class="va">self</span>.deriv <span class="op">+</span> o.deriv)</span>
+<span id="cb32-13"><a href="#cb32-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-14"><a href="#cb32-14" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> <span class="fu">__sub__</span>(<span class="va">self</span>, other):</span>
+<span id="cb32-15"><a href="#cb32-15" aria-hidden="true" tabindex="-1"></a>        o <span class="op">=</span> Dual.lift(other)</span>
+<span id="cb32-16"><a href="#cb32-16" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> Dual(<span class="va">self</span>.value <span class="op">-</span> o.value, <span class="va">self</span>.deriv <span class="op">-</span> o.deriv)</span>
+<span id="cb32-17"><a href="#cb32-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-18"><a href="#cb32-18" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> <span class="fu">__mul__</span>(<span class="va">self</span>, other):                                 <span class="co"># product rule</span></span>
+<span id="cb32-19"><a href="#cb32-19" aria-hidden="true" tabindex="-1"></a>        o <span class="op">=</span> Dual.lift(other)</span>
+<span id="cb32-20"><a href="#cb32-20" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> Dual(<span class="va">self</span>.value <span class="op">*</span> o.value, <span class="va">self</span>.deriv <span class="op">*</span> o.value <span class="op">+</span> <span class="va">self</span>.value <span class="op">*</span> o.deriv)</span>
+<span id="cb32-21"><a href="#cb32-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-22"><a href="#cb32-22" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> <span class="fu">__truediv__</span>(<span class="va">self</span>, other):                             <span class="co"># quotient rule</span></span>
+<span id="cb32-23"><a href="#cb32-23" aria-hidden="true" tabindex="-1"></a>        o <span class="op">=</span> Dual.lift(other)</span>
+<span id="cb32-24"><a href="#cb32-24" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> Dual(<span class="va">self</span>.value <span class="op">/</span> o.value,</span>
+<span id="cb32-25"><a href="#cb32-25" aria-hidden="true" tabindex="-1"></a>                    (<span class="va">self</span>.deriv <span class="op">*</span> o.value <span class="op">-</span> <span class="va">self</span>.value <span class="op">*</span> o.deriv) <span class="op">/</span> o.value <span class="op">**</span> <span class="dv">2</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>A few more methods let plain numbers stand on the left (<code>2 * x</code> as well as <code>x * 2</code>), and add powers, negation and <code>exp</code>:</p>
+<div id="6a086595" class="cell" data-execution_count="18">
+<div class="sourceCode cell-code" id="cb33"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a>Dual.<span class="fu">__radd__</span> <span class="op">=</span> Dual.<span class="fu">__add__</span></span>
+<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a>Dual.<span class="fu">__rmul__</span> <span class="op">=</span> Dual.<span class="fu">__mul__</span></span>
+<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a>Dual.<span class="fu">__rsub__</span> <span class="op">=</span> <span class="kw">lambda</span> <span class="va">self</span>, other: Dual.lift(other) <span class="op">-</span> <span class="va">self</span></span>
+<span id="cb33-4"><a href="#cb33-4" aria-hidden="true" tabindex="-1"></a>Dual.<span class="fu">__rtruediv__</span> <span class="op">=</span> <span class="kw">lambda</span> <span class="va">self</span>, other: Dual.lift(other) <span class="op">/</span> <span class="va">self</span></span>
+<span id="cb33-5"><a href="#cb33-5" aria-hidden="true" tabindex="-1"></a>Dual.<span class="fu">__neg__</span> <span class="op">=</span> <span class="kw">lambda</span> <span class="va">self</span>: Dual(<span class="op">-</span><span class="va">self</span>.value, <span class="op">-</span><span class="va">self</span>.deriv)</span>
+<span id="cb33-6"><a href="#cb33-6" aria-hidden="true" tabindex="-1"></a>Dual.<span class="fu">__pow__</span> <span class="op">=</span> <span class="kw">lambda</span> <span class="va">self</span>, n: Dual(<span class="va">self</span>.value <span class="op">**</span> n, n <span class="op">*</span> <span class="va">self</span>.value <span class="op">**</span> (n <span class="op">-</span> <span class="dv">1</span>) <span class="op">*</span> <span class="va">self</span>.deriv)</span>
+<span id="cb33-7"><a href="#cb33-7" aria-hidden="true" tabindex="-1"></a>Dual.<span class="fu">__repr__</span> <span class="op">=</span> <span class="kw">lambda</span> <span class="va">self</span>: <span class="ss">f"Dual(value=</span><span class="sc">{</span><span class="va">self</span><span class="sc">.</span>value<span class="sc">:.6f}</span><span class="ss">, deriv=</span><span class="sc">{</span><span class="va">self</span><span class="sc">.</span>deriv<span class="sc">:.6f}</span><span class="ss">)"</span></span>
+<span id="cb33-8"><a href="#cb33-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb33-9"><a href="#cb33-9" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> exp(x):</span>
+<span id="cb33-10"><a href="#cb33-10" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""exp that understands Dual numbers: e^(a + b eps) = e^a + b e^a eps."""</span></span>
+<span id="cb33-11"><a href="#cb33-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="bu">isinstance</span>(x, Dual):</span>
+<span id="cb33-12"><a href="#cb33-12" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> Dual(math.exp(x.value), x.deriv <span class="op">*</span> math.exp(x.value))</span>
+<span id="cb33-13"><a href="#cb33-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> math.exp(x)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>Now we write the profit model once more, the same as before but with our own <code>exp</code>. Nothing else changes. That is the beauty of forward mode: ordinary business code becomes differentiable just by feeding it a different kind of number.</p>
+<div id="83db5bbf" class="cell" data-execution_count="19">
+<div class="sourceCode cell-code" id="cb34"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> profit_ad(price, marketing<span class="op">=</span><span class="fl">0.0</span>):</span>
+<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a>    cups <span class="op">=</span> (<span class="dv">1200</span> <span class="op">-</span> <span class="dv">150</span> <span class="op">*</span> price) <span class="op">*</span> (<span class="dv">1</span> <span class="op">+</span> <span class="fl">0.4</span> <span class="op">*</span> (<span class="dv">1</span> <span class="op">-</span> exp(<span class="op">-</span>marketing <span class="op">/</span> <span class="dv">250</span>)))</span>
+<span id="cb34-3"><a href="#cb34-3" aria-hidden="true" tabindex="-1"></a>    cost <span class="op">=</span> <span class="dv">400</span> <span class="op">+</span> <span class="fl">1.20</span> <span class="op">*</span> cups <span class="op">+</span> <span class="fl">0.0006</span> <span class="op">*</span> cups <span class="op">**</span> <span class="dv">2</span></span>
+<span id="cb34-4"><a href="#cb34-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> price <span class="op">*</span> cups <span class="op">-</span> cost <span class="op">-</span> marketing</span>
+<span id="cb34-5"><a href="#cb34-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb34-6"><a href="#cb34-6" aria-hidden="true" tabindex="-1"></a>result <span class="op">=</span> profit_ad(Dual(<span class="fl">4.0</span>, <span class="fl">1.0</span>))          <span class="co"># seed: d price / d price = 1</span></span>
+<span id="cb34-7"><a href="#cb34-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(result)</span>
+<span id="cb34-8"><a href="#cb34-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"sympy exact slope:"</span>, profit_slope.subs(p, <span class="dv">4</span>))</span>
+<span id="cb34-9"><a href="#cb34-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"error of autodiff:             </span><span class="sc">{</span><span class="bu">abs</span>(result.deriv <span class="op">-</span> <span class="dv">288</span>)<span class="sc">:.2e}</span><span class="ss">"</span>)</span>
+<span id="cb34-10"><a href="#cb34-10" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"error of forward diff, h=1e-6: </span><span class="sc">{</span><span class="bu">abs</span>(forward_difference(daily_profit, <span class="fl">4.0</span>, <span class="fl">1e-6</span>) <span class="op">-</span> <span class="dv">288</span>)<span class="sc">:.2e}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Dual(value=1064.000000, deriv=288.000000)
+sympy exact slope: 288
+error of autodiff:             0.00e+00
+error of forward diff, h=1e-6: 1.64e-04</code></pre>
+</div>
+</div>
+<p>The dual number gives 288 to the last digit the computer can store, with no step size to choose. The finite difference with <span class="math inline">\(h = 10^{-6}\)</span> is off by a small but real amount.</p>
+<p>For two inputs, forward mode runs once per input. We <strong>seed</strong> the input we care about with derivative 1 and the others with 0:</p>
+<div id="dc9399ad" class="cell" data-execution_count="20">
+<div class="sourceCode cell-code" id="cb36"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a>d_price <span class="op">=</span> profit_ad(Dual(<span class="fl">4.0</span>, <span class="fl">1.0</span>), Dual(<span class="fl">100.0</span>, <span class="fl">0.0</span>)).deriv</span>
+<span id="cb36-2"><a href="#cb36-2" aria-hidden="true" tabindex="-1"></a>d_marketing <span class="op">=</span> profit_ad(Dual(<span class="fl">4.0</span>, <span class="fl">0.0</span>), Dual(<span class="fl">100.0</span>, <span class="fl">1.0</span>)).deriv</span>
+<span id="cb36-3"><a href="#cb36-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"gradient by forward-mode autodiff: [</span><span class="sc">{</span>d_price<span class="sc">:.4f}</span><span class="ss">, </span><span class="sc">{</span>d_marketing<span class="sc">:.4f}</span><span class="ss">]"</span>)</span>
+<span id="cb36-4"><a href="#cb36-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"gradient by sympy:                 [</span><span class="sc">{</span>g_sym[<span class="dv">0</span>]<span class="sc">:.4f}</span><span class="ss">, </span><span class="sc">{</span>g_sym[<span class="dv">1</span>]<span class="sc">:.4f}</span><span class="ss">]"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>gradient by forward-mode autodiff: [342.0994, 0.2774]
+gradient by sympy:                 [342.0994, 0.2774]</code></pre>
+</div>
+</div>
+<p>Two inputs, two runs. That is fine for a cafe. But a neural network can have a hundred million inputs (its weights) and one output (its error). Forward mode would need a hundred million runs. This is where reverse mode comes in.</p>
+</section>
+<section id="reverse-mode-in-plain-words" class="level3" data-number="33.9.2">
+<h3 data-number="33.9.2" class="anchored" data-anchor-id="reverse-mode-in-plain-words"><span class="header-section-number">33.9.2</span> Reverse mode in plain words</h3>
+<p>Reverse mode turns the work around. It runs the program forward once and remembers every small step in a <strong>computation graph</strong>. Then it walks the graph <em>backward</em>, from the output to the inputs, and applies the chain rule at each node. One backward walk gives the partial derivative of the output with respect to <em>every</em> input at once.</p>
+<p><a href="#fig-reverse-graph" class="quarto-xref">Figure&nbsp;<span>33.6</span></a> shows the computation graph of our profit model. The forward pass computes values from left to right. The backward pass starts at profit with “d profit / d profit = 1” and pushes derivatives from right to left. Each node multiplies what it receives by its own local derivative and passes it on. Where two paths meet at an input, the contributions are added.</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div id="fig-reverse-graph" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-reverse-graph-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div>
+<pre class="mermaid mermaid-js" data-label="fig-reverse-graph">%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    P(("price p")) --&gt; A["a = 1200 - 150 p&lt;br/&gt;base demand"]
+    M(("marketing m")) --&gt; L["L = 1 + 0.4 (1 - e^(-m/250))&lt;br/&gt;marketing lift"]
+    A --&gt; Q["q = a × L&lt;br/&gt;cups"]
+    L --&gt; Q
+    P --&gt; R["R = p × q&lt;br/&gt;revenue"]
+    Q --&gt; R
+    Q --&gt; C["C = 400 + 1.2 q + 0.0006 q²&lt;br/&gt;cost"]
+    R --&gt; PI(("profit&lt;br/&gt;R - C - m"))
+    C --&gt; PI
+    M --&gt; PI
+</pre>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-reverse-graph-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;33.6: The computation graph of daily profit. The forward pass computes values left to right. Reverse-mode autodiff then sends derivatives right to left along the same arrows, and one backward pass gives the derivative with respect to every input.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>Here is one backward pass done by hand, step by step, for the point (<span class="math inline">\(\$4.00\)</span>, <span class="math inline">\(\$100\)</span>). The name <code>bar_x</code> stands for “d profit / d x”. This is a common way to write it in reverse mode.</p>
+<div id="b319dae6" class="cell" data-execution_count="21">
+<div class="sourceCode cell-code" id="cb38"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a>price, marketing <span class="op">=</span> <span class="fl">4.0</span>, <span class="fl">100.0</span></span>
+<span id="cb38-2"><a href="#cb38-2" aria-hidden="true" tabindex="-1"></a><span class="co"># forward pass: compute and remember every value</span></span>
+<span id="cb38-3"><a href="#cb38-3" aria-hidden="true" tabindex="-1"></a>a <span class="op">=</span> <span class="dv">1200</span> <span class="op">-</span> <span class="dv">150</span> <span class="op">*</span> price</span>
+<span id="cb38-4"><a href="#cb38-4" aria-hidden="true" tabindex="-1"></a>L <span class="op">=</span> <span class="dv">1</span> <span class="op">+</span> <span class="fl">0.4</span> <span class="op">*</span> (<span class="dv">1</span> <span class="op">-</span> math.exp(<span class="op">-</span>marketing <span class="op">/</span> <span class="dv">250</span>))</span>
+<span id="cb38-5"><a href="#cb38-5" aria-hidden="true" tabindex="-1"></a>cups <span class="op">=</span> a <span class="op">*</span> L</span>
+<span id="cb38-6"><a href="#cb38-6" aria-hidden="true" tabindex="-1"></a>R <span class="op">=</span> price <span class="op">*</span> cups</span>
+<span id="cb38-7"><a href="#cb38-7" aria-hidden="true" tabindex="-1"></a>C <span class="op">=</span> <span class="dv">400</span> <span class="op">+</span> <span class="fl">1.20</span> <span class="op">*</span> cups <span class="op">+</span> <span class="fl">0.0006</span> <span class="op">*</span> cups <span class="op">**</span> <span class="dv">2</span></span>
+<span id="cb38-8"><a href="#cb38-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb38-9"><a href="#cb38-9" aria-hidden="true" tabindex="-1"></a><span class="co"># backward pass: start at the output and apply the chain rule node by node</span></span>
+<span id="cb38-10"><a href="#cb38-10" aria-hidden="true" tabindex="-1"></a>bar_R, bar_C <span class="op">=</span> <span class="fl">1.0</span>, <span class="op">-</span><span class="fl">1.0</span>                       <span class="co"># profit = R - C - m</span></span>
+<span id="cb38-11"><a href="#cb38-11" aria-hidden="true" tabindex="-1"></a>bar_cups <span class="op">=</span> bar_R <span class="op">*</span> price <span class="op">+</span> bar_C <span class="op">*</span> (<span class="fl">1.20</span> <span class="op">+</span> <span class="fl">0.0012</span> <span class="op">*</span> cups)</span>
+<span id="cb38-12"><a href="#cb38-12" aria-hidden="true" tabindex="-1"></a>bar_a, bar_L <span class="op">=</span> bar_cups <span class="op">*</span> L, bar_cups <span class="op">*</span> a</span>
+<span id="cb38-13"><a href="#cb38-13" aria-hidden="true" tabindex="-1"></a>bar_price <span class="op">=</span> bar_R <span class="op">*</span> cups <span class="op">+</span> bar_a <span class="op">*</span> (<span class="op">-</span><span class="dv">150</span>)      <span class="co"># two paths reach price: add them</span></span>
+<span id="cb38-14"><a href="#cb38-14" aria-hidden="true" tabindex="-1"></a>bar_marketing <span class="op">=</span> bar_L <span class="op">*</span> <span class="fl">0.4</span> <span class="op">*</span> math.exp(<span class="op">-</span>marketing <span class="op">/</span> <span class="dv">250</span>) <span class="op">/</span> <span class="dv">250</span> <span class="op">-</span> <span class="fl">1.0</span></span>
+<span id="cb38-15"><a href="#cb38-15" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"reverse mode, one backward pass: [</span><span class="sc">{</span>bar_price<span class="sc">:.4f}</span><span class="ss">, </span><span class="sc">{</span>bar_marketing<span class="sc">:.4f}</span><span class="ss">]"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>reverse mode, one backward pass: [342.0994, 0.2774]</code></pre>
+</div>
+</div>
+<p>We get the same gradient from one forward and one backward pass, however many inputs there are. Training a neural network with reverse mode is called <strong>backpropagation</strong>. We use it in <a href="../part5/ch38-neural-networks.html" class="quarto-xref"><span>Chapter 38</span></a>, in Part 5.</p>
+</section>
+<section id="autodiff-in-real-libraries" class="level3" data-number="33.9.3">
+<h3 data-number="33.9.3" class="anchored" data-anchor-id="autodiff-in-real-libraries"><span class="header-section-number">33.9.3</span> Autodiff in real libraries</h3>
+<p>You will rarely write your own <code>Dual</code> class at work. Deep learning libraries do reverse mode for you. The listing below shows the same gradient in PyTorch and in JAX. It is for reading only. This book does not install these libraries yet.</p>
+<div class="sourceCode" id="cb40"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a><span class="co"># PyTorch: mark the inputs, run the code, call backward()</span></span>
+<span id="cb40-2"><a href="#cb40-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> torch</span>
+<span id="cb40-3"><a href="#cb40-3" aria-hidden="true" tabindex="-1"></a>price <span class="op">=</span> torch.tensor(<span class="fl">4.0</span>, requires_grad<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb40-4"><a href="#cb40-4" aria-hidden="true" tabindex="-1"></a>marketing <span class="op">=</span> torch.tensor(<span class="fl">100.0</span>, requires_grad<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb40-5"><a href="#cb40-5" aria-hidden="true" tabindex="-1"></a>cups <span class="op">=</span> (<span class="dv">1200</span> <span class="op">-</span> <span class="dv">150</span> <span class="op">*</span> price) <span class="op">*</span> (<span class="dv">1</span> <span class="op">+</span> <span class="fl">0.4</span> <span class="op">*</span> (<span class="dv">1</span> <span class="op">-</span> torch.exp(<span class="op">-</span>marketing <span class="op">/</span> <span class="dv">250</span>)))</span>
+<span id="cb40-6"><a href="#cb40-6" aria-hidden="true" tabindex="-1"></a>profit <span class="op">=</span> price <span class="op">*</span> cups <span class="op">-</span> (<span class="dv">400</span> <span class="op">+</span> <span class="fl">1.2</span> <span class="op">*</span> cups <span class="op">+</span> <span class="fl">0.0006</span> <span class="op">*</span> cups <span class="op">**</span> <span class="dv">2</span>) <span class="op">-</span> marketing</span>
+<span id="cb40-7"><a href="#cb40-7" aria-hidden="true" tabindex="-1"></a>profit.backward()</span>
+<span id="cb40-8"><a href="#cb40-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(price.grad, marketing.grad)          <span class="co"># about 342.10 and 0.2774</span></span>
+<span id="cb40-9"><a href="#cb40-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb40-10"><a href="#cb40-10" aria-hidden="true" tabindex="-1"></a><span class="co"># JAX: grad() turns a Python function into its gradient function</span></span>
+<span id="cb40-11"><a href="#cb40-11" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> jax</span>
+<span id="cb40-12"><a href="#cb40-12" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> jax.numpy <span class="im">as</span> jnp</span>
+<span id="cb40-13"><a href="#cb40-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb40-14"><a href="#cb40-14" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> profit_fn(x):</span>
+<span id="cb40-15"><a href="#cb40-15" aria-hidden="true" tabindex="-1"></a>    price, marketing <span class="op">=</span> x</span>
+<span id="cb40-16"><a href="#cb40-16" aria-hidden="true" tabindex="-1"></a>    cups <span class="op">=</span> (<span class="dv">1200</span> <span class="op">-</span> <span class="dv">150</span> <span class="op">*</span> price) <span class="op">*</span> (<span class="dv">1</span> <span class="op">+</span> <span class="fl">0.4</span> <span class="op">*</span> (<span class="dv">1</span> <span class="op">-</span> jnp.exp(<span class="op">-</span>marketing <span class="op">/</span> <span class="dv">250</span>)))</span>
+<span id="cb40-17"><a href="#cb40-17" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> price <span class="op">*</span> cups <span class="op">-</span> (<span class="dv">400</span> <span class="op">+</span> <span class="fl">1.2</span> <span class="op">*</span> cups <span class="op">+</span> <span class="fl">0.0006</span> <span class="op">*</span> cups <span class="op">**</span> <span class="dv">2</span>) <span class="op">-</span> marketing</span>
+<span id="cb40-18"><a href="#cb40-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb40-19"><a href="#cb40-19" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(jax.grad(profit_fn)(jnp.array([<span class="fl">4.0</span>, <span class="fl">100.0</span>])))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>My old Julia book used the Julia packages ForwardDiff.jl and ReverseDiff.jl for the same two modes, and ChainRules.jl, which stores the derivative rule of each small step. The ideas are the same in every language:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 18%">
+<col style="width: 56%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Idea</th>
+<th>Julia (old book)</th>
+<th>Python</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Forward mode</td>
+<td>ForwardDiff.jl (dual numbers)</td>
+<td>Our <code>Dual</code> class, <code>jax.jvp</code></td>
+</tr>
+<tr class="even">
+<td>Reverse mode</td>
+<td>ReverseDiff.jl, Zygote.jl</td>
+<td>PyTorch <code>backward()</code>, <code>jax.grad</code></td>
+</tr>
+<tr class="odd">
+<td>Rules for each small step</td>
+<td>ChainRules.jl</td>
+<td>Built into PyTorch and JAX</td>
+</tr>
+</tbody>
+</table>
+<div class="callout callout-style-default callout-warning callout-titled" title="Common mistakes">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Common mistakes
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>Mixing up the derivative and the value.</strong> A slope of 288 does not mean profit is <span class="math inline">\(\$288\)</span>. It means profit changes by about <span class="math inline">\(\$288\)</span> for each dollar of price, and only near this price.</li>
+<li><strong>Trusting a derivative far from the point.</strong> The tangent line is a good guide for small moves. Ten cents, yes. Three dollars, no.</li>
+<li><strong>Picking a bad step size.</strong> For finite differences, an <span class="math inline">\(h\)</span> that is too big gives a rough answer, and an <span class="math inline">\(h\)</span> that is too small gives rounding noise. Central differences with <span class="math inline">\(h\)</span> around <span class="math inline">\(10^{-5}\)</span> times the size of <span class="math inline">\(x\)</span> are a safe start.</li>
+<li><strong>Forgetting units.</strong> <span class="math inline">\(\frac{\partial \Pi}{\partial p}\)</span> is in dollars of profit per dollar of price. <span class="math inline">\(\frac{\partial \Pi}{\partial m}\)</span> is in dollars per marketing dollar. Arrows on a chart depend on the units of the axes.</li>
+</ul>
+</div>
+</div>
+<div class="callout callout-style-default callout-tip callout-titled" title="In the real world">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+In the real world
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>In practice, finance teams use derivatives every month without calling them that. A <strong>sensitivity analysis</strong> (“what if green coffee prices go up 5%?”, “what if the dollar falls 2%?”) is a table of partial derivatives, a Jacobian. FP&amp;A teams build it in spreadsheets by changing one cell at a time, which is a finite difference done by hand.</p>
+</div>
+</div>
+</section>
+</section>
+<section id="summary" class="level2" data-number="33.10">
+<h2 data-number="33.10" class="anchored" data-anchor-id="summary"><span class="header-section-number">33.10</span> Summary</h2>
+<ul>
+<li>A <strong>derivative</strong> is the speed of change of an output when we move an input. It is the slope of the tangent line, defined by a limit.</li>
+<li><strong>Finite differences</strong> estimate derivatives with small steps. Central differences are more accurate. Very small steps suffer from rounding.</li>
+<li>The power, product, chain and exponential rules give exact derivatives. sympy applies them for us. The <strong>chain rule</strong> is the heart of machine learning.</li>
+<li>With many inputs we take <strong>partial derivatives</strong>. Together they form the <strong>gradient</strong>, an arrow that points uphill. At the best point the gradient is zero.</li>
+<li>The <strong>Jacobian</strong> holds the gradients of many outputs: a sensitivity table. The <strong>Hessian</strong> holds second derivatives and tells a maximum, a minimum and a saddle apart.</li>
+<li><strong>Automatic differentiation</strong> gives exact derivatives of running code. Forward mode carries dual numbers through the code, one run per input. Reverse mode walks the computation graph backward and gets every partial derivative in one pass. Deep learning uses reverse mode.</li>
+</ul>
+</section>
+<section id="try-it-yourself" class="level2" data-number="33.11">
+<h2 data-number="33.11" class="anchored" data-anchor-id="try-it-yourself"><span class="header-section-number">33.11</span> Try it yourself</h2>
+<ol type="1">
+<li>Change the demand curve to <span class="math inline">\(q(p) = 1500 - 200p\)</span>. Use sympy to find the new best price, and check with <code>central_difference</code> that the slope is close to zero there.</li>
+<li>Find the marginal cost of cup number 600 with plain subtraction and with <code>sp.diff</code>. Why is it higher than for cup number 450?</li>
+<li>Add a <code>log</code> function for dual numbers, using <span class="math inline">\(\ln(a + b\varepsilon) = \ln a + \frac{b}{a}\varepsilon\)</span>. Use it to find the derivative of the doubling time <span class="math inline">\(T(r) = \frac{\ln 2}{\ln(1 + r)}\)</span> at <span class="math inline">\(r = 0.08\)</span>, and compare with sympy.</li>
+<li>Compute the Hessian of profit at <span class="math inline">\(p = 4\)</span>, <span class="math inline">\(m = 600\)</span>. Are both eigenvalues still negative? Is the gradient zero there? What does the marketing part of the gradient tell you about spending that much?</li>
+</ol>
+</section>
+<section id="words-to-remember" class="level2" data-number="33.12">
+<h2 data-number="33.12" class="anchored" data-anchor-id="words-to-remember"><span class="header-section-number">33.12</span> Words to remember</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 40%">
+<col style="width: 60%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Word</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Function</td>
+<td>A rule that turns an input into an output, <span class="math inline">\(y = f(x)\)</span></td>
+</tr>
+<tr class="even">
+<td>Derivative</td>
+<td>The speed of change of a function’s output when its input moves</td>
+</tr>
+<tr class="odd">
+<td>Marginal cost</td>
+<td>The cost of making one more unit</td>
+</tr>
+<tr class="even">
+<td>Marginal profit</td>
+<td>The extra profit from one more unit</td>
+</tr>
+<tr class="odd">
+<td>Tangent line</td>
+<td>The straight line that just touches a curve at one point; its slope is the derivative</td>
+</tr>
+<tr class="even">
+<td>Secant</td>
+<td>A straight line through two points of a curve</td>
+</tr>
+<tr class="odd">
+<td>Finite difference</td>
+<td>A numerical derivative from a small step <span class="math inline">\(h\)</span></td>
+</tr>
+<tr class="even">
+<td>Chain rule</td>
+<td>Multiply the speeds of change along a chain of functions</td>
+</tr>
+<tr class="odd">
+<td>Symbolic math</td>
+<td>Math with letters and formulas, as sympy does</td>
+</tr>
+<tr class="even">
+<td>Partial derivative</td>
+<td>A derivative with respect to one input, all others fixed</td>
+</tr>
+<tr class="odd">
+<td>Gradient</td>
+<td>The list of all partial derivatives; it points uphill</td>
+</tr>
+<tr class="even">
+<td>Contour line</td>
+<td>A line that joins points with the same value of a function</td>
+</tr>
+<tr class="odd">
+<td>Jacobian</td>
+<td>The table of partial derivatives of many outputs by many inputs</td>
+</tr>
+<tr class="even">
+<td>Hessian</td>
+<td>The table of second derivatives; it measures curvature</td>
+</tr>
+<tr class="odd">
+<td>Saddle point</td>
+<td>A flat point that goes up in one direction and down in another</td>
+</tr>
+<tr class="even">
+<td>Automatic differentiation</td>
+<td>Exact derivatives of running code, step by step with the chain rule</td>
+</tr>
+<tr class="odd">
+<td>Dual number</td>
+<td>A number <span class="math inline">\(a + b\varepsilon\)</span> with <span class="math inline">\(\varepsilon^2 = 0\)</span> that carries a derivative</td>
+</tr>
+<tr class="even">
+<td>Computation graph</td>
+<td>The steps of a calculation drawn as connected nodes</td>
+</tr>
+<tr class="odd">
+<td>Backpropagation</td>
+<td>Reverse-mode autodiff used to train neural networks</td>
+</tr>
+</tbody>
+</table>
+
+
+</section>
+
+</main> <!-- /main -->
+<script type="ojs-module-contents">
+eyJjb250ZW50cyI6W3sibWV0aG9kTmFtZSI6ImludGVycHJldCIsImNlbGxOYW1lIjoib2pzLWNlbGwtMSIsImlubGluZSI6ZmFsc2UsInNvdXJjZSI6InZpZXdvZiBwcmljZV9waWNrID0gSW5wdXRzLnJhbmdlKFszLjUsIDYuNV0sIHt2YWx1ZTogNC4wLCBzdGVwOiAwLjA1LCBsYWJlbDogXCJMYXR0ZSBwcmljZSAoJClcIn0pXG4ifSx7Im1ldGhvZE5hbWUiOiJpbnRlcnByZXQiLCJjZWxsTmFtZSI6Im9qcy1jZWxsLTIiLCJpbmxpbmUiOmZhbHNlLCJzb3VyY2UiOiJjdXJ2ZV9yb3dzID0gdHJhbnNwb3NlKHByb2ZpdF9jdXJ2ZSlcbiJ9LHsibWV0aG9kTmFtZSI6ImludGVycHJldCIsImNlbGxOYW1lIjoib2pzLWNlbGwtMyIsImlubGluZSI6ZmFsc2UsInNvdXJjZSI6ImhlcmUgPSBjdXJ2ZV9yb3dzLnJlZHVjZSgoYSwgYikgPT4gTWF0aC5hYnMoYi5wcmljZSAtIHByaWNlX3BpY2spIDwgTWF0aC5hYnMoYS5wcmljZSAtIHByaWNlX3BpY2spID8gYiA6IGEpXG4ifSx7Im1ldGhvZE5hbWUiOiJpbnRlcnByZXQiLCJjZWxsTmFtZSI6Im9qcy1jZWxsLTQiLCJpbmxpbmUiOmZhbHNlLCJzb3VyY2UiOiJ0YW5nZW50ID0gWy0wLjYsIDAuNl0ubWFwKGQgPT4gKHtwcmljZTogaGVyZS5wcmljZSArIGQsIHByb2ZpdDogaGVyZS5wcm9maXQgKyBoZXJlLnNsb3BlICogZH0pKVxuIn0seyJtZXRob2ROYW1lIjoiaW50ZXJwcmV0IiwiY2VsbE5hbWUiOiJvanMtY2VsbC01IiwiaW5saW5lIjpmYWxzZSwic291cmNlIjoiUGxvdC5wbG90KHtcbiAgeDoge2xhYmVsOiBcIkxhdHRlIHByaWNlICgkKVwifSxcbiAgeToge2xhYmVsOiBcIkRhaWx5IHByb2ZpdCAoJClcIiwgZ3JpZDogdHJ1ZX0sXG4gIG1hcmtzOiBbXG4gICAgUGxvdC5saW5lKGN1cnZlX3Jvd3MsIHt4OiBcInByaWNlXCIsIHk6IFwicHJvZml0XCIsIHN0cm9rZTogXCIjNmY0ZTM3XCIsIHN0cm9rZVdpZHRoOiAyLjV9KSxcbiAgICBQbG90LmxpbmUodGFuZ2VudCwge3g6IFwicHJpY2VcIiwgeTogXCJwcm9maXRcIiwgc3Ryb2tlOiBcIiNmNDcyMzBcIiwgc3Ryb2tlV2lkdGg6IDJ9KSxcbiAgICBQbG90LmRvdChbaGVyZV0sIHt4OiBcInByaWNlXCIsIHk6IFwicHJvZml0XCIsIHI6IDUsIGZpbGw6IFwiI2Y0NzIzMFwifSksXG4gICAgUGxvdC50ZXh0KFtoZXJlXSwge3g6IFwicHJpY2VcIiwgeTogXCJwcm9maXRcIiwgZHk6IC0xNCwgdGV4dDogZCA9PiBgc2xvcGUgJHtkLnNsb3BlLnRvRml4ZWQoMCl9YH0pXG4gIF1cbn0pXG4ifSx7Im1ldGhvZE5hbWUiOiJpbnRlcnByZXRRdWlldCIsInNvdXJjZSI6InNoaW55SW5wdXQoJ3ByaWNlX3BpY2snKSJ9XX0=
+</script>
+<script type="module">
+if (window.location.protocol === "file:") { alert("The OJS runtime does not work with file:// URLs. Please use a web server to view this document."); }
+window._ojs.paths.runtimeToDoc = "../../part4";
+window._ojs.paths.runtimeToRoot = "../..";
+window._ojs.paths.docToRoot = "..";
+window._ojs.selfContained = false;
+window._ojs.runtime.interpretFromScriptTags();
+</script>
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const onCopySuccess = function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  }
+  const getTextToCopy = function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+    text: getTextToCopy
+  });
+  clipboard.on('success', onCopySuccess);
+  if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+    const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+      text: getTextToCopy,
+      container: window.document.getElementById('quarto-embedded-source-code-modal')
+    });
+    clipboardModal.on('success', onCopySuccess);
+  }
+    var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+    var mailtoRegex = new RegExp(/^mailto:/);
+      var filterRegex = new RegExp("https:\/\/amitxshukla\.github\.io\/GeneralLedger\/");
+    var isInternal = (href) => {
+        return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+    }
+    // Inspect non-navigation links and adorn them if external
+ 	var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+    for (var i=0; i<links.length; i++) {
+      const link = links[i];
+      if (!isInternal(link.href)) {
+        // undo the damage that might have been done by quarto-nav.js in the case of
+        // links that we want to consider external
+        if (link.dataset.originalHref !== undefined) {
+          link.href = link.dataset.originalHref;
+        }
+      }
+    }
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      if (note) {
+        return note.innerHTML;
+      } else {
+        return "";
+      }
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../part4/ch32-streaming-statistics.html" class="pagination-link" aria-label="Real-time ledger analytics with streaming statistics">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">32</span>&nbsp; <span class="chapter-title">Real-time ledger analytics with streaming statistics</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../part4/ch34-taylor-fourier.html" class="pagination-link" aria-label="Taylor series and Fourier transforms">
+        <span class="nav-page-text"><span class="chapter-number">34</span>&nbsp; <span class="chapter-title">Taylor series and Fourier transforms</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

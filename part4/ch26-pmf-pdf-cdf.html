@@ -1,0 +1,2159 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.6.40">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>26&nbsp; Probability distribution functions: PMF, PDF and CDF – General Ledger from Scratch</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js" integrity="sha512-bLT0Qm9VnAYZDflyKcBaQ2gg0hSYNQrJ8RilYldYQ1FxQYoCLtUjuuRuZo+fjqhx/qtq/1itJ0C2ejDxltZVFg==" crossorigin="anonymous"></script><script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../part4/ch27-descriptive-statistics.html" rel="next">
+<link href="../part4/ch25-counting.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-7542c3b3bfb46e5d3b7604853742ac02.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-96b2c36e5d297639c4f7a73bccf00ef7.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<script type="module" src="../site_libs/quarto-ojs/quarto-ojs-runtime.js"></script>
+<link href="../site_libs/quarto-ojs/quarto-ojs.css" rel="stylesheet">
+<script src="../site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="../site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="../site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" integrity="sha512-c3Nl8+7g4LMSTdrm621y7kf9v3SDPnhxLNhcjFJbKECVnmZHTdo+IRO05sNLTH/D3vA6u1X32ehoLC7WFVdheg==" crossorigin="anonymous"></script>
+
+<script type="application/javascript">define('jquery', [],function() {return window.jQuery;})</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN") {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="nav-sidebar floating">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part4/ch21-what-is-ml.html">Part 4: Math foundations for ML4GL</a></li><li class="breadcrumb-item"><a href="../part4/ch26-pmf-pdf-cdf.html"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Probability distribution functions: PMF, PDF and CDF</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">General Ledger from Scratch</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/AmitXShukla/GeneralLedger" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 1: Accounting and ERP basics</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch01-what-is-erp.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">What an ERP is, and why the ledger sits at its core</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch02-reading-finances.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Reading a company’s finances</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch03-setting-up-python.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Setting up Python</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch04-double-entry.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Double-entry bookkeeping in plain Python</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch05-chart-of-accounts.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">The chart of accounts and ledger dimensions</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch06-gl-processes.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">GL processes: journals, templates, uploads and allocations</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch07-gl-data-model.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">The GL data model</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch08-journal-entries.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Journal entries and the rule that debits equal credits</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch09-sqlite.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Storing the ledger in SQLite</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch10-periods-closing.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Periods, trial balance and closing</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 2: Building the ledger</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch11-subledgers.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Sub-ledgers and source documents</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch12-postgres.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Moving the ledger from SQLite to Postgres with SQLAlchemy</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch13-loading-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Loading data: CSV, Excel, web pages and ERP extracts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch14-elt-etl.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">ELT vs ETL</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch15-synthetic-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">Generating a synthetic company’s data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch16-financial-statements.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">Financial statements</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch17-currencies-business-units.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">Multiple currencies and business units</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 3: Analytics and visualization</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch18-self-service-analytics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">Self-service analytics</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch19-interactive-dashboards.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Interactive dashboards</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch20-operational-dashboards.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Operational dashboards</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 4: Math foundations for ML4GL</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch21-what-is-ml.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">What machine learning is</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch22-finance-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">Finance data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch23-probability-basics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">Probability: sample space, axioms and consequences</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch24-conditional-probability-bayes.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">Joint, marginal and conditional probability, and Bayes’ theorem</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch25-counting.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Counting: permutations and combinations</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch26-pmf-pdf-cdf.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Probability distribution functions: PMF, PDF and CDF</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch27-descriptive-statistics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Descriptive statistics</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch28-moments-entropy-quantiles.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">28</span>&nbsp; <span class="chapter-title">Moments, skewness, kurtosis, entropy and quantiles</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch29-distributions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">29</span>&nbsp; <span class="chapter-title">Discrete and continuous distributions</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch30-central-limit-theorem.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">30</span>&nbsp; <span class="chapter-title">The central limit theorem</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch31-hypothesis-tests.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">31</span>&nbsp; <span class="chapter-title">Hypothesis tests and p-values on ledger data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch32-streaming-statistics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">32</span>&nbsp; <span class="chapter-title">Real-time ledger analytics with streaming statistics</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch33-derivatives-autodiff.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">33</span>&nbsp; <span class="chapter-title">Derivatives, gradients, Jacobians, Hessians and automatic differentiation</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch34-taylor-fourier.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">34</span>&nbsp; <span class="chapter-title">Taylor series and Fourier transforms</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch35-optimization.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">35</span>&nbsp; <span class="chapter-title">Optimization: loss functions, gradient descent and linear regression</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 5: ML for GL</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch36-time-series.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">36</span>&nbsp; <span class="chapter-title">Time series: forecasting balances, statements and spend</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch37-anomaly-detection.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">37</span>&nbsp; <span class="chapter-title">Anomaly detection in journal entries</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch38-neural-networks.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">38</span>&nbsp; <span class="chapter-title">Neural networks</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch39-deep-learning-gl.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">39</span>&nbsp; <span class="chapter-title">Training and predicting with deep learning on GL data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch40-nlp-for-gl.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">40</span>&nbsp; <span class="chapter-title">NLP for GL</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch41-transformers-llms.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">41</span>&nbsp; <span class="chapter-title">Transformers and LLMs for finance text</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch42-graph-analytics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">42</span>&nbsp; <span class="chapter-title">Graph analytics in Neo4j</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true">
+ <span class="menu-text">Appendices</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-6" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../appendix-julia.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">A</span>&nbsp; <span class="chapter-title">The same ledger in Julia</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#two-questions-on-a-monday-morning" id="toc-two-questions-on-a-monday-morning" class="nav-link active" data-scroll-target="#two-questions-on-a-monday-morning"><span class="header-section-number">26.1</span> Two questions on a Monday morning</a></li>
+  <li><a href="#random-variables-discrete-and-continuous" id="toc-random-variables-discrete-and-continuous" class="nav-link" data-scroll-target="#random-variables-discrete-and-continuous"><span class="header-section-number">26.2</span> Random variables: discrete and continuous</a></li>
+  <li><a href="#the-pmf-probabilities-for-things-we-count" id="toc-the-pmf-probabilities-for-things-we-count" class="nav-link" data-scroll-target="#the-pmf-probabilities-for-things-we-count"><span class="header-section-number">26.3</span> The PMF: probabilities for things we count</a>
+  <ul class="collapse">
+  <li><a href="#a-small-start-four-investment-groups" id="toc-a-small-start-four-investment-groups" class="nav-link" data-scroll-target="#a-small-start-four-investment-groups"><span class="header-section-number">26.3.1</span> A small start: four investment groups</a></li>
+  <li><a href="#wholesale-orders-per-week" id="toc-wholesale-orders-per-week" class="nav-link" data-scroll-target="#wholesale-orders-per-week"><span class="header-section-number">26.3.2</span> Wholesale orders per week</a></li>
+  <li><a href="#a-model-pmf-to-compare-with" id="toc-a-model-pmf-to-compare-with" class="nav-link" data-scroll-target="#a-model-pmf-to-compare-with"><span class="header-section-number">26.3.3</span> A model PMF to compare with</a></li>
+  </ul></li>
+  <li><a href="#the-pdf-probability-as-an-area" id="toc-the-pdf-probability-as-an-area" class="nav-link" data-scroll-target="#the-pdf-probability-as-an-area"><span class="header-section-number">26.4</span> The PDF: probability as an area</a>
+  <ul class="collapse">
+  <li><a href="#why-exactly-does-not-work-for-amounts" id="toc-why-exactly-does-not-work-for-amounts" class="nav-link" data-scroll-target="#why-exactly-does-not-work-for-amounts"><span class="header-section-number">26.4.1</span> Why “exactly” does not work for amounts</a></li>
+  <li><a href="#density-and-area-under-the-curve" id="toc-density-and-area-under-the-curve" class="nav-link" data-scroll-target="#density-and-area-under-the-curve"><span class="header-section-number">26.4.2</span> Density, and area under the curve</a></li>
+  <li><a href="#invoice-sizes-in-riverbends-ledger" id="toc-invoice-sizes-in-riverbends-ledger" class="nav-link" data-scroll-target="#invoice-sizes-in-riverbends-ledger"><span class="header-section-number">26.4.3</span> Invoice sizes in Riverbend’s ledger</a></li>
+  </ul></li>
+  <li><a href="#the-cdf-at-most-x" id="toc-the-cdf-at-most-x" class="nav-link" data-scroll-target="#the-cdf-at-most-x"><span class="header-section-number">26.5</span> The CDF: “at most x”</a>
+  <ul class="collapse">
+  <li><a href="#cdf-for-discrete-variables" id="toc-cdf-for-discrete-variables" class="nav-link" data-scroll-target="#cdf-for-discrete-variables"><span class="header-section-number">26.5.1</span> CDF for discrete variables</a></li>
+  <li><a href="#cdf-for-continuous-variables" id="toc-cdf-for-continuous-variables" class="nav-link" data-scroll-target="#cdf-for-continuous-variables"><span class="header-section-number">26.5.2</span> CDF for continuous variables</a></li>
+  </ul></li>
+  <li><a href="#the-pdf-and-the-cdf-are-two-views-of-one-thing" id="toc-the-pdf-and-the-cdf-are-two-views-of-one-thing" class="nav-link" data-scroll-target="#the-pdf-and-the-cdf-are-two-views-of-one-thing"><span class="header-section-number">26.6</span> The PDF and the CDF are two views of one thing</a>
+  <ul class="collapse">
+  <li><a href="#a-worked-example-days-to-settle-a-dispute" id="toc-a-worked-example-days-to-settle-a-dispute" class="nav-link" data-scroll-target="#a-worked-example-days-to-settle-a-dispute"><span class="header-section-number">26.6.1</span> A worked example: days to settle a dispute</a></li>
+  </ul></li>
+  <li><a href="#empirical-cdf-letting-the-data-speak" id="toc-empirical-cdf-letting-the-data-speak" class="nav-link" data-scroll-target="#empirical-cdf-letting-the-data-speak"><span class="header-section-number">26.7</span> Empirical CDF: letting the data speak</a></li>
+  <li><a href="#reading-probabilities-from-a-cdf" id="toc-reading-probabilities-from-a-cdf" class="nav-link" data-scroll-target="#reading-probabilities-from-a-cdf"><span class="header-section-number">26.8</span> Reading probabilities from a CDF</a>
+  <ul class="collapse">
+  <li><a href="#move-the-threshold-yourself" id="toc-move-the-threshold-yourself" class="nav-link" data-scroll-target="#move-the-threshold-yourself"><span class="header-section-number">26.8.1</span> Move the threshold yourself</a></li>
+  </ul></li>
+  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary"><span class="header-section-number">26.9</span> Summary</a></li>
+  <li><a href="#try-it-yourself" id="toc-try-it-yourself" class="nav-link" data-scroll-target="#try-it-yourself"><span class="header-section-number">26.10</span> Try it yourself</a></li>
+  <li><a href="#words-to-remember" id="toc-words-to-remember" class="nav-link" data-scroll-target="#words-to-remember"><span class="header-section-number">26.11</span> Words to remember</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part4/ch21-what-is-ml.html">Part 4: Math foundations for ML4GL</a></li><li class="breadcrumb-item"><a href="../part4/ch26-pmf-pdf-cdf.html"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Probability distribution functions: PMF, PDF and CDF</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span id="sec-ch26" class="quarto-section-identifier"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Probability distribution functions: PMF, PDF and CDF</span></span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p><strong>In this chapter</strong></p>
+<ul>
+<li>What a random variable is, and the difference between discrete and continuous ones.</li>
+<li>The probability mass function (PMF) for things we count, like orders per week.</li>
+<li>The probability density function (PDF) for things we measure, like the size of an invoice, and why probability is an <em>area</em>.</li>
+<li>The cumulative distribution function (CDF), and how it links to the PDF with an integral and a derivative.</li>
+<li>How to build an empirical PMF and CDF from Riverbend’s ledger, compare them with a model, and read answers such as “how likely is an invoice above $5,000?”</li>
+</ul>
+<section id="two-questions-on-a-monday-morning" class="level2" data-number="26.1">
+<h2 data-number="26.1" class="anchored" data-anchor-id="two-questions-on-a-monday-morning"><span class="header-section-number">26.1</span> Two questions on a Monday morning</h2>
+<p>It is Monday at Riverbend Coffee Roasters. Two people walk into the finance office with two questions.</p>
+<p>The wholesale sales manager asks: “How many new wholesale orders will we get this week? If it is more than eight, the roastery needs an extra shift.” The credit manager asks: “How likely is it that the next wholesale invoice is above $5,000? Above that amount, I must check the customer’s credit limit before we ship.”</p>
+<p>Both questions are about the future, so nobody can give an exact answer. But both can get a good answer in the form of a probability. In <a href="ch23-probability-basics.html" class="quarto-xref"><span>Chapter 23</span></a> we learned what a probability is, and in <a href="ch24-conditional-probability-bayes.html" class="quarto-xref"><span>Chapter 24</span></a> how probabilities combine. In this chapter we learn the tools that describe <em>all</em> the possible answers at once. They are called <strong>probability distribution functions</strong>.</p>
+<p>There are three of them, and you will meet them in every statistics book, every machine learning library and every risk report:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 26%">
+<col style="width: 26%">
+<col style="width: 24%">
+<col style="width: 21%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Short name</th>
+<th>Full name</th>
+<th>Used for</th>
+<th>Answers</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>PMF</td>
+<td>Probability mass function</td>
+<td>Things we count</td>
+<td><span class="math inline">\(P(X = k)\)</span>, “exactly <span class="math inline">\(k\)</span>”</td>
+</tr>
+<tr class="even">
+<td>PDF</td>
+<td>Probability density function</td>
+<td>Things we measure</td>
+<td><span class="math inline">\(P(a \le X \le b)\)</span> as an area</td>
+</tr>
+<tr class="odd">
+<td>CDF</td>
+<td>Cumulative distribution function</td>
+<td>Both</td>
+<td><span class="math inline">\(P(X \le x)\)</span>, “at most <span class="math inline">\(x\)</span>”</td>
+</tr>
+</tbody>
+</table>
+<p>My old Julia book put the whole idea in one line. We keep that line, because it is the map for this chapter:</p>
+<p><span class="math display">\[
+\text{distribution} \;\Rightarrow\;
+\begin{cases}
+\text{discrete} \;\Rightarrow\; \text{PMF} \\
+\text{continuous} \;\Rightarrow\; \text{PDF}
+\end{cases}
+\;\Rightarrow\; \text{CDF}
+\]</span></p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div id="fig-ch26-map" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ch26-map-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div>
+<pre class="mermaid mermaid-js" data-label="fig-ch26-map">%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    RV[Random variable X] --&gt; D[Discrete&lt;br/&gt;we count it]
+    RV --&gt; C[Continuous&lt;br/&gt;we measure it]
+    D --&gt; PMF[PMF&lt;br/&gt;P of X = k]
+    C --&gt; PDF[PDF&lt;br/&gt;density f of x]
+    PMF -- add up --&gt; CDF1[CDF&lt;br/&gt;step function]
+    PDF -- integrate --&gt; CDF2[CDF&lt;br/&gt;smooth S curve]
+    CDF1 -- differences --&gt; PMF
+    CDF2 -- derivative --&gt; PDF
+</pre>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ch26-map-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;26.1: The concept map for this chapter. A random variable is discrete or continuous. Discrete variables get a PMF, continuous ones a PDF. Both get a CDF. Adding up (or integrating) goes from left to right; taking differences (or the derivative) goes back.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="random-variables-discrete-and-continuous" class="level2" data-number="26.2">
+<h2 data-number="26.2" class="anchored" data-anchor-id="random-variables-discrete-and-continuous"><span class="header-section-number">26.2</span> Random variables: discrete and continuous</h2>
+<p>A <strong>random variable</strong> is a number whose value depends on chance. We write it with a capital letter, usually <span class="math inline">\(X\)</span>. When we see one actual value, we write it with a small letter, <span class="math inline">\(x\)</span> or <span class="math inline">\(k\)</span>.</p>
+<p>“Random” here does not mean “chaotic”. It means “we do not know the value before it happens”. The number of orders next week is a random variable. The amount of the next invoice is a random variable. Once the week is over, we get one value, and that value is just data.</p>
+<p>There are two kinds:</p>
+<ul>
+<li>A <strong>discrete random variable</strong> takes values we can list and count, usually whole numbers: 0, 1, 2, 3 orders. There is a gap between values. You cannot get 2.7 orders.</li>
+<li>A <strong>continuous random variable</strong> can take any value in a range, including all the values between two others. An invoice can be $3,000, $3,000.50 or $3,000.507 if we keep enough decimals.</li>
+</ul>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>In the ledger</th>
+<th>Kind</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Wholesale orders per week</td>
+<td>Discrete</td>
+<td>We count orders</td>
+</tr>
+<tr class="even">
+<td>Journal lines in one entry</td>
+<td>Discrete</td>
+<td>We count lines</td>
+</tr>
+<tr class="odd">
+<td>Days until a customer pays</td>
+<td>Discrete</td>
+<td>We count days</td>
+</tr>
+<tr class="even">
+<td>Size of a wholesale invoice</td>
+<td>Continuous</td>
+<td>We measure money</td>
+</tr>
+<tr class="odd">
+<td>Daily cafe sales</td>
+<td>Continuous</td>
+<td>We measure money</td>
+</tr>
+<tr class="even">
+<td>Time between two online orders</td>
+<td>Continuous</td>
+<td>We measure time</td>
+</tr>
+</tbody>
+</table>
+<div class="callout callout-style-default callout-tip callout-titled" title="Money is a little bit of both">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Money is a little bit of both
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Strictly speaking, money is discrete: it stops at the cent. But there are so many possible cent values between $1,000 and $10,000 (900,000 of them) that it behaves like a continuous variable. In practice we treat amounts as continuous and counts as discrete.</p>
+</div>
+</div>
+</section>
+<section id="the-pmf-probabilities-for-things-we-count" class="level2" data-number="26.3">
+<h2 data-number="26.3" class="anchored" data-anchor-id="the-pmf-probabilities-for-things-we-count"><span class="header-section-number">26.3</span> The PMF: probabilities for things we count</h2>
+<section id="a-small-start-four-investment-groups" class="level3" data-number="26.3.1">
+<h3 data-number="26.3.1" class="anchored" data-anchor-id="a-small-start-four-investment-groups"><span class="header-section-number">26.3.1</span> A small start: four investment groups</h3>
+<p>Let’s begin with the example from my old book. An advisor manages funds in four <strong>investment groups</strong>. Over the last year, each group earned a different <strong>return on investment (ROI)</strong>, the profit as a percentage of the money put in:</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Group</th>
+<th>ROI</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>A</td>
+<td>5.6%</td>
+</tr>
+<tr class="even">
+<td>B</td>
+<td>4.3%</td>
+</tr>
+<tr class="odd">
+<td>C</td>
+<td>3.3%</td>
+</tr>
+<tr class="even">
+<td>D</td>
+<td>0.3%</td>
+</tr>
+</tbody>
+</table>
+<p>Riverbend’s owners want to park some spare cash with this advisor, and the advisor will put it in one group, picked at random. Let <span class="math inline">\(X\)</span> be the ROI they get. <span class="math inline">\(X\)</span> can only be one of four values, so it is discrete. Each group is equally likely, so each value has probability <span class="math inline">\(1/4 = 0.25\)</span>.</p>
+<p>The list of all possible values with their probabilities is the <strong>probability mass function (PMF)</strong>:</p>
+<p><span class="math display">\[
+p(x) = P(X = x)
+\]</span></p>
+<ul>
+<li><span class="math inline">\(X\)</span> is the random variable, here the ROI we will get.</li>
+<li><span class="math inline">\(x\)</span> is one possible value, for example 4.3.</li>
+<li><span class="math inline">\(P(X = x)\)</span> is the probability that <span class="math inline">\(X\)</span> takes exactly that value.</li>
+<li><span class="math inline">\(p(x)\)</span> is a short name for the same thing.</li>
+</ul>
+<p>The word “mass” is a picture: think of each value as a small weight, and the PMF says how much of the total weight sits on it.</p>
+<p>A PMF always has two properties. You met them as the probability axioms in <a href="ch23-probability-basics.html" class="quarto-xref"><span>Chapter 23</span></a>:</p>
+<p><span class="math display">\[
+0 \le p(x) \le 1 \quad \text{for every } x,
+\qquad\qquad
+\sum_{x} p(x) = 1
+\]</span></p>
+<ul>
+<li>The first rule says no probability is negative or above 1.</li>
+<li>The second rule says the probabilities of all possible values add up to 1. Something must happen.</li>
+<li><span class="math inline">\(\sum_x\)</span> means “add up over every possible value <span class="math inline">\(x\)</span>”.</li>
+</ul>
+<p>In Python, a PMF is just a dictionary from value to probability.</p>
+<div id="64c8ece4" class="cell" data-execution_count="1">
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> math</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> scipy <span class="im">import</span> stats</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>roi_pmf <span class="op">=</span> {<span class="fl">5.6</span>: <span class="fl">0.25</span>, <span class="fl">4.3</span>: <span class="fl">0.25</span>, <span class="fl">3.3</span>: <span class="fl">0.25</span>, <span class="fl">0.3</span>: <span class="fl">0.25</span>}   <span class="co"># ROI % -&gt; probability</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> is_valid_pmf(pmf, tol<span class="op">=</span><span class="fl">1e-9</span>):</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Check the two PMF rules."""</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>    in_range <span class="op">=</span> <span class="bu">all</span>(<span class="dv">0</span> <span class="op">&lt;=</span> p <span class="op">&lt;=</span> <span class="dv">1</span> <span class="cf">for</span> p <span class="kw">in</span> pmf.values())</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    sums_to_one <span class="op">=</span> <span class="bu">abs</span>(<span class="bu">sum</span>(pmf.values()) <span class="op">-</span> <span class="dv">1</span>) <span class="op">&lt;</span> tol</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> in_range <span class="kw">and</span> sums_to_one</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Valid PMF:"</span>, is_valid_pmf(roi_pmf))</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"P(X = 4.3) ="</span>, roi_pmf[<span class="fl">4.3</span>])</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Valid PMF: True
+P(X = 4.3) = 0.25</code></pre>
+</div>
+</div>
+</section>
+<section id="wholesale-orders-per-week" class="level3" data-number="26.3.2">
+<h3 data-number="26.3.2" class="anchored" data-anchor-id="wholesale-orders-per-week"><span class="header-section-number">26.3.2</span> Wholesale orders per week</h3>
+<p>Now a real business question. Riverbend’s wholesale customers (grocery stores, offices and restaurants) send orders by email and through a web form. The billing team collects them and posts invoices in two batches a week, on Tuesday and Thursday. That is why the ledger shows exactly two wholesale invoices every week (see <a href="../part2/ch15-synthetic-data.html" class="quarto-xref"><span>Chapter 15</span></a>). The <em>orders</em> behind them arrive at random. The sales team logs them in the order system, and the sales manager wants to know how many to expect.</p>
+<div class="callout callout-style-default callout-note callout-titled" title="This is sample data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This is sample data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Riverbend Coffee Roasters is not a real company, and neither is its order log. We generate 52 weeks of order counts with numpy’s Poisson generator and a fixed seed. This mimics a real order inbox: an average week brings about five orders, some quiet weeks bring one or two, and once in a while a busy week brings nine or ten. Real order counts from any ERP order table look the same in shape, so everything here works on real data too.</p>
+</div>
+</div>
+<div id="462ab849" class="cell" data-execution_count="2">
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">26</span>)</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>weeks <span class="op">=</span> pd.date_range(<span class="st">"2025-01-06"</span>, periods<span class="op">=</span><span class="dv">52</span>, freq<span class="op">=</span><span class="st">"W-MON"</span>)</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>orders <span class="op">=</span> pd.DataFrame({<span class="st">"week_start"</span>: weeks,</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>                       <span class="st">"wholesale_orders"</span>: rng.poisson(<span class="fl">4.5</span>, size<span class="op">=</span><span class="dv">52</span>)})</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>orders.head()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="2">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">week_start</th>
+<th data-quarto-table-cell-role="th">wholesale_orders</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>2025-01-06</td>
+<td>2</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>2025-01-13</td>
+<td>6</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>2025-01-20</td>
+<td>5</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>2025-01-27</td>
+<td>9</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>2025-02-03</td>
+<td>5</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>The <strong>empirical PMF</strong> is the PMF we read from data: for each value <span class="math inline">\(k\)</span>, the share of weeks that had exactly <span class="math inline">\(k\)</span> orders.</p>
+<p><span class="math display">\[
+\hat p(k) = \frac{\text{number of weeks with } k \text{ orders}}{n}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(k\)</span> is a possible count of orders: 0, 1, 2, …</li>
+<li><span class="math inline">\(n\)</span> is the number of weeks we observed, here 52.</li>
+<li>The small hat on <span class="math inline">\(\hat p\)</span> means “estimated from data”, not the true probability.</li>
+</ul>
+<p>In plain Python we count with a dictionary. In pandas, one call does it.</p>
+<div id="8c478c3b" class="cell" data-execution_count="3">
+<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> empirical_pmf(values):</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    counts <span class="op">=</span> {}</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> v <span class="kw">in</span> values:</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>        counts[v] <span class="op">=</span> counts.get(v, <span class="dv">0</span>) <span class="op">+</span> <span class="dv">1</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>    n <span class="op">=</span> <span class="bu">len</span>(values)</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {k: counts[k] <span class="op">/</span> n <span class="cf">for</span> k <span class="kw">in</span> <span class="bu">sorted</span>(counts)}</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>pmf_python <span class="op">=</span> empirical_pmf(orders.wholesale_orders.tolist())</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>pmf_pandas <span class="op">=</span> orders.wholesale_orders.value_counts(normalize<span class="op">=</span><span class="va">True</span>).sort_index()</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>({<span class="bu">int</span>(k): <span class="bu">round</span>(p, <span class="dv">3</span>) <span class="cf">for</span> k, p <span class="kw">in</span> pmf_python.items()})</span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Same as pandas:"</span>, np.allclose(<span class="bu">list</span>(pmf_python.values()), pmf_pandas.values))</span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Valid PMF:"</span>, is_valid_pmf(pmf_python))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>{1: 0.038, 2: 0.154, 3: 0.135, 4: 0.115, 5: 0.192, 6: 0.115, 7: 0.038, 8: 0.115, 9: 0.096}
+Same as pandas: True
+Valid PMF: True</code></pre>
+</div>
+</div>
+</section>
+<section id="a-model-pmf-to-compare-with" class="level3" data-number="26.3.3">
+<h3 data-number="26.3.3" class="anchored" data-anchor-id="a-model-pmf-to-compare-with"><span class="header-section-number">26.3.3</span> A model PMF to compare with</h3>
+<p>Data from 52 weeks is a little bumpy. A <strong>model</strong> is a formula that gives a smooth PMF for all values, even ones we have not seen yet. For counts of events that arrive independently at a steady average rate, the usual model is the <strong>Poisson distribution</strong>. <a href="ch29-distributions.html" class="quarto-xref"><span>Chapter 29</span></a> covers it in detail. For now we only need its PMF:</p>
+<p><span class="math display">\[
+p(k) = \frac{\lambda^{k} e^{-\lambda}}{k!}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(k\)</span> is the number of orders, a whole number 0, 1, 2, …</li>
+<li><span class="math inline">\(\lambda\)</span> (the Greek letter “lambda”) is the average number of orders per week. We estimate it with the mean of our 52 weeks.</li>
+<li><span class="math inline">\(e \approx 2.718\)</span> is Euler’s number, the base of natural logarithms.</li>
+<li><span class="math inline">\(k!\)</span> (“<span class="math inline">\(k\)</span> factorial”) is <span class="math inline">\(1 \times 2 \times \dots \times k\)</span>, with <span class="math inline">\(0! = 1\)</span>. We met it in <a href="ch25-counting.html" class="quarto-xref"><span>Chapter 25</span></a>.</li>
+</ul>
+<div id="ed98c508" class="cell" data-execution_count="4">
+<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>lam <span class="op">=</span> orders.wholesale_orders.mean()</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> poisson_pmf(k, lam):</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> lam<span class="op">**</span>k <span class="op">*</span> math.exp(<span class="op">-</span>lam) <span class="op">/</span> math.factorial(k)</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>k_values <span class="op">=</span> np.arange(<span class="dv">0</span>, <span class="dv">13</span>)</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>model_python <span class="op">=</span> [poisson_pmf(<span class="bu">int</span>(k), lam) <span class="cf">for</span> k <span class="kw">in</span> k_values]</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>model_scipy <span class="op">=</span> stats.poisson.pmf(k_values, lam)</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"lambda (average orders per week): </span><span class="sc">{</span>lam<span class="sc">:.2f}</span><span class="ss">"</span>)</span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"P(X = 5) by hand:"</span>, <span class="bu">round</span>(model_python[<span class="dv">5</span>], <span class="dv">4</span>), <span class="st">" scipy:"</span>, <span class="bu">round</span>(model_scipy[<span class="dv">5</span>], <span class="dv">4</span>))</span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Same for every k:"</span>, np.allclose(model_python, model_scipy))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>lambda (average orders per week): 4.92
+P(X = 5) by hand: 0.1754  scipy: 0.1754
+Same for every k: True</code></pre>
+</div>
+</div>
+<p>Now we draw both. A PMF is drawn as <strong>bars</strong>, one bar per possible value, because there is nothing between the values.</p>
+<div id="cell-fig-ch26-pmf" class="cell" data-execution_count="5">
+<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>emp <span class="op">=</span> pmf_pandas.reindex(k_values, fill_value<span class="op">=</span><span class="dv">0</span>)</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">8</span>, <span class="fl">3.8</span>))</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>ax.bar(k_values, emp.values, width<span class="op">=</span><span class="fl">0.7</span>, color<span class="op">=</span><span class="st">"#6f4e37"</span>, alpha<span class="op">=</span><span class="fl">0.85</span>, label<span class="op">=</span><span class="st">"Empirical (52 weeks)"</span>)</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>ax.plot(k_values, model_scipy, <span class="st">"o-"</span>, color<span class="op">=</span><span class="st">"#3b7d6e"</span>, label<span class="op">=</span><span class="ss">f"Poisson model, $</span><span class="ch">\\</span><span class="ss">lambda$ = </span><span class="sc">{</span>lam<span class="sc">:.2f}</span><span class="ss">"</span>)</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>ax.set_xticks(k_values)</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"Wholesale orders in one week (k)"</span>)</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"Probability P(X = k)"</span>)</span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"PMF: how many wholesale orders in a week?"</span>)</span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>ax.legend()</span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-ch26-pmf" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ch26-pmf-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch26-pmf-pdf-cdf_files/figure-html/fig-ch26-pmf-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ch26-pmf-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;26.2: PMF of wholesale orders per week. Brown bars are the empirical PMF from 52 weeks of sample data; the green dots are the Poisson model with the same average. The bars add up to 1, and so do the dots.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>With only 52 weeks the bars are bumpy: week counts of 5 happen often, and 7 happens rarely, just by chance. The model smooths these bumps and follows the general shape. With the model, the sales manager can answer the shift question. More than eight orders means 9, 10, 11 and so on. We add up those bars, or, more simply, take everything and subtract the bars from 0 to 8:</p>
+<div id="85016f13" class="cell" data-execution_count="6">
+<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>p_more_than_8 <span class="op">=</span> <span class="dv">1</span> <span class="op">-</span> <span class="bu">sum</span>(poisson_pmf(k, lam) <span class="cf">for</span> k <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">0</span>, <span class="dv">9</span>))</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"P(more than 8 orders) = </span><span class="sc">{</span>p_more_than_8<span class="sc">:.3f}</span><span class="ss">"</span>)</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"scipy check:"</span>, <span class="bu">round</span>(stats.poisson.sf(<span class="dv">8</span>, lam), <span class="dv">3</span>))</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Weeks per year with an extra shift: about </span><span class="sc">{</span><span class="dv">52</span> <span class="op">*</span> p_more_than_8<span class="sc">:.1f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>P(more than 8 orders) = 0.063
+scipy check: 0.063
+Weeks per year with an extra shift: about 3.3</code></pre>
+</div>
+</div>
+<p>Only a few weeks a year need the extra shift. That is an answer a roastery manager can plan with. The <code>sf</code> in scipy stands for <strong>survival function</strong>, which is <span class="math inline">\(P(X &gt; k)\)</span>. We meet it again with the CDF below.</p>
+</section>
+</section>
+<section id="the-pdf-probability-as-an-area" class="level2" data-number="26.4">
+<h2 data-number="26.4" class="anchored" data-anchor-id="the-pdf-probability-as-an-area"><span class="header-section-number">26.4</span> The PDF: probability as an area</h2>
+<section id="why-exactly-does-not-work-for-amounts" class="level3" data-number="26.4.1">
+<h3 data-number="26.4.1" class="anchored" data-anchor-id="why-exactly-does-not-work-for-amounts"><span class="header-section-number">26.4.1</span> Why “exactly” does not work for amounts</h3>
+<p>Now the credit manager’s question. Let <span class="math inline">\(X\)</span> be the amount of the next wholesale invoice. What is <span class="math inline">\(P(X = 3{,}000.00)\)</span>?</p>
+<p>Think about it with cents. Between $1,000 and $10,000 there are 900,000 possible cent values. If you go to fractions of a cent, there are infinitely many. The chance of hitting one exact value is so small that we call it zero. For a continuous variable:</p>
+<p><span class="math display">\[
+P(X = x) = 0 \quad \text{for every single value } x
+\]</span></p>
+<p>So for amounts we never ask “exactly”. We ask about a <strong>range</strong>: “What is the probability that the invoice is between $2,000 and $4,000?”</p>
+</section>
+<section id="density-and-area-under-the-curve" class="level3" data-number="26.4.2">
+<h3 data-number="26.4.2" class="anchored" data-anchor-id="density-and-area-under-the-curve"><span class="header-section-number">26.4.2</span> Density, and area under the curve</h3>
+<p>A <strong>probability density function (PDF)</strong> is a curve <span class="math inline">\(f(x)\)</span> drawn over all possible values. The probability of a range is the <strong>area under the curve</strong> over that range:</p>
+<p><span class="math display">\[
+P(a \le X \le b) = \int_{a}^{b} f(x)\,dx
+\]</span></p>
+<ul>
+<li><span class="math inline">\(f(x)\)</span> is the density at value <span class="math inline">\(x\)</span>: how crowded the values are near <span class="math inline">\(x\)</span>.</li>
+<li><span class="math inline">\(a\)</span> and <span class="math inline">\(b\)</span> are the two ends of the range, for example 2,000 and 4,000.</li>
+<li><span class="math inline">\(\int_a^b \dots dx\)</span> is an <strong>integral</strong>. In plain words: cut the range into very thin slices of width <span class="math inline">\(dx\)</span>, compute the area <span class="math inline">\(f(x)\,dx\)</span> of each thin rectangle, and add them all up. We study integrals and their partner, derivatives, in <a href="ch33-derivatives-autodiff.html" class="quarto-xref"><span>Chapter 33</span></a>.</li>
+</ul>
+<p>A PDF has two rules, the continuous twins of the PMF rules:</p>
+<p><span class="math display">\[
+f(x) \ge 0 \quad \text{for every } x,
+\qquad\qquad
+\int_{-\infty}^{\infty} f(x)\,dx = 1
+\]</span></p>
+<ul>
+<li>The curve is never below zero.</li>
+<li>The total area under the whole curve is 1.</li>
+</ul>
+<p>Notice what is missing: there is <strong>no rule that <span class="math inline">\(f(x) \le 1\)</span></strong>. A density is not a probability. It is probability <em>per unit</em> of <span class="math inline">\(x\)</span>, like “probability per dollar” or “probability per hour”. Only the area is a probability.</p>
+<p>Here is a tiny example. Riverbend’s delivery van takes between 2.0 and 2.5 hours to drive the Portland route, and every time in that range is equally likely. The range is 0.5 hours wide. For the total area to be 1, the height must be <span class="math inline">\(1 / 0.5 = 2\)</span>. The density is 2 per hour, which is bigger than 1, and that is fine. The probability that the trip takes between 2.0 and 2.1 hours is the area of a thin rectangle: <span class="math inline">\(2 \times 0.1 = 0.2\)</span>.</p>
+<div id="ca83416d" class="cell" data-execution_count="7">
+<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>van <span class="op">=</span> stats.uniform(loc<span class="op">=</span><span class="fl">2.0</span>, scale<span class="op">=</span><span class="fl">0.5</span>)                  <span class="co"># 2.0 to 2.5 hours</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Density at 2.2 hours:"</span>, van.pdf(<span class="fl">2.2</span>))             <span class="co"># 2.0, bigger than 1</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"P(2.0 &lt;= trip &lt;= 2.1):"</span>, <span class="bu">round</span>(van.cdf(<span class="fl">2.1</span>) <span class="op">-</span> van.cdf(<span class="fl">2.0</span>), <span class="dv">3</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Density at 2.2 hours: 2.0
+P(2.0 &lt;= trip &lt;= 2.1): 0.2</code></pre>
+</div>
+</div>
+<div class="callout callout-style-default callout-warning callout-titled" title="Density is not probability">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Density is not probability
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>A PDF value like 2.0 or 0.0003 is not a probability. Never read the height of the curve as “the chance of this value”. The height only tells you where values are crowded. To get a probability, take an area: <code>dist.cdf(b) - dist.cdf(a)</code>.</p>
+</div>
+</div>
+</section>
+<section id="invoice-sizes-in-riverbends-ledger" class="level3" data-number="26.4.3">
+<h3 data-number="26.4.3" class="anchored" data-anchor-id="invoice-sizes-in-riverbends-ledger"><span class="header-section-number">26.4.3</span> Invoice sizes in Riverbend’s ledger</h3>
+<p>Now we use the ledger itself. Every wholesale invoice is a credit to account 4100 Wholesale Sales.</p>
+<div class="callout callout-style-default callout-note callout-titled" title="This is sample data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This is sample data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Riverbend Coffee Roasters is not a real company. The <code>erp_gl</code> package generates its 2025 ledger with numpy and a fixed seed. Wholesale invoices are drawn so that they look like real ones: most are between $2,000 and $4,500, none are below about $1,000, and a few big orders from hotel and office customers stretch far to the right. Real invoice tables have this same long right tail, so the methods here work on real data too.</p>
+</div>
+</div>
+<div id="89b0efcb" class="cell" data-execution_count="8">
+<div class="sourceCode cell-code" id="cb13"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_gl.sample_data <span class="im">import</span> build_sample_ledger</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>gl <span class="op">=</span> build_sample_ledger()</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>lines <span class="op">=</span> gl.lines_frame()</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>invoices <span class="op">=</span> (lines[lines.account <span class="op">==</span> <span class="st">"4100"</span>]</span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>            [[<span class="st">"date"</span>, <span class="st">"reference"</span>, <span class="st">"credit"</span>]]</span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>            .rename(columns<span class="op">=</span>{<span class="st">"credit"</span>: <span class="st">"amount"</span>})</span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>            .reset_index(drop<span class="op">=</span><span class="va">True</span>))</span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Wholesale invoices in 2025: </span><span class="sc">{</span><span class="bu">len</span>(invoices)<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>invoices.amount.describe().<span class="bu">round</span>(<span class="dv">0</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Wholesale invoices in 2025: 104</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="8">
+<pre><code>count      104.0
+mean      3338.0
+std       1821.0
+min       1077.0
+25%       1987.0
+50%       2954.0
+75%       4303.0
+max      11088.0
+Name: amount, dtype: float64</code></pre>
+</div>
+</div>
+<p>We have 104 invoices. We want a smooth density curve that fits them. Money amounts that cannot go below zero and have a long right tail are often described well by a <strong>lognormal distribution</strong>: a curve whose logarithm is the familiar bell curve. <a href="ch29-distributions.html" class="quarto-xref"><span>Chapter 29</span></a> explains it properly. Here we let scipy find the curve that fits our invoices best, and treat it as a ready-made <span class="math inline">\(f(x)\)</span>.</p>
+<div id="65a11bba" class="cell" data-execution_count="9">
+<div class="sourceCode cell-code" id="cb16"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>amounts <span class="op">=</span> invoices.amount.to_numpy()</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>shape, loc, scale <span class="op">=</span> stats.lognorm.fit(amounts, floc<span class="op">=</span><span class="dv">0</span>)   <span class="co"># floc=0: amounts start at zero</span></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>model <span class="op">=</span> stats.lognorm(shape, loc<span class="op">=</span>loc, scale<span class="op">=</span>scale)</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Fitted lognormal: shape = </span><span class="sc">{</span>shape<span class="sc">:.3f}</span><span class="ss">, median = </span><span class="sc">{</span>scale<span class="sc">:,.0f}</span><span class="ss"> USD"</span>)</span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Density at 3,000 USD: </span><span class="sc">{</span>model<span class="sc">.</span>pdf(<span class="dv">3000</span>)<span class="sc">:.6f}</span><span class="ss"> per dollar"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Fitted lognormal: shape = 0.498, median = 2,938 USD
+Density at 3,000 USD: 0.000267 per dollar</code></pre>
+</div>
+</div>
+<p>The density at $3,000 is about 0.0003 per dollar. That tiny number is not a probability either. It means “about 0.03% of invoices fall in each one-dollar slice near $3,000”.</p>
+<p>Let’s compute the probability that an invoice is between $2,000 and $4,000. In plain Python we add up thin rectangles. This is called a <strong>Riemann sum</strong>, and it is exactly what the integral sign means. Then we ask scipy for the exact area with the CDF, which we explain in the next section.</p>
+<div id="db1f39d3" class="cell" data-execution_count="10">
+<div class="sourceCode cell-code" id="cb18"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> area_under(f, a, b, slices<span class="op">=</span><span class="dv">10_000</span>):</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Add up thin rectangles under f between a and b (midpoint rule)."""</span></span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>    width <span class="op">=</span> (b <span class="op">-</span> a) <span class="op">/</span> slices</span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="bu">sum</span>(f(a <span class="op">+</span> (i <span class="op">+</span> <span class="fl">0.5</span>) <span class="op">*</span> width) <span class="op">*</span> width <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(slices))</span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a>p_python <span class="op">=</span> area_under(model.pdf, <span class="dv">2_000</span>, <span class="dv">4_000</span>)</span>
+<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a>p_scipy <span class="op">=</span> model.cdf(<span class="dv">4_000</span>) <span class="op">-</span> model.cdf(<span class="dv">2_000</span>)</span>
+<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a>p_data <span class="op">=</span> ((amounts <span class="op">&gt;=</span> <span class="dv">2_000</span>) <span class="op">&amp;</span> (amounts <span class="op">&lt;=</span> <span class="dv">4_000</span>)).mean()</span>
+<span id="cb18-9"><a href="#cb18-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"P(2,000 &lt;= X &lt;= 4,000): rectangles </span><span class="sc">{</span>p_python<span class="sc">:.4f}</span><span class="ss">, scipy </span><span class="sc">{</span>p_scipy<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
+<span id="cb18-10"><a href="#cb18-10" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Share of actual invoices in that range: </span><span class="sc">{</span>p_data<span class="sc">:.4f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>P(2,000 &lt;= X &lt;= 4,000): rectangles 0.5125, scipy 0.5125
+Share of actual invoices in that range: 0.4904</code></pre>
+</div>
+</div>
+<p>The rectangles and scipy agree to four decimals. The data agrees too: about half of all invoices fall between $2,000 and $4,000.</p>
+<div id="cell-fig-ch26-pdf" class="cell" data-execution_count="11">
+<div class="sourceCode cell-code" id="cb20"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>x <span class="op">=</span> np.linspace(<span class="dv">0</span>, <span class="dv">12_000</span>, <span class="dv">601</span>)</span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">8</span>, <span class="dv">4</span>))</span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>ax.hist(amounts, bins<span class="op">=</span><span class="dv">20</span>, density<span class="op">=</span><span class="va">True</span>, color<span class="op">=</span><span class="st">"#c8a27c"</span>, alpha<span class="op">=</span><span class="fl">0.6</span>, label<span class="op">=</span><span class="st">"Invoices (density histogram)"</span>)</span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>ax.plot(x, model.pdf(x), color<span class="op">=</span><span class="st">"#6f4e37"</span>, lw<span class="op">=</span><span class="dv">2</span>, label<span class="op">=</span><span class="st">"Fitted PDF f(x)"</span>)</span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a>band <span class="op">=</span> (x <span class="op">&gt;=</span> <span class="dv">2_000</span>) <span class="op">&amp;</span> (x <span class="op">&lt;=</span> <span class="dv">4_000</span>)</span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a>ax.fill_between(x[band], model.pdf(x[band]), color<span class="op">=</span><span class="st">"#3b7d6e"</span>, alpha<span class="op">=</span><span class="fl">0.45</span>,</span>
+<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a>                label<span class="op">=</span><span class="ss">f"Area = P(2,000 to 4,000) = </span><span class="sc">{</span>p_scipy<span class="sc">:.2f}</span><span class="ss">"</span>)</span>
+<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"Invoice amount (USD)"</span>)</span>
+<span id="cb20-9"><a href="#cb20-9" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"Density (probability per dollar)"</span>)</span>
+<span id="cb20-10"><a href="#cb20-10" aria-hidden="true" tabindex="-1"></a>ax.xaxis.set_major_formatter(<span class="kw">lambda</span> v, _: <span class="ss">f"$</span><span class="sc">{</span>v<span class="sc">:,.0f}</span><span class="ss">"</span>)</span>
+<span id="cb20-11"><a href="#cb20-11" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"PDF: probability is the area under the curve"</span>)</span>
+<span id="cb20-12"><a href="#cb20-12" aria-hidden="true" tabindex="-1"></a>ax.legend()</span>
+<span id="cb20-13"><a href="#cb20-13" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb20-14"><a href="#cb20-14" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-ch26-pdf" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ch26-pdf-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch26-pmf-pdf-cdf_files/figure-html/fig-ch26-pdf-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ch26-pdf-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;26.3: Wholesale invoice sizes in 2025 (sample data). The bars are a density histogram of the 104 invoices; the curve is the fitted lognormal PDF. The shaded area between $2,000 and $4,000 is the probability that an invoice falls in that range.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>Look at the y-axis. The numbers are tiny, like 0.0003, because the x-axis is in dollars. If we measured invoices in thousands of dollars, the same curve would have heights near 0.3. The shape and the areas would not change at all. This is one more reason never to read the height as a probability.</p>
+</section>
+</section>
+<section id="the-cdf-at-most-x" class="level2" data-number="26.5">
+<h2 data-number="26.5" class="anchored" data-anchor-id="the-cdf-at-most-x"><span class="header-section-number">26.5</span> The CDF: “at most x”</h2>
+<p>The <strong>cumulative distribution function (CDF)</strong> answers one question for every value <span class="math inline">\(x\)</span>: what is the probability that <span class="math inline">\(X\)</span> is at most <span class="math inline">\(x\)</span>?</p>
+<p><span class="math display">\[
+F(x) = P(X \le x)
+\]</span></p>
+<ul>
+<li><span class="math inline">\(F\)</span> (capital) is the CDF. The PMF and PDF use small <span class="math inline">\(p\)</span> and <span class="math inline">\(f\)</span>.</li>
+<li><span class="math inline">\(x\)</span> is any threshold we choose, for example $5,000.</li>
+<li><span class="math inline">\(P(X \le x)\)</span> is the probability that the random variable is at or below that threshold.</li>
+</ul>
+<p>“Cumulative” means “adding up as you go”. You walk along the x-axis from left to right, and <span class="math inline">\(F(x)\)</span> is all the probability you have collected so far. Every CDF has the same shape rules:</p>
+<ul>
+<li>It starts at 0 far on the left and ends at 1 far on the right.</li>
+<li>It never goes down. Walking right, you can only collect more.</li>
+<li>The probability of a range is a difference: <span class="math inline">\(P(a &lt; X \le b) = F(b) - F(a)\)</span>.</li>
+<li>The probability of “more than” is what is left: <span class="math inline">\(P(X &gt; x) = 1 - F(x)\)</span>. This is the survival function <code>sf</code> we met above.</li>
+</ul>
+<section id="cdf-for-discrete-variables" class="level3" data-number="26.5.1">
+<h3 data-number="26.5.1" class="anchored" data-anchor-id="cdf-for-discrete-variables"><span class="header-section-number">26.5.1</span> CDF for discrete variables</h3>
+<p>For a discrete variable we add up the PMF bars up to <span class="math inline">\(x\)</span>:</p>
+<p><span class="math display">\[
+F(x) = \sum_{k \le x} p(k)
+\]</span></p>
+<ul>
+<li>The sum runs over every possible value <span class="math inline">\(k\)</span> that is less than or equal to <span class="math inline">\(x\)</span>.</li>
+</ul>
+<p>Back to the investment groups. What is the chance that the owners get at most 4.3% ROI? Three groups (D, C and B) have 4.3% or less, so <span class="math inline">\(F(4.3) = 0.25 + 0.25 + 0.25 = 0.75\)</span>. And the chance of <em>at least</em> 4%? Only A and B, so <span class="math inline">\(1 - F(3.3) = 0.5\)</span>. My old book called this the <strong>cumulative probability</strong>.</p>
+<div id="05627106" class="cell" data-execution_count="12">
+<div class="sourceCode cell-code" id="cb21"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> discrete_cdf(pmf, x):</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="bu">sum</span>(p <span class="cf">for</span> value, p <span class="kw">in</span> pmf.items() <span class="cf">if</span> value <span class="op">&lt;=</span> x)</span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"P(ROI &lt;= 4.3%) ="</span>, discrete_cdf(roi_pmf, <span class="fl">4.3</span>))</span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"P(ROI &gt;= 4%)   ="</span>, <span class="dv">1</span> <span class="op">-</span> discrete_cdf(roi_pmf, <span class="fl">3.3</span>))</span>
+<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a>orders_cdf <span class="op">=</span> np.cumsum(model_scipy)                 <span class="co"># numpy: running total of the PMF</span></span>
+<span id="cb21-8"><a href="#cb21-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"P(orders &lt;= 6) by hand:"</span>, <span class="bu">round</span>(<span class="bu">sum</span>(model_python[:<span class="dv">7</span>]), <span class="dv">4</span>),</span>
+<span id="cb21-9"><a href="#cb21-9" aria-hidden="true" tabindex="-1"></a>      <span class="st">" numpy:"</span>, <span class="bu">round</span>(orders_cdf[<span class="dv">6</span>], <span class="dv">4</span>), <span class="st">" scipy:"</span>, <span class="bu">round</span>(stats.poisson.cdf(<span class="dv">6</span>, lam), <span class="dv">4</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>P(ROI &lt;= 4.3%) = 0.75
+P(ROI &gt;= 4%)   = 0.5
+P(orders &lt;= 6) by hand: 0.7733  numpy: 0.7733  scipy: 0.7733</code></pre>
+</div>
+</div>
+<p>Because the PMF is bars, the discrete CDF is a <strong>step function</strong>. It stays flat between whole numbers and jumps up at each one. The size of each jump is the height of that bar in the PMF.</p>
+</section>
+<section id="cdf-for-continuous-variables" class="level3" data-number="26.5.2">
+<h3 data-number="26.5.2" class="anchored" data-anchor-id="cdf-for-continuous-variables"><span class="header-section-number">26.5.2</span> CDF for continuous variables</h3>
+<p>For a continuous variable we add up area instead of bars, so the sum becomes an integral:</p>
+<p><span class="math display">\[
+F(x) = \int_{-\infty}^{x} f(t)\,dt
+\]</span></p>
+<ul>
+<li><span class="math inline">\(f(t)\)</span> is the PDF. We call its variable <span class="math inline">\(t\)</span> only so that it does not get mixed up with the upper limit <span class="math inline">\(x\)</span>.</li>
+<li><span class="math inline">\(-\infty\)</span> (“minus infinity”) means “start from the far left”. For invoices, nothing is below 0, so in practice we start at 0.</li>
+<li><span class="math inline">\(F(x)\)</span> is the area under the PDF to the left of <span class="math inline">\(x\)</span>.</li>
+</ul>
+<p>The result is a smooth <strong>S-shaped curve</strong>. It rises fastest where the PDF is highest, because that is where most probability is collected.</p>
+<div id="cell-fig-ch26-cdf-shapes" class="cell" data-execution_count="13">
+<div class="sourceCode cell-code" id="cb23"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>fig, (ax1, ax2) <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="dv">10</span>, <span class="fl">3.8</span>))</span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>ax1.step(k_values, orders_cdf, where<span class="op">=</span><span class="st">"post"</span>, color<span class="op">=</span><span class="st">"#6f4e37"</span>, lw<span class="op">=</span><span class="dv">2</span>)</span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>ax1.plot(k_values, orders_cdf, <span class="st">"o"</span>, color<span class="op">=</span><span class="st">"#6f4e37"</span>)</span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a>ax1.set_xticks(k_values)</span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>ax1.set_xlabel(<span class="st">"Orders in a week (k)"</span>)</span>
+<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a>ax1.set_ylabel(<span class="st">"F(k) = P(X ≤ k)"</span>)</span>
+<span id="cb23-7"><a href="#cb23-7" aria-hidden="true" tabindex="-1"></a>ax1.set_title(<span class="st">"Discrete CDF: steps"</span>)</span>
+<span id="cb23-8"><a href="#cb23-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-9"><a href="#cb23-9" aria-hidden="true" tabindex="-1"></a>ax2.plot(x, model.cdf(x), color<span class="op">=</span><span class="st">"#3b7d6e"</span>, lw<span class="op">=</span><span class="dv">2</span>)</span>
+<span id="cb23-10"><a href="#cb23-10" aria-hidden="true" tabindex="-1"></a>ax2.set_xlabel(<span class="st">"Invoice amount (USD)"</span>)</span>
+<span id="cb23-11"><a href="#cb23-11" aria-hidden="true" tabindex="-1"></a>ax2.set_ylabel(<span class="st">"F(x) = P(X ≤ x)"</span>)</span>
+<span id="cb23-12"><a href="#cb23-12" aria-hidden="true" tabindex="-1"></a>ax2.xaxis.set_major_formatter(<span class="kw">lambda</span> v, _: <span class="ss">f"$</span><span class="sc">{</span>v<span class="op">/</span><span class="dv">1000</span><span class="sc">:,.0f}</span><span class="ss">k"</span>)</span>
+<span id="cb23-13"><a href="#cb23-13" aria-hidden="true" tabindex="-1"></a>ax2.set_title(<span class="st">"Continuous CDF: smooth S curve"</span>)</span>
+<span id="cb23-14"><a href="#cb23-14" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> ax <span class="kw">in</span> (ax1, ax2):</span>
+<span id="cb23-15"><a href="#cb23-15" aria-hidden="true" tabindex="-1"></a>    ax.set_ylim(<span class="dv">0</span>, <span class="fl">1.05</span>)</span>
+<span id="cb23-16"><a href="#cb23-16" aria-hidden="true" tabindex="-1"></a>    ax.grid(alpha<span class="op">=</span><span class="fl">0.3</span>)</span>
+<span id="cb23-17"><a href="#cb23-17" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb23-18"><a href="#cb23-18" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-ch26-cdf-shapes" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ch26-cdf-shapes-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch26-pmf-pdf-cdf_files/figure-html/fig-ch26-cdf-shapes-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ch26-cdf-shapes-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;26.4: Left: the CDF of weekly wholesale orders is a step function, because orders are counted. Right: the CDF of invoice size is a smooth S curve, because amounts are measured. Both start at 0 and end at 1 (sample data).
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+</section>
+<section id="the-pdf-and-the-cdf-are-two-views-of-one-thing" class="level2" data-number="26.6">
+<h2 data-number="26.6" class="anchored" data-anchor-id="the-pdf-and-the-cdf-are-two-views-of-one-thing"><span class="header-section-number">26.6</span> The PDF and the CDF are two views of one thing</h2>
+<p>The formula above says the CDF is the running area under the PDF. The opposite is also true. The PDF is the <strong>slope</strong> of the CDF:</p>
+<p><span class="math display">\[
+f(x) = F'(x) = \frac{dF(x)}{dx}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(F'(x)\)</span> is the <strong>derivative</strong> of <span class="math inline">\(F\)</span>: how fast the CDF climbs at <span class="math inline">\(x\)</span>.</li>
+<li>Where the CDF is steep, many values are crowded together, so the density is high.</li>
+<li>Where the CDF is flat, almost no values live there, so the density is near zero.</li>
+</ul>
+<p>My old book called this pair the most important lesson of the whole probability chapter, and I still think so. Integration takes you from PDF to CDF. Differentiation takes you back. Much of machine learning uses exactly this pair: models are trained by following slopes, as we will see in <a href="ch33-derivatives-autodiff.html" class="quarto-xref"><span>Chapter 33</span></a> and <a href="ch35-optimization.html" class="quarto-xref"><span>Chapter 35</span></a>.</p>
+<section id="a-worked-example-days-to-settle-a-dispute" class="level3" data-number="26.6.1">
+<h3 data-number="26.6.1" class="anchored" data-anchor-id="a-worked-example-days-to-settle-a-dispute"><span class="header-section-number">26.6.1</span> A worked example: days to settle a dispute</h3>
+<p>Sometimes a wholesale customer disputes an invoice: a bag was damaged, or the price was wrong. Riverbend’s credit team finds that disputes are settled after about 10 days on average, and that short disputes are much more common than long ones. A simple model for “waiting time until something happens” is the <strong>exponential distribution</strong>, with this PDF and CDF:</p>
+<p><span class="math display">\[
+f(x) = \lambda e^{-\lambda x}, \qquad F(x) = 1 - e^{-\lambda x}, \qquad x \ge 0
+\]</span></p>
+<ul>
+<li><span class="math inline">\(x\)</span> is the number of days until the dispute is settled.</li>
+<li><span class="math inline">\(\lambda\)</span> is the settle rate per day. An average of 10 days means <span class="math inline">\(\lambda = 1/10 = 0.1\)</span>.</li>
+<li><span class="math inline">\(e^{-\lambda x}\)</span> is the share of disputes still open after <span class="math inline">\(x\)</span> days.</li>
+</ul>
+<p>We can check the relation in three ways: with symbols in sympy, with plain Python slices, and with numpy.</p>
+<div id="4ba991dd" class="cell" data-execution_count="14">
+<div class="sourceCode cell-code" id="cb24"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> sympy <span class="im">as</span> sp</span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>t, xs, rate <span class="op">=</span> sp.symbols(<span class="st">"t x lambda"</span>, positive<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a>f_sym <span class="op">=</span> rate <span class="op">*</span> sp.exp(<span class="op">-</span>rate <span class="op">*</span> t)</span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a>F_sym <span class="op">=</span> sp.integrate(f_sym, (t, <span class="dv">0</span>, xs))         <span class="co"># area from 0 to x</span></span>
+<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Integral of f gives F:  "</span>, sp.simplify(F_sym))</span>
+<span id="cb24-7"><a href="#cb24-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Derivative of F gives f:"</span>, sp.simplify(sp.diff(F_sym, xs)))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Integral of f gives F:   1 - exp(-lambda*x)
+Derivative of F gives f: lambda*exp(-lambda*x)</code></pre>
+</div>
+</div>
+<p>sympy confirms the pair exactly. Now the numeric way, which works for any curve, even one with no neat formula. We integrate by adding up slices, and differentiate by taking the rise over a small run.</p>
+<div id="e8ce7122" class="cell" data-execution_count="15">
+<div class="sourceCode cell-code" id="cb26"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>lam_d <span class="op">=</span> <span class="fl">0.1</span></span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>pdf <span class="op">=</span> <span class="kw">lambda</span> d: lam_d <span class="op">*</span> math.exp(<span class="op">-</span>lam_d <span class="op">*</span> d)</span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>cdf <span class="op">=</span> <span class="kw">lambda</span> d: <span class="dv">1</span> <span class="op">-</span> math.exp(<span class="op">-</span>lam_d <span class="op">*</span> d)</span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a>F_at_14 <span class="op">=</span> area_under(pdf, <span class="dv">0</span>, <span class="dv">14</span>)                  <span class="co"># integrate: PDF -&gt; CDF</span></span>
+<span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a>h <span class="op">=</span> <span class="fl">1e-5</span></span>
+<span id="cb26-7"><a href="#cb26-7" aria-hidden="true" tabindex="-1"></a>f_at_14 <span class="op">=</span> (cdf(<span class="dv">14</span> <span class="op">+</span> h) <span class="op">-</span> cdf(<span class="dv">14</span> <span class="op">-</span> h)) <span class="op">/</span> (<span class="dv">2</span> <span class="op">*</span> h)   <span class="co"># differentiate: CDF -&gt; PDF</span></span>
+<span id="cb26-8"><a href="#cb26-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"F(14) from slices: </span><span class="sc">{</span>F_at_14<span class="sc">:.5f}</span><span class="ss">   exact: </span><span class="sc">{</span>cdf(<span class="dv">14</span>)<span class="sc">:.5f}</span><span class="ss">"</span>)</span>
+<span id="cb26-9"><a href="#cb26-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"f(14) from slope:  </span><span class="sc">{</span>f_at_14<span class="sc">:.5f}</span><span class="ss">   exact: </span><span class="sc">{</span>pdf(<span class="dv">14</span>)<span class="sc">:.5f}</span><span class="ss">"</span>)</span>
+<span id="cb26-10"><a href="#cb26-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-11"><a href="#cb26-11" aria-hidden="true" tabindex="-1"></a>grid <span class="op">=</span> np.linspace(<span class="dv">0</span>, <span class="dv">60</span>, <span class="dv">6001</span>)</span>
+<span id="cb26-12"><a href="#cb26-12" aria-hidden="true" tabindex="-1"></a>mid <span class="op">=</span> (grid[:<span class="op">-</span><span class="dv">1</span>] <span class="op">+</span> grid[<span class="dv">1</span>:]) <span class="op">/</span> <span class="dv">2</span></span>
+<span id="cb26-13"><a href="#cb26-13" aria-hidden="true" tabindex="-1"></a>F_np <span class="op">=</span> np.concatenate([[<span class="dv">0</span>], np.cumsum(lam_d <span class="op">*</span> np.exp(<span class="op">-</span>lam_d <span class="op">*</span> mid) <span class="op">*</span> np.diff(grid))])</span>
+<span id="cb26-14"><a href="#cb26-14" aria-hidden="true" tabindex="-1"></a>f_np <span class="op">=</span> np.gradient(<span class="dv">1</span> <span class="op">-</span> np.exp(<span class="op">-</span>lam_d <span class="op">*</span> grid), grid)</span>
+<span id="cb26-15"><a href="#cb26-15" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"numpy running area matches the CDF:"</span>, np.allclose(F_np, <span class="dv">1</span> <span class="op">-</span> np.exp(<span class="op">-</span>lam_d <span class="op">*</span> grid), atol<span class="op">=</span><span class="fl">1e-6</span>))</span>
+<span id="cb26-16"><a href="#cb26-16" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"numpy slope matches the PDF:       "</span>, np.allclose(f_np, lam_d <span class="op">*</span> np.exp(<span class="op">-</span>lam_d <span class="op">*</span> grid), atol<span class="op">=</span><span class="fl">1e-4</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>F(14) from slices: 0.75340   exact: 0.75340
+f(14) from slope:  0.02466   exact: 0.02466
+numpy running area matches the CDF: True
+numpy slope matches the PDF:        True</code></pre>
+</div>
+</div>
+<p>So about 75% of disputes are settled within two weeks. The credit manager can also use <span class="math inline">\(1 - F(30) = e^{-3} \approx 0.05\)</span> to say: “about 5% of disputes are still open after a month, so we should escalate those.”</p>
+<div id="cell-fig-ch26-pdf-cdf-link" class="cell" data-execution_count="16">
+<div class="sourceCode cell-code" id="cb28"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>d <span class="op">=</span> np.linspace(<span class="dv">0</span>, <span class="dv">50</span>, <span class="dv">500</span>)</span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a>fig, (ax1, ax2) <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="dv">10</span>, <span class="fl">3.8</span>))</span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>ax1.plot(d, lam_d <span class="op">*</span> np.exp(<span class="op">-</span>lam_d <span class="op">*</span> d), color<span class="op">=</span><span class="st">"#6f4e37"</span>, lw<span class="op">=</span><span class="dv">2</span>)</span>
+<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a>ax1.fill_between(d[d <span class="op">&lt;=</span> <span class="dv">14</span>], lam_d <span class="op">*</span> np.exp(<span class="op">-</span>lam_d <span class="op">*</span> d[d <span class="op">&lt;=</span> <span class="dv">14</span>]), color<span class="op">=</span><span class="st">"#3b7d6e"</span>, alpha<span class="op">=</span><span class="fl">0.45</span>)</span>
+<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a>ax1.text(<span class="dv">3</span>, <span class="fl">0.03</span>, <span class="ss">f"area = </span><span class="sc">{</span>cdf(<span class="dv">14</span>)<span class="sc">:.2f}</span><span class="ss">"</span>, fontsize<span class="op">=</span><span class="dv">11</span>)</span>
+<span id="cb28-6"><a href="#cb28-6" aria-hidden="true" tabindex="-1"></a>ax1.set_title(<span class="vs">r"PDF  $f(x) = F'(x)$"</span>)</span>
+<span id="cb28-7"><a href="#cb28-7" aria-hidden="true" tabindex="-1"></a>ax1.set_xlabel(<span class="st">"Days until dispute is settled"</span>)</span>
+<span id="cb28-8"><a href="#cb28-8" aria-hidden="true" tabindex="-1"></a>ax1.set_ylabel(<span class="st">"Density per day"</span>)</span>
+<span id="cb28-9"><a href="#cb28-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb28-10"><a href="#cb28-10" aria-hidden="true" tabindex="-1"></a>ax2.plot(d, <span class="dv">1</span> <span class="op">-</span> np.exp(<span class="op">-</span>lam_d <span class="op">*</span> d), color<span class="op">=</span><span class="st">"#3b7d6e"</span>, lw<span class="op">=</span><span class="dv">2</span>)</span>
+<span id="cb28-11"><a href="#cb28-11" aria-hidden="true" tabindex="-1"></a>ax2.plot([<span class="dv">14</span>, <span class="dv">14</span>], [<span class="dv">0</span>, cdf(<span class="dv">14</span>)], <span class="st">"--"</span>, color<span class="op">=</span><span class="st">"grey"</span>)</span>
+<span id="cb28-12"><a href="#cb28-12" aria-hidden="true" tabindex="-1"></a>ax2.plot([<span class="dv">0</span>, <span class="dv">14</span>], [cdf(<span class="dv">14</span>), cdf(<span class="dv">14</span>)], <span class="st">"--"</span>, color<span class="op">=</span><span class="st">"grey"</span>)</span>
+<span id="cb28-13"><a href="#cb28-13" aria-hidden="true" tabindex="-1"></a>ax2.plot(<span class="dv">14</span>, cdf(<span class="dv">14</span>), <span class="st">"o"</span>, color<span class="op">=</span><span class="st">"#6f4e37"</span>)</span>
+<span id="cb28-14"><a href="#cb28-14" aria-hidden="true" tabindex="-1"></a>ax2.set_title(<span class="vs">r"CDF  $F(x) = \int_0^x f(t)\,dt$"</span>)</span>
+<span id="cb28-15"><a href="#cb28-15" aria-hidden="true" tabindex="-1"></a>ax2.set_xlabel(<span class="st">"Days until dispute is settled"</span>)</span>
+<span id="cb28-16"><a href="#cb28-16" aria-hidden="true" tabindex="-1"></a>ax2.set_ylabel(<span class="st">"P(settled within x days)"</span>)</span>
+<span id="cb28-17"><a href="#cb28-17" aria-hidden="true" tabindex="-1"></a>ax2.set_ylim(<span class="dv">0</span>, <span class="fl">1.05</span>)</span>
+<span id="cb28-18"><a href="#cb28-18" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb28-19"><a href="#cb28-19" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-ch26-pdf-cdf-link" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ch26-pdf-cdf-link-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch26-pmf-pdf-cdf_files/figure-html/fig-ch26-pdf-cdf-link-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ch26-pdf-cdf-link-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;26.5: The PDF-CDF relation for days to settle a dispute (exponential model, average 10 days). Left: the shaded area under the PDF up to 14 days. Right: that same area is the height of the CDF at 14 days. The slope of the CDF at any point equals the height of the PDF there.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+</section>
+<section id="empirical-cdf-letting-the-data-speak" class="level2" data-number="26.7">
+<h2 data-number="26.7" class="anchored" data-anchor-id="empirical-cdf-letting-the-data-speak"><span class="header-section-number">26.7</span> Empirical CDF: letting the data speak</h2>
+<p>We built an empirical PMF by counting. We can build an <strong>empirical CDF (ECDF)</strong> the same way, directly from the invoices, with no model at all:</p>
+<p><span class="math display">\[
+\hat F_n(x) = \frac{1}{n} \sum_{i=1}^{n} \mathbf{1}[x_i \le x]
+\]</span></p>
+<ul>
+<li><span class="math inline">\(x_1, x_2, \dots, x_n\)</span> are the <span class="math inline">\(n\)</span> observed invoice amounts.</li>
+<li><span class="math inline">\(\mathbf{1}[x_i \le x]\)</span> is an <strong>indicator</strong>: it is 1 when the condition is true and 0 when it is false.</li>
+<li>So the sum counts how many invoices are at or below <span class="math inline">\(x\)</span>, and we divide by <span class="math inline">\(n\)</span> to get a share.</li>
+</ul>
+<p>In words: the ECDF at $5,000 is “the share of invoices that were $5,000 or less”. It is a step function that climbs by <span class="math inline">\(1/n\)</span> at each invoice.</p>
+<div id="d8ebae5c" class="cell" data-execution_count="17">
+<div class="sourceCode cell-code" id="cb29"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> ecdf_python(values, x):</span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="bu">sum</span>(<span class="dv">1</span> <span class="cf">for</span> v <span class="kw">in</span> values <span class="cf">if</span> v <span class="op">&lt;=</span> x) <span class="op">/</span> <span class="bu">len</span>(values)</span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb29-4"><a href="#cb29-4" aria-hidden="true" tabindex="-1"></a>sorted_amounts <span class="op">=</span> np.sort(amounts)</span>
+<span id="cb29-5"><a href="#cb29-5" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> ecdf_numpy(x):</span>
+<span id="cb29-6"><a href="#cb29-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> np.searchsorted(sorted_amounts, x, side<span class="op">=</span><span class="st">"right"</span>) <span class="op">/</span> <span class="bu">len</span>(sorted_amounts)</span>
+<span id="cb29-7"><a href="#cb29-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb29-8"><a href="#cb29-8" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> limit <span class="kw">in</span> (<span class="dv">2_000</span>, <span class="dv">3_000</span>, <span class="dv">5_000</span>):</span>
+<span id="cb29-9"><a href="#cb29-9" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"F_hat(</span><span class="sc">{</span>limit<span class="sc">:,}</span><span class="ss">): python </span><span class="sc">{</span>ecdf_python(amounts, limit)<span class="sc">:.3f}</span><span class="ss">, "</span></span>
+<span id="cb29-10"><a href="#cb29-10" aria-hidden="true" tabindex="-1"></a>          <span class="ss">f"numpy </span><span class="sc">{</span>ecdf_numpy(limit)<span class="sc">:.3f}</span><span class="ss">, model </span><span class="sc">{</span>model<span class="sc">.</span>cdf(limit)<span class="sc">:.3f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>F_hat(2,000): python 0.250, numpy 0.250, model 0.220
+F_hat(3,000): python 0.519, numpy 0.519, model 0.517
+F_hat(5,000): python 0.827, numpy 0.827, model 0.857</code></pre>
+</div>
+</div>
+<div id="cell-fig-ch26-ecdf" class="cell" data-execution_count="18">
+<div class="sourceCode cell-code" id="cb31"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">8</span>, <span class="dv">4</span>))</span>
+<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a>ax.step(sorted_amounts, np.arange(<span class="dv">1</span>, <span class="bu">len</span>(sorted_amounts) <span class="op">+</span> <span class="dv">1</span>) <span class="op">/</span> <span class="bu">len</span>(sorted_amounts),</span>
+<span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a>        where<span class="op">=</span><span class="st">"post"</span>, color<span class="op">=</span><span class="st">"#6f4e37"</span>, lw<span class="op">=</span><span class="fl">1.5</span>, label<span class="op">=</span><span class="st">"Empirical CDF (data)"</span>)</span>
+<span id="cb31-4"><a href="#cb31-4" aria-hidden="true" tabindex="-1"></a>ax.plot(x, model.cdf(x), color<span class="op">=</span><span class="st">"#3b7d6e"</span>, lw<span class="op">=</span><span class="dv">2</span>, label<span class="op">=</span><span class="st">"Lognormal model CDF"</span>)</span>
+<span id="cb31-5"><a href="#cb31-5" aria-hidden="true" tabindex="-1"></a>ax.axvline(<span class="dv">5_000</span>, color<span class="op">=</span><span class="st">"grey"</span>, ls<span class="op">=</span><span class="st">"--"</span>, lw<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb31-6"><a href="#cb31-6" aria-hidden="true" tabindex="-1"></a>ax.text(<span class="dv">5_150</span>, <span class="fl">0.35</span>, <span class="st">"credit check</span><span class="ch">\n</span><span class="st">threshold $5,000"</span>, fontsize<span class="op">=</span><span class="dv">9</span>, color<span class="op">=</span><span class="st">"grey"</span>)</span>
+<span id="cb31-7"><a href="#cb31-7" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"Invoice amount (USD)"</span>)</span>
+<span id="cb31-8"><a href="#cb31-8" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"P(invoice ≤ x)"</span>)</span>
+<span id="cb31-9"><a href="#cb31-9" aria-hidden="true" tabindex="-1"></a>ax.xaxis.set_major_formatter(<span class="kw">lambda</span> v, _: <span class="ss">f"$</span><span class="sc">{</span>v<span class="sc">:,.0f}</span><span class="ss">"</span>)</span>
+<span id="cb31-10"><a href="#cb31-10" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Empirical CDF vs fitted model"</span>)</span>
+<span id="cb31-11"><a href="#cb31-11" aria-hidden="true" tabindex="-1"></a>ax.legend(loc<span class="op">=</span><span class="st">"lower right"</span>)</span>
+<span id="cb31-12"><a href="#cb31-12" aria-hidden="true" tabindex="-1"></a>ax.grid(alpha<span class="op">=</span><span class="fl">0.3</span>)</span>
+<span id="cb31-13"><a href="#cb31-13" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb31-14"><a href="#cb31-14" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-ch26-ecdf" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ch26-ecdf-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch26-pmf-pdf-cdf_files/figure-html/fig-ch26-ecdf-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ch26-ecdf-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;26.6: Empirical CDF of the 104 wholesale invoices (brown steps) and the fitted lognormal CDF (green curve). Each step is one invoice. The model follows the data closely, so we can trust it for questions about amounts we have not seen yet (sample data).
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The steps and the curve stay close everywhere. When they do, we say the model <strong>fits</strong> the data. If they split apart, for example if the data had many more big invoices than the curve expects, the model would give wrong answers in the tail, and the tail is exactly where risk lives. <a href="ch31-hypothesis-tests.html" class="quarto-xref"><span>Chapter 31</span></a> shows how to test a fit with numbers instead of eyes.</p>
+<div class="callout callout-style-default callout-tip callout-titled" title="In the real world">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+In the real world
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>I like the ECDF more than the histogram for quick checks on real ERP data. A histogram changes its look when you change the number of bins. An ECDF has no bins, shows every single row, and lets you read percentages straight off the y-axis. When an auditor asks “what share of our invoices are under the approval limit?”, the ECDF answers it in one look.</p>
+</div>
+</div>
+</section>
+<section id="reading-probabilities-from-a-cdf" class="level2" data-number="26.8">
+<h2 data-number="26.8" class="anchored" data-anchor-id="reading-probabilities-from-a-cdf"><span class="header-section-number">26.8</span> Reading probabilities from a CDF</h2>
+<p>Now we can answer the credit manager. The question is “how likely is an invoice above $5,000?” That is a “more than” question, so:</p>
+<p><span class="math display">\[
+P(X &gt; 5{,}000) = 1 - F(5{,}000)
+\]</span></p>
+<p>We answer it twice: from the data (the ECDF) and from the model.</p>
+<div id="f8bdf21d" class="cell" data-execution_count="19">
+<div class="sourceCode cell-code" id="cb32"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>limit <span class="op">=</span> <span class="dv">5_000</span></span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a>p_data <span class="op">=</span> <span class="dv">1</span> <span class="op">-</span> ecdf_numpy(limit)</span>
+<span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a>p_model <span class="op">=</span> <span class="dv">1</span> <span class="op">-</span> model.cdf(limit)</span>
+<span id="cb32-4"><a href="#cb32-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"P(invoice &gt; $5,000) from data:  </span><span class="sc">{</span>p_data<span class="sc">:.3f}</span><span class="ss">  (</span><span class="sc">{</span>(amounts <span class="op">&gt;</span> limit)<span class="sc">.</span><span class="bu">sum</span>()<span class="sc">}</span><span class="ss"> of </span><span class="sc">{</span><span class="bu">len</span>(amounts)<span class="sc">}</span><span class="ss"> invoices)"</span>)</span>
+<span id="cb32-5"><a href="#cb32-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"P(invoice &gt; $5,000) from model: </span><span class="sc">{</span>p_model<span class="sc">:.3f}</span><span class="ss">   scipy sf: </span><span class="sc">{</span>model<span class="sc">.</span>sf(limit)<span class="sc">:.3f}</span><span class="ss">"</span>)</span>
+<span id="cb32-6"><a href="#cb32-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Expected credit checks per year at 104 invoices: </span><span class="sc">{</span><span class="dv">104</span> <span class="op">*</span> p_model<span class="sc">:.0f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>P(invoice &gt; $5,000) from data:  0.173  (18 of 104 invoices)
+P(invoice &gt; $5,000) from model: 0.143   scipy sf: 0.143
+Expected credit checks per year at 104 invoices: 15</code></pre>
+</div>
+</div>
+<p>The data says 18 of 104 invoices (17%) were above $5,000. The model says about 14%, or 15 invoices a year. The two answers differ a little because 104 invoices is a small sample, and the model smooths out the luck of one year. Either way, the credit team should plan for 15 to 18 checks a year, roughly one every three weeks. That is useful for planning their time.</p>
+<p>The model can also answer questions the data cannot. In 2025 the biggest invoice was about $11,000. What is the chance of an invoice above $15,000? The data says 0, because it never happened. The model gives a small but real number, which is more honest. Here is a small table of answers that a credit manager might pin on the wall:</p>
+<div id="2a8b09d7" class="cell" data-execution_count="20">
+<div class="sourceCode cell-code" id="cb34"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>limits <span class="op">=</span> [<span class="dv">2_000</span>, <span class="dv">3_000</span>, <span class="dv">4_000</span>, <span class="dv">5_000</span>, <span class="dv">7_500</span>, <span class="dv">10_000</span>, <span class="dv">15_000</span>]</span>
+<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a>answer <span class="op">=</span> pd.DataFrame({</span>
+<span id="cb34-3"><a href="#cb34-3" aria-hidden="true" tabindex="-1"></a>    <span class="st">"limit_usd"</span>: limits,</span>
+<span id="cb34-4"><a href="#cb34-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">"P(X &lt;= limit) data"</span>: [ecdf_numpy(v) <span class="cf">for</span> v <span class="kw">in</span> limits],</span>
+<span id="cb34-5"><a href="#cb34-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">"P(X &gt; limit) data"</span>: [<span class="dv">1</span> <span class="op">-</span> ecdf_numpy(v) <span class="cf">for</span> v <span class="kw">in</span> limits],</span>
+<span id="cb34-6"><a href="#cb34-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">"P(X &gt; limit) model"</span>: [model.sf(v) <span class="cf">for</span> v <span class="kw">in</span> limits],</span>
+<span id="cb34-7"><a href="#cb34-7" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cb34-8"><a href="#cb34-8" aria-hidden="true" tabindex="-1"></a>answer.style.<span class="bu">format</span>({<span class="st">"limit_usd"</span>: <span class="st">"$</span><span class="sc">{:,.0f}</span><span class="st">"</span>, <span class="st">"P(X &lt;= limit) data"</span>: <span class="st">"</span><span class="sc">{:.1%}</span><span class="st">"</span>,</span>
+<span id="cb34-9"><a href="#cb34-9" aria-hidden="true" tabindex="-1"></a>                     <span class="st">"P(X &gt; limit) data"</span>: <span class="st">"</span><span class="sc">{:.1%}</span><span class="st">"</span>, <span class="st">"P(X &gt; limit) model"</span>: <span class="st">"</span><span class="sc">{:.2%}</span><span class="st">"</span>}).hide(axis<span class="op">=</span><span class="st">"index"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="20">
+<style type="text/css">
+</style>
+
+<table id="T_34da6" class="caption-top table table-sm table-striped small" data-quarto-postprocess="true">
+<thead>
+<tr class="header">
+<th id="T_34da6_level0_col0" class="col_heading level0 col0" data-quarto-table-cell-role="th">limit_usd</th>
+<th id="T_34da6_level0_col1" class="col_heading level0 col1" data-quarto-table-cell-role="th">P(X &lt;= limit) data</th>
+<th id="T_34da6_level0_col2" class="col_heading level0 col2" data-quarto-table-cell-role="th">P(X &gt; limit) data</th>
+<th id="T_34da6_level0_col3" class="col_heading level0 col3" data-quarto-table-cell-role="th">P(X &gt; limit) model</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td id="T_34da6_row0_col0" class="data row0 col0">$2,000</td>
+<td id="T_34da6_row0_col1" class="data row0 col1">25.0%</td>
+<td id="T_34da6_row0_col2" class="data row0 col2">75.0%</td>
+<td id="T_34da6_row0_col3" class="data row0 col3">78.02%</td>
+</tr>
+<tr class="even">
+<td id="T_34da6_row1_col0" class="data row1 col0">$3,000</td>
+<td id="T_34da6_row1_col1" class="data row1 col1">51.9%</td>
+<td id="T_34da6_row1_col2" class="data row1 col2">48.1%</td>
+<td id="T_34da6_row1_col3" class="data row1 col3">48.33%</td>
+</tr>
+<tr class="odd">
+<td id="T_34da6_row2_col0" class="data row2 col0">$4,000</td>
+<td id="T_34da6_row2_col1" class="data row2 col1">74.0%</td>
+<td id="T_34da6_row2_col2" class="data row2 col2">26.0%</td>
+<td id="T_34da6_row2_col3" class="data row2 col3">26.77%</td>
+</tr>
+<tr class="even">
+<td id="T_34da6_row3_col0" class="data row3 col0">$5,000</td>
+<td id="T_34da6_row3_col1" class="data row3 col1">82.7%</td>
+<td id="T_34da6_row3_col2" class="data row3 col2">17.3%</td>
+<td id="T_34da6_row3_col3" class="data row3 col3">14.27%</td>
+</tr>
+<tr class="odd">
+<td id="T_34da6_row4_col0" class="data row4 col0">$7,500</td>
+<td id="T_34da6_row4_col1" class="data row4 col1">97.1%</td>
+<td id="T_34da6_row4_col2" class="data row4 col2">2.9%</td>
+<td id="T_34da6_row4_col3" class="data row4 col3">2.99%</td>
+</tr>
+<tr class="even">
+<td id="T_34da6_row5_col0" class="data row5 col0">$10,000</td>
+<td id="T_34da6_row5_col1" class="data row5 col1">99.0%</td>
+<td id="T_34da6_row5_col2" class="data row5 col2">1.0%</td>
+<td id="T_34da6_row5_col3" class="data row5 col3">0.69%</td>
+</tr>
+<tr class="odd">
+<td id="T_34da6_row6_col0" class="data row6 col0">$15,000</td>
+<td id="T_34da6_row6_col1" class="data row6 col1">100.0%</td>
+<td id="T_34da6_row6_col2" class="data row6 col2">0.0%</td>
+<td id="T_34da6_row6_col3" class="data row6 col3">0.05%</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>The CDF can also be read backwards. Instead of “what share is below $5,000?”, we ask “below which amount are 90% of invoices?” That reverse reading is called a <strong>quantile</strong>, and it is a main topic of <a href="ch28-moments-entropy-quantiles.html" class="quarto-xref"><span>Chapter 28</span></a>.</p>
+<div id="450cfa63" class="cell" data-execution_count="21">
+<div class="sourceCode cell-code" id="cb35"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"90% of invoices are below about $</span><span class="sc">{</span>model<span class="sc">.</span>ppf(<span class="fl">0.90</span>)<span class="sc">:,.0f}</span><span class="ss"> (model)"</span>)</span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"From the data:                  $</span><span class="sc">{</span>np<span class="sc">.</span>quantile(amounts, <span class="fl">0.90</span>)<span class="sc">:,.0f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>90% of invoices are below about $5,560 (model)
+From the data:                  $5,345</code></pre>
+</div>
+</div>
+<section id="move-the-threshold-yourself" class="level3" data-number="26.8.1">
+<h3 data-number="26.8.1" class="anchored" data-anchor-id="move-the-threshold-yourself"><span class="header-section-number">26.8.1</span> Move the threshold yourself</h3>
+<p>In the web version of this book, the slider below moves the threshold <span class="math inline">\(x\)</span>. The shaded area under the PDF is <span class="math inline">\(P(X \le x)\)</span>, and the number on the chart is its value from the CDF. Watch how the area grows quickly in the middle, where the curve is high, and slowly in the tail.</p>
+<div id="0cd839ed" class="cell" data-execution_count="22">
+<div class="sourceCode cell-code" id="cb37"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a>curve <span class="op">=</span> pd.DataFrame({<span class="st">"x"</span>: x, <span class="st">"pdf"</span>: model.pdf(x) <span class="op">*</span> <span class="dv">1000</span>, <span class="st">"cdf"</span>: model.cdf(x)})  <span class="co"># density per $1,000</span></span>
+<span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a>ojs_define(inv_curve<span class="op">=</span>curve.<span class="bu">round</span>(<span class="dv">5</span>).to_dict(orient<span class="op">=</span><span class="st">"list"</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<script type="ojs-define">{"contents": [{"name": "inv_curve", "value": {"x": [0.0, 20.0, 40.0, 60.0, 80.0, 100.0, 120.0, 140.0, 160.0, 180.0, 200.0, 220.0, 240.0, 260.0, 280.0, 300.0, 320.0, 340.0, 360.0, 380.0, 400.0, 420.0, 440.0, 460.0, 480.0, 500.0, 520.0, 540.0, 560.0, 580.0, 600.0, 620.0, 640.0, 660.0, 680.0, 700.0, 720.0, 740.0, 760.0, 780.0, 800.0, 820.0, 840.0, 860.0, 880.0, 900.0, 920.0, 940.0, 960.0, 980.0, 1000.0, 1020.0, 1040.0, 1060.0, 1080.0, 1100.0, 1120.0, 1140.0, 1160.0, 1180.0, 1200.0, 1220.0, 1240.0, 1260.0, 1280.0, 1300.0, 1320.0, 1340.0, 1360.0, 1380.0, 1400.0, 1420.0, 1440.0, 1460.0, 1480.0, 1500.0, 1520.0, 1540.0, 1560.0, 1580.0, 1600.0, 1620.0, 1640.0, 1660.0, 1680.0, 1700.0, 1720.0, 1740.0, 1760.0, 1780.0, 1800.0, 1820.0, 1840.0, 1860.0, 1880.0, 1900.0, 1920.0, 1940.0, 1960.0, 1980.0, 2000.0, 2020.0, 2040.0, 2060.0, 2080.0, 2100.0, 2120.0, 2140.0, 2160.0, 2180.0, 2200.0, 2220.0, 2240.0, 2260.0, 2280.0, 2300.0, 2320.0, 2340.0, 2360.0, 2380.0, 2400.0, 2420.0, 2440.0, 2460.0, 2480.0, 2500.0, 2520.0, 2540.0, 2560.0, 2580.0, 2600.0, 2620.0, 2640.0, 2660.0, 2680.0, 2700.0, 2720.0, 2740.0, 2760.0, 2780.0, 2800.0, 2820.0, 2840.0, 2860.0, 2880.0, 2900.0, 2920.0, 2940.0, 2960.0, 2980.0, 3000.0, 3020.0, 3040.0, 3060.0, 3080.0, 3100.0, 3120.0, 3140.0, 3160.0, 3180.0, 3200.0, 3220.0, 3240.0, 3260.0, 3280.0, 3300.0, 3320.0, 3340.0, 3360.0, 3380.0, 3400.0, 3420.0, 3440.0, 3460.0, 3480.0, 3500.0, 3520.0, 3540.0, 3560.0, 3580.0, 3600.0, 3620.0, 3640.0, 3660.0, 3680.0, 3700.0, 3720.0, 3740.0, 3760.0, 3780.0, 3800.0, 3820.0, 3840.0, 3860.0, 3880.0, 3900.0, 3920.0, 3940.0, 3960.0, 3980.0, 4000.0, 4020.0, 4040.0, 4060.0, 4080.0, 4100.0, 4120.0, 4140.0, 4160.0, 4180.0, 4200.0, 4220.0, 4240.0, 4260.0, 4280.0, 4300.0, 4320.0, 4340.0, 4360.0, 4380.0, 4400.0, 4420.0, 4440.0, 4460.0, 4480.0, 4500.0, 4520.0, 4540.0, 4560.0, 4580.0, 4600.0, 4620.0, 4640.0, 4660.0, 4680.0, 4700.0, 4720.0, 4740.0, 4760.0, 4780.0, 4800.0, 4820.0, 4840.0, 4860.0, 4880.0, 4900.0, 4920.0, 4940.0, 4960.0, 4980.0, 5000.0, 5020.0, 5040.0, 5060.0, 5080.0, 5100.0, 5120.0, 5140.0, 5160.0, 5180.0, 5200.0, 5220.0, 5240.0, 5260.0, 5280.0, 5300.0, 5320.0, 5340.0, 5360.0, 5380.0, 5400.0, 5420.0, 5440.0, 5460.0, 5480.0, 5500.0, 5520.0, 5540.0, 5560.0, 5580.0, 5600.0, 5620.0, 5640.0, 5660.0, 5680.0, 5700.0, 5720.0, 5740.0, 5760.0, 5780.0, 5800.0, 5820.0, 5840.0, 5860.0, 5880.0, 5900.0, 5920.0, 5940.0, 5960.0, 5980.0, 6000.0, 6020.0, 6040.0, 6060.0, 6080.0, 6100.0, 6120.0, 6140.0, 6160.0, 6180.0, 6200.0, 6220.0, 6240.0, 6260.0, 6280.0, 6300.0, 6320.0, 6340.0, 6360.0, 6380.0, 6400.0, 6420.0, 6440.0, 6460.0, 6480.0, 6500.0, 6520.0, 6540.0, 6560.0, 6580.0, 6600.0, 6620.0, 6640.0, 6660.0, 6680.0, 6700.0, 6720.0, 6740.0, 6760.0, 6780.0, 6800.0, 6820.0, 6840.0, 6860.0, 6880.0, 6900.0, 6920.0, 6940.0, 6960.0, 6980.0, 7000.0, 7020.0, 7040.0, 7060.0, 7080.0, 7100.0, 7120.0, 7140.0, 7160.0, 7180.0, 7200.0, 7220.0, 7240.0, 7260.0, 7280.0, 7300.0, 7320.0, 7340.0, 7360.0, 7380.0, 7400.0, 7420.0, 7440.0, 7460.0, 7480.0, 7500.0, 7520.0, 7540.0, 7560.0, 7580.0, 7600.0, 7620.0, 7640.0, 7660.0, 7680.0, 7700.0, 7720.0, 7740.0, 7760.0, 7780.0, 7800.0, 7820.0, 7840.0, 7860.0, 7880.0, 7900.0, 7920.0, 7940.0, 7960.0, 7980.0, 8000.0, 8020.0, 8040.0, 8060.0, 8080.0, 8100.0, 8120.0, 8140.0, 8160.0, 8180.0, 8200.0, 8220.0, 8240.0, 8260.0, 8280.0, 8300.0, 8320.0, 8340.0, 8360.0, 8380.0, 8400.0, 8420.0, 8440.0, 8460.0, 8480.0, 8500.0, 8520.0, 8540.0, 8560.0, 8580.0, 8600.0, 8620.0, 8640.0, 8660.0, 8680.0, 8700.0, 8720.0, 8740.0, 8760.0, 8780.0, 8800.0, 8820.0, 8840.0, 8860.0, 8880.0, 8900.0, 8920.0, 8940.0, 8960.0, 8980.0, 9000.0, 9020.0, 9040.0, 9060.0, 9080.0, 9100.0, 9120.0, 9140.0, 9160.0, 9180.0, 9200.0, 9220.0, 9240.0, 9260.0, 9280.0, 9300.0, 9320.0, 9340.0, 9360.0, 9380.0, 9400.0, 9420.0, 9440.0, 9460.0, 9480.0, 9500.0, 9520.0, 9540.0, 9560.0, 9580.0, 9600.0, 9620.0, 9640.0, 9660.0, 9680.0, 9700.0, 9720.0, 9740.0, 9760.0, 9780.0, 9800.0, 9820.0, 9840.0, 9860.0, 9880.0, 9900.0, 9920.0, 9940.0, 9960.0, 9980.0, 10000.0, 10020.0, 10040.0, 10060.0, 10080.0, 10100.0, 10120.0, 10140.0, 10160.0, 10180.0, 10200.0, 10220.0, 10240.0, 10260.0, 10280.0, 10300.0, 10320.0, 10340.0, 10360.0, 10380.0, 10400.0, 10420.0, 10440.0, 10460.0, 10480.0, 10500.0, 10520.0, 10540.0, 10560.0, 10580.0, 10600.0, 10620.0, 10640.0, 10660.0, 10680.0, 10700.0, 10720.0, 10740.0, 10760.0, 10780.0, 10800.0, 10820.0, 10840.0, 10860.0, 10880.0, 10900.0, 10920.0, 10940.0, 10960.0, 10980.0, 11000.0, 11020.0, 11040.0, 11060.0, 11080.0, 11100.0, 11120.0, 11140.0, 11160.0, 11180.0, 11200.0, 11220.0, 11240.0, 11260.0, 11280.0, 11300.0, 11320.0, 11340.0, 11360.0, 11380.0, 11400.0, 11420.0, 11440.0, 11460.0, 11480.0, 11500.0, 11520.0, 11540.0, 11560.0, 11580.0, 11600.0, 11620.0, 11640.0, 11660.0, 11680.0, 11700.0, 11720.0, 11740.0, 11760.0, 11780.0, 11800.0, 11820.0, 11840.0, 11860.0, 11880.0, 11900.0, 11920.0, 11940.0, 11960.0, 11980.0, 12000.0], "pdf": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1e-05, 2e-05, 4e-05, 7e-05, 0.00012, 0.0002, 0.0003, 0.00045, 0.00065, 0.00092, 0.00126, 0.00168, 0.00221, 0.00285, 0.00362, 0.00452, 0.00558, 0.0068, 0.00819, 0.00975, 0.01151, 0.01346, 0.01562, 0.01798, 0.02054, 0.02331, 0.0263, 0.02949, 0.03288, 0.03648, 0.04027, 0.04425, 0.04842, 0.05276, 0.05727, 0.06194, 0.06676, 0.07172, 0.07681, 0.08202, 0.08733, 0.09274, 0.09824, 0.1038, 0.10943, 0.11511, 0.12083, 0.12658, 0.13234, 0.13811, 0.14388, 0.14963, 0.15537, 0.16107, 0.16672, 0.17233, 0.17789, 0.18337, 0.18879, 0.19412, 0.19937, 0.20453, 0.20959, 0.21455, 0.2194, 0.22414, 0.22876, 0.23327, 0.23765, 0.24191, 0.24604, 0.25003, 0.2539, 0.25763, 0.26123, 0.26469, 0.26802, 0.27121, 0.27426, 0.27717, 0.27995, 0.28259, 0.28509, 0.28746, 0.28969, 0.29179, 0.29376, 0.2956, 0.29731, 0.29889, 0.30034, 0.30168, 0.30289, 0.30398, 0.30495, 0.30581, 0.30655, 0.30718, 0.30771, 0.30813, 0.30844, 0.30865, 0.30877, 0.30879, 0.30871, 0.30854, 0.30828, 0.30794, 0.30751, 0.307, 0.30641, 0.30575, 0.30501, 0.3042, 0.30332, 0.30237, 0.30136, 0.30028, 0.29915, 0.29795, 0.29671, 0.2954, 0.29405, 0.29264, 0.29119, 0.2897, 0.28816, 0.28658, 0.28496, 0.2833, 0.28161, 0.27988, 0.27812, 0.27633, 0.27451, 0.27266, 0.27079, 0.2689, 0.26698, 0.26504, 0.26308, 0.2611, 0.25911, 0.2571, 0.25507, 0.25303, 0.25099, 0.24893, 0.24686, 0.24478, 0.24269, 0.2406, 0.2385, 0.2364, 0.23429, 0.23218, 0.23007, 0.22796, 0.22585, 0.22374, 0.22163, 0.21952, 0.21742, 0.21532, 0.21322, 0.21113, 0.20904, 0.20696, 0.20488, 0.20281, 0.20075, 0.1987, 0.19666, 0.19462, 0.19259, 0.19058, 0.18857, 0.18657, 0.18459, 0.18261, 0.18065, 0.1787, 0.17676, 0.17483, 0.17291, 0.17101, 0.16912, 0.16725, 0.16538, 0.16353, 0.1617, 0.15987, 0.15806, 0.15627, 0.15449, 0.15272, 0.15097, 0.14923, 0.14751, 0.1458, 0.14411, 0.14243, 0.14076, 0.13911, 0.13748, 0.13586, 0.13426, 0.13267, 0.13109, 0.12953, 0.12799, 0.12646, 0.12494, 0.12344, 0.12196, 0.12049, 0.11903, 0.11759, 0.11616, 0.11475, 0.11335, 0.11197, 0.1106, 0.10925, 0.10791, 0.10658, 0.10527, 0.10398, 0.10269, 0.10142, 0.10017, 0.09893, 0.0977, 0.09649, 0.09529, 0.0941, 0.09293, 0.09177, 0.09062, 0.08948, 0.08836, 0.08726, 0.08616, 0.08508, 0.08401, 0.08295, 0.0819, 0.08087, 0.07985, 0.07884, 0.07784, 0.07686, 0.07589, 0.07492, 0.07397, 0.07303, 0.07211, 0.07119, 0.07028, 0.06939, 0.06851, 0.06763, 0.06677, 0.06592, 0.06508, 0.06425, 0.06343, 0.06262, 0.06182, 0.06102, 0.06024, 0.05947, 0.05871, 0.05796, 0.05722, 0.05648, 0.05576, 0.05504, 0.05434, 0.05364, 0.05295, 0.05227, 0.0516, 0.05094, 0.05028, 0.04964, 0.049, 0.04837, 0.04775, 0.04713, 0.04653, 0.04593, 0.04534, 0.04475, 0.04418, 0.04361, 0.04305, 0.04249, 0.04195, 0.04141, 0.04087, 0.04035, 0.03983, 0.03932, 0.03881, 0.03831, 0.03782, 0.03733, 0.03685, 0.03638, 0.03591, 0.03545, 0.03499, 0.03454, 0.0341, 0.03366, 0.03323, 0.0328, 0.03238, 0.03196, 0.03155, 0.03115, 0.03075, 0.03035, 0.02996, 0.02958, 0.0292, 0.02882, 0.02845, 0.02809, 0.02773, 0.02737, 0.02702, 0.02668, 0.02634, 0.026, 0.02567, 0.02534, 0.02501, 0.02469, 0.02438, 0.02407, 0.02376, 0.02346, 0.02316, 0.02286, 0.02257, 0.02228, 0.022, 0.02172, 0.02144, 0.02117, 0.0209, 0.02063, 0.02037, 0.02011, 0.01985, 0.0196, 0.01935, 0.01911, 0.01886, 0.01862, 0.01839, 0.01816, 0.01793, 0.0177, 0.01747, 0.01725, 0.01703, 0.01682, 0.01661, 0.0164, 0.01619, 0.01599, 0.01578, 0.01558, 0.01539, 0.01519, 0.015, 0.01481, 0.01463, 0.01444, 0.01426, 0.01408, 0.01391, 0.01373, 0.01356, 0.01339, 0.01322, 0.01306, 0.01289, 0.01273, 0.01257, 0.01241, 0.01226, 0.01211, 0.01196, 0.01181, 0.01166, 0.01151, 0.01137, 0.01123, 0.01109, 0.01095, 0.01081, 0.01068, 0.01055, 0.01042, 0.01029, 0.01016, 0.01003, 0.00991, 0.00979, 0.00967, 0.00955, 0.00943, 0.00931, 0.0092, 0.00908, 0.00897, 0.00886, 0.00875, 0.00864, 0.00854, 0.00843, 0.00833, 0.00823, 0.00813, 0.00803, 0.00793, 0.00783, 0.00773, 0.00764, 0.00755, 0.00745, 0.00736, 0.00727, 0.00718, 0.0071, 0.00701, 0.00693, 0.00684, 0.00676, 0.00668, 0.00659, 0.00651, 0.00644, 0.00636, 0.00628, 0.0062, 0.00613, 0.00605, 0.00598, 0.00591, 0.00584, 0.00577, 0.0057, 0.00563, 0.00556, 0.00549, 0.00543, 0.00536, 0.0053, 0.00524, 0.00517, 0.00511, 0.00505, 0.00499, 0.00493, 0.00487, 0.00481, 0.00475, 0.0047, 0.00464, 0.00459, 0.00453, 0.00448, 0.00442, 0.00437, 0.00432, 0.00427, 0.00422, 0.00417, 0.00412, 0.00407, 0.00402, 0.00397, 0.00393, 0.00388, 0.00383, 0.00379, 0.00374, 0.0037, 0.00366, 0.00361, 0.00357, 0.00353, 0.00349, 0.00345, 0.00341, 0.00337, 0.00333, 0.00329, 0.00325, 0.00321, 0.00317, 0.00314, 0.0031, 0.00306, 0.00303, 0.00299, 0.00296, 0.00292, 0.00289, 0.00286, 0.00282, 0.00279, 0.00276, 0.00272, 0.00269, 0.00266, 0.00263, 0.0026, 0.00257, 0.00254, 0.00251, 0.00248, 0.00245, 0.00243, 0.0024, 0.00237, 0.00234, 0.00232, 0.00229, 0.00226, 0.00224, 0.00221, 0.00219, 0.00216, 0.00214, 0.00211, 0.00209, 0.00206, 0.00204, 0.00202, 0.00199, 0.00197, 0.00195, 0.00193, 0.00191, 0.00188, 0.00186, 0.00184, 0.00182, 0.0018, 0.00178, 0.00176, 0.00174, 0.00172, 0.0017, 0.00168, 0.00166, 0.00164, 0.00162, 0.00161, 0.00159, 0.00157, 0.00155, 0.00154, 0.00152, 0.0015, 0.00148, 0.00147, 0.00145, 0.00144, 0.00142, 0.0014, 0.00139, 0.00137, 0.00136, 0.00134, 0.00133, 0.00131, 0.0013, 0.00128, 0.00127, 0.00125, 0.00124, 0.00123], "cdf": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1e-05, 1e-05, 2e-05, 3e-05, 5e-05, 7e-05, 0.0001, 0.00014, 0.00019, 0.00025, 0.00033, 0.00043, 0.00056, 0.00071, 0.00088, 0.0011, 0.00135, 0.00164, 0.00197, 0.00236, 0.0028, 0.00329, 0.00385, 0.00447, 0.00517, 0.00593, 0.00678, 0.0077, 0.00872, 0.00982, 0.01101, 0.01229, 0.01368, 0.01516, 0.01675, 0.01845, 0.02025, 0.02216, 0.02418, 0.02631, 0.02855, 0.03091, 0.03339, 0.03598, 0.03868, 0.0415, 0.04444, 0.04749, 0.05065, 0.05393, 0.05732, 0.06082, 0.06443, 0.06816, 0.07198, 0.07592, 0.07996, 0.0841, 0.08834, 0.09268, 0.09712, 0.10165, 0.10627, 0.11098, 0.11577, 0.12065, 0.12561, 0.13065, 0.13577, 0.14096, 0.14622, 0.15154, 0.15694, 0.16239, 0.16791, 0.17348, 0.1791, 0.18478, 0.19051, 0.19628, 0.20209, 0.20795, 0.21384, 0.21977, 0.22573, 0.23173, 0.23775, 0.24379, 0.24986, 0.25595, 0.26206, 0.26818, 0.27432, 0.28047, 0.28663, 0.29279, 0.29896, 0.30514, 0.31131, 0.31749, 0.32366, 0.32983, 0.33599, 0.34215, 0.34829, 0.35443, 0.36055, 0.36666, 0.37275, 0.37882, 0.38488, 0.39092, 0.39693, 0.40293, 0.4089, 0.41485, 0.42077, 0.42666, 0.43253, 0.43837, 0.44418, 0.44996, 0.4557, 0.46142, 0.4671, 0.47275, 0.47836, 0.48394, 0.48949, 0.495, 0.50047, 0.5059, 0.5113, 0.51666, 0.52198, 0.52726, 0.5325, 0.53771, 0.54287, 0.54799, 0.55307, 0.55811, 0.56311, 0.56807, 0.57298, 0.57786, 0.58269, 0.58748, 0.59223, 0.59694, 0.6016, 0.60623, 0.61081, 0.61534, 0.61984, 0.62429, 0.6287, 0.63307, 0.6374, 0.64169, 0.64593, 0.65013, 0.65429, 0.65841, 0.66249, 0.66652, 0.67052, 0.67447, 0.67838, 0.68226, 0.68609, 0.68988, 0.69363, 0.69734, 0.70101, 0.70465, 0.70824, 0.71179, 0.71531, 0.71879, 0.72223, 0.72563, 0.72899, 0.73232, 0.73561, 0.73886, 0.74208, 0.74525, 0.7484, 0.75151, 0.75458, 0.75761, 0.76062, 0.76358, 0.76652, 0.76942, 0.77228, 0.77511, 0.77791, 0.78068, 0.78341, 0.78611, 0.78878, 0.79142, 0.79403, 0.7966, 0.79914, 0.80166, 0.80414, 0.8066, 0.80902, 0.81142, 0.81378, 0.81612, 0.81843, 0.82071, 0.82296, 0.82519, 0.82739, 0.82956, 0.8317, 0.83382, 0.83591, 0.83798, 0.84002, 0.84204, 0.84403, 0.846, 0.84794, 0.84986, 0.85175, 0.85362, 0.85547, 0.85729, 0.85909, 0.86087, 0.86263, 0.86436, 0.86607, 0.86776, 0.86943, 0.87108, 0.87271, 0.87432, 0.8759, 0.87747, 0.87902, 0.88054, 0.88205, 0.88354, 0.88501, 0.88646, 0.8879, 0.88931, 0.89071, 0.89209, 0.89345, 0.89479, 0.89612, 0.89743, 0.89872, 0.9, 0.90126, 0.9025, 0.90373, 0.90494, 0.90614, 0.90732, 0.90849, 0.90964, 0.91078, 0.9119, 0.91301, 0.9141, 0.91518, 0.91625, 0.9173, 0.91834, 0.91936, 0.92038, 0.92138, 0.92236, 0.92334, 0.9243, 0.92525, 0.92618, 0.92711, 0.92802, 0.92892, 0.92981, 0.93069, 0.93155, 0.93241, 0.93325, 0.93409, 0.93491, 0.93572, 0.93652, 0.93731, 0.9381, 0.93887, 0.93963, 0.94038, 0.94112, 0.94185, 0.94258, 0.94329, 0.944, 0.94469, 0.94538, 0.94605, 0.94672, 0.94738, 0.94804, 0.94868, 0.94931, 0.94994, 0.95056, 0.95117, 0.95177, 0.95237, 0.95296, 0.95354, 0.95411, 0.95468, 0.95523, 0.95578, 0.95633, 0.95687, 0.9574, 0.95792, 0.95844, 0.95895, 0.95945, 0.95995, 0.96044, 0.96092, 0.9614, 0.96187, 0.96234, 0.9628, 0.96325, 0.9637, 0.96414, 0.96458, 0.96501, 0.96544, 0.96586, 0.96627, 0.96668, 0.96709, 0.96749, 0.96788, 0.96827, 0.96866, 0.96904, 0.96941, 0.96978, 0.97015, 0.97051, 0.97086, 0.97122, 0.97156, 0.97191, 0.97224, 0.97258, 0.97291, 0.97323, 0.97356, 0.97387, 0.97419, 0.9745, 0.9748, 0.97511, 0.9754, 0.9757, 0.97599, 0.97628, 0.97656, 0.97684, 0.97712, 0.97739, 0.97766, 0.97792, 0.97819, 0.97845, 0.9787, 0.97896, 0.97921, 0.97945, 0.9797, 0.97994, 0.98017, 0.98041, 0.98064, 0.98087, 0.9811, 0.98132, 0.98154, 0.98176, 0.98197, 0.98218, 0.98239, 0.9826, 0.9828, 0.98301, 0.98321, 0.9834, 0.9836, 0.98379, 0.98398, 0.98417, 0.98435, 0.98453, 0.98472, 0.98489, 0.98507, 0.98524, 0.98542, 0.98559, 0.98575, 0.98592, 0.98608, 0.98624, 0.9864, 0.98656, 0.98672, 0.98687, 0.98702, 0.98717, 0.98732, 0.98747, 0.98761, 0.98775, 0.98789, 0.98803, 0.98817, 0.98831, 0.98844, 0.98858, 0.98871, 0.98884, 0.98896, 0.98909, 0.98921, 0.98934, 0.98946, 0.98958, 0.9897, 0.98982, 0.98993, 0.99005, 0.99016, 0.99027, 0.99038, 0.99049, 0.9906, 0.99071, 0.99081, 0.99092, 0.99102, 0.99112, 0.99122, 0.99132, 0.99142, 0.99152, 0.99161, 0.99171, 0.9918, 0.99189, 0.99198, 0.99207, 0.99216, 0.99225, 0.99234, 0.99242, 0.99251, 0.99259, 0.99267, 0.99276, 0.99284, 0.99292, 0.993, 0.99307, 0.99315, 0.99323, 0.9933, 0.99338, 0.99345, 0.99352, 0.99359, 0.99367, 0.99374, 0.9938, 0.99387, 0.99394, 0.99401, 0.99407, 0.99414, 0.9942, 0.99427, 0.99433, 0.99439, 0.99445, 0.99452, 0.99458, 0.99464, 0.99469, 0.99475, 0.99481, 0.99487, 0.99492, 0.99498, 0.99503, 0.99509, 0.99514, 0.99519, 0.99525, 0.9953, 0.99535, 0.9954, 0.99545, 0.9955, 0.99555, 0.9956, 0.99564, 0.99569, 0.99574, 0.99578, 0.99583, 0.99587, 0.99592, 0.99596, 0.99601, 0.99605, 0.99609, 0.99613, 0.99617, 0.99622, 0.99626, 0.9963, 0.99634, 0.99638, 0.99641, 0.99645, 0.99649, 0.99653, 0.99656, 0.9966, 0.99664, 0.99667, 0.99671, 0.99674, 0.99678, 0.99681, 0.99685, 0.99688, 0.99691, 0.99695, 0.99698, 0.99701, 0.99704, 0.99707, 0.9971, 0.99713, 0.99716, 0.99719, 0.99722, 0.99725, 0.99728, 0.99731, 0.99734, 0.99737, 0.99739, 0.99742, 0.99745, 0.99747, 0.9975, 0.99753, 0.99755, 0.99758, 0.9976, 0.99763, 0.99765]}}]}</script>
+</div>
+</div>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb38" data-startfrom="804" data-source-offset="-0"><pre class="sourceCode js code-with-copy"><code class="sourceCode javascript" style="counter-reset: source-line 803;"><span id="cb38-804"><a href="#cb38-804" aria-hidden="true" tabindex="-1"></a>inv_rows <span class="op">=</span> <span class="fu">transpose</span>(inv_curve)</span>
+<span id="cb38-805"><a href="#cb38-805" aria-hidden="true" tabindex="-1"></a>viewof threshold_x <span class="op">=</span> Inputs<span class="op">.</span><span class="fu">range</span>([<span class="dv">500</span><span class="op">,</span> <span class="dv">11000</span>]<span class="op">,</span> {<span class="dt">step</span><span class="op">:</span> <span class="dv">100</span><span class="op">,</span> <span class="dt">value</span><span class="op">:</span> <span class="dv">5000</span><span class="op">,</span> <span class="dt">label</span><span class="op">:</span> <span class="st">"Threshold x (USD)"</span>})</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-1-1" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-1-2" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb39" data-startfrom="809" data-source-offset="-0"><pre class="sourceCode js code-with-copy"><code class="sourceCode javascript" style="counter-reset: source-line 808;"><span id="cb39-809"><a href="#cb39-809" aria-hidden="true" tabindex="-1"></a>shaded <span class="op">=</span> inv_rows<span class="op">.</span><span class="fu">filter</span>(d <span class="kw">=&gt;</span> d<span class="op">.</span><span class="at">x</span> <span class="op">&lt;=</span> threshold_x)</span>
+<span id="cb39-810"><a href="#cb39-810" aria-hidden="true" tabindex="-1"></a>p_below <span class="op">=</span> shaded<span class="op">.</span><span class="at">length</span> <span class="op">?</span> shaded[shaded<span class="op">.</span><span class="at">length</span> <span class="op">-</span> <span class="dv">1</span>]<span class="op">.</span><span class="at">cdf</span> <span class="op">:</span> <span class="dv">0</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-2-1" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-2-2" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb40" data-startfrom="815" data-source-offset="0"><pre class="sourceCode js code-with-copy"><code class="sourceCode javascript" style="counter-reset: source-line 814;"><span id="cb40-815"><a href="#cb40-815" aria-hidden="true" tabindex="-1"></a>Plot<span class="op">.</span><span class="fu">plot</span>({</span>
+<span id="cb40-816"><a href="#cb40-816" aria-hidden="true" tabindex="-1"></a>  <span class="dt">height</span><span class="op">:</span> <span class="dv">300</span><span class="op">,</span> <span class="dt">marginLeft</span><span class="op">:</span> <span class="dv">55</span><span class="op">,</span></span>
+<span id="cb40-817"><a href="#cb40-817" aria-hidden="true" tabindex="-1"></a>  <span class="dt">x</span><span class="op">:</span> {<span class="dt">label</span><span class="op">:</span> <span class="st">"Invoice amount (USD)"</span><span class="op">,</span> <span class="dt">grid</span><span class="op">:</span> <span class="kw">true</span>}<span class="op">,</span></span>
+<span id="cb40-818"><a href="#cb40-818" aria-hidden="true" tabindex="-1"></a>  <span class="dt">y</span><span class="op">:</span> {<span class="dt">label</span><span class="op">:</span> <span class="st">"Density per $1,000"</span>}<span class="op">,</span></span>
+<span id="cb40-819"><a href="#cb40-819" aria-hidden="true" tabindex="-1"></a>  <span class="dt">marks</span><span class="op">:</span> [</span>
+<span id="cb40-820"><a href="#cb40-820" aria-hidden="true" tabindex="-1"></a>    Plot<span class="op">.</span><span class="fu">areaY</span>(shaded<span class="op">,</span> {<span class="dt">x</span><span class="op">:</span> <span class="st">"x"</span><span class="op">,</span> <span class="dt">y</span><span class="op">:</span> <span class="st">"pdf"</span><span class="op">,</span> <span class="dt">fill</span><span class="op">:</span> <span class="st">"#3b7d6e"</span><span class="op">,</span> <span class="dt">fillOpacity</span><span class="op">:</span> <span class="fl">0.45</span>})<span class="op">,</span></span>
+<span id="cb40-821"><a href="#cb40-821" aria-hidden="true" tabindex="-1"></a>    Plot<span class="op">.</span><span class="fu">line</span>(inv_rows<span class="op">,</span> {<span class="dt">x</span><span class="op">:</span> <span class="st">"x"</span><span class="op">,</span> <span class="dt">y</span><span class="op">:</span> <span class="st">"pdf"</span><span class="op">,</span> <span class="dt">stroke</span><span class="op">:</span> <span class="st">"#6f4e37"</span><span class="op">,</span> <span class="dt">strokeWidth</span><span class="op">:</span> <span class="dv">2</span>})<span class="op">,</span></span>
+<span id="cb40-822"><a href="#cb40-822" aria-hidden="true" tabindex="-1"></a>    Plot<span class="op">.</span><span class="fu">ruleX</span>([threshold_x]<span class="op">,</span> {<span class="dt">stroke</span><span class="op">:</span> <span class="st">"grey"</span><span class="op">,</span> <span class="dt">strokeDasharray</span><span class="op">:</span> <span class="st">"4,4"</span>})<span class="op">,</span></span>
+<span id="cb40-823"><a href="#cb40-823" aria-hidden="true" tabindex="-1"></a>    Plot<span class="op">.</span><span class="fu">text</span>([{<span class="dt">x</span><span class="op">:</span> <span class="dv">8500</span><span class="op">,</span> <span class="dt">y</span><span class="op">:</span> <span class="fl">0.25</span>}]<span class="op">,</span> {<span class="dt">x</span><span class="op">:</span> <span class="st">"x"</span><span class="op">,</span> <span class="dt">y</span><span class="op">:</span> <span class="st">"y"</span><span class="op">,</span> <span class="dt">fontSize</span><span class="op">:</span> <span class="dv">14</span><span class="op">,</span></span>
+<span id="cb40-824"><a href="#cb40-824" aria-hidden="true" tabindex="-1"></a>      <span class="dt">text</span><span class="op">:</span> d <span class="kw">=&gt;</span> <span class="vs">`P(X ≤ </span><span class="sc">${</span>threshold_x<span class="sc">}</span><span class="vs">) = </span><span class="sc">${</span>(<span class="dv">100</span> <span class="op">*</span> p_below)<span class="op">.</span><span class="fu">toFixed</span>(<span class="dv">1</span>)<span class="sc">}</span><span class="vs">%`</span>})<span class="op">,</span></span>
+<span id="cb40-825"><a href="#cb40-825" aria-hidden="true" tabindex="-1"></a>    Plot<span class="op">.</span><span class="fu">ruleY</span>([<span class="dv">0</span>])</span>
+<span id="cb40-826"><a href="#cb40-826" aria-hidden="true" tabindex="-1"></a>  ]</span>
+<span id="cb40-827"><a href="#cb40-827" aria-hidden="true" tabindex="-1"></a>})</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div id="fig-ch26-ojs-threshold" class="cell-output cell-output-display quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ch26-ojs-threshold-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div id="ojs-cell-3" data-nodetype="expression">
+
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ch26-ojs-threshold-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;26.7: Interactive: move the threshold x. The shaded area under the fitted invoice PDF is P(X ≤ x); the text shows its value read from the CDF (sample data).
+</figcaption>
+</figure>
+</div>
+</div>
+<p>Here is the static twin, with the slider at three positions.</p>
+<div id="cell-fig-ch26-static-threshold" class="cell" data-execution_count="23">
+<div class="sourceCode cell-code" id="cb41"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">3</span>, figsize<span class="op">=</span>(<span class="dv">11</span>, <span class="fl">3.2</span>), sharey<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb41-2"><a href="#cb41-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> ax, cut <span class="kw">in</span> <span class="bu">zip</span>(axes, [<span class="dv">2_500</span>, <span class="dv">5_000</span>, <span class="dv">8_000</span>]):</span>
+<span id="cb41-3"><a href="#cb41-3" aria-hidden="true" tabindex="-1"></a>    ax.plot(x, model.pdf(x) <span class="op">*</span> <span class="dv">1000</span>, color<span class="op">=</span><span class="st">"#6f4e37"</span>, lw<span class="op">=</span><span class="dv">2</span>)</span>
+<span id="cb41-4"><a href="#cb41-4" aria-hidden="true" tabindex="-1"></a>    ax.fill_between(x[x <span class="op">&lt;=</span> cut], model.pdf(x[x <span class="op">&lt;=</span> cut]) <span class="op">*</span> <span class="dv">1000</span>, color<span class="op">=</span><span class="st">"#3b7d6e"</span>, alpha<span class="op">=</span><span class="fl">0.45</span>)</span>
+<span id="cb41-5"><a href="#cb41-5" aria-hidden="true" tabindex="-1"></a>    ax.axvline(cut, color<span class="op">=</span><span class="st">"grey"</span>, ls<span class="op">=</span><span class="st">"--"</span>, lw<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb41-6"><a href="#cb41-6" aria-hidden="true" tabindex="-1"></a>    ax.set_title(<span class="ss">f"x = $</span><span class="sc">{</span>cut<span class="sc">:,}</span><span class="ss">:  P(X ≤ x) = </span><span class="sc">{</span>model<span class="sc">.</span>cdf(cut)<span class="sc">:.1%}</span><span class="ss">"</span>, fontsize<span class="op">=</span><span class="dv">10</span>)</span>
+<span id="cb41-7"><a href="#cb41-7" aria-hidden="true" tabindex="-1"></a>    ax.set_xlabel(<span class="st">"Invoice amount (USD)"</span>)</span>
+<span id="cb41-8"><a href="#cb41-8" aria-hidden="true" tabindex="-1"></a>    ax.xaxis.set_major_formatter(<span class="kw">lambda</span> v, _: <span class="ss">f"$</span><span class="sc">{</span>v<span class="op">/</span><span class="dv">1000</span><span class="sc">:,.0f}</span><span class="ss">k"</span>)</span>
+<span id="cb41-9"><a href="#cb41-9" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].set_ylabel(<span class="st">"Density per $1,000"</span>)</span>
+<span id="cb41-10"><a href="#cb41-10" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb41-11"><a href="#cb41-11" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-ch26-static-threshold" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ch26-static-threshold-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch26-pmf-pdf-cdf_files/figure-html/fig-ch26-static-threshold-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ch26-static-threshold-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;26.8: Static twin of the slider: the area under the fitted invoice PDF up to $2,500, $5,000 and $8,000. The area is P(X ≤ x), the CDF at that point (sample data).
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<div class="callout callout-style-default callout-important callout-titled" title="Common mistakes">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Common mistakes
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>Reading the PDF height as a probability.</strong> Only areas are probabilities. Heights can be bigger than 1.</li>
+<li><strong>Mixing up <span class="math inline">\(&lt;\)</span> and <span class="math inline">\(\le\)</span> for counts.</strong> For orders, <span class="math inline">\(P(X &lt; 5)\)</span> and <span class="math inline">\(P(X \le 5)\)</span> are different numbers, because the bar at 5 has mass. For amounts they are the same, because <span class="math inline">\(P(X = 5{,}000) = 0\)</span>.</li>
+<li><strong>Trusting the data alone in the tail.</strong> With 104 invoices, the ECDF says the chance of an invoice above the biggest one is zero. A fitted model gives a more honest small number.</li>
+<li><strong>Trusting the model alone.</strong> Always draw the ECDF next to the model CDF before you use the model. A bad fit gives confident wrong answers.</li>
+</ul>
+</div>
+</div>
+</section>
+</section>
+<section id="summary" class="level2" data-number="26.9">
+<h2 data-number="26.9" class="anchored" data-anchor-id="summary"><span class="header-section-number">26.9</span> Summary</h2>
+<ul>
+<li>A <strong>random variable</strong> is a number that depends on chance. <strong>Discrete</strong> ones are counted (orders per week); <strong>continuous</strong> ones are measured (invoice size).</li>
+<li>The <strong>PMF</strong> <span class="math inline">\(p(k) = P(X = k)\)</span> gives a probability to each countable value. All values are between 0 and 1, and they add up to 1. We draw it as bars.</li>
+<li>The <strong>PDF</strong> <span class="math inline">\(f(x)\)</span> is a density curve. Probability is the <strong>area</strong> under it: <span class="math inline">\(P(a \le X \le b) = \int_a^b f(x)\,dx\)</span>. A density is not a probability and can be bigger than 1. For a continuous variable, <span class="math inline">\(P(X = x) = 0\)</span>.</li>
+<li>The <strong>CDF</strong> <span class="math inline">\(F(x) = P(X \le x)\)</span> works for both kinds. It is a step function for counts and a smooth S curve for amounts. Use <span class="math inline">\(F(b) - F(a)\)</span> for ranges and <span class="math inline">\(1 - F(x)\)</span> for “more than”.</li>
+<li>The PDF and CDF are linked: <span class="math inline">\(F(x) = \int_{-\infty}^{x} f(t)\,dt\)</span> and <span class="math inline">\(f(x) = F'(x)\)</span>.</li>
+<li>The <strong>empirical PMF</strong> and <strong>ECDF</strong> come straight from data. A fitted model smooths them and answers questions about values we have not seen.</li>
+<li>For Riverbend, 14% to 17% of wholesale invoices are above $5,000, so the credit team should plan for 15 to 18 credit checks a year.</li>
+</ul>
+</section>
+<section id="try-it-yourself" class="level2" data-number="26.10">
+<h2 data-number="26.10" class="anchored" data-anchor-id="try-it-yourself"><span class="header-section-number">26.10</span> Try it yourself</h2>
+<ol type="1">
+<li>Change the threshold in the credit question to $4,000 and to $6,000. How many credit checks a year would each limit create? Which limit gives the credit team about one check a month?</li>
+<li>Build the empirical PMF of “days until a wholesale customer pays”. Match each <code>Customer payment</code> line to its invoice with the <code>reference</code> column in <code>lines</code>, subtract the dates, and count. Is this variable discrete or continuous? Draw its PMF and its step CDF.</li>
+<li>Take the daily cafe sales of the Denver cafe (account 4000, location <code>DEN</code>). Draw its ECDF. Read from it the share of days with sales above $2,000.</li>
+<li>In the dispute example, change the average to 15 days (<span class="math inline">\(\lambda = 1/15\)</span>). What share of disputes is still open after 30 days? Check your answer with <code>stats.expon(scale=15).sf(30)</code>.</li>
+</ol>
+</section>
+<section id="words-to-remember" class="level2" data-number="26.11">
+<h2 data-number="26.11" class="anchored" data-anchor-id="words-to-remember"><span class="header-section-number">26.11</span> Words to remember</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 40%">
+<col style="width: 60%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Word</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Random variable</td>
+<td>A number whose value depends on chance, like next week’s orders</td>
+</tr>
+<tr class="even">
+<td>Discrete</td>
+<td>Takes values we can count, with gaps between them</td>
+</tr>
+<tr class="odd">
+<td>Continuous</td>
+<td>Takes any value in a range; we measure it</td>
+</tr>
+<tr class="even">
+<td>PMF</td>
+<td>Probability mass function: <span class="math inline">\(P(X = k)\)</span> for each countable value</td>
+</tr>
+<tr class="odd">
+<td>PDF</td>
+<td>Probability density function: a curve whose area gives probability</td>
+</tr>
+<tr class="even">
+<td>Density</td>
+<td>Probability per unit of <span class="math inline">\(x\)</span>; not a probability itself</td>
+</tr>
+<tr class="odd">
+<td>CDF</td>
+<td>Cumulative distribution function: <span class="math inline">\(F(x) = P(X \le x)\)</span></td>
+</tr>
+<tr class="even">
+<td>Survival function</td>
+<td><span class="math inline">\(1 - F(x) = P(X &gt; x)\)</span>, the chance of “more than”</td>
+</tr>
+<tr class="odd">
+<td>Empirical</td>
+<td>Read directly from data, with no model</td>
+</tr>
+<tr class="even">
+<td>ECDF</td>
+<td>Empirical CDF: the share of observations at or below <span class="math inline">\(x\)</span></td>
+</tr>
+<tr class="odd">
+<td>Integral</td>
+<td>Adding up thin slices of area under a curve</td>
+</tr>
+<tr class="even">
+<td>Derivative</td>
+<td>The slope of a curve: how fast it climbs</td>
+</tr>
+<tr class="odd">
+<td>Model fit</td>
+<td>How closely a model’s curve follows the data</td>
+</tr>
+</tbody>
+</table>
+
+
+</section>
+
+</main> <!-- /main -->
+<script type="ojs-module-contents">
+eyJjb250ZW50cyI6W3sibWV0aG9kTmFtZSI6ImludGVycHJldCIsImNlbGxOYW1lIjoib2pzLWNlbGwtMSIsImlubGluZSI6ZmFsc2UsInNvdXJjZSI6Imludl9yb3dzID0gdHJhbnNwb3NlKGludl9jdXJ2ZSlcbnZpZXdvZiB0aHJlc2hvbGRfeCA9IElucHV0cy5yYW5nZShbNTAwLCAxMTAwMF0sIHtzdGVwOiAxMDAsIHZhbHVlOiA1MDAwLCBsYWJlbDogXCJUaHJlc2hvbGQgeCAoVVNEKVwifSlcbiJ9LHsibWV0aG9kTmFtZSI6ImludGVycHJldCIsImNlbGxOYW1lIjoib2pzLWNlbGwtMiIsImlubGluZSI6ZmFsc2UsInNvdXJjZSI6InNoYWRlZCA9IGludl9yb3dzLmZpbHRlcihkID0+IGQueCA8PSB0aHJlc2hvbGRfeClcbnBfYmVsb3cgPSBzaGFkZWQubGVuZ3RoID8gc2hhZGVkW3NoYWRlZC5sZW5ndGggLSAxXS5jZGYgOiAwXG4ifSx7Im1ldGhvZE5hbWUiOiJpbnRlcnByZXQiLCJjZWxsTmFtZSI6Im9qcy1jZWxsLTMiLCJpbmxpbmUiOmZhbHNlLCJzb3VyY2UiOiJQbG90LnBsb3Qoe1xuICBoZWlnaHQ6IDMwMCwgbWFyZ2luTGVmdDogNTUsXG4gIHg6IHtsYWJlbDogXCJJbnZvaWNlIGFtb3VudCAoVVNEKVwiLCBncmlkOiB0cnVlfSxcbiAgeToge2xhYmVsOiBcIkRlbnNpdHkgcGVyICQxLDAwMFwifSxcbiAgbWFya3M6IFtcbiAgICBQbG90LmFyZWFZKHNoYWRlZCwge3g6IFwieFwiLCB5OiBcInBkZlwiLCBmaWxsOiBcIiMzYjdkNmVcIiwgZmlsbE9wYWNpdHk6IDAuNDV9KSxcbiAgICBQbG90LmxpbmUoaW52X3Jvd3MsIHt4OiBcInhcIiwgeTogXCJwZGZcIiwgc3Ryb2tlOiBcIiM2ZjRlMzdcIiwgc3Ryb2tlV2lkdGg6IDJ9KSxcbiAgICBQbG90LnJ1bGVYKFt0aHJlc2hvbGRfeF0sIHtzdHJva2U6IFwiZ3JleVwiLCBzdHJva2VEYXNoYXJyYXk6IFwiNCw0XCJ9KSxcbiAgICBQbG90LnRleHQoW3t4OiA4NTAwLCB5OiAwLjI1fV0sIHt4OiBcInhcIiwgeTogXCJ5XCIsIGZvbnRTaXplOiAxNCxcbiAgICAgIHRleHQ6IGQgPT4gYFAoWCDiiaQgJHt0aHJlc2hvbGRfeH0pID0gJHsoMTAwICogcF9iZWxvdykudG9GaXhlZCgxKX0lYH0pLFxuICAgIFBsb3QucnVsZVkoWzBdKVxuICBdXG59KVxuIn0seyJtZXRob2ROYW1lIjoiaW50ZXJwcmV0UXVpZXQiLCJzb3VyY2UiOiJzaGlueUlucHV0KCd0aHJlc2hvbGRfeCcpIn1dfQ==
+</script>
+<script type="module">
+if (window.location.protocol === "file:") { alert("The OJS runtime does not work with file:// URLs. Please use a web server to view this document."); }
+window._ojs.paths.runtimeToDoc = "../../part4";
+window._ojs.paths.runtimeToRoot = "../..";
+window._ojs.paths.docToRoot = "..";
+window._ojs.selfContained = false;
+window._ojs.runtime.interpretFromScriptTags();
+</script>
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const onCopySuccess = function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  }
+  const getTextToCopy = function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+    text: getTextToCopy
+  });
+  clipboard.on('success', onCopySuccess);
+  if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+    const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+      text: getTextToCopy,
+      container: window.document.getElementById('quarto-embedded-source-code-modal')
+    });
+    clipboardModal.on('success', onCopySuccess);
+  }
+    var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+    var mailtoRegex = new RegExp(/^mailto:/);
+      var filterRegex = new RegExp("https:\/\/amitxshukla\.github\.io\/GeneralLedger\/");
+    var isInternal = (href) => {
+        return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+    }
+    // Inspect non-navigation links and adorn them if external
+ 	var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+    for (var i=0; i<links.length; i++) {
+      const link = links[i];
+      if (!isInternal(link.href)) {
+        // undo the damage that might have been done by quarto-nav.js in the case of
+        // links that we want to consider external
+        if (link.dataset.originalHref !== undefined) {
+          link.href = link.dataset.originalHref;
+        }
+      }
+    }
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      if (note) {
+        return note.innerHTML;
+      } else {
+        return "";
+      }
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../part4/ch25-counting.html" class="pagination-link" aria-label="Counting: permutations and combinations">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Counting: permutations and combinations</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../part4/ch27-descriptive-statistics.html" class="pagination-link" aria-label="Descriptive statistics">
+        <span class="nav-page-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Descriptive statistics</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

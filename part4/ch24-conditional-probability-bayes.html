@@ -1,0 +1,2105 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.6.40">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>24&nbsp; Joint, marginal and conditional probability, and Bayes’ theorem – General Ledger from Scratch</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js" integrity="sha512-bLT0Qm9VnAYZDflyKcBaQ2gg0hSYNQrJ8RilYldYQ1FxQYoCLtUjuuRuZo+fjqhx/qtq/1itJ0C2ejDxltZVFg==" crossorigin="anonymous"></script><script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../part4/ch25-counting.html" rel="next">
+<link href="../part4/ch23-probability-basics.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-7542c3b3bfb46e5d3b7604853742ac02.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-96b2c36e5d297639c4f7a73bccf00ef7.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<script type="module" src="../site_libs/quarto-ojs/quarto-ojs-runtime.js"></script>
+<link href="../site_libs/quarto-ojs/quarto-ojs.css" rel="stylesheet">
+<script src="../site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="../site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="../site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" integrity="sha512-c3Nl8+7g4LMSTdrm621y7kf9v3SDPnhxLNhcjFJbKECVnmZHTdo+IRO05sNLTH/D3vA6u1X32ehoLC7WFVdheg==" crossorigin="anonymous"></script>
+
+<script type="application/javascript">define('jquery', [],function() {return window.jQuery;})</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN") {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="nav-sidebar floating">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part4/ch21-what-is-ml.html">Part 4: Math foundations for ML4GL</a></li><li class="breadcrumb-item"><a href="../part4/ch24-conditional-probability-bayes.html"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">Joint, marginal and conditional probability, and Bayes’ theorem</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">General Ledger from Scratch</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/AmitXShukla/GeneralLedger" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 1: Accounting and ERP basics</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch01-what-is-erp.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">What an ERP is, and why the ledger sits at its core</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch02-reading-finances.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Reading a company’s finances</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch03-setting-up-python.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Setting up Python</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch04-double-entry.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Double-entry bookkeeping in plain Python</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch05-chart-of-accounts.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">The chart of accounts and ledger dimensions</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch06-gl-processes.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">GL processes: journals, templates, uploads and allocations</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch07-gl-data-model.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">The GL data model</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch08-journal-entries.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Journal entries and the rule that debits equal credits</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch09-sqlite.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Storing the ledger in SQLite</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch10-periods-closing.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Periods, trial balance and closing</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 2: Building the ledger</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch11-subledgers.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Sub-ledgers and source documents</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch12-postgres.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Moving the ledger from SQLite to Postgres with SQLAlchemy</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch13-loading-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Loading data: CSV, Excel, web pages and ERP extracts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch14-elt-etl.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">ELT vs ETL</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch15-synthetic-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">Generating a synthetic company’s data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch16-financial-statements.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">Financial statements</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch17-currencies-business-units.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">Multiple currencies and business units</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 3: Analytics and visualization</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch18-self-service-analytics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">Self-service analytics</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch19-interactive-dashboards.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Interactive dashboards</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch20-operational-dashboards.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Operational dashboards</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 4: Math foundations for ML4GL</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch21-what-is-ml.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">What machine learning is</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch22-finance-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">Finance data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch23-probability-basics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">Probability: sample space, axioms and consequences</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch24-conditional-probability-bayes.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">Joint, marginal and conditional probability, and Bayes’ theorem</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch25-counting.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Counting: permutations and combinations</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch26-pmf-pdf-cdf.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Probability distribution functions: PMF, PDF and CDF</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch27-descriptive-statistics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Descriptive statistics</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch28-moments-entropy-quantiles.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">28</span>&nbsp; <span class="chapter-title">Moments, skewness, kurtosis, entropy and quantiles</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch29-distributions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">29</span>&nbsp; <span class="chapter-title">Discrete and continuous distributions</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch30-central-limit-theorem.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">30</span>&nbsp; <span class="chapter-title">The central limit theorem</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch31-hypothesis-tests.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">31</span>&nbsp; <span class="chapter-title">Hypothesis tests and p-values on ledger data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch32-streaming-statistics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">32</span>&nbsp; <span class="chapter-title">Real-time ledger analytics with streaming statistics</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch33-derivatives-autodiff.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">33</span>&nbsp; <span class="chapter-title">Derivatives, gradients, Jacobians, Hessians and automatic differentiation</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch34-taylor-fourier.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">34</span>&nbsp; <span class="chapter-title">Taylor series and Fourier transforms</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch35-optimization.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">35</span>&nbsp; <span class="chapter-title">Optimization: loss functions, gradient descent and linear regression</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 5: ML for GL</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch36-time-series.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">36</span>&nbsp; <span class="chapter-title">Time series: forecasting balances, statements and spend</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch37-anomaly-detection.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">37</span>&nbsp; <span class="chapter-title">Anomaly detection in journal entries</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch38-neural-networks.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">38</span>&nbsp; <span class="chapter-title">Neural networks</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch39-deep-learning-gl.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">39</span>&nbsp; <span class="chapter-title">Training and predicting with deep learning on GL data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch40-nlp-for-gl.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">40</span>&nbsp; <span class="chapter-title">NLP for GL</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch41-transformers-llms.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">41</span>&nbsp; <span class="chapter-title">Transformers and LLMs for finance text</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch42-graph-analytics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">42</span>&nbsp; <span class="chapter-title">Graph analytics in Neo4j</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true">
+ <span class="menu-text">Appendices</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-6" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../appendix-julia.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">A</span>&nbsp; <span class="chapter-title">The same ledger in Julia</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#flags-and-an-angry-ap-team" id="toc-flags-and-an-angry-ap-team" class="nav-link active" data-scroll-target="#flags-and-an-angry-ap-team"><span class="header-section-number">24.1</span> 692 flags and an angry AP team</a></li>
+  <li><a href="#contingency-tables-from-the-ledger" id="toc-contingency-tables-from-the-ledger" class="nav-link" data-scroll-target="#contingency-tables-from-the-ledger"><span class="header-section-number">24.2</span> Contingency tables from the ledger</a></li>
+  <li><a href="#joint-probability" id="toc-joint-probability" class="nav-link" data-scroll-target="#joint-probability"><span class="header-section-number">24.3</span> Joint probability</a></li>
+  <li><a href="#marginal-probability" id="toc-marginal-probability" class="nav-link" data-scroll-target="#marginal-probability"><span class="header-section-number">24.4</span> Marginal probability</a></li>
+  <li><a href="#conditional-probability" id="toc-conditional-probability" class="nav-link" data-scroll-target="#conditional-probability"><span class="header-section-number">24.5</span> Conditional probability</a></li>
+  <li><a href="#are-two-events-independent-compare-pa-mid-b-with-pa" id="toc-are-two-events-independent-compare-pa-mid-b-with-pa" class="nav-link" data-scroll-target="#are-two-events-independent-compare-pa-mid-b-with-pa"><span class="header-section-number">24.6</span> Are two events independent? Compare <span class="math inline">\(P(A \mid B)\)</span> with <span class="math inline">\(P(A)\)</span></a></li>
+  <li><a href="#the-multiplication-rule" id="toc-the-multiplication-rule" class="nav-link" data-scroll-target="#the-multiplication-rule"><span class="header-section-number">24.7</span> The multiplication rule</a></li>
+  <li><a href="#the-law-of-total-probability" id="toc-the-law-of-total-probability" class="nav-link" data-scroll-target="#the-law-of-total-probability"><span class="header-section-number">24.8</span> The law of total probability</a></li>
+  <li><a href="#bayes-theorem" id="toc-bayes-theorem" class="nav-link" data-scroll-target="#bayes-theorem"><span class="header-section-number">24.9</span> Bayes’ theorem</a></li>
+  <li><a href="#why-most-flags-are-false-alarms" id="toc-why-most-flags-are-false-alarms" class="nav-link" data-scroll-target="#why-most-flags-are-false-alarms"><span class="header-section-number">24.10</span> Why most flags are false alarms</a>
+  <ul class="collapse">
+  <li><a href="#natural-frequencies-bayes-without-the-formula" id="toc-natural-frequencies-bayes-without-the-formula" class="nav-link" data-scroll-target="#natural-frequencies-bayes-without-the-formula"><span class="header-section-number">24.10.1</span> Natural frequencies: Bayes without the formula</a></li>
+  <li><a href="#checking-by-simulation" id="toc-checking-by-simulation" class="nav-link" data-scroll-target="#checking-by-simulation"><span class="header-section-number">24.10.2</span> Checking by simulation</a></li>
+  <li><a href="#updating-with-a-second-check" id="toc-updating-with-a-second-check" class="nav-link" data-scroll-target="#updating-with-a-second-check"><span class="header-section-number">24.10.3</span> Updating with a second check</a></li>
+  <li><a href="#how-the-base-rate-changes-everything" id="toc-how-the-base-rate-changes-everything" class="nav-link" data-scroll-target="#how-the-base-rate-changes-everything"><span class="header-section-number">24.10.4</span> How the base rate changes everything</a></li>
+  </ul></li>
+  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary"><span class="header-section-number">24.11</span> Summary</a></li>
+  <li><a href="#try-it-yourself" id="toc-try-it-yourself" class="nav-link" data-scroll-target="#try-it-yourself"><span class="header-section-number">24.12</span> Try it yourself</a></li>
+  <li><a href="#words-to-remember" id="toc-words-to-remember" class="nav-link" data-scroll-target="#words-to-remember"><span class="header-section-number">24.13</span> Words to remember</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part4/ch21-what-is-ml.html">Part 4: Math foundations for ML4GL</a></li><li class="breadcrumb-item"><a href="../part4/ch24-conditional-probability-bayes.html"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">Joint, marginal and conditional probability, and Bayes’ theorem</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span id="sec-ch24" class="quarto-section-identifier"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">Joint, marginal and conditional probability, and Bayes’ theorem</span></span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p><strong>In this chapter</strong></p>
+<ul>
+<li>How to build a contingency table from ledger data, and read joint and marginal probabilities from it.</li>
+<li>What conditional probability is, and how to test whether two events are independent.</li>
+<li>The multiplication rule and the law of total probability.</li>
+<li>Bayes’ theorem, and why most alerts from a duplicate-invoice check are false alarms.</li>
+<li>How to explain Bayes to a manager with a simple table of counts.</li>
+</ul>
+<section id="flags-and-an-angry-ap-team" class="level2" data-number="24.1">
+<h2 data-number="24.1" class="anchored" data-anchor-id="flags-and-an-angry-ap-team"><span class="header-section-number">24.1</span> 692 flags and an angry AP team</h2>
+<p>Imagine a finance team that switches on a new <strong>duplicate-invoice check</strong> in its payables system. A duplicate invoice is the same supplier bill entered twice, often once from the paper copy and once from the email copy. If nobody notices, the company pays the same bill twice. Getting that money back is slow and embarrassing.</p>
+<p>The software vendor promises a lot: “Our rule catches 95% of duplicates, and it wrongly flags only 3% of good invoices.” Everyone is happy. Then the first month runs. The rule flags hundreds of invoices. The <strong>accounts payable (AP)</strong> team checks them one by one. Most are fine. After two weeks the team lead asks: “Is this rule broken? It said 95%!”</p>
+<p>The rule is not broken. The team asked the wrong question. “How often does the rule catch a duplicate?” is one question. “When the rule flags an invoice, how often is it really a duplicate?” is a completely different question. The answer to the second one is about 14%.</p>
+<p>This chapter explains why. The tool is <strong>Bayes’ theorem</strong>, one of the most useful ideas in data science. To get there, we first learn to read probabilities from a table: joint, marginal and conditional. We build every table from Riverbend’s ledger.</p>
+</section>
+<section id="contingency-tables-from-the-ledger" class="level2" data-number="24.2">
+<h2 data-number="24.2" class="anchored" data-anchor-id="contingency-tables-from-the-ledger"><span class="header-section-number">24.2</span> Contingency tables from the ledger</h2>
+<p>A <strong>contingency table</strong> (also called a cross table) counts how often two things happen together. One thing goes in the rows, the other in the columns. If you have used a pivot table in Excel, you have built one.</p>
+<p>Our first question is about cafe sales. Riverbend has four cafes, and the ledger holds one sales number per cafe per day. That is <span class="math inline">\(4 \times 365 =
+1{,}460\)</span> <strong>cafe-days</strong> in 2025. We call a cafe-day <strong>high</strong> when sales are above $2,500, and <strong>low</strong> otherwise. Is a high day more likely on a weekend?</p>
+<div class="callout callout-style-default callout-note callout-titled" title="This is sample data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This is sample data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Riverbend Coffee Roasters is not a real company. The <code>erp_gl</code> package generates its 2025 ledger with numpy and Faker, using a fixed random seed. Cafe sales mimic real coffee shops: weekends are about 25% busier, winter is busier than summer, Seattle is the largest cafe and Denver the smallest, and every day has some random noise. Real point-of-sale data has the same shape, so these tables work the same way on real data.</p>
+</div>
+</div>
+<div id="0afd2d85" class="cell" data-execution_count="1">
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_gl.sample_data <span class="im">import</span> build_sample_ledger</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>lines <span class="op">=</span> build_sample_ledger().lines_frame()</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>cafe_days <span class="op">=</span> (lines[lines.account <span class="op">==</span> <span class="st">"4000"</span>]</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>             .groupby([<span class="st">"date"</span>, <span class="st">"location"</span>], as_index<span class="op">=</span><span class="va">False</span>).credit.<span class="bu">sum</span>()</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>             .rename(columns<span class="op">=</span>{<span class="st">"credit"</span>: <span class="st">"sales"</span>}))</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>cafe_days[<span class="st">"day_type"</span>] <span class="op">=</span> np.where(cafe_days.date.dt.dayofweek <span class="op">&gt;=</span> <span class="dv">5</span>, <span class="st">"Weekend"</span>, <span class="st">"Weekday"</span>)</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>cafe_days[<span class="st">"level"</span>] <span class="op">=</span> np.where(cafe_days.sales <span class="op">&gt;</span> <span class="dv">2_500</span>, <span class="st">"High"</span>, <span class="st">"Low"</span>)</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Cafe-days: </span><span class="sc">{</span><span class="bu">len</span>(cafe_days)<span class="sc">:,}</span><span class="ss">"</span>)</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>cafe_days.head()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Cafe-days: 1,460</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="1">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">date</th>
+<th data-quarto-table-cell-role="th">location</th>
+<th data-quarto-table-cell-role="th">sales</th>
+<th data-quarto-table-cell-role="th">day_type</th>
+<th data-quarto-table-cell-role="th">level</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>2025-01-01</td>
+<td>AUS</td>
+<td>2030.31</td>
+<td>Weekday</td>
+<td>Low</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>2025-01-01</td>
+<td>DEN</td>
+<td>1601.84</td>
+<td>Weekday</td>
+<td>Low</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>2025-01-01</td>
+<td>PDX</td>
+<td>2367.13</td>
+<td>Weekday</td>
+<td>Low</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>2025-01-01</td>
+<td>SEA</td>
+<td>3202.50</td>
+<td>Weekday</td>
+<td>High</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>2025-01-02</td>
+<td>AUS</td>
+<td>2151.91</td>
+<td>Weekday</td>
+<td>Low</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Now the table. First in plain Python, with a dictionary that counts each pair. Then with <code>pd.crosstab</code>, which does the same in one line and also adds totals.</p>
+<div id="7a517d84" class="cell" data-execution_count="2">
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Plain Python: count each (day_type, level) pair</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>pair_counts <span class="op">=</span> {}</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> day_type, level <span class="kw">in</span> <span class="bu">zip</span>(cafe_days.day_type, cafe_days.level):</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    pair_counts[(day_type, level)] <span class="op">=</span> pair_counts.get((day_type, level), <span class="dv">0</span>) <span class="op">+</span> <span class="dv">1</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(pair_counts)</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Library: pandas crosstab, with row and column totals ("margins")</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>table <span class="op">=</span> pd.crosstab(cafe_days.day_type, cafe_days.level, margins<span class="op">=</span><span class="va">True</span>, margins_name<span class="op">=</span><span class="st">"Total"</span>)</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>table</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>{('Weekday', 'Low'): 832, ('Weekday', 'High'): 212, ('Weekend', 'High'): 185, ('Weekend', 'Low'): 231}</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="2">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th">level</th>
+<th data-quarto-table-cell-role="th">High</th>
+<th data-quarto-table-cell-role="th">Low</th>
+<th data-quarto-table-cell-role="th">Total</th>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">day_type</th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">Weekday</td>
+<td>212</td>
+<td>832</td>
+<td>1044</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">Weekend</td>
+<td>185</td>
+<td>231</td>
+<td>416</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">Total</td>
+<td>397</td>
+<td>1063</td>
+<td>1460</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Read the table row by row. On weekdays, 212 cafe-days were high and 832 were low. On weekends, 185 were high and 231 were low. The <strong>Total</strong> row and column hold the sums. The bottom-right cell, 1,460, is the number of cafe-days.</p>
+</section>
+<section id="joint-probability" class="level2" data-number="24.3">
+<h2 data-number="24.3" class="anchored" data-anchor-id="joint-probability"><span class="header-section-number">24.3</span> Joint probability</h2>
+<p>A <strong>joint probability</strong> is the probability that two things happen together. “This cafe-day is a weekend <em>and</em> a high day” is a joint event.</p>
+<p><span class="math display">\[
+P(A \cap B) = \frac{n(A \cap B)}{n}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(A \cap B\)</span> is the event “<span class="math inline">\(A\)</span> and <span class="math inline">\(B\)</span> both happen”.</li>
+<li><span class="math inline">\(n(A \cap B)\)</span> is the number of cases where both happen (one cell of the table).</li>
+<li><span class="math inline">\(n\)</span> is the total number of cases (the bottom-right cell).</li>
+</ul>
+<p>To turn the whole table of counts into a table of joint probabilities, we divide every cell by <span class="math inline">\(n\)</span>.</p>
+<div id="408511ca" class="cell" data-execution_count="3">
+<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>n <span class="op">=</span> <span class="bu">len</span>(cafe_days)</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>p_weekend_high_plain <span class="op">=</span> pair_counts[(<span class="st">"Weekend"</span>, <span class="st">"High"</span>)] <span class="op">/</span> n           <span class="co"># plain Python</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>joint <span class="op">=</span> pd.crosstab(cafe_days.day_type, cafe_days.level, normalize<span class="op">=</span><span class="st">"all"</span>)  <span class="co"># library</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"P(Weekend and High), plain:  </span><span class="sc">{</span>p_weekend_high_plain<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"P(Weekend and High), pandas: </span><span class="sc">{</span>joint<span class="sc">.</span>loc[<span class="st">'Weekend'</span>, <span class="st">'High'</span>]<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>joint.<span class="bu">round</span>(<span class="dv">4</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>P(Weekend and High), plain:  0.1267
+P(Weekend and High), pandas: 0.1267</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="3">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th">level</th>
+<th data-quarto-table-cell-role="th">High</th>
+<th data-quarto-table-cell-role="th">Low</th>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">day_type</th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">Weekday</td>
+<td>0.1452</td>
+<td>0.5699</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">Weekend</td>
+<td>0.1267</td>
+<td>0.1582</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>The four joint probabilities add up to 1, because every cafe-day falls in exactly one cell. Let’s also build a second table, location by level, and draw both as <strong>heatmaps</strong>. A heatmap colours each cell by its value, so the eye finds the big cells at once.</p>
+<div id="cell-fig-joint-heatmap" class="cell" data-execution_count="4">
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>joint_loc <span class="op">=</span> pd.crosstab(cafe_days.location, cafe_days.level, normalize<span class="op">=</span><span class="st">"all"</span>)</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="dv">9</span>, <span class="fl">3.6</span>))</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> ax, tbl, title <span class="kw">in</span> [(axes[<span class="dv">0</span>], joint, <span class="st">"Day type x sales level"</span>),</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>                       (axes[<span class="dv">1</span>], joint_loc, <span class="st">"Location x sales level"</span>)]:</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>    ax.imshow(tbl.values, cmap<span class="op">=</span><span class="st">"YlOrBr"</span>, vmin<span class="op">=</span><span class="dv">0</span>, vmax<span class="op">=</span><span class="fl">0.6</span>)</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>    ax.set_xticks(<span class="bu">range</span>(tbl.shape[<span class="dv">1</span>]), tbl.columns)</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>    ax.set_yticks(<span class="bu">range</span>(tbl.shape[<span class="dv">0</span>]), tbl.index)</span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(tbl.shape[<span class="dv">0</span>]):</span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> j <span class="kw">in</span> <span class="bu">range</span>(tbl.shape[<span class="dv">1</span>]):</span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>            v <span class="op">=</span> tbl.values[i, j]</span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>            ax.text(j, i, <span class="ss">f"</span><span class="sc">{</span>v<span class="sc">:.3f}</span><span class="ss">"</span>, ha<span class="op">=</span><span class="st">"center"</span>, va<span class="op">=</span><span class="st">"center"</span>,</span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>                    color<span class="op">=</span><span class="st">"white"</span> <span class="cf">if</span> v <span class="op">&gt;</span> <span class="fl">0.35</span> <span class="cf">else</span> <span class="st">"black"</span>)</span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>    ax.set_title(title)</span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a>    ax.set_xlabel(<span class="st">"Sales level (High = above $2,500)"</span>)</span>
+<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-joint-heatmap" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-joint-heatmap-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch24-conditional-probability-bayes_files/figure-html/fig-joint-heatmap-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-joint-heatmap-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;24.1: Joint probability tables as heatmaps (2025 sample data). Left: day type by sales level. Right: cafe location by sales level. Each cell is the share of all 1,460 cafe-days; each panel adds up to 1.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The right panel tells a clear story. Seattle has most of the high days. Denver almost never has one. A cafe’s size matters more than the day of the week.</p>
+</section>
+<section id="marginal-probability" class="level2" data-number="24.4">
+<h2 data-number="24.4" class="anchored" data-anchor-id="marginal-probability"><span class="header-section-number">24.4</span> Marginal probability</h2>
+<p>A <strong>marginal probability</strong> is the probability of one event on its own, ignoring the other variable. The name comes from where it lives: in the margins (the Total row and column) of the table.</p>
+<p>To get it, we add up the joint probabilities across the other variable:</p>
+<p><span class="math display">\[
+P(A) = \sum_{b} P(A \cap B = b)
+\]</span></p>
+<ul>
+<li><span class="math inline">\(P(A)\)</span> is the marginal probability of <span class="math inline">\(A\)</span>, for example “the day is a weekend”.</li>
+<li><span class="math inline">\(b\)</span> runs over every value of the other variable, here “High” and “Low”.</li>
+<li><span class="math inline">\(\sum_{b}\)</span> means “add up over all those values”.</li>
+</ul>
+<p>So <span class="math inline">\(P(\text{Weekend}) = P(\text{Weekend} \cap \text{High}) +
+P(\text{Weekend} \cap \text{Low})\)</span>.</p>
+<div id="0ebf33bd" class="cell" data-execution_count="5">
+<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Plain Python: add the joint probabilities across the row</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>p_weekend_plain <span class="op">=</span> <span class="bu">sum</span>(c <span class="cf">for</span> (d, lvl), c <span class="kw">in</span> pair_counts.items() <span class="cf">if</span> d <span class="op">==</span> <span class="st">"Weekend"</span>) <span class="op">/</span> n</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>p_high_plain <span class="op">=</span> <span class="bu">sum</span>(c <span class="cf">for</span> (d, lvl), c <span class="kw">in</span> pair_counts.items() <span class="cf">if</span> lvl <span class="op">==</span> <span class="st">"High"</span>) <span class="op">/</span> n</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a><span class="co"># Library: sum the joint table along an axis</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>p_weekend_pd <span class="op">=</span> joint.<span class="bu">sum</span>(axis<span class="op">=</span><span class="dv">1</span>)[<span class="st">"Weekend"</span>]</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>p_high_pd <span class="op">=</span> joint.<span class="bu">sum</span>(axis<span class="op">=</span><span class="dv">0</span>)[<span class="st">"High"</span>]</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"P(Weekend): plain </span><span class="sc">{</span>p_weekend_plain<span class="sc">:.4f}</span><span class="ss">, pandas </span><span class="sc">{</span>p_weekend_pd<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"P(High):    plain </span><span class="sc">{</span>p_high_plain<span class="sc">:.4f}</span><span class="ss">, pandas </span><span class="sc">{</span>p_high_pd<span class="sc">:.4f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>P(Weekend): plain 0.2849, pandas 0.2849
+P(High):    plain 0.2719, pandas 0.2719</code></pre>
+</div>
+</div>
+<p>About 28.5% of cafe-days are weekend days (2 days out of 7 is 0.286, so this makes sense). About 27.2% of cafe-days are high days.</p>
+</section>
+<section id="conditional-probability" class="level2" data-number="24.5">
+<h2 data-number="24.5" class="anchored" data-anchor-id="conditional-probability"><span class="header-section-number">24.5</span> Conditional probability</h2>
+<p>Now the most important idea of the chapter. A <strong>conditional probability</strong> is the probability of <span class="math inline">\(A\)</span> <em>when we already know</em> that <span class="math inline">\(B\)</span> happened. We write it <span class="math inline">\(P(A \mid B)\)</span> and read it “the probability of <span class="math inline">\(A\)</span> given <span class="math inline">\(B\)</span>”.</p>
+<p>Knowing <span class="math inline">\(B\)</span> shrinks our world. We stop looking at all 1,460 cafe-days and look only at the cafe-days where <span class="math inline">\(B\)</span> is true. Then we ask what share of <em>those</em> also have <span class="math inline">\(A\)</span>.</p>
+<p><span class="math display">\[
+P(A \mid B) = \frac{P(A \cap B)}{P(B)}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(P(A \mid B)\)</span> is the probability of <span class="math inline">\(A\)</span> given <span class="math inline">\(B\)</span>. The vertical bar means “given”.</li>
+<li><span class="math inline">\(P(A \cap B)\)</span> is the joint probability of <span class="math inline">\(A\)</span> and <span class="math inline">\(B\)</span>.</li>
+<li><span class="math inline">\(P(B)\)</span> is the marginal probability of <span class="math inline">\(B\)</span>. It must be more than 0.</li>
+</ul>
+<p>With counts, the <span class="math inline">\(n\)</span> cancels out and it becomes even simpler: <span class="math inline">\(P(A \mid B) = n(A \cap B) / n(B)\)</span>. Of the 416 weekend cafe-days, 185 were high. So <span class="math inline">\(P(\text{High} \mid \text{Weekend}) = 185 / 416\)</span>.</p>
+<div id="248ccbf5" class="cell" data-execution_count="6">
+<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Plain Python: joint divided by marginal</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>p_high_given_weekend <span class="op">=</span> p_weekend_high_plain <span class="op">/</span> p_weekend_plain</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Library: crosstab with normalize="index" divides each row by its row total</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>cond <span class="op">=</span> pd.crosstab(cafe_days.day_type, cafe_days.level, normalize<span class="op">=</span><span class="st">"index"</span>)</span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"P(High | Weekend), plain:  </span><span class="sc">{</span>p_high_given_weekend<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"P(High | Weekend), pandas: </span><span class="sc">{</span>cond<span class="sc">.</span>loc[<span class="st">'Weekend'</span>, <span class="st">'High'</span>]<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>cond.<span class="bu">round</span>(<span class="dv">4</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>P(High | Weekend), plain:  0.4447
+P(High | Weekend), pandas: 0.4447</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="6">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th">level</th>
+<th data-quarto-table-cell-role="th">High</th>
+<th data-quarto-table-cell-role="th">Low</th>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">day_type</th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">Weekday</td>
+<td>0.2031</td>
+<td>0.7969</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">Weekend</td>
+<td>0.4447</td>
+<td>0.5553</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p><code>normalize="index"</code> divides each row by its own total, so each row adds up to 1. Each row is now a small probability space of its own: the world of weekdays and the world of weekends.</p>
+<div id="cell-fig-conditional-bars" class="cell" data-execution_count="7">
+<div class="sourceCode cell-code" id="cb12"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>cond_loc <span class="op">=</span> pd.crosstab(cafe_days.location, cafe_days.level, normalize<span class="op">=</span><span class="st">"index"</span>)</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="dv">9</span>, <span class="fl">3.6</span>), sharey<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].bar(cond.index, cond[<span class="st">"High"</span>], color<span class="op">=</span>[<span class="st">"#c8a27c"</span>, <span class="st">"#6f4e37"</span>])</span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">1</span>].bar(cond_loc.index, cond_loc[<span class="st">"High"</span>], color<span class="op">=</span><span class="st">"#3b7d6e"</span>)</span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> ax, tbl <span class="kw">in</span> [(axes[<span class="dv">0</span>], cond), (axes[<span class="dv">1</span>], cond_loc)]:</span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>    ax.axhline(p_high_plain, color<span class="op">=</span><span class="st">"black"</span>, ls<span class="op">=</span><span class="st">"--"</span>, lw<span class="op">=</span><span class="dv">1</span>, label<span class="op">=</span><span class="ss">f"P(High) = </span><span class="sc">{</span>p_high_plain<span class="sc">:.3f}</span><span class="ss">"</span>)</span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> i, v <span class="kw">in</span> <span class="bu">enumerate</span>(tbl[<span class="st">"High"</span>]):</span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>        ax.text(i, v <span class="op">+</span> <span class="fl">0.02</span>, <span class="ss">f"</span><span class="sc">{</span>v<span class="sc">:.3f}</span><span class="ss">"</span>, ha<span class="op">=</span><span class="st">"center"</span>)</span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].<span class="bu">set</span>(title<span class="op">=</span><span class="st">"P(High | day type)"</span>, ylabel<span class="op">=</span><span class="st">"Probability of a high day"</span>)</span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">1</span>].<span class="bu">set</span>(title<span class="op">=</span><span class="st">"P(High | location)"</span>)</span>
+<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].legend(loc<span class="op">=</span><span class="st">"upper left"</span>)</span>
+<span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb12-14"><a href="#cb12-14" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-conditional-bars" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-conditional-bars-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch24-conditional-probability-bayes_files/figure-html/fig-conditional-bars-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-conditional-bars-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;24.2: Conditional probability of a high sales day (above $2,500), given the day type (left) and given the location (right). The dashed line is the overall P(High) = 0.272. Bars far from the line mean the condition changes the probability (2025 sample data).
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="are-two-events-independent-compare-pa-mid-b-with-pa" class="level2" data-number="24.6">
+<h2 data-number="24.6" class="anchored" data-anchor-id="are-two-events-independent-compare-pa-mid-b-with-pa"><span class="header-section-number">24.6</span> Are two events independent? Compare <span class="math inline">\(P(A \mid B)\)</span> with <span class="math inline">\(P(A)\)</span></h2>
+<p>In <a href="ch23-probability-basics.html" class="quarto-xref"><span>Chapter 23</span></a> we said that two events are <strong>independent</strong> when knowing one does not change the chance of the other. Conditional probability lets us test this with numbers.</p>
+<p><span class="math display">\[
+A \text{ and } B \text{ are independent} \iff P(A \mid B) = P(A)
+\]</span></p>
+<ul>
+<li><span class="math inline">\(\iff\)</span> means “if and only if”: the two statements are always true together.</li>
+</ul>
+<p>If knowing <span class="math inline">\(B\)</span> leaves the probability of <span class="math inline">\(A\)</span> the same, <span class="math inline">\(B\)</span> tells us nothing about <span class="math inline">\(A\)</span>. The same test, written with the joint probability, is <span class="math inline">\(P(A \cap B) = P(A) \times P(B)\)</span>.</p>
+<p>For our cafes: <span class="math inline">\(P(\text{High}) = 0.272\)</span>, but <span class="math inline">\(P(\text{High} \mid
+\text{Weekend}) = 0.445\)</span>. Knowing it is a weekend raises the chance of a high day by more than half. These events are clearly <strong>dependent</strong>.</p>
+<p>Now a pair we expect to be independent. Riverbend’s generator draws the size of each wholesale invoice and the customer’s payment day with two separate random calls. So “the invoice is large” and “the invoice is paid within 30 days” should not affect each other.</p>
+<div id="5b26d8ea" class="cell" data-execution_count="8">
+<div class="sourceCode cell-code" id="cb13"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>ar <span class="op">=</span> lines[(lines.source <span class="op">==</span> <span class="st">"AR"</span>) <span class="op">&amp;</span> (lines.account <span class="op">==</span> <span class="st">"1100"</span>)]</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>inv <span class="op">=</span> ar[ar.debit <span class="op">&gt;</span> <span class="dv">0</span>][[<span class="st">"reference"</span>, <span class="st">"date"</span>, <span class="st">"debit"</span>]]</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>pay <span class="op">=</span> ar[ar.credit <span class="op">&gt;</span> <span class="dv">0</span>][[<span class="st">"reference"</span>, <span class="st">"date"</span>]]</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>paid <span class="op">=</span> inv.merge(pay, on<span class="op">=</span><span class="st">"reference"</span>, suffixes<span class="op">=</span>(<span class="st">"_inv"</span>, <span class="st">"_pay"</span>))</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>paid[<span class="st">"fast"</span>] <span class="op">=</span> (paid.date_pay <span class="op">-</span> paid.date_inv).dt.days <span class="op">&lt;=</span> <span class="dv">30</span></span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>paid[<span class="st">"large"</span>] <span class="op">=</span> paid.debit <span class="op">&gt;</span> paid.debit.median()</span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> independence_report(a, b, name_a, name_b):</span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>    p_a, p_a_given_b <span class="op">=</span> a.mean(), a[b].mean()</span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"P(</span><span class="sc">{</span>name_a<span class="sc">}</span><span class="ss">) = </span><span class="sc">{</span>p_a<span class="sc">:.3f}</span><span class="ss">   P(</span><span class="sc">{</span>name_a<span class="sc">}</span><span class="ss"> | </span><span class="sc">{</span>name_b<span class="sc">}</span><span class="ss">) = </span><span class="sc">{</span>p_a_given_b<span class="sc">:.3f}</span><span class="ss">"</span>)</span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"P(both) = </span><span class="sc">{</span>(a <span class="op">&amp;</span> b)<span class="sc">.</span>mean()<span class="sc">:.3f}</span><span class="ss">   P(</span><span class="sc">{</span>name_a<span class="sc">}</span><span class="ss">) x P(</span><span class="sc">{</span>name_b<span class="sc">}</span><span class="ss">) = </span><span class="sc">{</span>p_a <span class="op">*</span> b<span class="sc">.</span>mean()<span class="sc">:.3f}</span><span class="ss">"</span>)</span>
+<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-13"><a href="#cb13-13" aria-hidden="true" tabindex="-1"></a>independence_report(cafe_days.level <span class="op">==</span> <span class="st">"High"</span>, cafe_days.day_type <span class="op">==</span> <span class="st">"Weekend"</span>, <span class="st">"High"</span>, <span class="st">"Weekend"</span>)</span>
+<span id="cb13-14"><a href="#cb13-14" aria-hidden="true" tabindex="-1"></a>independence_report(paid.fast, paid.large, <span class="st">"Fast"</span>, <span class="st">"Large"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>P(High) = 0.272   P(High | Weekend) = 0.445
+P(both) = 0.127   P(High) x P(Weekend) = 0.077
+P(Fast) = 0.406   P(Fast | Large) = 0.417
+P(both) = 0.208   P(Fast) x P(Large) = 0.203</code></pre>
+</div>
+</div>
+<p>For the cafe pair the numbers are far apart. For the invoice pair they are close: 0.406 against 0.417. They are not exactly equal, because 96 invoices is a small sample and luck plays a part. How far apart is “too far” to be luck? That question needs a <strong>hypothesis test</strong>, which we build in <a href="ch31-hypothesis-tests.html" class="quarto-xref"><span>Chapter 31</span></a>.</p>
+<div class="callout callout-style-default callout-tip callout-titled" title="In the real world">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+In the real world
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Testing independence is the first step of almost every analysis on ledger data. Do late payments depend on the customer’s region? Do expense claims over $500 depend on the day of the week? If the answer is “yes”, the variable is useful for a forecast or for an audit rule. If the answer is “no”, leave it out. In Part 5, machine learning models do this search for us over hundreds of variables at once.</p>
+</div>
+</div>
+</section>
+<section id="the-multiplication-rule" class="level2" data-number="24.7">
+<h2 data-number="24.7" class="anchored" data-anchor-id="the-multiplication-rule"><span class="header-section-number">24.7</span> The multiplication rule</h2>
+<p>If we turn the conditional probability formula around, we get a way to compute a joint probability from things we may already know:</p>
+<p><span class="math display">\[
+P(A \cap B) = P(B) \times P(A \mid B)
+\]</span></p>
+<ul>
+<li><span class="math inline">\(P(B)\)</span> is the chance that <span class="math inline">\(B\)</span> happens.</li>
+<li><span class="math inline">\(P(A \mid B)\)</span> is the chance that <span class="math inline">\(A\)</span> then happens, given <span class="math inline">\(B\)</span>.</li>
+</ul>
+<p>In words: first <span class="math inline">\(B\)</span> must happen, then <span class="math inline">\(A\)</span> must happen in the world where <span class="math inline">\(B\)</span> is true. When <span class="math inline">\(A\)</span> and <span class="math inline">\(B\)</span> are independent, <span class="math inline">\(P(A \mid B) = P(A)\)</span> and the rule becomes the product rule from <a href="ch23-probability-basics.html" class="quarto-xref"><span>Chapter 23</span></a>.</p>
+<p>For example, the chance that a random cafe-day is a weekend <em>and</em> a high day is <span class="math inline">\(P(\text{Weekend}) \times P(\text{High} \mid \text{Weekend})\)</span>.</p>
+<div id="777387b8" class="cell" data-execution_count="9">
+<div class="sourceCode cell-code" id="cb15"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>p_joint_rule <span class="op">=</span> p_weekend_plain <span class="op">*</span> p_high_given_weekend         <span class="co"># multiplication rule</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>p_joint_wrong <span class="op">=</span> p_weekend_plain <span class="op">*</span> p_high_plain                <span class="co"># pretends independence</span></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Multiplication rule:     </span><span class="sc">{</span>p_joint_rule<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Counted from the table:  </span><span class="sc">{</span>joint<span class="sc">.</span>loc[<span class="st">'Weekend'</span>, <span class="st">'High'</span>]<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Wrong (independent) way: </span><span class="sc">{</span>p_joint_wrong<span class="sc">:.4f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Multiplication rule:     0.1267
+Counted from the table:  0.1267
+Wrong (independent) way: 0.0775</code></pre>
+</div>
+</div>
+<p>The rule matches the table exactly. The “wrong” line multiplies the two marginals as if the events were independent. It gives 0.078 instead of 0.127, which is a big error. Many mistakes in finance probability come from this one shortcut.</p>
+</section>
+<section id="the-law-of-total-probability" class="level2" data-number="24.8">
+<h2 data-number="24.8" class="anchored" data-anchor-id="the-law-of-total-probability"><span class="header-section-number">24.8</span> The law of total probability</h2>
+<p>Sometimes we know the conditional probabilities for each group, and we want the overall number. The <strong>law of total probability</strong> says: take a weighted average of the group probabilities, where each weight is the size of the group.</p>
+<p><span class="math display">\[
+P(A) = \sum_{i} P(A \mid B_i) \, P(B_i)
+\]</span></p>
+<ul>
+<li><span class="math inline">\(B_1, B_2, \dots\)</span> are groups that do not overlap and together cover everything. Here, the four locations.</li>
+<li><span class="math inline">\(P(B_i)\)</span> is the share of cases in group <span class="math inline">\(i\)</span>.</li>
+<li><span class="math inline">\(P(A \mid B_i)\)</span> is the probability of <span class="math inline">\(A\)</span> inside group <span class="math inline">\(i\)</span>.</li>
+</ul>
+<p>The overall chance of a high day is the chance in each cafe, weighted by each cafe’s share of cafe-days. Every cafe has 365 days, so each weight is exactly 0.25.</p>
+<div id="93760b21" class="cell" data-execution_count="10">
+<div class="sourceCode cell-code" id="cb17"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>p_loc <span class="op">=</span> cafe_days.location.value_counts(normalize<span class="op">=</span><span class="va">True</span>).sort_index()   <span class="co"># P(B_i)</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>p_high_given_loc <span class="op">=</span> cond_loc[<span class="st">"High"</span>]                                     <span class="co"># P(A | B_i)</span></span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>total_plain <span class="op">=</span> <span class="bu">sum</span>(p_high_given_loc[loc] <span class="op">*</span> p_loc[loc] <span class="cf">for</span> loc <span class="kw">in</span> p_loc.index)</span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>total_np <span class="op">=</span> np.dot(p_high_given_loc.values, p_loc.values)               <span class="co"># same, with numpy</span></span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(pd.DataFrame({<span class="st">"P(location)"</span>: p_loc, <span class="st">"P(High | location)"</span>: p_high_given_loc}).<span class="bu">round</span>(<span class="dv">4</span>))</span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Total probability, plain: </span><span class="sc">{</span>total_plain<span class="sc">:.4f}</span><span class="ss">, numpy: </span><span class="sc">{</span>total_np<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
+<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"P(High) from the table:   </span><span class="sc">{</span>p_high_plain<span class="sc">:.4f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>          P(location)  P(High | location)
+location                                 
+AUS              0.25              0.0575
+DEN              0.25              0.0164
+PDX              0.25              0.1534
+SEA              0.25              0.8603
+Total probability, plain: 0.2719, numpy: 0.2719
+P(High) from the table:   0.2719</code></pre>
+</div>
+</div>
+<p>This rule is the hidden step inside Bayes’ theorem, as we see next.</p>
+</section>
+<section id="bayes-theorem" class="level2" data-number="24.9">
+<h2 data-number="24.9" class="anchored" data-anchor-id="bayes-theorem"><span class="header-section-number">24.9</span> Bayes’ theorem</h2>
+<p>Conditional probability has a direction. <span class="math inline">\(P(\text{High} \mid
+\text{Weekend})\)</span> is not the same as <span class="math inline">\(P(\text{Weekend} \mid
+\text{High})\)</span>. Of all weekend days, 44.5% are high. Of all high days, what share are weekends? <strong>Bayes’ theorem</strong> turns one direction into the other.</p>
+<p><span class="math display">\[
+P(A \mid B) = \frac{P(B \mid A) \, P(A)}{P(B)}, \qquad P(B) \neq 0
+\]</span></p>
+<ul>
+<li><span class="math inline">\(P(A)\)</span> is the <strong>prior</strong>: what we believe about <span class="math inline">\(A\)</span> before we see <span class="math inline">\(B\)</span>.</li>
+<li><span class="math inline">\(P(B \mid A)\)</span> is the <strong>likelihood</strong>: how likely the evidence <span class="math inline">\(B\)</span> is when <span class="math inline">\(A\)</span> is true.</li>
+<li><span class="math inline">\(P(B)\)</span> is the <strong>evidence</strong>: how likely <span class="math inline">\(B\)</span> is overall. We often get it from the law of total probability.</li>
+<li><span class="math inline">\(P(A \mid B)\)</span> is the <strong>posterior</strong>: what we believe about <span class="math inline">\(A\)</span> after seeing <span class="math inline">\(B\)</span>.</li>
+</ul>
+<p>The formula comes straight from the multiplication rule. <span class="math inline">\(P(A \cap B)\)</span> can be written two ways, <span class="math inline">\(P(A)P(B \mid A)\)</span> and <span class="math inline">\(P(B)P(A \mid B)\)</span>. Set them equal and divide by <span class="math inline">\(P(B)\)</span>.</p>
+<div id="70ef4f8e" class="cell" data-execution_count="11">
+<div class="sourceCode cell-code" id="cb19"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Bayes: P(Weekend | High) = P(High | Weekend) * P(Weekend) / P(High)</span></span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>posterior_plain <span class="op">=</span> p_high_given_weekend <span class="op">*</span> p_weekend_plain <span class="op">/</span> p_high_plain</span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Check: read it straight from the table, normalised by columns</span></span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a>by_column <span class="op">=</span> pd.crosstab(cafe_days.day_type, cafe_days.level, normalize<span class="op">=</span><span class="st">"columns"</span>)</span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"P(Weekend | High), Bayes:      </span><span class="sc">{</span>posterior_plain<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
+<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"P(Weekend | High), from table: </span><span class="sc">{</span>by_column<span class="sc">.</span>loc[<span class="st">'Weekend'</span>, <span class="st">'High'</span>]<span class="sc">:.4f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>P(Weekend | High), Bayes:      0.4660
+P(Weekend | High), from table: 0.4660</code></pre>
+</div>
+</div>
+<p>The prior was 0.285 (any cafe-day is a weekend with that chance). After we learn that the day was high, the posterior is 0.466. The evidence “high sales” moved our belief.</p>
+<p>My old Julia book asked a similar question about funds: “Given a stock is Nike, what is the chance it belongs to Group C?” Here is the Riverbend version: given a high day, what is the chance it happened in Seattle?</p>
+<div id="886b98d0" class="cell" data-execution_count="12">
+<div class="sourceCode cell-code" id="cb21"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>p_sea_given_high <span class="op">=</span> cond_loc.loc[<span class="st">"SEA"</span>, <span class="st">"High"</span>] <span class="op">*</span> p_loc[<span class="st">"SEA"</span>] <span class="op">/</span> p_high_plain</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"P(Seattle | High) = </span><span class="sc">{</span>p_sea_given_high<span class="sc">:.3f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>P(Seattle | High) = 0.791</code></pre>
+</div>
+</div>
+<p>Almost 8 out of 10 high days happen in Seattle.</p>
+</section>
+<section id="why-most-flags-are-false-alarms" class="level2" data-number="24.10">
+<h2 data-number="24.10" class="anchored" data-anchor-id="why-most-flags-are-false-alarms"><span class="header-section-number">24.10</span> Why most flags are false alarms</h2>
+<p>Back to the story at the start of the chapter. Let’s put the vendor’s promise into probability words. Let <span class="math inline">\(D\)</span> be “the invoice is a duplicate” and <span class="math inline">\(F\)</span> be “the rule flags the invoice”.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 48%">
+<col style="width: 27%">
+<col style="width: 24%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>What we know</th>
+<th>Symbol</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>How common duplicates are (the <strong>base rate</strong>)</td>
+<td><span class="math inline">\(P(D)\)</span></td>
+<td>0.5%, 1 invoice in 200</td>
+</tr>
+<tr class="even">
+<td>The rule catches a duplicate (the <strong>hit rate</strong>)</td>
+<td><span class="math inline">\(P(F \mid D)\)</span></td>
+<td>95%</td>
+</tr>
+<tr class="odd">
+<td>The rule flags a good invoice (the <strong>false alarm rate</strong>)</td>
+<td><span class="math inline">\(P(F \mid D^c)\)</span></td>
+<td>3%</td>
+</tr>
+<tr class="even">
+<td>What the AP team wants to know</td>
+<td><span class="math inline">\(P(D \mid F)\)</span></td>
+<td>?</td>
+</tr>
+</tbody>
+</table>
+<p>The vendor gave us <span class="math inline">\(P(F \mid D)\)</span>. The AP team needs <span class="math inline">\(P(D \mid F)\)</span>. Bayes connects them, with the law of total probability in the bottom line:</p>
+<p><span class="math display">\[
+P(D \mid F) = \frac{P(F \mid D) \, P(D)}{P(F \mid D) \, P(D) + P(F \mid D^c) \, P(D^c)}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(D^c\)</span> is “not a duplicate”, a good invoice. <span class="math inline">\(P(D^c) = 1 - P(D)\)</span>.</li>
+<li>The bottom line is <span class="math inline">\(P(F)\)</span>, all flags: true flags plus false alarms.</li>
+</ul>
+<div id="50e279f1" class="cell" data-execution_count="13">
+<div class="sourceCode cell-code" id="cb23"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>base_rate, hit_rate, false_alarm <span class="op">=</span> <span class="fl">0.005</span>, <span class="fl">0.95</span>, <span class="fl">0.03</span></span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Plain Python</span></span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a>p_flag <span class="op">=</span> hit_rate <span class="op">*</span> base_rate <span class="op">+</span> false_alarm <span class="op">*</span> (<span class="dv">1</span> <span class="op">-</span> base_rate)       <span class="co"># total probability</span></span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>p_dup_given_flag <span class="op">=</span> hit_rate <span class="op">*</span> base_rate <span class="op">/</span> p_flag                    <span class="co"># Bayes</span></span>
+<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"P(flag) = </span><span class="sc">{</span>p_flag<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
+<span id="cb23-7"><a href="#cb23-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"P(duplicate | flag) = </span><span class="sc">{</span>p_dup_given_flag<span class="sc">:.4f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>P(flag) = 0.0346
+P(duplicate | flag) = 0.1373</code></pre>
+</div>
+</div>
+<p>Only about 14% of flagged invoices are real duplicates. The rule is good, but duplicates are rare. Among 200 invoices there is about 1 duplicate and 199 good ones. 3% of 199 is about 6 false alarms, against 1 real catch.</p>
+<p>We can check the same formula with exact fractions in <strong>sympy</strong>, a Python library for symbolic math. Fractions avoid any rounding.</p>
+<div id="91896420" class="cell" data-execution_count="14">
+<div class="sourceCode cell-code" id="cb25"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> sympy <span class="im">as</span> sp</span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a>P_D, hit, fa <span class="op">=</span> sp.Rational(<span class="dv">5</span>, <span class="dv">1000</span>), sp.Rational(<span class="dv">95</span>, <span class="dv">100</span>), sp.Rational(<span class="dv">3</span>, <span class="dv">100</span>)</span>
+<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a>posterior_exact <span class="op">=</span> hit <span class="op">*</span> P_D <span class="op">/</span> (hit <span class="op">*</span> P_D <span class="op">+</span> fa <span class="op">*</span> (<span class="dv">1</span> <span class="op">-</span> P_D))</span>
+<span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Exact fraction:"</span>, posterior_exact, <span class="st">"="</span>, <span class="bu">float</span>(posterior_exact))</span>
+<span id="cb25-6"><a href="#cb25-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Same as plain Python?"</span>, np.isclose(<span class="bu">float</span>(posterior_exact), p_dup_given_flag))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Exact fraction: 95/692 = 0.13728323699421965
+Same as plain Python? True</code></pre>
+</div>
+</div>
+<section id="natural-frequencies-bayes-without-the-formula" class="level3" data-number="24.10.1">
+<h3 data-number="24.10.1" class="anchored" data-anchor-id="natural-frequencies-bayes-without-the-formula"><span class="header-section-number">24.10.1</span> Natural frequencies: Bayes without the formula</h3>
+<p>Managers do not like formulas. They like counts. The trick is to imagine a fixed number of invoices, say 20,000 (about a year of invoices for a mid-sized company), and follow them through the rule. This is called a <strong>natural frequency</strong> table.</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div id="fig-bayes-tree" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-bayes-tree-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div>
+<pre class="mermaid mermaid-js" data-label="fig-bayes-tree">%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    ALL["20,000 invoices"] --&gt;|"0.5%"| DUP["100 duplicates"]
+    ALL --&gt;|"99.5%"| GOOD["19,900 good invoices"]
+    DUP --&gt;|"95% caught"| TP["95 flagged&lt;br/&gt;(real duplicates)"]
+    DUP --&gt;|"5% missed"| FN["5 not flagged&lt;br/&gt;(missed)"]
+    GOOD --&gt;|"3% false alarm"| FP["597 flagged&lt;br/&gt;(false alarms)"]
+    GOOD --&gt;|"97% clear"| TN["19,303 not flagged&lt;br/&gt;(correct)"]
+    TP --&gt; FLAGS["692 flags in total&lt;br/&gt;95 / 692 = 13.7% real"]
+    FP --&gt; FLAGS
+</pre>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-bayes-tree-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;24.3: 20,000 supplier invoices pass through the duplicate check. 100 are duplicates and 95 of them are flagged. 19,900 are good and 597 of them are flagged by mistake. Of 692 flags, only 95 (13.7%) are real duplicates.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<div id="0da33f53" class="cell" data-execution_count="15">
+<div class="sourceCode cell-code" id="cb27"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>n_inv <span class="op">=</span> <span class="dv">20_000</span></span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>dup <span class="op">=</span> n_inv <span class="op">*</span> base_rate</span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a>good <span class="op">=</span> n_inv <span class="op">-</span> dup</span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a>natural <span class="op">=</span> pd.DataFrame({</span>
+<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Flagged"</span>: [dup <span class="op">*</span> hit_rate, good <span class="op">*</span> false_alarm],</span>
+<span id="cb27-6"><a href="#cb27-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Not flagged"</span>: [dup <span class="op">*</span> (<span class="dv">1</span> <span class="op">-</span> hit_rate), good <span class="op">*</span> (<span class="dv">1</span> <span class="op">-</span> false_alarm)],</span>
+<span id="cb27-7"><a href="#cb27-7" aria-hidden="true" tabindex="-1"></a>}, index<span class="op">=</span>[<span class="st">"Duplicate"</span>, <span class="st">"Good invoice"</span>]).<span class="bu">round</span>(<span class="dv">0</span>).astype(<span class="bu">int</span>)</span>
+<span id="cb27-8"><a href="#cb27-8" aria-hidden="true" tabindex="-1"></a>natural.loc[<span class="st">"Total"</span>] <span class="op">=</span> natural.<span class="bu">sum</span>()</span>
+<span id="cb27-9"><a href="#cb27-9" aria-hidden="true" tabindex="-1"></a>natural[<span class="st">"Total"</span>] <span class="op">=</span> natural.<span class="bu">sum</span>(axis<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb27-10"><a href="#cb27-10" aria-hidden="true" tabindex="-1"></a>natural</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="15">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">Flagged</th>
+<th data-quarto-table-cell-role="th">Not flagged</th>
+<th data-quarto-table-cell-role="th">Total</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">Duplicate</td>
+<td>95</td>
+<td>5</td>
+<td>100</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">Good invoice</td>
+<td>597</td>
+<td>19303</td>
+<td>19900</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">Total</td>
+<td>692</td>
+<td>19308</td>
+<td>20000</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Read the “Flagged” column from top to bottom: 95 real duplicates and 597 false alarms. So <span class="math inline">\(95 / 692 = 13.7\%\)</span>, the same number Bayes gave us. Nobody in the meeting needs to see the formula.</p>
+</section>
+<section id="checking-by-simulation" class="level3" data-number="24.10.2">
+<h3 data-number="24.10.2" class="anchored" data-anchor-id="checking-by-simulation"><span class="header-section-number">24.10.2</span> Checking by simulation</h3>
+<p>Let’s check the result a third way. We simulate a year of supplier invoices with numpy, mark some as duplicates, and run a pretend rule.</p>
+<div class="callout callout-style-default callout-note callout-titled" title="This is sample data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This is sample data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>These supplier invoices are made up with numpy (seed 24) and the vendor names come from <code>erp_gl</code>’s Faker list. They mimic a real AP sub-ledger: amounts follow a lognormal shape (many small bills, a few large ones), a small share of invoices are entered twice, and the check flags most duplicates but also some good invoices. The rates are example values, not facts about any real company or product.</p>
+</div>
+</div>
+<div id="64cea6f2" class="cell" data-execution_count="16">
+<div class="sourceCode cell-code" id="cb28"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_gl.sample_data <span class="im">import</span> vendor_names</span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">24</span>)</span>
+<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a>n_sim <span class="op">=</span> <span class="dv">200_000</span></span>
+<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a>ap <span class="op">=</span> pd.DataFrame({</span>
+<span id="cb28-6"><a href="#cb28-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">"invoice_id"</span>: [<span class="ss">f"AP-</span><span class="sc">{</span><span class="dv">100_000</span> <span class="op">+</span> i<span class="sc">}</span><span class="ss">"</span> <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(n_sim)],</span>
+<span id="cb28-7"><a href="#cb28-7" aria-hidden="true" tabindex="-1"></a>    <span class="st">"vendor"</span>: rng.choice(vendor_names(), size<span class="op">=</span>n_sim),</span>
+<span id="cb28-8"><a href="#cb28-8" aria-hidden="true" tabindex="-1"></a>    <span class="st">"amount"</span>: rng.lognormal(np.log(<span class="dv">1_800</span>), <span class="fl">0.9</span>, size<span class="op">=</span>n_sim).<span class="bu">round</span>(<span class="dv">2</span>),</span>
+<span id="cb28-9"><a href="#cb28-9" aria-hidden="true" tabindex="-1"></a>    <span class="st">"is_duplicate"</span>: rng.random(n_sim) <span class="op">&lt;</span> base_rate,</span>
+<span id="cb28-10"><a href="#cb28-10" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cb28-11"><a href="#cb28-11" aria-hidden="true" tabindex="-1"></a>u <span class="op">=</span> rng.random(n_sim)</span>
+<span id="cb28-12"><a href="#cb28-12" aria-hidden="true" tabindex="-1"></a>ap[<span class="st">"flagged"</span>] <span class="op">=</span> np.where(ap.is_duplicate, u <span class="op">&lt;</span> hit_rate, u <span class="op">&lt;</span> false_alarm)</span>
+<span id="cb28-13"><a href="#cb28-13" aria-hidden="true" tabindex="-1"></a>ap.head()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="16">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">invoice_id</th>
+<th data-quarto-table-cell-role="th">vendor</th>
+<th data-quarto-table-cell-role="th">amount</th>
+<th data-quarto-table-cell-role="th">is_duplicate</th>
+<th data-quarto-table-cell-role="th">flagged</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>AP-100000</td>
+<td>Davis Group</td>
+<td>3415.96</td>
+<td>False</td>
+<td>False</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>AP-100001</td>
+<td>Lewis, Miller and Barnes</td>
+<td>2745.34</td>
+<td>False</td>
+<td>False</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>AP-100002</td>
+<td>Garrison, Roberts and Thomas</td>
+<td>2548.90</td>
+<td>False</td>
+<td>False</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>AP-100003</td>
+<td>Davis Group</td>
+<td>3383.74</td>
+<td>False</td>
+<td>False</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>AP-100004</td>
+<td>Garrison, Roberts and Thomas</td>
+<td>230.80</td>
+<td>False</td>
+<td>False</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<div id="d0b06944" class="cell" data-execution_count="17">
+<div class="sourceCode cell-code" id="cb29"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>flags <span class="op">=</span> ap[ap.flagged]</span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Flags: </span><span class="sc">{</span><span class="bu">len</span>(flags)<span class="sc">:,}</span><span class="ss"> of </span><span class="sc">{</span>n_sim<span class="sc">:,}</span><span class="ss"> invoices"</span>)</span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Simulated P(duplicate | flag): </span><span class="sc">{</span>flags<span class="sc">.</span>is_duplicate<span class="sc">.</span>mean()<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
+<span id="cb29-4"><a href="#cb29-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Bayes' theorem:                </span><span class="sc">{</span>p_dup_given_flag<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
+<span id="cb29-5"><a href="#cb29-5" aria-hidden="true" tabindex="-1"></a>pd.crosstab(ap.is_duplicate, ap.flagged, margins<span class="op">=</span><span class="va">True</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Flags: 6,918 of 200,000 invoices
+Simulated P(duplicate | flag): 0.1373
+Bayes' theorem:                0.1373</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="17">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th">flagged</th>
+<th data-quarto-table-cell-role="th">False</th>
+<th data-quarto-table-cell-role="th">True</th>
+<th data-quarto-table-cell-role="th">All</th>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">is_duplicate</th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">False</td>
+<td>193018</td>
+<td>5968</td>
+<td>198986</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">True</td>
+<td>64</td>
+<td>950</td>
+<td>1014</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">All</td>
+<td>193082</td>
+<td>6918</td>
+<td>200000</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Formula, counting and simulation all agree.</p>
+</section>
+<section id="updating-with-a-second-check" class="level3" data-number="24.10.3">
+<h3 data-number="24.10.3" class="anchored" data-anchor-id="updating-with-a-second-check"><span class="header-section-number">24.10.3</span> Updating with a second check</h3>
+<p>A 14% hit rate on flags is still useful. Without the rule, an auditor picking invoices at random would find a duplicate only 0.5% of the time. The flag makes a duplicate 27 times more likely.</p>
+<p>And Bayes has one more gift. Today’s posterior can be tomorrow’s prior. Suppose the AP team adds a second, independent check, for example “the same amount was paid to the same bank account within 60 days”, with the same hit rate and false alarm rate. An invoice that fails <em>both</em> checks starts from a prior of 0.137 instead of 0.005.</p>
+<div id="e708f393" class="cell" data-execution_count="18">
+<div class="sourceCode cell-code" id="cb31"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> bayes_update(prior, hit<span class="op">=</span>hit_rate, false_alarm<span class="op">=</span>false_alarm):</span>
+<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Posterior probability of a duplicate after one more flag."""</span></span>
+<span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> hit <span class="op">*</span> prior <span class="op">/</span> (hit <span class="op">*</span> prior <span class="op">+</span> false_alarm <span class="op">*</span> (<span class="dv">1</span> <span class="op">-</span> prior))</span>
+<span id="cb31-4"><a href="#cb31-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb31-5"><a href="#cb31-5" aria-hidden="true" tabindex="-1"></a>after_one <span class="op">=</span> bayes_update(base_rate)</span>
+<span id="cb31-6"><a href="#cb31-6" aria-hidden="true" tabindex="-1"></a>after_two <span class="op">=</span> bayes_update(after_one)</span>
+<span id="cb31-7"><a href="#cb31-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Before any check: </span><span class="sc">{</span>base_rate<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
+<span id="cb31-8"><a href="#cb31-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"After one flag:   </span><span class="sc">{</span>after_one<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
+<span id="cb31-9"><a href="#cb31-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"After two flags:  </span><span class="sc">{</span>after_two<span class="sc">:.4f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Before any check: 0.0050
+After one flag:   0.1373
+After two flags:  0.8344</code></pre>
+</div>
+</div>
+<div id="cell-fig-prior-posterior" class="cell" data-execution_count="19">
+<div class="sourceCode cell-code" id="cb33"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a>stages <span class="op">=</span> [<span class="st">"Prior</span><span class="ch">\n</span><span class="st">(no check)"</span>, <span class="st">"Posterior</span><span class="ch">\n</span><span class="st">after 1 flag"</span>, <span class="st">"Posterior</span><span class="ch">\n</span><span class="st">after 2 flags"</span>]</span>
+<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a>values <span class="op">=</span> [base_rate, after_one, after_two]</span>
+<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">7</span>, <span class="fl">3.8</span>))</span>
+<span id="cb33-4"><a href="#cb33-4" aria-hidden="true" tabindex="-1"></a>bars <span class="op">=</span> ax.bar(stages, values, color<span class="op">=</span>[<span class="st">"#bfb3a8"</span>, <span class="st">"#c8a27c"</span>, <span class="st">"#6f4e37"</span>])</span>
+<span id="cb33-5"><a href="#cb33-5" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> bar, v <span class="kw">in</span> <span class="bu">zip</span>(bars, values):</span>
+<span id="cb33-6"><a href="#cb33-6" aria-hidden="true" tabindex="-1"></a>    ax.text(bar.get_x() <span class="op">+</span> bar.get_width() <span class="op">/</span> <span class="dv">2</span>, v <span class="op">+</span> <span class="fl">0.02</span>, <span class="ss">f"</span><span class="sc">{</span>v<span class="sc">:.1%}</span><span class="ss">"</span>, ha<span class="op">=</span><span class="st">"center"</span>)</span>
+<span id="cb33-7"><a href="#cb33-7" aria-hidden="true" tabindex="-1"></a>ax.set_ylim(<span class="dv">0</span>, <span class="dv">1</span>)</span>
+<span id="cb33-8"><a href="#cb33-8" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"P(invoice is a duplicate)"</span>)</span>
+<span id="cb33-9"><a href="#cb33-9" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"How evidence updates our belief"</span>)</span>
+<span id="cb33-10"><a href="#cb33-10" aria-hidden="true" tabindex="-1"></a>ax.yaxis.set_major_formatter(<span class="kw">lambda</span> v, _: <span class="ss">f"</span><span class="sc">{</span>v<span class="sc">:.0%}</span><span class="ss">"</span>)</span>
+<span id="cb33-11"><a href="#cb33-11" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb33-12"><a href="#cb33-12" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-prior-posterior" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-prior-posterior-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch24-conditional-probability-bayes_files/figure-html/fig-prior-posterior-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-prior-posterior-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;24.4: Prior and posterior probability that an invoice is a duplicate. One flag raises it from 0.5% to 13.7%. A second, independent flag raises it to about 83%.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>With two flags, more than 8 in 10 invoices are real duplicates. In practice, this is how good audit rules are built: several cheap checks, each one weak on its own, combined so that each one updates the result of the last.</p>
+</section>
+<section id="how-the-base-rate-changes-everything" class="level3" data-number="24.10.4">
+<h3 data-number="24.10.4" class="anchored" data-anchor-id="how-the-base-rate-changes-everything"><span class="header-section-number">24.10.4</span> How the base rate changes everything</h3>
+<p>The base rate is the number people forget. The same rule, with the same 95% hit rate and 3% false alarm rate, gives very different answers in a clean AP team and in a messy one.</p>
+<div id="cell-fig-posterior-vs-base-rate" class="cell" data-execution_count="20">
+<div class="sourceCode cell-code" id="cb34"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>rates <span class="op">=</span> np.linspace(<span class="fl">0.001</span>, <span class="fl">0.20</span>, <span class="dv">200</span>)</span>
+<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">7</span>, <span class="fl">3.8</span>))</span>
+<span id="cb34-3"><a href="#cb34-3" aria-hidden="true" tabindex="-1"></a>ax.plot(rates, bayes_update(rates), color<span class="op">=</span><span class="st">"#6f4e37"</span>, lw<span class="op">=</span><span class="dv">2</span>)</span>
+<span id="cb34-4"><a href="#cb34-4" aria-hidden="true" tabindex="-1"></a>ax.plot(base_rate, p_dup_given_flag, <span class="st">"o"</span>, color<span class="op">=</span><span class="st">"#3b7d6e"</span>, ms<span class="op">=</span><span class="dv">8</span>)</span>
+<span id="cb34-5"><a href="#cb34-5" aria-hidden="true" tabindex="-1"></a>ax.annotate(<span class="ss">f"0.5% base rate -&gt; </span><span class="sc">{</span>p_dup_given_flag<span class="sc">:.0%}</span><span class="ss">"</span>, (base_rate, p_dup_given_flag),</span>
+<span id="cb34-6"><a href="#cb34-6" aria-hidden="true" tabindex="-1"></a>            xytext<span class="op">=</span>(<span class="fl">0.04</span>, <span class="fl">0.12</span>), arrowprops<span class="op">=</span>{<span class="st">"arrowstyle"</span>: <span class="st">"-&gt;"</span>})</span>
+<span id="cb34-7"><a href="#cb34-7" aria-hidden="true" tabindex="-1"></a>ax.<span class="bu">set</span>(xlabel<span class="op">=</span><span class="st">"Base rate: share of invoices that are duplicates"</span>,</span>
+<span id="cb34-8"><a href="#cb34-8" aria-hidden="true" tabindex="-1"></a>       ylabel<span class="op">=</span><span class="st">"P(duplicate | flag)"</span>, title<span class="op">=</span><span class="st">"Same rule, different base rates"</span>)</span>
+<span id="cb34-9"><a href="#cb34-9" aria-hidden="true" tabindex="-1"></a>ax.set_xticks(np.arange(<span class="dv">0</span>, <span class="fl">0.21</span>, <span class="fl">0.04</span>))</span>
+<span id="cb34-10"><a href="#cb34-10" aria-hidden="true" tabindex="-1"></a>ax.xaxis.set_major_formatter(<span class="kw">lambda</span> v, _: <span class="ss">f"</span><span class="sc">{</span>v<span class="sc">:.0%}</span><span class="ss">"</span>)</span>
+<span id="cb34-11"><a href="#cb34-11" aria-hidden="true" tabindex="-1"></a>ax.yaxis.set_major_formatter(<span class="kw">lambda</span> v, _: <span class="ss">f"</span><span class="sc">{</span>v<span class="sc">:.0%}</span><span class="ss">"</span>)</span>
+<span id="cb34-12"><a href="#cb34-12" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb34-13"><a href="#cb34-13" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-posterior-vs-base-rate" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-posterior-vs-base-rate-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch24-conditional-probability-bayes_files/figure-html/fig-posterior-vs-base-rate-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-posterior-vs-base-rate-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;24.5: P(duplicate | flag) for the same rule (95% hit rate, 3% false alarms) at different base rates. When duplicates are rare, most flags are false alarms. The dot marks our example, a base rate of 0.5%.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>On the web version you can move the sliders yourself. The chart above is the printed twin.</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb35" data-startfrom="611" data-source-offset="-0"><pre class="sourceCode js code-with-copy"><code class="sourceCode javascript" style="counter-reset: source-line 610;"><span id="cb35-611"><a href="#cb35-611" aria-hidden="true" tabindex="-1"></a>viewof baseRate <span class="op">=</span> Inputs<span class="op">.</span><span class="fu">range</span>([<span class="fl">0.001</span><span class="op">,</span> <span class="fl">0.2</span>]<span class="op">,</span> {<span class="dt">step</span><span class="op">:</span> <span class="fl">0.001</span><span class="op">,</span> <span class="dt">value</span><span class="op">:</span> <span class="fl">0.005</span><span class="op">,</span> <span class="dt">label</span><span class="op">:</span> <span class="st">"Base rate P(D)"</span>})</span>
+<span id="cb35-612"><a href="#cb35-612" aria-hidden="true" tabindex="-1"></a>viewof hitRate <span class="op">=</span> Inputs<span class="op">.</span><span class="fu">range</span>([<span class="fl">0.5</span><span class="op">,</span> <span class="dv">1</span>]<span class="op">,</span> {<span class="dt">step</span><span class="op">:</span> <span class="fl">0.01</span><span class="op">,</span> <span class="dt">value</span><span class="op">:</span> <span class="fl">0.95</span><span class="op">,</span> <span class="dt">label</span><span class="op">:</span> <span class="st">"Hit rate P(F|D)"</span>})</span>
+<span id="cb35-613"><a href="#cb35-613" aria-hidden="true" tabindex="-1"></a>viewof falseAlarm <span class="op">=</span> Inputs<span class="op">.</span><span class="fu">range</span>([<span class="fl">0.001</span><span class="op">,</span> <span class="fl">0.2</span>]<span class="op">,</span> {<span class="dt">step</span><span class="op">:</span> <span class="fl">0.001</span><span class="op">,</span> <span class="dt">value</span><span class="op">:</span> <span class="fl">0.03</span><span class="op">,</span> <span class="dt">label</span><span class="op">:</span> <span class="st">"False alarm P(F|not D)"</span>})</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-1-1" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-1-2" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-1-3" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb36" data-startfrom="616" data-source-offset="0"><pre class="sourceCode js code-with-copy"><code class="sourceCode javascript" style="counter-reset: source-line 615;"><span id="cb36-616"><a href="#cb36-616" aria-hidden="true" tabindex="-1"></a>posterior <span class="op">=</span> hitRate <span class="op">*</span> baseRate <span class="op">/</span> (hitRate <span class="op">*</span> baseRate <span class="op">+</span> falseAlarm <span class="op">*</span> (<span class="dv">1</span> <span class="op">-</span> baseRate))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="ojs-cell-2" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb37" data-startfrom="622" data-source-offset="0"><pre class="sourceCode js code-with-copy"><code class="sourceCode javascript" style="counter-reset: source-line 621;"><span id="cb37-622"><a href="#cb37-622" aria-hidden="true" tabindex="-1"></a>Plot<span class="op">.</span><span class="fu">plot</span>({</span>
+<span id="cb37-623"><a href="#cb37-623" aria-hidden="true" tabindex="-1"></a>  <span class="dt">height</span><span class="op">:</span> <span class="dv">260</span><span class="op">,</span> <span class="dt">marginLeft</span><span class="op">:</span> <span class="dv">60</span><span class="op">,</span></span>
+<span id="cb37-624"><a href="#cb37-624" aria-hidden="true" tabindex="-1"></a>  <span class="dt">y</span><span class="op">:</span> {<span class="dt">label</span><span class="op">:</span> <span class="st">"Probability"</span><span class="op">,</span> <span class="dt">domain</span><span class="op">:</span> [<span class="dv">0</span><span class="op">,</span> <span class="dv">1</span>]<span class="op">,</span> <span class="dt">grid</span><span class="op">:</span> <span class="kw">true</span><span class="op">,</span> <span class="dt">tickFormat</span><span class="op">:</span> <span class="st">"%"</span>}<span class="op">,</span></span>
+<span id="cb37-625"><a href="#cb37-625" aria-hidden="true" tabindex="-1"></a>  <span class="dt">marks</span><span class="op">:</span> [</span>
+<span id="cb37-626"><a href="#cb37-626" aria-hidden="true" tabindex="-1"></a>    Plot<span class="op">.</span><span class="fu">barY</span>([{<span class="dt">stage</span><span class="op">:</span> <span class="st">"Prior P(D)"</span><span class="op">,</span> <span class="dt">p</span><span class="op">:</span> baseRate}<span class="op">,</span> {<span class="dt">stage</span><span class="op">:</span> <span class="st">"Posterior P(D|F)"</span><span class="op">,</span> <span class="dt">p</span><span class="op">:</span> posterior}]<span class="op">,</span></span>
+<span id="cb37-627"><a href="#cb37-627" aria-hidden="true" tabindex="-1"></a>      {<span class="dt">x</span><span class="op">:</span> <span class="st">"stage"</span><span class="op">,</span> <span class="dt">y</span><span class="op">:</span> <span class="st">"p"</span><span class="op">,</span> <span class="dt">fill</span><span class="op">:</span> <span class="st">"#6f4e37"</span>})<span class="op">,</span></span>
+<span id="cb37-628"><a href="#cb37-628" aria-hidden="true" tabindex="-1"></a>    Plot<span class="op">.</span><span class="fu">text</span>([{<span class="dt">stage</span><span class="op">:</span> <span class="st">"Posterior P(D|F)"</span><span class="op">,</span> <span class="dt">p</span><span class="op">:</span> posterior}]<span class="op">,</span></span>
+<span id="cb37-629"><a href="#cb37-629" aria-hidden="true" tabindex="-1"></a>      {<span class="dt">x</span><span class="op">:</span> <span class="st">"stage"</span><span class="op">,</span> <span class="dt">y</span><span class="op">:</span> <span class="st">"p"</span><span class="op">,</span> <span class="dt">text</span><span class="op">:</span> d <span class="kw">=&gt;</span> (d<span class="op">.</span><span class="at">p</span> <span class="op">*</span> <span class="dv">100</span>)<span class="op">.</span><span class="fu">toFixed</span>(<span class="dv">1</span>) <span class="op">+</span> <span class="st">"%"</span><span class="op">,</span> <span class="dt">dy</span><span class="op">:</span> <span class="op">-</span><span class="dv">8</span>})<span class="op">,</span></span>
+<span id="cb37-630"><a href="#cb37-630" aria-hidden="true" tabindex="-1"></a>    Plot<span class="op">.</span><span class="fu">ruleY</span>([<span class="dv">0</span>])</span>
+<span id="cb37-631"><a href="#cb37-631" aria-hidden="true" tabindex="-1"></a>  ]</span>
+<span id="cb37-632"><a href="#cb37-632" aria-hidden="true" tabindex="-1"></a>})</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div id="fig-ojs-bayes" class="cell-output cell-output-display quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ojs-bayes-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div id="ojs-cell-3" data-nodetype="expression">
+
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ojs-bayes-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;24.6: Interactive: move the base rate, hit rate and false alarm rate. The bars show the prior and the posterior probability that a flagged invoice is a duplicate.
+</figcaption>
+</figure>
+</div>
+</div>
+<div class="callout callout-style-default callout-warning callout-titled" title="Common mistakes">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Common mistakes
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>Swapping the condition.</strong> <span class="math inline">\(P(F \mid D)\)</span> and <span class="math inline">\(P(D \mid F)\)</span> are different numbers. “The rule catches 95% of duplicates” does not mean “95% of flags are duplicates”.</li>
+<li><strong>Ignoring the base rate.</strong> A rare event stays fairly rare even after a good test flags it. Always ask how common the event is before the test.</li>
+<li><strong>Dividing by the wrong total.</strong> For <span class="math inline">\(P(A \mid B)\)</span>, divide by the count of <span class="math inline">\(B\)</span>, not by the count of everything.</li>
+<li><strong>Multiplying marginals of dependent events.</strong> Use <span class="math inline">\(P(B) \times P(A \mid B)\)</span>, not <span class="math inline">\(P(A) \times P(B)\)</span>, unless you have checked that the events are independent.</li>
+</ul>
+</div>
+</div>
+</section>
+</section>
+<section id="summary" class="level2" data-number="24.11">
+<h2 data-number="24.11" class="anchored" data-anchor-id="summary"><span class="header-section-number">24.11</span> Summary</h2>
+<ul>
+<li>A <strong>contingency table</strong> counts how often two things happen together. <code>pd.crosstab</code> builds one in a line.</li>
+<li><strong>Joint probability</strong> <span class="math inline">\(P(A \cap B)\)</span>: one cell divided by the total.</li>
+<li><strong>Marginal probability</strong> <span class="math inline">\(P(A)\)</span>: a row or column total divided by the total, or the sum of the joint probabilities across the other variable.</li>
+<li><strong>Conditional probability</strong> <span class="math inline">\(P(A \mid B) = \frac{P(A \cap B)}{P(B)}\)</span>: look only at the cases where <span class="math inline">\(B\)</span> is true.</li>
+<li><span class="math inline">\(A\)</span> and <span class="math inline">\(B\)</span> are <strong>independent</strong> when <span class="math inline">\(P(A \mid B) = P(A)\)</span>. Weekend and high sales are dependent. Invoice size and payment speed are not.</li>
+<li><strong>Multiplication rule</strong> <span class="math inline">\(P(A \cap B) = P(B) P(A \mid B)\)</span> and <strong>law of total probability</strong> <span class="math inline">\(P(A) = \sum_i P(A \mid B_i) P(B_i)\)</span>.</li>
+<li><strong>Bayes’ theorem</strong> turns <span class="math inline">\(P(B \mid A)\)</span> into <span class="math inline">\(P(A \mid B)\)</span>. With a low base rate, most flags from even a good rule are false alarms. A natural frequency table explains this without any formula.</li>
+</ul>
+</section>
+<section id="try-it-yourself" class="level2" data-number="24.12">
+<h2 data-number="24.12" class="anchored" data-anchor-id="try-it-yourself"><span class="header-section-number">24.12</span> Try it yourself</h2>
+<ol type="1">
+<li>Change the definition of a high day to “sales above $2,200”. Rebuild the day type table. Is <span class="math inline">\(P(\text{High} \mid \text{Weekend})\)</span> still far from <span class="math inline">\(P(\text{High})\)</span>?</li>
+<li>Build a contingency table of <code>location</code> by <code>day_type</code>. Are location and day type independent? (Think before you compute: every cafe opens every day.)</li>
+<li>A supplier fraud rule has a hit rate of 80% and a false alarm rate of 1%. Fraud happens on 1 invoice in 2,000. What share of flags are real fraud? Draw the natural frequency table for 100,000 invoices.</li>
+<li>Use <code>bayes_update</code> three times in a row. How many independent flags does it take before the posterior is above 99%?</li>
+</ol>
+</section>
+<section id="words-to-remember" class="level2" data-number="24.13">
+<h2 data-number="24.13" class="anchored" data-anchor-id="words-to-remember"><span class="header-section-number">24.13</span> Words to remember</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 40%">
+<col style="width: 60%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Word</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Contingency table</td>
+<td>A table that counts how often two things happen together</td>
+</tr>
+<tr class="even">
+<td>Joint probability</td>
+<td>The probability that two events both happen, <span class="math inline">\(P(A \cap B)\)</span></td>
+</tr>
+<tr class="odd">
+<td>Marginal probability</td>
+<td>The probability of one event on its own, from the table’s totals</td>
+</tr>
+<tr class="even">
+<td>Conditional probability</td>
+<td>The probability of <span class="math inline">\(A\)</span> when we know <span class="math inline">\(B\)</span> happened, <span class="math inline">\(P(A \mid B)\)</span></td>
+</tr>
+<tr class="odd">
+<td>Independent</td>
+<td>Knowing one event does not change the probability of the other</td>
+</tr>
+<tr class="even">
+<td>Multiplication rule</td>
+<td><span class="math inline">\(P(A \cap B) = P(B) \, P(A \mid B)\)</span></td>
+</tr>
+<tr class="odd">
+<td>Law of total probability</td>
+<td>The overall probability is a weighted average of group probabilities</td>
+</tr>
+<tr class="even">
+<td>Bayes’ theorem</td>
+<td>A rule that turns <span class="math inline">\(P(B \mid A)\)</span> into <span class="math inline">\(P(A \mid B)\)</span></td>
+</tr>
+<tr class="odd">
+<td>Prior</td>
+<td>What we believe before seeing new evidence</td>
+</tr>
+<tr class="even">
+<td>Posterior</td>
+<td>What we believe after seeing new evidence</td>
+</tr>
+<tr class="odd">
+<td>Base rate</td>
+<td>How common an event is before any test or check</td>
+</tr>
+<tr class="even">
+<td>Hit rate</td>
+<td>The share of real cases that a check catches</td>
+</tr>
+<tr class="odd">
+<td>False alarm rate</td>
+<td>The share of normal cases that a check flags by mistake</td>
+</tr>
+<tr class="even">
+<td>Natural frequencies</td>
+<td>Explaining probabilities as counts out of a fixed group, such as 20,000 invoices</td>
+</tr>
+</tbody>
+</table>
+
+
+</section>
+
+</main> <!-- /main -->
+<script type="ojs-module-contents">
+eyJjb250ZW50cyI6W3sibWV0aG9kTmFtZSI6ImludGVycHJldCIsImNlbGxOYW1lIjoib2pzLWNlbGwtMSIsImlubGluZSI6ZmFsc2UsInNvdXJjZSI6InZpZXdvZiBiYXNlUmF0ZSA9IElucHV0cy5yYW5nZShbMC4wMDEsIDAuMl0sIHtzdGVwOiAwLjAwMSwgdmFsdWU6IDAuMDA1LCBsYWJlbDogXCJCYXNlIHJhdGUgUChEKVwifSlcbnZpZXdvZiBoaXRSYXRlID0gSW5wdXRzLnJhbmdlKFswLjUsIDFdLCB7c3RlcDogMC4wMSwgdmFsdWU6IDAuOTUsIGxhYmVsOiBcIkhpdCByYXRlIFAoRnxEKVwifSlcbnZpZXdvZiBmYWxzZUFsYXJtID0gSW5wdXRzLnJhbmdlKFswLjAwMSwgMC4yXSwge3N0ZXA6IDAuMDAxLCB2YWx1ZTogMC4wMywgbGFiZWw6IFwiRmFsc2UgYWxhcm0gUChGfG5vdCBEKVwifSlcbiJ9LHsibWV0aG9kTmFtZSI6ImludGVycHJldCIsImNlbGxOYW1lIjoib2pzLWNlbGwtMiIsImlubGluZSI6ZmFsc2UsInNvdXJjZSI6InBvc3RlcmlvciA9IGhpdFJhdGUgKiBiYXNlUmF0ZSAvIChoaXRSYXRlICogYmFzZVJhdGUgKyBmYWxzZUFsYXJtICogKDEgLSBiYXNlUmF0ZSkpXG4ifSx7Im1ldGhvZE5hbWUiOiJpbnRlcnByZXQiLCJjZWxsTmFtZSI6Im9qcy1jZWxsLTMiLCJpbmxpbmUiOmZhbHNlLCJzb3VyY2UiOiJQbG90LnBsb3Qoe1xuICBoZWlnaHQ6IDI2MCwgbWFyZ2luTGVmdDogNjAsXG4gIHk6IHtsYWJlbDogXCJQcm9iYWJpbGl0eVwiLCBkb21haW46IFswLCAxXSwgZ3JpZDogdHJ1ZSwgdGlja0Zvcm1hdDogXCIlXCJ9LFxuICBtYXJrczogW1xuICAgIFBsb3QuYmFyWShbe3N0YWdlOiBcIlByaW9yIFAoRClcIiwgcDogYmFzZVJhdGV9LCB7c3RhZ2U6IFwiUG9zdGVyaW9yIFAoRHxGKVwiLCBwOiBwb3N0ZXJpb3J9XSxcbiAgICAgIHt4OiBcInN0YWdlXCIsIHk6IFwicFwiLCBmaWxsOiBcIiM2ZjRlMzdcIn0pLFxuICAgIFBsb3QudGV4dChbe3N0YWdlOiBcIlBvc3RlcmlvciBQKER8RilcIiwgcDogcG9zdGVyaW9yfV0sXG4gICAgICB7eDogXCJzdGFnZVwiLCB5OiBcInBcIiwgdGV4dDogZCA9PiAoZC5wICogMTAwKS50b0ZpeGVkKDEpICsgXCIlXCIsIGR5OiAtOH0pLFxuICAgIFBsb3QucnVsZVkoWzBdKVxuICBdXG59KVxuIn0seyJtZXRob2ROYW1lIjoiaW50ZXJwcmV0UXVpZXQiLCJzb3VyY2UiOiJzaGlueUlucHV0KCdiYXNlUmF0ZScpIn0seyJtZXRob2ROYW1lIjoiaW50ZXJwcmV0UXVpZXQiLCJzb3VyY2UiOiJzaGlueUlucHV0KCdoaXRSYXRlJykifSx7Im1ldGhvZE5hbWUiOiJpbnRlcnByZXRRdWlldCIsInNvdXJjZSI6InNoaW55SW5wdXQoJ2ZhbHNlQWxhcm0nKSJ9XX0=
+</script>
+<script type="module">
+if (window.location.protocol === "file:") { alert("The OJS runtime does not work with file:// URLs. Please use a web server to view this document."); }
+window._ojs.paths.runtimeToDoc = "../../part4";
+window._ojs.paths.runtimeToRoot = "../..";
+window._ojs.paths.docToRoot = "..";
+window._ojs.selfContained = false;
+window._ojs.runtime.interpretFromScriptTags();
+</script>
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const onCopySuccess = function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  }
+  const getTextToCopy = function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+    text: getTextToCopy
+  });
+  clipboard.on('success', onCopySuccess);
+  if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+    const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+      text: getTextToCopy,
+      container: window.document.getElementById('quarto-embedded-source-code-modal')
+    });
+    clipboardModal.on('success', onCopySuccess);
+  }
+    var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+    var mailtoRegex = new RegExp(/^mailto:/);
+      var filterRegex = new RegExp("https:\/\/amitxshukla\.github\.io\/GeneralLedger\/");
+    var isInternal = (href) => {
+        return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+    }
+    // Inspect non-navigation links and adorn them if external
+ 	var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+    for (var i=0; i<links.length; i++) {
+      const link = links[i];
+      if (!isInternal(link.href)) {
+        // undo the damage that might have been done by quarto-nav.js in the case of
+        // links that we want to consider external
+        if (link.dataset.originalHref !== undefined) {
+          link.href = link.dataset.originalHref;
+        }
+      }
+    }
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      if (note) {
+        return note.innerHTML;
+      } else {
+        return "";
+      }
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../part4/ch23-probability-basics.html" class="pagination-link" aria-label="Probability: sample space, axioms and consequences">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">Probability: sample space, axioms and consequences</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../part4/ch25-counting.html" class="pagination-link" aria-label="Counting: permutations and combinations">
+        <span class="nav-page-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Counting: permutations and combinations</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

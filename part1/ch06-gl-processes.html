@@ -1,0 +1,1982 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.6.40">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>6&nbsp; GL processes: journals, templates, uploads and allocations – General Ledger from Scratch</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js" integrity="sha512-bLT0Qm9VnAYZDflyKcBaQ2gg0hSYNQrJ8RilYldYQ1FxQYoCLtUjuuRuZo+fjqhx/qtq/1itJ0C2ejDxltZVFg==" crossorigin="anonymous"></script><script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../part1/ch07-gl-data-model.html" rel="next">
+<link href="../part1/ch05-chart-of-accounts.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-7542c3b3bfb46e5d3b7604853742ac02.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-96b2c36e5d297639c4f7a73bccf00ef7.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<script src="../site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="../site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="../site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" integrity="sha512-c3Nl8+7g4LMSTdrm621y7kf9v3SDPnhxLNhcjFJbKECVnmZHTdo+IRO05sNLTH/D3vA6u1X32ehoLC7WFVdheg==" crossorigin="anonymous"></script>
+
+<script type="application/javascript">define('jquery', [],function() {return window.jQuery;})</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN") {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="nav-sidebar floating">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part1/ch01-what-is-erp.html">Part 1: Accounting and ERP basics</a></li><li class="breadcrumb-item"><a href="../part1/ch06-gl-processes.html"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">GL processes: journals, templates, uploads and allocations</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">General Ledger from Scratch</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/AmitXShukla/GeneralLedger" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 1: Accounting and ERP basics</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch01-what-is-erp.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">What an ERP is, and why the ledger sits at its core</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch02-reading-finances.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Reading a company’s finances</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch03-setting-up-python.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Setting up Python</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch04-double-entry.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Double-entry bookkeeping in plain Python</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch05-chart-of-accounts.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">The chart of accounts and ledger dimensions</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch06-gl-processes.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">GL processes: journals, templates, uploads and allocations</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch07-gl-data-model.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">The GL data model</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch08-journal-entries.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Journal entries and the rule that debits equal credits</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch09-sqlite.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Storing the ledger in SQLite</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch10-periods-closing.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Periods, trial balance and closing</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 2: Building the ledger</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch11-subledgers.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Sub-ledgers and source documents</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch12-postgres.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Moving the ledger from SQLite to Postgres with SQLAlchemy</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch13-loading-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Loading data: CSV, Excel, web pages and ERP extracts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch14-elt-etl.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">ELT vs ETL</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch15-synthetic-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">Generating a synthetic company’s data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch16-financial-statements.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">Financial statements</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch17-currencies-business-units.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">Multiple currencies and business units</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 3: Analytics and visualization</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch18-self-service-analytics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">Self-service analytics</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch19-interactive-dashboards.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Interactive dashboards</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch20-operational-dashboards.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Operational dashboards</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 4: Math foundations for ML4GL</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch21-what-is-ml.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">What machine learning is</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch22-finance-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">Finance data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch23-probability-basics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">Probability: sample space, axioms and consequences</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch24-conditional-probability-bayes.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">Joint, marginal and conditional probability, and Bayes’ theorem</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch25-counting.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Counting: permutations and combinations</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch26-pmf-pdf-cdf.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Probability distribution functions: PMF, PDF and CDF</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch27-descriptive-statistics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Descriptive statistics</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch28-moments-entropy-quantiles.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">28</span>&nbsp; <span class="chapter-title">Moments, skewness, kurtosis, entropy and quantiles</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch29-distributions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">29</span>&nbsp; <span class="chapter-title">Discrete and continuous distributions</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch30-central-limit-theorem.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">30</span>&nbsp; <span class="chapter-title">The central limit theorem</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch31-hypothesis-tests.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">31</span>&nbsp; <span class="chapter-title">Hypothesis tests and p-values on ledger data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch32-streaming-statistics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">32</span>&nbsp; <span class="chapter-title">Real-time ledger analytics with streaming statistics</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch33-derivatives-autodiff.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">33</span>&nbsp; <span class="chapter-title">Derivatives, gradients, Jacobians, Hessians and automatic differentiation</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch34-taylor-fourier.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">34</span>&nbsp; <span class="chapter-title">Taylor series and Fourier transforms</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch35-optimization.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">35</span>&nbsp; <span class="chapter-title">Optimization: loss functions, gradient descent and linear regression</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 5: ML for GL</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch36-time-series.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">36</span>&nbsp; <span class="chapter-title">Time series: forecasting balances, statements and spend</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch37-anomaly-detection.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">37</span>&nbsp; <span class="chapter-title">Anomaly detection in journal entries</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch38-neural-networks.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">38</span>&nbsp; <span class="chapter-title">Neural networks</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch39-deep-learning-gl.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">39</span>&nbsp; <span class="chapter-title">Training and predicting with deep learning on GL data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch40-nlp-for-gl.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">40</span>&nbsp; <span class="chapter-title">NLP for GL</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch41-transformers-llms.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">41</span>&nbsp; <span class="chapter-title">Transformers and LLMs for finance text</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch42-graph-analytics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">42</span>&nbsp; <span class="chapter-title">Graph analytics in Neo4j</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true">
+ <span class="menu-text">Appendices</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-6" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../appendix-julia.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">A</span>&nbsp; <span class="chapter-title">The same ledger in Julia</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#month-end-at-riverbend" id="toc-month-end-at-riverbend" class="nav-link active" data-scroll-target="#month-end-at-riverbend"><span class="header-section-number">6.1</span> Month end at Riverbend</a></li>
+  <li><a href="#five-ways-into-the-ledger" id="toc-five-ways-into-the-ledger" class="nav-link" data-scroll-target="#five-ways-into-the-ledger"><span class="header-section-number">6.2</span> Five ways into the ledger</a></li>
+  <li><a href="#sub-ledger-entries" id="toc-sub-ledger-entries" class="nav-link" data-scroll-target="#sub-ledger-entries"><span class="header-section-number">6.3</span> Sub-ledger entries</a></li>
+  <li><a href="#manual-journals" id="toc-manual-journals" class="nav-link" data-scroll-target="#manual-journals"><span class="header-section-number">6.4</span> Manual journals</a></li>
+  <li><a href="#approvals-draft-approved-posted" id="toc-approvals-draft-approved-posted" class="nav-link" data-scroll-target="#approvals-draft-approved-posted"><span class="header-section-number">6.5</span> Approvals: draft, approved, posted</a></li>
+  <li><a href="#journal-templates" id="toc-journal-templates" class="nav-link" data-scroll-target="#journal-templates"><span class="header-section-number">6.6</span> Journal templates</a></li>
+  <li><a href="#spreadsheet-uploads" id="toc-spreadsheet-uploads" class="nav-link" data-scroll-target="#spreadsheet-uploads"><span class="header-section-number">6.7</span> Spreadsheet uploads</a>
+  <ul class="collapse">
+  <li><a href="#validating-rows" id="toc-validating-rows" class="nav-link" data-scroll-target="#validating-rows"><span class="header-section-number">6.7.1</span> Validating rows</a></li>
+  <li><a href="#from-rows-to-journals" id="toc-from-rows-to-journals" class="nav-link" data-scroll-target="#from-rows-to-journals"><span class="header-section-number">6.7.2</span> From rows to journals</a></li>
+  </ul></li>
+  <li><a href="#allocations" id="toc-allocations" class="nav-link" data-scroll-target="#allocations"><span class="header-section-number">6.8</span> Allocations</a>
+  <ul class="collapse">
+  <li><a href="#the-formula" id="toc-the-formula" class="nav-link" data-scroll-target="#the-formula"><span class="header-section-number">6.8.1</span> The formula</a></li>
+  <li><a href="#the-rounding-problem" id="toc-the-rounding-problem" class="nav-link" data-scroll-target="#the-rounding-problem"><span class="header-section-number">6.8.2</span> The rounding problem</a></li>
+  <li><a href="#choosing-a-driver" id="toc-choosing-a-driver" class="nav-link" data-scroll-target="#choosing-a-driver"><span class="header-section-number">6.8.3</span> Choosing a driver</a></li>
+  <li><a href="#posting-the-allocation" id="toc-posting-the-allocation" class="nav-link" data-scroll-target="#posting-the-allocation"><span class="header-section-number">6.8.4</span> Posting the allocation</a></li>
+  </ul></li>
+  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary"><span class="header-section-number">6.9</span> Summary</a></li>
+  <li><a href="#try-it-yourself" id="toc-try-it-yourself" class="nav-link" data-scroll-target="#try-it-yourself"><span class="header-section-number">6.10</span> Try it yourself</a></li>
+  <li><a href="#words-to-remember" id="toc-words-to-remember" class="nav-link" data-scroll-target="#words-to-remember"><span class="header-section-number">6.11</span> Words to remember</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part1/ch01-what-is-erp.html">Part 1: Accounting and ERP basics</a></li><li class="breadcrumb-item"><a href="../part1/ch06-gl-processes.html"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">GL processes: journals, templates, uploads and allocations</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span id="sec-ch06" class="quarto-section-identifier"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">GL processes: journals, templates, uploads and allocations</span></span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p><strong>In this chapter</strong></p>
+<ul>
+<li>The five ways an entry reaches the general ledger.</li>
+<li>How manual journals are prepared, approved and posted.</li>
+<li>How journal templates create the same entry every month.</li>
+<li>How to load journals from a spreadsheet, and reject the bad rows.</li>
+<li>How allocations split shared costs across departments, to the cent.</li>
+</ul>
+<section id="month-end-at-riverbend" class="level2" data-number="6.1">
+<h2 data-number="6.1" class="anchored" data-anchor-id="month-end-at-riverbend"><span class="header-section-number">6.1</span> Month end at Riverbend</h2>
+<p>It is the last working day of December at Riverbend Coffee Roasters. The accounting team has a checklist on the wall:</p>
+<ol type="1">
+<li>Check that every cafe register sent its daily sales.</li>
+<li>Move half of the March marketing bill to the Denver cafe. It was booked to the wrong department.</li>
+<li>Book the monthly share of the yearly software license.</li>
+<li>Load the spreadsheet of small December bills from the four cafe managers.</li>
+<li>Share the Head Office costs among the other departments.</li>
+<li>Run the trial balance and send it to the owner.</li>
+</ol>
+<p>Each line on this list is a different <strong>GL process</strong>. A GL process is a standard way of getting entries into the ledger. Every company has the same few processes, whether it runs SAP or a spreadsheet. In this chapter we build each of them in Python, on top of the <code>erp_gl</code> ledger.</p>
+</section>
+<section id="five-ways-into-the-ledger" class="level2" data-number="6.2">
+<h2 data-number="6.2" class="anchored" data-anchor-id="five-ways-into-the-ledger"><span class="header-section-number">6.2</span> Five ways into the ledger</h2>
+<p>In <a href="ch01-what-is-erp.html" class="quarto-xref"><span>Chapter 1</span></a> we saw that most entries come from other modules. That is the first way in. There are four more.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 17%">
+<col style="width: 34%">
+<col style="width: 47%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Way in</th>
+<th>Who creates it</th>
+<th>Example at Riverbend</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Sub-ledger entries</td>
+<td>Other modules, automatically</td>
+<td>Daily cafe sales from the registers</td>
+</tr>
+<tr class="even">
+<td>Manual journals</td>
+<td>An accountant, by hand</td>
+<td>Fixing a department code</td>
+</tr>
+<tr class="odd">
+<td>Journal templates</td>
+<td>The system, from a saved pattern</td>
+<td>Monthly software license expense</td>
+</tr>
+<tr class="even">
+<td>Spreadsheet uploads</td>
+<td>Many people, from Excel or CSV</td>
+<td>Small bills from cafe managers</td>
+</tr>
+<tr class="odd">
+<td>Allocations</td>
+<td>The system, from a rule and a driver</td>
+<td>Head Office costs shared by headcount</td>
+</tr>
+</tbody>
+</table>
+<p>The diagram shows how they all meet in one place: posting.</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div id="fig-gl-process" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-gl-process-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div>
+<pre class="mermaid mermaid-js" data-label="fig-gl-process">%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    SL[Sub-ledgers&lt;br/&gt;POS, AP, AR, Payroll] --&gt; J[Journals]
+    MJ[Manual journals] --&gt; APR{Approval}
+    UP[Spreadsheet upload] --&gt; VAL[Validate rows] --&gt; APR
+    APR --&gt; J
+    TP[Journal templates] --&gt; J
+    AL[Allocations] --&gt; J
+    J --&gt; POST[Post&lt;br/&gt;post_journal]
+    POST --&gt; L[(General&lt;br/&gt;ledger)]
+    L --&gt; R[Reports and&lt;br/&gt;statements]
+    L -. balances to share .-&gt; AL
+</pre>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-gl-process-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;6.1: The GL process. Five sources create journals. Manual and uploaded journals need approval. Everything passes through one posting step before it reaches the ledger and the reports.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>Notice the single <strong>post</strong> step. In <code>erp_gl</code> this is <code>Ledger.post()</code>. It checks that the entry balances, that every account exists and is active, and that the period is open. No matter where an entry comes from, it passes the same gate. This is what keeps a ledger correct.</p>
+<p>Let’s load the sample ledger and count entries by where they came from.</p>
+<div class="callout callout-style-default callout-note callout-titled" title="This is sample data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This is sample data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Riverbend Coffee Roasters is not a real company. <code>build_sample_ledger()</code> generates one year of entries with numpy and a fixed seed. It mimics a real business: cafe registers send one sales entry per cafe per day, supplier bills arrive weekly, payroll runs twice a month and fixed costs go out on the 1st. Later in this chapter we also generate a small spreadsheet upload and a headcount table, in the same way. Real ERP data has the same shape, so this code works on real data too.</p>
+</div>
+</div>
+<div id="21237354" class="cell" data-execution_count="1">
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> datetime <span class="im">import</span> date</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_gl <span class="im">import</span> JournalEntry, money</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_gl.sample_data <span class="im">import</span> build_sample_ledger</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>gl <span class="op">=</span> build_sample_ledger()</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>headers <span class="op">=</span> pd.DataFrame([{<span class="st">"entry_id"</span>: e.entry_id, <span class="st">"source"</span>: e.source} <span class="cf">for</span> e <span class="kw">in</span> gl.entries])</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>headers[<span class="st">"way_in"</span>] <span class="op">=</span> headers[<span class="st">"source"</span>].<span class="bu">map</span>(<span class="kw">lambda</span> s: <span class="st">"Manual journal"</span> <span class="cf">if</span> s <span class="op">==</span> <span class="st">"GL"</span> <span class="cf">else</span> <span class="st">"Sub-ledger"</span>)</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>headers.groupby([<span class="st">"way_in"</span>, <span class="st">"source"</span>]).size().rename(<span class="st">"entries"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="1">
+<pre><code>way_in          source  
+Manual journal  GL             1
+Sub-ledger      AP           150
+                AR           200
+                ASSETS        12
+                INV         1616
+                PAYROLL       24
+                POS         1460
+                TAX           12
+                TREASURY      36
+                WEB          365
+Name: entries, dtype: int64</code></pre>
+</div>
+</div>
+<p>Only one entry, the opening balances, was typed by hand. Everything else came from a module. That is normal. But the few manual entries matter a lot, because they are the ones a person can get wrong.</p>
+</section>
+<section id="sub-ledger-entries" class="level2" data-number="6.3">
+<h2 data-number="6.3" class="anchored" data-anchor-id="sub-ledger-entries"><span class="header-section-number">6.3</span> Sub-ledger entries</h2>
+<p>A <strong>sub-ledger</strong> is the detailed record kept by a module. Accounts Payable keeps every supplier bill. The cafe registers keep every receipt. When the module has done its own work, it sends a summary to the GL as a journal entry.</p>
+<div id="98ee9d2e" class="cell" data-execution_count="2">
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>first_bill <span class="op">=</span> <span class="bu">next</span>(e <span class="cf">for</span> e <span class="kw">in</span> gl.entries <span class="cf">if</span> e.description.startswith(<span class="st">"Green coffee"</span>))</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(first_bill.entry_date, first_bill.source, first_bill.reference, first_bill.description)</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> line <span class="kw">in</span> first_bill.lines:</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"  </span><span class="sc">{</span>line<span class="sc">.</span>account<span class="sc">}</span><span class="ss">  debit </span><span class="sc">{</span>line<span class="sc">.</span>debit<span class="sc">:&gt;10,}</span><span class="ss">  credit </span><span class="sc">{</span>line<span class="sc">.</span>credit<span class="sc">:&gt;10,}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>2025-01-06 AP PO-250106 Green coffee from Jones PLC
+  1200  debit  23,922.45  credit       0.00
+  2000  debit       0.00  credit  23,922.45</code></pre>
+</div>
+</div>
+<p>The GL sees two lines. It does not see the bags of coffee, the price per kilogram or the due date. Those stay in the sub-ledger. We look at that detail in <a href="ch07-gl-data-model.html" class="quarto-xref"><span>Chapter 7</span></a>. For now, remember that sub-ledger entries are <strong>automatic</strong>. Nobody types them, and nobody approves them one by one. The rules that create them were approved once, when the module was set up.</p>
+</section>
+<section id="manual-journals" class="level2" data-number="6.4">
+<h2 data-number="6.4" class="anchored" data-anchor-id="manual-journals"><span class="header-section-number">6.4</span> Manual journals</h2>
+<p>A <strong>manual journal</strong> is an entry that an accountant types directly into the GL. Common reasons are:</p>
+<ul>
+<li><strong>Corrections</strong>: something was booked to the wrong account or department.</li>
+<li><strong>Accruals</strong>: a cost belongs to this month, but the bill has not arrived yet.</li>
+<li><strong>Reclassifications</strong>: moving an amount from one account or dimension to another. People often say <strong>reclass</strong>.</li>
+</ul>
+<p>Item 2 on Riverbend’s checklist is a reclass. The March marketing bill was booked to the Online Store (D400). The invoice shows that half of it paid for the opening promotion of the Denver cafe. The accountant moves that half to the Cafes department (D200) in Denver.</p>
+<div id="200cee38" class="cell" data-execution_count="3">
+<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>march_mkt <span class="op">=</span> <span class="bu">next</span>(e <span class="cf">for</span> e <span class="kw">in</span> gl.entries</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>                 <span class="cf">if</span> e.description <span class="op">==</span> <span class="st">"Marketing campaign"</span> <span class="kw">and</span> e.entry_date.month <span class="op">==</span> <span class="dv">3</span>)</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>half <span class="op">=</span> money(march_mkt.total_debits <span class="op">/</span> <span class="dv">2</span>)</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>reclass <span class="op">=</span> (JournalEntry(date(<span class="dv">2025</span>, <span class="dv">12</span>, <span class="dv">31</span>), <span class="st">"Reclass March marketing to Denver cafe"</span>,</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>                        source<span class="op">=</span><span class="st">"GL"</span>, reference<span class="op">=</span><span class="st">"JRN-2025-0412"</span>)</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>           .debit(<span class="st">"6300"</span>, half, department<span class="op">=</span><span class="st">"D200"</span>, location<span class="op">=</span><span class="st">"DEN"</span>)</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>           .credit(<span class="st">"6300"</span>, half, department<span class="op">=</span><span class="st">"D400"</span>, location<span class="op">=</span><span class="st">"SEA"</span>))</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"March campaign: </span><span class="sc">{</span>march_mkt<span class="sc">.</span>total_debits<span class="sc">:,}</span><span class="ss">   moved to Denver: </span><span class="sc">{</span>half<span class="sc">:,}</span><span class="ss">"</span>)</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Status:"</span>, reclass.status)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>March campaign: 3,373.17   moved to Denver: 1,686.59
+Status: draft</code></pre>
+</div>
+</div>
+<p>Both lines use the same account, 6300 Marketing. The total marketing cost does not change. Only the department and location change. This is why dimensions from <a href="ch05-chart-of-accounts.html" class="quarto-xref"><span>Chapter 5</span></a> are so useful: a reclass between departments is a two-line entry, not a new account.</p>
+<p>The entry has status <code>draft</code>. It is not in the ledger yet.</p>
+</section>
+<section id="approvals-draft-approved-posted" class="level2" data-number="6.5">
+<h2 data-number="6.5" class="anchored" data-anchor-id="approvals-draft-approved-posted"><span class="header-section-number">6.5</span> Approvals: draft, approved, posted</h2>
+<p>A manual journal can move money between any accounts. A mistake, or worse, fraud, goes straight into the financial statements. So companies add an <strong>approval</strong> step. A second person checks the entry before it posts. Auditors call this <strong>segregation of duties</strong>: the person who prepares an entry must not be the person who approves it.</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div id="fig-journal-states" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-journal-states-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div>
+<pre class="mermaid mermaid-js" data-label="fig-journal-states">%%{init: {"flowchart": {"htmlLabels": false}}}%%
+stateDiagram-v2
+    [*] --&gt; Draft: accountant creates
+    Draft --&gt; Draft: edit
+    Draft --&gt; Approved: approver signs off
+    Approved --&gt; Draft: sent back with a question
+    Approved --&gt; Posted: post_journal()
+    Posted --&gt; [*]
+</pre>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-journal-states-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;6.2: The life of a manual journal. Only approved journals can be posted. A posted journal is never edited; it is corrected with a new entry.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p><code>erp_gl</code> knows only two states, <code>draft</code> and <code>posted</code>. We add the approval step around it. Each approver also has a <strong>limit</strong>: a senior accountant may approve up to $10,000, the controller up to any amount.</p>
+<div id="63be89d5" class="cell" data-execution_count="4">
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>APPROVAL_LIMITS <span class="op">=</span> {<span class="st">"senior.accountant"</span>: <span class="dv">10_000</span>, <span class="st">"controller"</span>: <span class="dv">10_000_000</span>}</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>approval_log <span class="op">=</span> {}</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ApprovalError(<span class="pp">ValueError</span>):</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Raised when a journal is not allowed to be approved or posted."""</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> approve(entry, prepared_by, approved_by, chart):</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> entry.status <span class="op">!=</span> <span class="st">"draft"</span>:</span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>        <span class="cf">raise</span> ApprovalError(<span class="ss">f"Only draft journals can be approved, not </span><span class="sc">{</span>entry<span class="sc">.</span>status<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> approved_by <span class="op">==</span> prepared_by:</span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>        <span class="cf">raise</span> ApprovalError(<span class="st">"You cannot approve your own journal"</span>)</span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> entry.total_debits <span class="op">&gt;</span> APPROVAL_LIMITS.get(approved_by, <span class="dv">0</span>):</span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>        <span class="cf">raise</span> ApprovalError(<span class="ss">f"</span><span class="sc">{</span>approved_by<span class="sc">}</span><span class="ss"> cannot approve </span><span class="sc">{</span>entry<span class="sc">.</span>total_debits<span class="sc">:,}</span><span class="ss">"</span>)</span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>    entry.validate(chart)               <span class="co"># never approve what cannot post</span></span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a>    entry.status <span class="op">=</span> <span class="st">"approved"</span></span>
+<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a>    approval_log[entry.entry_id] <span class="op">=</span> {<span class="st">"prepared_by"</span>: prepared_by, <span class="st">"approved_by"</span>: approved_by}</span>
+<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> post_approved(gl, entry):</span>
+<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> entry.status <span class="op">!=</span> <span class="st">"approved"</span>:</span>
+<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a>        <span class="cf">raise</span> ApprovalError(<span class="ss">f"Journal </span><span class="sc">{</span>entry<span class="sc">.</span>entry_id<span class="sc">}</span><span class="ss"> is </span><span class="sc">{</span>entry<span class="sc">.</span>status<span class="sc">}</span><span class="ss">, not approved"</span>)</span>
+<span id="cb7-21"><a href="#cb7-21" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> gl.post(entry)               <span class="co"># erp_gl sets status to "posted"</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>Now let’s walk the reclass through the process, including two mistakes that the rules should catch.</p>
+<div id="8f0b1662" class="cell" data-execution_count="5">
+<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>steps <span class="op">=</span> [</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"Post before approval"</span>, <span class="kw">lambda</span>: post_approved(gl, reclass)),</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"Preparer approves own journal"</span>,</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>     <span class="kw">lambda</span>: approve(reclass, <span class="st">"staff.accountant"</span>, <span class="st">"staff.accountant"</span>, gl.chart)),</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"Senior accountant approves"</span>,</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>     <span class="kw">lambda</span>: approve(reclass, <span class="st">"staff.accountant"</span>, <span class="st">"senior.accountant"</span>, gl.chart)),</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"Post"</span>, <span class="kw">lambda</span>: post_approved(gl, reclass)),</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>]</span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> name, step <span class="kw">in</span> steps:</span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">try</span>:</span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>        step()</span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="ss">f"OK       </span><span class="sc">{</span>name<span class="sc">:32}</span><span class="ss"> -&gt; status </span><span class="sc">{</span>reclass<span class="sc">.</span>status<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">except</span> ApprovalError <span class="im">as</span> err:</span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="ss">f"Blocked  </span><span class="sc">{</span>name<span class="sc">:32}</span><span class="ss"> -&gt; </span><span class="sc">{</span>err<span class="sc">}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Blocked  Post before approval             -&gt; Journal 3877 is draft, not approved
+Blocked  Preparer approves own journal    -&gt; You cannot approve your own journal
+OK       Senior accountant approves       -&gt; status approved
+OK       Post                             -&gt; status posted</code></pre>
+</div>
+</div>
+<p>The first two steps are blocked. Only after a second person approves does the journal reach the ledger. The <code>approval_log</code> keeps who did what. Auditors will ask for exactly this table.</p>
+<div class="callout callout-style-default callout-warning callout-titled" title="Common mistake: editing a posted journal">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Common mistake: editing a posted journal
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Once a journal is posted, never change it, even if it was wrong. Other reports and people may already have used it. Instead, post a new entry that reverses it, and then post the correct one. The ledger then shows the full story: the mistake, the fix and who approved each one.</p>
+</div>
+</div>
+</section>
+<section id="journal-templates" class="level2" data-number="6.6">
+<h2 data-number="6.6" class="anchored" data-anchor-id="journal-templates"><span class="header-section-number">6.6</span> Journal templates</h2>
+<p>Some entries are the same every month. Riverbend pays for its cafe register software once a year, $12,000 in January. In accounting, a yearly payment is first recorded as a <strong>prepaid expense</strong>, an asset. It becomes an expense one month at a time, as the company uses the software.</p>
+<p>That monthly step is a perfect job for a <strong>journal template</strong>. A template is a saved journal with fixed accounts, dimensions and amounts. Each month, the system copies it with a new date. Big ERPs call these standard journals or recurring journals.</p>
+<p>First, the yearly payment, posted as a normal entry:</p>
+<div id="3fe2e363" class="cell" data-execution_count="6">
+<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>license_paid <span class="op">=</span> gl.post(</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>    JournalEntry(date(<span class="dv">2025</span>, <span class="dv">1</span>, <span class="dv">2</span>), <span class="st">"Cafe register software, annual license"</span>,</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>                 source<span class="op">=</span><span class="st">"AP"</span>, reference<span class="op">=</span><span class="st">"INV-POS-2025"</span>)</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>    .debit(<span class="st">"1300"</span>, <span class="dv">12_000</span>).credit(<span class="st">"1000"</span>, <span class="dv">12_000</span>))</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Prepaid balance after payment: </span><span class="sc">{</span>gl<span class="sc">.</span>balance(<span class="st">'1300'</span>)<span class="sc">:,}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Prepaid balance after payment: 12,000.00</code></pre>
+</div>
+</div>
+<p>Now the template. The cost is shared equally by the four cafes, so the template has four debit lines and one credit line.</p>
+<div id="b38ff7bc" class="cell" data-execution_count="7">
+<div class="sourceCode cell-code" id="cb12"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> dataclasses <span class="im">import</span> dataclass</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="at">@dataclass</span></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> JournalTemplate:</span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>    name: <span class="bu">str</span></span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>    lines: <span class="bu">list</span>               <span class="co"># (side, account, amount, department, location)</span></span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>    source: <span class="bu">str</span> <span class="op">=</span> <span class="st">"TEMPLATE"</span></span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> create(<span class="va">self</span>, entry_date):</span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a>        entry <span class="op">=</span> JournalEntry(entry_date, <span class="va">self</span>.name, source<span class="op">=</span><span class="va">self</span>.source,</span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a>                             reference<span class="op">=</span><span class="ss">f"</span><span class="sc">{</span><span class="va">self</span><span class="sc">.</span>source<span class="sc">}</span><span class="ss">-</span><span class="sc">{</span>entry_date<span class="sc">:</span><span class="op">%</span>Y<span class="op">%</span>m<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> side, account, amount, dept, loc <span class="kw">in</span> <span class="va">self</span>.lines:</span>
+<span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a>            <span class="bu">getattr</span>(entry, side)(account, amount, department<span class="op">=</span>dept, location<span class="op">=</span>loc)</span>
+<span id="cb12-14"><a href="#cb12-14" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> entry</span>
+<span id="cb12-15"><a href="#cb12-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-16"><a href="#cb12-16" aria-hidden="true" tabindex="-1"></a>software <span class="op">=</span> JournalTemplate(<span class="st">"Monthly register software expense"</span>, [</span>
+<span id="cb12-17"><a href="#cb12-17" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"debit"</span>, <span class="st">"6600"</span>, <span class="dv">250</span>, <span class="st">"D200"</span>, <span class="st">"SEA"</span>), (<span class="st">"debit"</span>, <span class="st">"6600"</span>, <span class="dv">250</span>, <span class="st">"D200"</span>, <span class="st">"PDX"</span>),</span>
+<span id="cb12-18"><a href="#cb12-18" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"debit"</span>, <span class="st">"6600"</span>, <span class="dv">250</span>, <span class="st">"D200"</span>, <span class="st">"DEN"</span>), (<span class="st">"debit"</span>, <span class="st">"6600"</span>, <span class="dv">250</span>, <span class="st">"D200"</span>, <span class="st">"AUS"</span>),</span>
+<span id="cb12-19"><a href="#cb12-19" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"credit"</span>, <span class="st">"1300"</span>, <span class="dv">1_000</span>, <span class="va">None</span>, <span class="va">None</span>),</span>
+<span id="cb12-20"><a href="#cb12-20" aria-hidden="true" tabindex="-1"></a>])</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>The template is plain data. A finance user could keep it in a table or a spreadsheet. Now we run it for every month end of 2025.</p>
+<div id="a000c048" class="cell" data-execution_count="8">
+<div class="sourceCode cell-code" id="cb13"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>month_ends <span class="op">=</span> pd.date_range(<span class="st">"2025-01-31"</span>, <span class="st">"2025-12-31"</span>, freq<span class="op">=</span><span class="st">"ME"</span>)</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> d <span class="kw">in</span> month_ends:</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>    gl.post(software.create(d.date()))</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Template entries posted: </span><span class="sc">{</span><span class="bu">len</span>(month_ends)<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Prepaid balance at year end: </span><span class="sc">{</span>gl<span class="sc">.</span>balance(<span class="st">'1300'</span>)<span class="sc">:,}</span><span class="ss">"</span>)</span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>now <span class="op">=</span> gl.lines_frame()</span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>cafe_sw <span class="op">=</span> now[(now[<span class="st">"account"</span>] <span class="op">==</span> <span class="st">"6600"</span>) <span class="op">&amp;</span> (now[<span class="st">"department"</span>] <span class="op">==</span> <span class="st">"D200"</span>)]</span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Software expense in the cafes: </span><span class="sc">{</span>cafe_sw[<span class="st">'debit'</span>]<span class="sc">.</span><span class="bu">sum</span>()<span class="sc">:,.2f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Template entries posted: 12
+Prepaid balance at year end: 0.00
+Software expense in the cafes: 12,000.00</code></pre>
+</div>
+</div>
+<p>Twelve entries of $1,000 each. At year end the prepaid asset is back to zero, and the full $12,000 has moved to expense, spread evenly over the year. The sample ledger already uses the same idea: the monthly depreciation entry from the fixed assets module is a template too.</p>
+<p>A template is approved once, when it is created. After that, each copy can post without a new approval, because the accounts and amounts cannot change. Some templates hold percentages instead of fixed amounts, or reverse themselves on the first day of the next month. The idea stays the same: a saved pattern, run on a schedule.</p>
+</section>
+<section id="spreadsheet-uploads" class="level2" data-number="6.7">
+<h2 data-number="6.7" class="anchored" data-anchor-id="spreadsheet-uploads"><span class="header-section-number">6.7</span> Spreadsheet uploads</h2>
+<p>Riverbend’s four cafe managers each collected a few small December bills: an espresso machine repair, cleaning supplies, milk jugs. The bills have not been entered in Accounts Payable yet. Each manager fills one tab of a shared spreadsheet, and the accountant uploads the whole file at once.</p>
+<p><strong>Spreadsheet uploads</strong> are popular because everybody knows Excel. They are also risky, because a spreadsheet accepts any text in any cell. So an upload process always has three steps:</p>
+<ol type="1">
+<li><strong>Read</strong> the file.</li>
+<li><strong>Validate</strong> every row, and then every journal as a whole.</li>
+<li><strong>Post</strong> the good journals and <strong>reject</strong> the bad ones with a reason, so the sender can fix them.</li>
+</ol>
+<p>Let’s create a sample upload file. Four journals are correct. We add four more with the kind of mistakes that are common in real uploads.</p>
+<div id="b45df8e9" class="cell" data-execution_count="9">
+<div class="sourceCode cell-code" id="cb15"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np, tempfile</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> pathlib <span class="im">import</span> Path</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">1231</span>)</span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>rows <span class="op">=</span> []</span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> n, loc <span class="kw">in</span> <span class="bu">enumerate</span>([<span class="st">"SEA"</span>, <span class="st">"PDX"</span>, <span class="st">"DEN"</span>, <span class="st">"AUS"</span>], start<span class="op">=</span><span class="dv">1</span>):</span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>    ref, repair, supplies <span class="op">=</span> <span class="ss">f"UPL-</span><span class="sc">{</span>n<span class="sc">:03d}</span><span class="ss">"</span>, <span class="bu">round</span>(rng.uniform(<span class="dv">150</span>, <span class="dv">900</span>), <span class="dv">2</span>), <span class="bu">round</span>(rng.uniform(<span class="dv">80</span>, <span class="dv">400</span>), <span class="dv">2</span>)</span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a>    rows <span class="op">+=</span> [(ref, <span class="st">"2025-12-31"</span>, <span class="st">"6200"</span>, <span class="st">"D200"</span>, loc, <span class="ss">f"</span><span class="sc">{</span>repair<span class="sc">:.2f}</span><span class="ss">"</span>, <span class="st">""</span>, <span class="st">"Equipment repair"</span>),</span>
+<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a>             (ref, <span class="st">"2025-12-31"</span>, <span class="st">"6600"</span>, <span class="st">"D200"</span>, loc, <span class="ss">f"</span><span class="sc">{</span>supplies<span class="sc">:.2f}</span><span class="ss">"</span>, <span class="st">""</span>, <span class="st">"Cafe supplies"</span>),</span>
+<span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a>             (ref, <span class="st">"2025-12-31"</span>, <span class="st">"2000"</span>, <span class="st">""</span>, <span class="st">""</span>, <span class="st">""</span>, <span class="ss">f"</span><span class="sc">{</span>repair <span class="op">+</span> supplies<span class="sc">:.2f}</span><span class="ss">"</span>, <span class="st">"Bills to pay"</span>)]</span>
+<span id="cb15-11"><a href="#cb15-11" aria-hidden="true" tabindex="-1"></a>rows <span class="op">+=</span> [  <span class="co"># the usual mistakes</span></span>
+<span id="cb15-12"><a href="#cb15-12" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"UPL-005"</span>, <span class="st">"2025-12-31"</span>, <span class="st">"6200"</span>, <span class="st">"D200"</span>, <span class="st">"SFO"</span>, <span class="st">"310.00"</span>, <span class="st">""</span>, <span class="st">"Repair, new cafe"</span>),</span>
+<span id="cb15-13"><a href="#cb15-13" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"UPL-005"</span>, <span class="st">"2025-12-31"</span>, <span class="st">"2000"</span>, <span class="st">""</span>, <span class="st">""</span>, <span class="st">""</span>, <span class="st">"310.00"</span>, <span class="st">"Bills to pay"</span>),</span>
+<span id="cb15-14"><a href="#cb15-14" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"UPL-006"</span>, <span class="st">"2025-12-31"</span>, <span class="st">"6150"</span>, <span class="st">"D200"</span>, <span class="st">"PDX"</span>, <span class="st">"95.50"</span>, <span class="st">""</span>, <span class="st">"Window cleaning"</span>),</span>
+<span id="cb15-15"><a href="#cb15-15" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"UPL-006"</span>, <span class="st">"2025-12-31"</span>, <span class="st">"2000"</span>, <span class="st">""</span>, <span class="st">""</span>, <span class="st">""</span>, <span class="st">"95.50"</span>, <span class="st">"Bills to pay"</span>),</span>
+<span id="cb15-16"><a href="#cb15-16" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"UPL-007"</span>, <span class="st">"2025-12-31"</span>, <span class="st">"6200"</span>, <span class="st">"D200"</span>, <span class="st">"DEN"</span>, <span class="st">"1250.00"</span>, <span class="st">""</span>, <span class="st">"Grinder service"</span>),</span>
+<span id="cb15-17"><a href="#cb15-17" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"UPL-007"</span>, <span class="st">"2025-12-31"</span>, <span class="st">"2000"</span>, <span class="st">""</span>, <span class="st">""</span>, <span class="st">""</span>, <span class="st">"1205.00"</span>, <span class="st">"Bills to pay"</span>),</span>
+<span id="cb15-18"><a href="#cb15-18" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"UPL-008"</span>, <span class="st">"2025-12-32"</span>, <span class="st">"6600"</span>, <span class="st">"D200"</span>, <span class="st">"AUS"</span>, <span class="st">"64.20"</span>, <span class="st">"64.20"</span>, <span class="st">"Milk jugs"</span>),</span>
+<span id="cb15-19"><a href="#cb15-19" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"UPL-008"</span>, <span class="st">"2025-12-32"</span>, <span class="st">"2000"</span>, <span class="st">""</span>, <span class="st">""</span>, <span class="st">""</span>, <span class="st">"64.20"</span>, <span class="st">"Bills to pay"</span>),</span>
+<span id="cb15-20"><a href="#cb15-20" aria-hidden="true" tabindex="-1"></a>]</span>
+<span id="cb15-21"><a href="#cb15-21" aria-hidden="true" tabindex="-1"></a>cols <span class="op">=</span> [<span class="st">"upload_ref"</span>, <span class="st">"date"</span>, <span class="st">"account"</span>, <span class="st">"department"</span>, <span class="st">"location"</span>, <span class="st">"debit"</span>, <span class="st">"credit"</span>, <span class="st">"memo"</span>]</span>
+<span id="cb15-22"><a href="#cb15-22" aria-hidden="true" tabindex="-1"></a>upload_path <span class="op">=</span> Path(tempfile.mkdtemp()) <span class="op">/</span> <span class="st">"cafe_bills_2025_12.csv"</span></span>
+<span id="cb15-23"><a href="#cb15-23" aria-hidden="true" tabindex="-1"></a>pd.DataFrame(rows, columns<span class="op">=</span>cols).to_csv(upload_path, index<span class="op">=</span><span class="va">False</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="This is sample data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This is sample data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>These bills are made up. We draw repair amounts between $150 and $900 and supply amounts between $80 and $400 with numpy and a fixed seed, which is about what a small cafe spends in a month. The mistakes are four of the most common ones in real uploads: a location that does not exist, an old account number, a typo that breaks the balance, and an impossible date.</p>
+</div>
+</div>
+<p>Now we read the file back, as the accountant would. We read every column as text (<code>dtype=str</code>). This stops pandas from guessing, for example from turning account <code>0100</code> into the number 100.</p>
+<div id="d74fd9d6" class="cell" data-execution_count="10">
+<div class="sourceCode cell-code" id="cb16"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>upload <span class="op">=</span> pd.read_csv(upload_path, dtype<span class="op">=</span><span class="bu">str</span>, keep_default_na<span class="op">=</span><span class="va">False</span>)</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span><span class="bu">len</span>(upload)<span class="sc">}</span><span class="ss"> rows in </span><span class="sc">{</span>upload[<span class="st">'upload_ref'</span>]<span class="sc">.</span>nunique()<span class="sc">}</span><span class="ss"> journals"</span>)</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>upload.head(<span class="dv">6</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>20 rows in 8 journals</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="10">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">upload_ref</th>
+<th data-quarto-table-cell-role="th">date</th>
+<th data-quarto-table-cell-role="th">account</th>
+<th data-quarto-table-cell-role="th">department</th>
+<th data-quarto-table-cell-role="th">location</th>
+<th data-quarto-table-cell-role="th">debit</th>
+<th data-quarto-table-cell-role="th">credit</th>
+<th data-quarto-table-cell-role="th">memo</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>UPL-001</td>
+<td>2025-12-31</td>
+<td>6200</td>
+<td>D200</td>
+<td>SEA</td>
+<td>898.73</td>
+<td></td>
+<td>Equipment repair</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>UPL-001</td>
+<td>2025-12-31</td>
+<td>6600</td>
+<td>D200</td>
+<td>SEA</td>
+<td>110.63</td>
+<td></td>
+<td>Cafe supplies</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>UPL-001</td>
+<td>2025-12-31</td>
+<td>2000</td>
+<td></td>
+<td></td>
+<td></td>
+<td>1009.36</td>
+<td>Bills to pay</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>UPL-002</td>
+<td>2025-12-31</td>
+<td>6200</td>
+<td>D200</td>
+<td>PDX</td>
+<td>592.97</td>
+<td></td>
+<td>Equipment repair</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>UPL-002</td>
+<td>2025-12-31</td>
+<td>6600</td>
+<td>D200</td>
+<td>PDX</td>
+<td>302.39</td>
+<td></td>
+<td>Cafe supplies</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">5</td>
+<td>UPL-002</td>
+<td>2025-12-31</td>
+<td>2000</td>
+<td></td>
+<td></td>
+<td></td>
+<td>895.36</td>
+<td>Bills to pay</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<section id="validating-rows" class="level3" data-number="6.7.1">
+<h3 data-number="6.7.1" class="anchored" data-anchor-id="validating-rows"><span class="header-section-number">6.7.1</span> Validating rows</h3>
+<p>The first check looks at one row at a time. It returns an empty text when the row is fine, or a list of problems.</p>
+<div id="ad94101b" class="cell" data-execution_count="11">
+<div class="sourceCode cell-code" id="cb18"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_gl.sample_data <span class="im">import</span> DEPARTMENTS, LOCATIONS</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> check_row(row, chart):</span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>    problems <span class="op">=</span> []</span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">try</span>:</span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a>        date.fromisoformat(row.date)</span>
+<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">except</span> <span class="pp">ValueError</span>:</span>
+<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a>        problems.append(<span class="ss">f"bad date </span><span class="sc">{</span>row<span class="sc">.</span>date<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb18-9"><a href="#cb18-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> row.account <span class="kw">not</span> <span class="kw">in</span> chart:</span>
+<span id="cb18-10"><a href="#cb18-10" aria-hidden="true" tabindex="-1"></a>        problems.append(<span class="ss">f"unknown account </span><span class="sc">{</span>row<span class="sc">.</span>account<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb18-11"><a href="#cb18-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> row.department <span class="kw">and</span> row.department <span class="kw">not</span> <span class="kw">in</span> <span class="bu">set</span>(DEPARTMENTS[<span class="st">"department"</span>]):</span>
+<span id="cb18-12"><a href="#cb18-12" aria-hidden="true" tabindex="-1"></a>        problems.append(<span class="ss">f"unknown department </span><span class="sc">{</span>row<span class="sc">.</span>department<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb18-13"><a href="#cb18-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> row.location <span class="kw">and</span> row.location <span class="kw">not</span> <span class="kw">in</span> <span class="bu">set</span>(LOCATIONS[<span class="st">"location"</span>]):</span>
+<span id="cb18-14"><a href="#cb18-14" aria-hidden="true" tabindex="-1"></a>        problems.append(<span class="ss">f"unknown location </span><span class="sc">{</span>row<span class="sc">.</span>location<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb18-15"><a href="#cb18-15" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="bu">bool</span>(row.debit) <span class="op">==</span> <span class="bu">bool</span>(row.credit):</span>
+<span id="cb18-16"><a href="#cb18-16" aria-hidden="true" tabindex="-1"></a>        problems.append(<span class="st">"fill either debit or credit"</span>)</span>
+<span id="cb18-17"><a href="#cb18-17" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="st">"; "</span>.join(problems)</span>
+<span id="cb18-18"><a href="#cb18-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-19"><a href="#cb18-19" aria-hidden="true" tabindex="-1"></a>upload[<span class="st">"error"</span>] <span class="op">=</span> [check_row(r, gl.chart) <span class="cf">for</span> r <span class="kw">in</span> upload.itertuples()]</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+</section>
+<section id="from-rows-to-journals" class="level3" data-number="6.7.2">
+<h3 data-number="6.7.2" class="anchored" data-anchor-id="from-rows-to-journals"><span class="header-section-number">6.7.2</span> From rows to journals</h3>
+<p>The second check looks at each journal as a whole. A journal is posted completely or not at all. If one row is bad, we reject all rows of that journal. Otherwise we build a <code>JournalEntry</code> and let <code>erp_gl</code> check the balance.</p>
+<div id="ab58a7c7" class="cell" data-execution_count="12">
+<div class="sourceCode cell-code" id="cb19"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_gl <span class="im">import</span> UnbalancedEntryError</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> rows_to_entry(ref, rows):</span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>    entry <span class="op">=</span> JournalEntry(date.fromisoformat(rows[<span class="st">"date"</span>].iloc[<span class="dv">0</span>]),</span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a>                         <span class="ss">f"Cafe bills upload </span><span class="sc">{</span>ref<span class="sc">}</span><span class="ss">"</span>, source<span class="op">=</span><span class="st">"UPLOAD"</span>, reference<span class="op">=</span>ref)</span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> r <span class="kw">in</span> rows.itertuples():</span>
+<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a>        dims <span class="op">=</span> {<span class="st">"department"</span>: r.department <span class="kw">or</span> <span class="va">None</span>, <span class="st">"location"</span>: r.location <span class="kw">or</span> <span class="va">None</span>, <span class="st">"memo"</span>: r.memo}</span>
+<span id="cb19-8"><a href="#cb19-8" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> r.debit:</span>
+<span id="cb19-9"><a href="#cb19-9" aria-hidden="true" tabindex="-1"></a>            entry.debit(r.account, r.debit, <span class="op">**</span>dims)</span>
+<span id="cb19-10"><a href="#cb19-10" aria-hidden="true" tabindex="-1"></a>        <span class="cf">else</span>:</span>
+<span id="cb19-11"><a href="#cb19-11" aria-hidden="true" tabindex="-1"></a>            entry.credit(r.account, r.credit, <span class="op">**</span>dims)</span>
+<span id="cb19-12"><a href="#cb19-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> entry</span>
+<span id="cb19-13"><a href="#cb19-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-14"><a href="#cb19-14" aria-hidden="true" tabindex="-1"></a>posted, rejected <span class="op">=</span> [], []</span>
+<span id="cb19-15"><a href="#cb19-15" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> ref, rows <span class="kw">in</span> upload.groupby(<span class="st">"upload_ref"</span>):</span>
+<span id="cb19-16"><a href="#cb19-16" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (rows[<span class="st">"error"</span>] <span class="op">!=</span> <span class="st">""</span>).<span class="bu">any</span>():</span>
+<span id="cb19-17"><a href="#cb19-17" aria-hidden="true" tabindex="-1"></a>        rejected.append(rows.assign(error<span class="op">=</span>rows[<span class="st">"error"</span>].replace(<span class="st">""</span>, <span class="st">"other row in journal failed"</span>)))</span>
+<span id="cb19-18"><a href="#cb19-18" aria-hidden="true" tabindex="-1"></a>        <span class="cf">continue</span></span>
+<span id="cb19-19"><a href="#cb19-19" aria-hidden="true" tabindex="-1"></a>    entry <span class="op">=</span> rows_to_entry(ref, rows)</span>
+<span id="cb19-20"><a href="#cb19-20" aria-hidden="true" tabindex="-1"></a>    <span class="cf">try</span>:</span>
+<span id="cb19-21"><a href="#cb19-21" aria-hidden="true" tabindex="-1"></a>        posted.append(gl.post(entry))</span>
+<span id="cb19-22"><a href="#cb19-22" aria-hidden="true" tabindex="-1"></a>    <span class="cf">except</span> UnbalancedEntryError:</span>
+<span id="cb19-23"><a href="#cb19-23" aria-hidden="true" tabindex="-1"></a>        rejected.append(rows.assign(error<span class="op">=</span><span class="ss">f"out of balance: debits </span><span class="sc">{</span>entry<span class="sc">.</span>total_debits<span class="sc">}</span><span class="ss">, "</span></span>
+<span id="cb19-24"><a href="#cb19-24" aria-hidden="true" tabindex="-1"></a>                                          <span class="ss">f"credits </span><span class="sc">{</span>entry<span class="sc">.</span>total_credits<span class="sc">}</span><span class="ss">"</span>))</span>
+<span id="cb19-25"><a href="#cb19-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-26"><a href="#cb19-26" aria-hidden="true" tabindex="-1"></a>rejected <span class="op">=</span> pd.concat(rejected)</span>
+<span id="cb19-27"><a href="#cb19-27" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Posted </span><span class="sc">{</span><span class="bu">len</span>(posted)<span class="sc">}</span><span class="ss"> journals, rejected </span><span class="sc">{</span>rejected[<span class="st">'upload_ref'</span>]<span class="sc">.</span>nunique()<span class="sc">}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Posted 4 journals, rejected 4</code></pre>
+</div>
+</div>
+<p>Four journals posted. Four were rejected. Here is the list we send back to the cafe managers:</p>
+<div id="c4a5db7c" class="cell" data-execution_count="13">
+<div class="sourceCode cell-code" id="cb21"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>rejected[[<span class="st">"upload_ref"</span>, <span class="st">"date"</span>, <span class="st">"account"</span>, <span class="st">"location"</span>, <span class="st">"debit"</span>, <span class="st">"credit"</span>, <span class="st">"error"</span>]]</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="13">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">upload_ref</th>
+<th data-quarto-table-cell-role="th">date</th>
+<th data-quarto-table-cell-role="th">account</th>
+<th data-quarto-table-cell-role="th">location</th>
+<th data-quarto-table-cell-role="th">debit</th>
+<th data-quarto-table-cell-role="th">credit</th>
+<th data-quarto-table-cell-role="th">error</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">12</td>
+<td>UPL-005</td>
+<td>2025-12-31</td>
+<td>6200</td>
+<td>SFO</td>
+<td>310.00</td>
+<td></td>
+<td>unknown location SFO</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">13</td>
+<td>UPL-005</td>
+<td>2025-12-31</td>
+<td>2000</td>
+<td></td>
+<td></td>
+<td>310.00</td>
+<td>other row in journal failed</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">14</td>
+<td>UPL-006</td>
+<td>2025-12-31</td>
+<td>6150</td>
+<td>PDX</td>
+<td>95.50</td>
+<td></td>
+<td>unknown account 6150</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">15</td>
+<td>UPL-006</td>
+<td>2025-12-31</td>
+<td>2000</td>
+<td></td>
+<td></td>
+<td>95.50</td>
+<td>other row in journal failed</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">16</td>
+<td>UPL-007</td>
+<td>2025-12-31</td>
+<td>6200</td>
+<td>DEN</td>
+<td>1250.00</td>
+<td></td>
+<td>out of balance: debits 1250.00, credits 1205.00</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">17</td>
+<td>UPL-007</td>
+<td>2025-12-31</td>
+<td>2000</td>
+<td></td>
+<td></td>
+<td>1205.00</td>
+<td>out of balance: debits 1250.00, credits 1205.00</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">18</td>
+<td>UPL-008</td>
+<td>2025-12-32</td>
+<td>6600</td>
+<td>AUS</td>
+<td>64.20</td>
+<td>64.20</td>
+<td>bad date 2025-12-32; fill either debit or credit</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">19</td>
+<td>UPL-008</td>
+<td>2025-12-32</td>
+<td>2000</td>
+<td></td>
+<td></td>
+<td>64.20</td>
+<td>bad date 2025-12-32</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Every rejected row says why. Journal UPL-007 had good rows, but the debit was 1,250.00 and the credit 1,205.00, two digits swapped. The row checks could not see that. Only the journal-level balance check could. This is why we need both levels.</p>
+<div class="callout callout-style-default callout-tip callout-titled" title="In the real world">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+In the real world
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>PeopleSoft has Spreadsheet Journal Import. Oracle uses Web ADI, an Excel add-in. SAP S/4HANA has an upload app for G/L journal entries. All of them follow our three steps: read, validate rows and journals, then post or reject. Most also send uploaded journals through the approval step from <a href="#fig-journal-states" class="quarto-xref">Figure&nbsp;<span>6.2</span></a>.</p>
+</div>
+</div>
+</section>
+</section>
+<section id="allocations" class="level2" data-number="6.8">
+<h2 data-number="6.8" class="anchored" data-anchor-id="allocations"><span class="header-section-number">6.8</span> Allocations</h2>
+<p>Head Office (D900) does not sell coffee. It runs payroll for the office staff and pays for company software. Those costs exist to support the roastery, the cafes, wholesale and the online store. So at month end or year end, many companies share Head Office costs among the departments that use them. This is an <strong>allocation</strong>.</p>
+<p>An allocation needs three things:</p>
+<ul>
+<li>A <strong>pool</strong>: the cost to share. Here, all D900 expenses.</li>
+<li><strong>Targets</strong>: the departments that receive a share.</li>
+<li>A <strong>driver</strong>: a number per target that decides each share. Common drivers are headcount, sales, floor space or hours.</li>
+</ul>
+<section id="the-formula" class="level3" data-number="6.8.1">
+<h3 data-number="6.8.1" class="anchored" data-anchor-id="the-formula"><span class="header-section-number">6.8.1</span> The formula</h3>
+<p>Each target <span class="math inline">\(d\)</span> receives a share of the pool in proportion to its driver:</p>
+<p><span class="math display">\[
+\text{share}_d = \frac{w_d}{\sum_k w_k} \times C
+\]</span></p>
+<ul>
+<li><span class="math inline">\(C\)</span> is the total cost in the pool.</li>
+<li><span class="math inline">\(w_d\)</span> is the driver of target <span class="math inline">\(d\)</span>, for example its headcount.</li>
+<li><span class="math inline">\(\sum_k w_k\)</span> is the sum of the drivers of all targets.</li>
+<li><span class="math inline">\(\text{share}_d\)</span> is the amount department <span class="math inline">\(d\)</span> receives.</li>
+</ul>
+<p>The fractions <span class="math inline">\(\frac{w_d}{\sum_k w_k}\)</span> add up to 1, so the shares add up to <span class="math inline">\(C\)</span>. At least on paper.</p>
+</section>
+<section id="the-rounding-problem" class="level3" data-number="6.8.2">
+<h3 data-number="6.8.2" class="anchored" data-anchor-id="the-rounding-problem"><span class="header-section-number">6.8.2</span> The rounding problem</h3>
+<p>Money has cents. Shares usually do not come out in whole cents. Watch what happens when we split $1,000.00 equally among three departments and round each share:</p>
+<div id="5f6f3109" class="cell" data-execution_count="14">
+<div class="sourceCode cell-code" id="cb22"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>shares <span class="op">=</span> [<span class="bu">round</span>(<span class="dv">1_000</span> <span class="op">/</span> <span class="dv">3</span>, <span class="dv">2</span>)] <span class="op">*</span> <span class="dv">3</span></span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(shares, <span class="st">"sum:"</span>, <span class="bu">round</span>(<span class="bu">sum</span>(shares), <span class="dv">2</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[333.33, 333.33, 333.33] sum: 999.99</code></pre>
+</div>
+</div>
+<p>One cent is missing. The allocation entry would not balance, and <code>Ledger.post()</code> would reject it. With many targets and many accounts, these cents add up to real differences.</p>
+<p>The fix is the <strong>largest remainder method</strong>. We work in whole cents. First, every target gets its share rounded <em>down</em>:</p>
+<p><span class="math display">\[
+p_d = \left\lfloor 100 \cdot \text{share}_d \right\rfloor
+\]</span></p>
+<p>Then we count the cents that are still missing:</p>
+<p><span class="math display">\[
+r = 100\,C - \sum_d p_d
+\]</span></p>
+<ul>
+<li><span class="math inline">\(p_d\)</span> is the share of target <span class="math inline">\(d\)</span> in whole cents, rounded down.</li>
+<li><span class="math inline">\(\lfloor x \rfloor\)</span> means “round <span class="math inline">\(x\)</span> down to a whole number”.</li>
+<li><span class="math inline">\(r\)</span> is the number of leftover cents. It is always smaller than the number of targets.</li>
+</ul>
+<p>Finally, we give one extra cent to each of the <span class="math inline">\(r\)</span> targets that lost the most in the rounding down. Now the pieces add up exactly to <span class="math inline">\(C\)</span>.</p>
+<div id="0dfa6c7d" class="cell" data-execution_count="15">
+<div class="sourceCode cell-code" id="cb24"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> decimal <span class="im">import</span> Decimal</span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> allocate(total, weights):</span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Split total by weights. The pieces add up exactly to total, to the cent."""</span></span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a>    cents <span class="op">=</span> <span class="bu">int</span>(money(total) <span class="op">*</span> <span class="dv">100</span>)</span>
+<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a>    w_sum <span class="op">=</span> Decimal(<span class="bu">str</span>(<span class="bu">sum</span>(weights.values())))</span>
+<span id="cb24-7"><a href="#cb24-7" aria-hidden="true" tabindex="-1"></a>    exact <span class="op">=</span> {k: Decimal(cents) <span class="op">*</span> Decimal(<span class="bu">str</span>(w)) <span class="op">/</span> w_sum <span class="cf">for</span> k, w <span class="kw">in</span> weights.items()}</span>
+<span id="cb24-8"><a href="#cb24-8" aria-hidden="true" tabindex="-1"></a>    pieces <span class="op">=</span> {k: <span class="bu">int</span>(v) <span class="cf">for</span> k, v <span class="kw">in</span> exact.items()}       <span class="co"># round down to whole cents</span></span>
+<span id="cb24-9"><a href="#cb24-9" aria-hidden="true" tabindex="-1"></a>    leftover <span class="op">=</span> cents <span class="op">-</span> <span class="bu">sum</span>(pieces.values())</span>
+<span id="cb24-10"><a href="#cb24-10" aria-hidden="true" tabindex="-1"></a>    by_loss <span class="op">=</span> <span class="bu">sorted</span>(exact, key<span class="op">=</span><span class="kw">lambda</span> k: exact[k] <span class="op">-</span> pieces[k], reverse<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb24-11"><a href="#cb24-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> k <span class="kw">in</span> by_loss[:leftover]:</span>
+<span id="cb24-12"><a href="#cb24-12" aria-hidden="true" tabindex="-1"></a>        pieces[k] <span class="op">+=</span> <span class="dv">1</span>                                   <span class="co"># hand out the missing cents</span></span>
+<span id="cb24-13"><a href="#cb24-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {k: Decimal(p) <span class="op">/</span> <span class="dv">100</span> <span class="cf">for</span> k, p <span class="kw">in</span> pieces.items()}</span>
+<span id="cb24-14"><a href="#cb24-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-15"><a href="#cb24-15" aria-hidden="true" tabindex="-1"></a>split <span class="op">=</span> allocate(<span class="dv">1_000</span>, {<span class="st">"D100"</span>: <span class="dv">1</span>, <span class="st">"D200"</span>: <span class="dv">1</span>, <span class="st">"D300"</span>: <span class="dv">1</span>})</span>
+<span id="cb24-16"><a href="#cb24-16" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(split, <span class="st">"sum:"</span>, <span class="bu">sum</span>(split.values()))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>{'D100': Decimal('333.34'), 'D200': Decimal('333.33'), 'D300': Decimal('333.33')} sum: 1000.00</code></pre>
+</div>
+</div>
+<p>The pieces are 333.34, 333.33 and 333.33. They add up to exactly 1,000.00.</p>
+</section>
+<section id="choosing-a-driver" class="level3" data-number="6.8.3">
+<h3 data-number="6.8.3" class="anchored" data-anchor-id="choosing-a-driver"><span class="header-section-number">6.8.3</span> Choosing a driver</h3>
+<p>Riverbend’s HR system gives us headcount per department. We can also use sales, read straight from the ledger.</p>
+<div class="callout callout-style-default callout-note callout-titled" title="This is sample data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This is sample data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>The headcount numbers are made up but realistic for a business of this size: most staff work in the cafes, a dozen in the roastery and a few in sales. A real company would read them from its HR or payroll system at the end of each month.</p>
+</div>
+</div>
+<div id="bfbdbcb6" class="cell" data-execution_count="16">
+<div class="sourceCode cell-code" id="cb26"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>HEADCOUNT <span class="op">=</span> {<span class="st">"D100"</span>: <span class="dv">14</span>, <span class="st">"D200"</span>: <span class="dv">46</span>, <span class="st">"D300"</span>: <span class="dv">7</span>, <span class="st">"D400"</span>: <span class="dv">5</span>}</span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>lines <span class="op">=</span> gl.lines_frame()</span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a>revenue <span class="op">=</span> lines[lines[<span class="st">"account_type"</span>] <span class="op">==</span> <span class="st">"revenue"</span>]</span>
+<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a>SALES <span class="op">=</span> (revenue[<span class="st">"credit"</span>] <span class="op">-</span> revenue[<span class="st">"debit"</span>]).groupby(revenue[<span class="st">"department"</span>]).<span class="bu">sum</span>().<span class="bu">round</span>(<span class="dv">2</span>).to_dict()</span>
+<span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-7"><a href="#cb26-7" aria-hidden="true" tabindex="-1"></a>drivers <span class="op">=</span> pd.DataFrame({<span class="st">"headcount"</span>: HEADCOUNT, <span class="st">"sales"</span>: SALES}).fillna(<span class="dv">0</span>)</span>
+<span id="cb26-8"><a href="#cb26-8" aria-hidden="true" tabindex="-1"></a>drivers[<span class="st">"headcount_share"</span>] <span class="op">=</span> drivers[<span class="st">"headcount"</span>] <span class="op">/</span> drivers[<span class="st">"headcount"</span>].<span class="bu">sum</span>()</span>
+<span id="cb26-9"><a href="#cb26-9" aria-hidden="true" tabindex="-1"></a>drivers[<span class="st">"sales_share"</span>] <span class="op">=</span> drivers[<span class="st">"sales"</span>] <span class="op">/</span> drivers[<span class="st">"sales"</span>].<span class="bu">sum</span>()</span>
+<span id="cb26-10"><a href="#cb26-10" aria-hidden="true" tabindex="-1"></a>drivers.<span class="bu">round</span>(<span class="dv">3</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="16">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">headcount</th>
+<th data-quarto-table-cell-role="th">sales</th>
+<th data-quarto-table-cell-role="th">headcount_share</th>
+<th data-quarto-table-cell-role="th">sales_share</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">D100</td>
+<td>14</td>
+<td>0.00</td>
+<td>0.194</td>
+<td>0.000</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">D200</td>
+<td>46</td>
+<td>3233593.19</td>
+<td>0.639</td>
+<td>0.836</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">D300</td>
+<td>7</td>
+<td>347136.76</td>
+<td>0.097</td>
+<td>0.090</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">D400</td>
+<td>5</td>
+<td>287942.75</td>
+<td>0.069</td>
+<td>0.074</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>The two drivers give very different answers. By sales, the Roastery gets nothing, because it does not sell to customers directly. By headcount, it carries almost a fifth. Neither is “right”. The driver should match what causes the cost. Head Office mostly runs payroll and HR, so headcount is a fair driver. For a marketing department, sales would fit better. Choose the driver with the business, write it down, and keep it stable from month to month.</p>
+</section>
+<section id="posting-the-allocation" class="level3" data-number="6.8.4">
+<h3 data-number="6.8.4" class="anchored" data-anchor-id="posting-the-allocation"><span class="header-section-number">6.8.4</span> Posting the allocation</h3>
+<p>The pool is every Head Office expense, by account. For each account we credit D900 with the full amount and debit each target with its share. The account stays the same, so total salaries and total software do not change. Only the department changes, just like the reclass earlier.</p>
+<div id="04503032" class="cell" data-execution_count="17">
+<div class="sourceCode cell-code" id="cb27"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>before <span class="op">=</span> lines.copy()</span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>pool <span class="op">=</span> (before[(before[<span class="st">"department"</span>] <span class="op">==</span> <span class="st">"D900"</span>) <span class="op">&amp;</span> (before[<span class="st">"account_type"</span>] <span class="op">==</span> <span class="st">"expense"</span>)]</span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a>        .assign(amount<span class="op">=</span><span class="kw">lambda</span> df: df[<span class="st">"debit"</span>] <span class="op">-</span> df[<span class="st">"credit"</span>])</span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a>        .groupby(<span class="st">"account"</span>)[<span class="st">"amount"</span>].<span class="bu">sum</span>().<span class="bu">round</span>(<span class="dv">2</span>))</span>
+<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-6"><a href="#cb27-6" aria-hidden="true" tabindex="-1"></a>alloc <span class="op">=</span> JournalEntry(date(<span class="dv">2025</span>, <span class="dv">12</span>, <span class="dv">31</span>), <span class="st">"Allocate Head Office costs by headcount"</span>,</span>
+<span id="cb27-7"><a href="#cb27-7" aria-hidden="true" tabindex="-1"></a>                     source<span class="op">=</span><span class="st">"ALLOC"</span>, reference<span class="op">=</span><span class="st">"ALLOC-HO-2025"</span>)</span>
+<span id="cb27-8"><a href="#cb27-8" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> account, cost <span class="kw">in</span> pool.items():</span>
+<span id="cb27-9"><a href="#cb27-9" aria-hidden="true" tabindex="-1"></a>    alloc.credit(account, cost, department<span class="op">=</span><span class="st">"D900"</span>)</span>
+<span id="cb27-10"><a href="#cb27-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> dept, amount <span class="kw">in</span> allocate(cost, HEADCOUNT).items():</span>
+<span id="cb27-11"><a href="#cb27-11" aria-hidden="true" tabindex="-1"></a>        alloc.debit(account, amount, department<span class="op">=</span>dept)</span>
+<span id="cb27-12"><a href="#cb27-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-13"><a href="#cb27-13" aria-hidden="true" tabindex="-1"></a>gl.post(alloc)</span>
+<span id="cb27-14"><a href="#cb27-14" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(pool.<span class="bu">map</span>(<span class="st">"</span><span class="sc">{:,.2f}</span><span class="st">"</span>.<span class="bu">format</span>).to_string())</span>
+<span id="cb27-15"><a href="#cb27-15" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Allocation entry </span><span class="sc">{</span>alloc<span class="sc">.</span>entry_id<span class="sc">}</span><span class="ss">: </span><span class="sc">{</span><span class="bu">len</span>(alloc.lines)<span class="sc">}</span><span class="ss"> lines, "</span></span>
+<span id="cb27-16"><a href="#cb27-16" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"debits </span><span class="sc">{</span>alloc<span class="sc">.</span>total_debits<span class="sc">:,}</span><span class="ss"> = credits </span><span class="sc">{</span>alloc<span class="sc">.</span>total_credits<span class="sc">:,}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>account
+6000    191,404.02
+6600     22,200.00
+Allocation entry 3896: 10 lines, debits 213,604.02 = credits 213,604.02</code></pre>
+</div>
+</div>
+<p>The entry balances to the cent and posts on the first try. Let’s compare each department’s expenses before and after.</p>
+<div id="cell-fig-allocation" class="cell" data-execution_count="18">
+<div class="sourceCode cell-code" id="cb29"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> expense_by_dept(frame):</span>
+<span id="cb29-4"><a href="#cb29-4" aria-hidden="true" tabindex="-1"></a>    exp <span class="op">=</span> frame[frame[<span class="st">"account_type"</span>] <span class="op">==</span> <span class="st">"expense"</span>]</span>
+<span id="cb29-5"><a href="#cb29-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> (exp[<span class="st">"debit"</span>] <span class="op">-</span> exp[<span class="st">"credit"</span>]).groupby(exp[<span class="st">"department"</span>]).<span class="bu">sum</span>()</span>
+<span id="cb29-6"><a href="#cb29-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb29-7"><a href="#cb29-7" aria-hidden="true" tabindex="-1"></a>compare <span class="op">=</span> pd.DataFrame({<span class="st">"Before"</span>: expense_by_dept(before),</span>
+<span id="cb29-8"><a href="#cb29-8" aria-hidden="true" tabindex="-1"></a>                        <span class="st">"After"</span>: expense_by_dept(gl.lines_frame())}).fillna(<span class="dv">0</span>)</span>
+<span id="cb29-9"><a href="#cb29-9" aria-hidden="true" tabindex="-1"></a>ax <span class="op">=</span> compare.plot(kind<span class="op">=</span><span class="st">"bar"</span>, color<span class="op">=</span>[<span class="st">"#c8a27c"</span>, <span class="st">"#6f4e37"</span>])</span>
+<span id="cb29-10"><a href="#cb29-10" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"Department"</span>)</span>
+<span id="cb29-11"><a href="#cb29-11" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"Expenses in 2025 (USD)"</span>)</span>
+<span id="cb29-12"><a href="#cb29-12" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Head Office allocation by headcount"</span>)</span>
+<span id="cb29-13"><a href="#cb29-13" aria-hidden="true" tabindex="-1"></a>ax.yaxis.set_major_formatter(<span class="kw">lambda</span> v, _: <span class="ss">f"$</span><span class="sc">{</span>v<span class="op">/</span><span class="dv">1000</span><span class="sc">:,.0f}</span><span class="ss">k"</span>)</span>
+<span id="cb29-14"><a href="#cb29-14" aria-hidden="true" tabindex="-1"></a>plt.xticks(rotation<span class="op">=</span><span class="dv">0</span>)</span>
+<span id="cb29-15"><a href="#cb29-15" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb29-16"><a href="#cb29-16" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
+<span id="cb29-17"><a href="#cb29-17" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Total before </span><span class="sc">{</span>compare[<span class="st">'Before'</span>]<span class="sc">.</span><span class="bu">sum</span>()<span class="sc">:,.2f}</span><span class="ss">   after </span><span class="sc">{</span>compare[<span class="st">'After'</span>]<span class="sc">.</span><span class="bu">sum</span>()<span class="sc">:,.2f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-allocation" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-allocation-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch06-gl-processes_files/figure-html/fig-allocation-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-allocation-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;6.3: Riverbend’s 2025 expenses by department before and after allocating Head Office costs by headcount (sample data). Head Office drops to zero; the total stays the same.
+</figcaption>
+</figure>
+</div>
+</div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Total before 2,924,733.80   after 2,924,733.80</code></pre>
+</div>
+</div>
+<p>Head Office falls to zero and the Cafes department carries the largest share, because most people work there. The total is the same before and after. An allocation never creates or removes cost. It only moves it.</p>
+<div class="callout callout-style-default callout-tip callout-titled" title="In the real world">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+In the real world
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Large companies run dozens of allocation rules every month end, often in a fixed order: IT costs go to all departments first, then facilities, then Head Office. PeopleSoft calls this the Allocation process, SAP uses assessment and distribution cycles, and Oracle has allocation rules in its GL. The drivers usually come from <strong>statistical accounts</strong>: accounts that hold numbers such as headcount or square feet instead of money.</p>
+</div>
+</div>
+</section>
+</section>
+<section id="summary" class="level2" data-number="6.9">
+<h2 data-number="6.9" class="anchored" data-anchor-id="summary"><span class="header-section-number">6.9</span> Summary</h2>
+<ul>
+<li>Entries reach the GL in five ways: sub-ledgers, manual journals, templates, spreadsheet uploads and allocations.</li>
+<li>Every entry passes one posting step (<code>Ledger.post()</code>, our <code>post_journal()</code>), which checks balance, accounts and periods.</li>
+<li>Manual journals move through <strong>draft, approved, posted</strong>. The preparer cannot approve their own journal, and approvers have limits.</li>
+<li>Templates create the same entry on a schedule, such as the monthly expense of a prepaid license.</li>
+<li>Uploads must be checked row by row <em>and</em> journal by journal. Bad journals are rejected with a reason.</li>
+<li>Allocations split a pool by a driver: <span class="math inline">\(\text{share}_d = \frac{w_d}{\sum_k w_k} \times C\)</span>. The largest remainder method makes the pieces add up exactly.</li>
+</ul>
+</section>
+<section id="try-it-yourself" class="level2" data-number="6.10">
+<h2 data-number="6.10" class="anchored" data-anchor-id="try-it-yourself"><span class="header-section-number">6.10</span> Try it yourself</h2>
+<ol type="1">
+<li>Fix the four rejected rows in <code>upload</code> (for example, change <code>SFO</code> to <code>PDX</code> and <code>6150</code> to <code>6200</code>) and run the loop again. Do all eight journals post now? Make sure the first four are not posted twice.</li>
+<li>Run the Head Office allocation by <code>SALES</code> instead of <code>HEADCOUNT</code>. How much does each department get? Why does the Roastery get nothing?</li>
+<li>Call <code>allocate(-100, {"A": 1, "B": 1, "C": 1})</code>. Does it still add up? Change the function so it also works for negative amounts, for example a refund that must be shared.</li>
+<li>Add a <code>reverse_on</code> date to <code>JournalTemplate</code>. When it is set, <code>create()</code> should return two entries: the normal one, and one with debits and credits swapped on the reverse date.</li>
+</ol>
+</section>
+<section id="words-to-remember" class="level2" data-number="6.11">
+<h2 data-number="6.11" class="anchored" data-anchor-id="words-to-remember"><span class="header-section-number">6.11</span> Words to remember</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 40%">
+<col style="width: 60%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Word</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>GL process</td>
+<td>A standard way of getting entries into the ledger</td>
+</tr>
+<tr class="even">
+<td>Sub-ledger</td>
+<td>The detailed record of a module, such as all supplier bills in AP</td>
+</tr>
+<tr class="odd">
+<td>Manual journal</td>
+<td>An entry an accountant types directly into the GL</td>
+</tr>
+<tr class="even">
+<td>Reclass</td>
+<td>An entry that moves an amount to another account or dimension</td>
+</tr>
+<tr class="odd">
+<td>Accrual</td>
+<td>Recording a cost in the month it belongs to, before the bill arrives</td>
+</tr>
+<tr class="even">
+<td>Prepaid expense</td>
+<td>A payment made in advance, kept as an asset until it is used</td>
+</tr>
+<tr class="odd">
+<td>Journal template</td>
+<td>A saved journal that the system copies on a schedule</td>
+</tr>
+<tr class="even">
+<td>Spreadsheet upload</td>
+<td>Loading many journals at once from a CSV or Excel file</td>
+</tr>
+<tr class="odd">
+<td>Approval</td>
+<td>A second person checking a journal before it posts</td>
+</tr>
+<tr class="even">
+<td>Segregation of duties</td>
+<td>The rule that the preparer of an entry cannot approve it</td>
+</tr>
+<tr class="odd">
+<td>Allocation</td>
+<td>Splitting a shared cost among departments by a driver</td>
+</tr>
+<tr class="even">
+<td>Driver</td>
+<td>The number that decides each share, such as headcount or sales</td>
+</tr>
+<tr class="odd">
+<td>Largest remainder method</td>
+<td>A rounding method that makes rounded pieces add up to the total</td>
+</tr>
+<tr class="even">
+<td>Statistical account</td>
+<td>An account that holds a non-money number, such as headcount</td>
+</tr>
+</tbody>
+</table>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const onCopySuccess = function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  }
+  const getTextToCopy = function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+    text: getTextToCopy
+  });
+  clipboard.on('success', onCopySuccess);
+  if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+    const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+      text: getTextToCopy,
+      container: window.document.getElementById('quarto-embedded-source-code-modal')
+    });
+    clipboardModal.on('success', onCopySuccess);
+  }
+    var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+    var mailtoRegex = new RegExp(/^mailto:/);
+      var filterRegex = new RegExp("https:\/\/amitxshukla\.github\.io\/GeneralLedger\/");
+    var isInternal = (href) => {
+        return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+    }
+    // Inspect non-navigation links and adorn them if external
+ 	var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+    for (var i=0; i<links.length; i++) {
+      const link = links[i];
+      if (!isInternal(link.href)) {
+        // undo the damage that might have been done by quarto-nav.js in the case of
+        // links that we want to consider external
+        if (link.dataset.originalHref !== undefined) {
+          link.href = link.dataset.originalHref;
+        }
+      }
+    }
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      if (note) {
+        return note.innerHTML;
+      } else {
+        return "";
+      }
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../part1/ch05-chart-of-accounts.html" class="pagination-link" aria-label="The chart of accounts and ledger dimensions">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">The chart of accounts and ledger dimensions</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../part1/ch07-gl-data-model.html" class="pagination-link" aria-label="The GL data model">
+        <span class="nav-page-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">The GL data model</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

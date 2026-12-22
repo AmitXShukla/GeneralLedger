@@ -1,0 +1,1774 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.6.40">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>34&nbsp; Taylor series and Fourier transforms – General Ledger from Scratch</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js" integrity="sha512-bLT0Qm9VnAYZDflyKcBaQ2gg0hSYNQrJ8RilYldYQ1FxQYoCLtUjuuRuZo+fjqhx/qtq/1itJ0C2ejDxltZVFg==" crossorigin="anonymous"></script><script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../part4/ch35-optimization.html" rel="next">
+<link href="../part4/ch33-derivatives-autodiff.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-7542c3b3bfb46e5d3b7604853742ac02.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-96b2c36e5d297639c4f7a73bccf00ef7.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<script src="../site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="../site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="../site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" integrity="sha512-c3Nl8+7g4LMSTdrm621y7kf9v3SDPnhxLNhcjFJbKECVnmZHTdo+IRO05sNLTH/D3vA6u1X32ehoLC7WFVdheg==" crossorigin="anonymous"></script>
+
+<script type="application/javascript">define('jquery', [],function() {return window.jQuery;})</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN") {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="nav-sidebar floating">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part4/ch21-what-is-ml.html">Part 4: Math foundations for ML4GL</a></li><li class="breadcrumb-item"><a href="../part4/ch34-taylor-fourier.html"><span class="chapter-number">34</span>&nbsp; <span class="chapter-title">Taylor series and Fourier transforms</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">General Ledger from Scratch</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/AmitXShukla/GeneralLedger" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 1: Accounting and ERP basics</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch01-what-is-erp.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">What an ERP is, and why the ledger sits at its core</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch02-reading-finances.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Reading a company’s finances</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch03-setting-up-python.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Setting up Python</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch04-double-entry.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Double-entry bookkeeping in plain Python</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch05-chart-of-accounts.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">The chart of accounts and ledger dimensions</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch06-gl-processes.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">GL processes: journals, templates, uploads and allocations</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch07-gl-data-model.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">The GL data model</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch08-journal-entries.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Journal entries and the rule that debits equal credits</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch09-sqlite.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Storing the ledger in SQLite</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch10-periods-closing.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Periods, trial balance and closing</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 2: Building the ledger</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch11-subledgers.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Sub-ledgers and source documents</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch12-postgres.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Moving the ledger from SQLite to Postgres with SQLAlchemy</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch13-loading-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Loading data: CSV, Excel, web pages and ERP extracts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch14-elt-etl.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">ELT vs ETL</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch15-synthetic-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">Generating a synthetic company’s data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch16-financial-statements.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">Financial statements</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch17-currencies-business-units.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">Multiple currencies and business units</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 3: Analytics and visualization</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch18-self-service-analytics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">Self-service analytics</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch19-interactive-dashboards.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Interactive dashboards</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch20-operational-dashboards.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Operational dashboards</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 4: Math foundations for ML4GL</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch21-what-is-ml.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">What machine learning is</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch22-finance-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">Finance data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch23-probability-basics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">Probability: sample space, axioms and consequences</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch24-conditional-probability-bayes.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">Joint, marginal and conditional probability, and Bayes’ theorem</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch25-counting.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Counting: permutations and combinations</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch26-pmf-pdf-cdf.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Probability distribution functions: PMF, PDF and CDF</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch27-descriptive-statistics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Descriptive statistics</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch28-moments-entropy-quantiles.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">28</span>&nbsp; <span class="chapter-title">Moments, skewness, kurtosis, entropy and quantiles</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch29-distributions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">29</span>&nbsp; <span class="chapter-title">Discrete and continuous distributions</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch30-central-limit-theorem.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">30</span>&nbsp; <span class="chapter-title">The central limit theorem</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch31-hypothesis-tests.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">31</span>&nbsp; <span class="chapter-title">Hypothesis tests and p-values on ledger data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch32-streaming-statistics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">32</span>&nbsp; <span class="chapter-title">Real-time ledger analytics with streaming statistics</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch33-derivatives-autodiff.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">33</span>&nbsp; <span class="chapter-title">Derivatives, gradients, Jacobians, Hessians and automatic differentiation</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch34-taylor-fourier.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">34</span>&nbsp; <span class="chapter-title">Taylor series and Fourier transforms</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch35-optimization.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">35</span>&nbsp; <span class="chapter-title">Optimization: loss functions, gradient descent and linear regression</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 5: ML for GL</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch36-time-series.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">36</span>&nbsp; <span class="chapter-title">Time series: forecasting balances, statements and spend</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch37-anomaly-detection.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">37</span>&nbsp; <span class="chapter-title">Anomaly detection in journal entries</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch38-neural-networks.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">38</span>&nbsp; <span class="chapter-title">Neural networks</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch39-deep-learning-gl.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">39</span>&nbsp; <span class="chapter-title">Training and predicting with deep learning on GL data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch40-nlp-for-gl.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">40</span>&nbsp; <span class="chapter-title">NLP for GL</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch41-transformers-llms.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">41</span>&nbsp; <span class="chapter-title">Transformers and LLMs for finance text</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch42-graph-analytics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">42</span>&nbsp; <span class="chapter-title">Graph analytics in Neo4j</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true">
+ <span class="menu-text">Appendices</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-6" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../appendix-julia.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">A</span>&nbsp; <span class="chapter-title">The same ledger in Julia</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#two-shortcuts-from-the-finance-team" id="toc-two-shortcuts-from-the-finance-team" class="nav-link active" data-scroll-target="#two-shortcuts-from-the-finance-team"><span class="header-section-number">34.1</span> Two shortcuts from the finance team</a></li>
+  <li><a href="#taylor-series-copying-a-curve-with-polynomials" id="toc-taylor-series-copying-a-curve-with-polynomials" class="nav-link" data-scroll-target="#taylor-series-copying-a-curve-with-polynomials"><span class="header-section-number">34.2</span> Taylor series: copying a curve with polynomials</a>
+  <ul class="collapse">
+  <li><a href="#the-idea" id="toc-the-idea" class="nav-link" data-scroll-target="#the-idea"><span class="header-section-number">34.2.1</span> The idea</a></li>
+  <li><a href="#growth-of-a-deposit" id="toc-growth-of-a-deposit" class="nav-link" data-scroll-target="#growth-of-a-deposit"><span class="header-section-number">34.2.2</span> Growth of a deposit</a></li>
+  <li><a href="#the-rule-of-72-is-a-taylor-approximation" id="toc-the-rule-of-72-is-a-taylor-approximation" class="nav-link" data-scroll-target="#the-rule-of-72-is-a-taylor-approximation"><span class="header-section-number">34.2.3</span> The rule of 72 is a Taylor approximation</a></li>
+  </ul></li>
+  <li><a href="#fourier-any-repeating-pattern-is-a-sum-of-waves" id="toc-fourier-any-repeating-pattern-is-a-sum-of-waves" class="nav-link" data-scroll-target="#fourier-any-repeating-pattern-is-a-sum-of-waves"><span class="header-section-number">34.3</span> Fourier: any repeating pattern is a sum of waves</a>
+  <ul class="collapse">
+  <li><a href="#waves-in-plain-words" id="toc-waves-in-plain-words" class="nav-link" data-scroll-target="#waves-in-plain-words"><span class="header-section-number">34.3.1</span> Waves in plain words</a></li>
+  <li><a href="#the-discrete-fourier-transform" id="toc-the-discrete-fourier-transform" class="nav-link" data-scroll-target="#the-discrete-fourier-transform"><span class="header-section-number">34.3.2</span> The discrete Fourier transform</a></li>
+  <li><a href="#riverbends-daily-cafe-sales" id="toc-riverbends-daily-cafe-sales" class="nav-link" data-scroll-target="#riverbends-daily-cafe-sales"><span class="header-section-number">34.3.3</span> Riverbend’s daily cafe sales</a></li>
+  <li><a href="#reading-the-periodogram" id="toc-reading-the-periodogram" class="nav-link" data-scroll-target="#reading-the-periodogram"><span class="header-section-number">34.3.4</span> Reading the periodogram</a></li>
+  <li><a href="#rebuilding-sales-from-the-strongest-waves" id="toc-rebuilding-sales-from-the-strongest-waves" class="nav-link" data-scroll-target="#rebuilding-sales-from-the-strongest-waves"><span class="header-section-number">34.3.5</span> Rebuilding sales from the strongest waves</a></li>
+  </ul></li>
+  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary"><span class="header-section-number">34.4</span> Summary</a></li>
+  <li><a href="#try-it-yourself" id="toc-try-it-yourself" class="nav-link" data-scroll-target="#try-it-yourself"><span class="header-section-number">34.5</span> Try it yourself</a></li>
+  <li><a href="#words-to-remember" id="toc-words-to-remember" class="nav-link" data-scroll-target="#words-to-remember"><span class="header-section-number">34.6</span> Words to remember</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part4/ch21-what-is-ml.html">Part 4: Math foundations for ML4GL</a></li><li class="breadcrumb-item"><a href="../part4/ch34-taylor-fourier.html"><span class="chapter-number">34</span>&nbsp; <span class="chapter-title">Taylor series and Fourier transforms</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span id="sec-ch34" class="quarto-section-identifier"><span class="chapter-number">34</span>&nbsp; <span class="chapter-title">Taylor series and Fourier transforms</span></span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p><strong>In this chapter</strong></p>
+<ul>
+<li>What a Taylor series is: how to copy a curve near one point with a simple polynomial.</li>
+<li>Why the “rule of 72” for doubling money works, explained as a Taylor approximation.</li>
+<li>The idea behind Fourier analysis: any repeating pattern is a sum of waves.</li>
+<li>How to use the discrete Fourier transform (numpy.fft) to find the weekly and yearly rhythm in Riverbend’s daily cafe sales.</li>
+<li>How to rebuild a clean version of the sales from its strongest waves.</li>
+</ul>
+<section id="two-shortcuts-from-the-finance-team" class="level2" data-number="34.1">
+<h2 data-number="34.1" class="anchored" data-anchor-id="two-shortcuts-from-the-finance-team"><span class="header-section-number">34.1</span> Two shortcuts from the finance team</h2>
+<p>Two questions came to Riverbend’s finance team in the same week.</p>
+<p>The first came from the owner. “The bank offers 8% a year on a deposit. How long until our money doubles?” The controller answered in two seconds: “About nine years. Divide 72 by the rate.” Nobody opened a spreadsheet. The answer was almost exactly right. Why does this shortcut work?</p>
+<p>The second came from the operations manager. “Our daily cafe sales jump around a lot. Is there a pattern in all that noise, or is it random?” Looking at a year of numbers, you can guess that weekends are busier. But how much busier? Is there a monthly pattern too? A yearly one?</p>
+<p>Both questions have the same kind of answer. In both cases we take something complicated and write it as a <strong>sum of simple pieces</strong>:</p>
+<ul>
+<li>A <strong>Taylor series</strong> writes a curve as a sum of simple powers: a number, plus a straight line, plus a parabola, and so on.</li>
+<li>A <strong>Fourier transform</strong> writes a pattern over time as a sum of simple waves: a slow yearly wave, a faster weekly wave, and so on.</li>
+</ul>
+<p>Once we have the pieces, we can keep the big ones and drop the small ones. That gives us a shortcut (the rule of 72) or a clean picture of the pattern (weekly and yearly rhythms).</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div id="fig-sum-of-pieces" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-sum-of-pieces-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div>
+<pre class="mermaid mermaid-js" data-label="fig-sum-of-pieces">%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    CURVE["A curve&lt;br/&gt;growth of a deposit"] --&gt; T["Taylor series"]
+    T --&gt; T1["number + line + parabola + ..."]
+    SERIES["A pattern over time&lt;br/&gt;daily cafe sales"] --&gt; FT["Fourier transform"]
+    FT --&gt; F1["yearly wave + weekly wave + ..."]
+    T1 --&gt; KEEP["Keep the biggest pieces"]
+    F1 --&gt; KEEP
+    KEEP --&gt; USE["Shortcut rules&lt;br/&gt;clean signals&lt;br/&gt;forecasts in Part 5"]
+</pre>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-sum-of-pieces-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;34.1: The common idea of this chapter. A Taylor series breaks a curve into powers. A Fourier transform breaks a pattern over time into waves. In both, we keep the biggest pieces.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="taylor-series-copying-a-curve-with-polynomials" class="level2" data-number="34.2">
+<h2 data-number="34.2" class="anchored" data-anchor-id="taylor-series-copying-a-curve-with-polynomials"><span class="header-section-number">34.2</span> Taylor series: copying a curve with polynomials</h2>
+<section id="the-idea" class="level3" data-number="34.2.1">
+<h3 data-number="34.2.1" class="anchored" data-anchor-id="the-idea"><span class="header-section-number">34.2.1</span> The idea</h3>
+<p>In <a href="ch33-derivatives-autodiff.html" class="quarto-xref"><span>Chapter 33</span></a> we learned that the tangent line touches a curve at one point and has the same slope there. Near that point, the tangent line is a good copy of the curve. A little further away, the curve bends and the straight line falls behind.</p>
+<p>The fix is to add a parabola that copies the bending (the second derivative). Then add a cubic that copies how the bending changes (the third derivative). Each new piece makes the copy good over a wider range. This sum of pieces is the <strong>Taylor series</strong>, named after the English mathematician Brook Taylor.</p>
+<p>In symbols, a Taylor series of a function <span class="math inline">\(f\)</span> around the point <span class="math inline">\(a\)</span> is:</p>
+<p><span class="math display">\[
+f(x) \approx f(a) + f'(a)\,(x-a) + \frac{f''(a)}{2!}\,(x-a)^2 + \frac{f'''(a)}{3!}\,(x-a)^3 + \cdots
+= \sum_{n=0}^{\infty} \frac{f^{(n)}(a)}{n!}\,(x-a)^n
+\]</span></p>
+<ul>
+<li><span class="math inline">\(a\)</span> is the point where we copy the curve. We know everything about <span class="math inline">\(f\)</span> there.</li>
+<li><span class="math inline">\(x\)</span> is the point where we want an answer, not far from <span class="math inline">\(a\)</span>.</li>
+<li><span class="math inline">\(f^{(n)}(a)\)</span> is the <span class="math inline">\(n\)</span>-th derivative of <span class="math inline">\(f\)</span> at <span class="math inline">\(a\)</span>. <span class="math inline">\(f^{(0)}\)</span> is <span class="math inline">\(f\)</span> itself.</li>
+<li><span class="math inline">\(n!\)</span> (“n factorial”) is <span class="math inline">\(1 \times 2 \times \cdots \times n\)</span>, with <span class="math inline">\(0! = 1\)</span>. It grows very fast, so later pieces get small quickly.</li>
+<li><span class="math inline">\(\sum_{n=0}^{\infty}\)</span> means “add up the pieces for <span class="math inline">\(n = 0, 1, 2, \ldots\)</span>”.</li>
+<li>The <strong>order</strong> of an approximation is the highest power we keep. Order 1 is the tangent line. Order 2 adds the parabola.</li>
+</ul>
+</section>
+<section id="growth-of-a-deposit" class="level3" data-number="34.2.2">
+<h3 data-number="34.2.2" class="anchored" data-anchor-id="growth-of-a-deposit"><span class="header-section-number">34.2.2</span> Growth of a deposit</h3>
+<p>My old Julia book compared deposits: a “buddy deposit” with simple interest and a certificate of deposit (CD) with compound interest. Its example was <span class="math inline">\(\$100,000\)</span> at <span class="math inline">\(3.875\%\)</span> for <span class="math inline">\(7.5\)</span> years, compounded daily, which grows to <span class="math inline">\(\$133,724.24\)</span>. If we compound more and more often, the balance gets closer to <strong>continuous compounding</strong>:</p>
+<p><span class="math display">\[
+A = P \left(1 + \frac{r}{n}\right)^{n t} \;\longrightarrow\; A = P\,e^{r t} \quad \text{as } n \to \infty
+\]</span></p>
+<ul>
+<li><span class="math inline">\(P\)</span> is the deposit, <span class="math inline">\(r\)</span> the yearly rate as a decimal, <span class="math inline">\(t\)</span> the years.</li>
+<li><span class="math inline">\(n\)</span> is how many times a year interest is added (1 yearly, 12 monthly, 365 daily).</li>
+<li><span class="math inline">\(e^{rt}\)</span> is the growth factor of continuous compounding.</li>
+</ul>
+<div id="af5b527e" class="cell" data-execution_count="1">
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> math</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> sympy <span class="im">as</span> sp</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>COFFEE, CREMA, TEAL, ORANGE, BLUE <span class="op">=</span> <span class="st">"#6f4e37"</span>, <span class="st">"#c8a27c"</span>, <span class="st">"#3b7d6e"</span>, <span class="st">"#f47230"</span>, <span class="st">"#257de0"</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>P, rate, years <span class="op">=</span> <span class="dv">100_000</span>, <span class="fl">0.03875</span>, <span class="fl">7.5</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>rows <span class="op">=</span> [{<span class="st">"compounding"</span>: name, <span class="st">"balance"</span>: P <span class="op">*</span> (<span class="dv">1</span> <span class="op">+</span> rate <span class="op">/</span> n) <span class="op">**</span> (n <span class="op">*</span> years)}</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> name, n <span class="kw">in</span> [(<span class="st">"yearly"</span>, <span class="dv">1</span>), (<span class="st">"quarterly"</span>, <span class="dv">4</span>), (<span class="st">"monthly"</span>, <span class="dv">12</span>), (<span class="st">"daily"</span>, <span class="dv">365</span>)]]</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>rows.append({<span class="st">"compounding"</span>: <span class="st">"continuous"</span>, <span class="st">"balance"</span>: P <span class="op">*</span> math.exp(rate <span class="op">*</span> years)})</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>pd.DataFrame(rows).style.<span class="bu">format</span>({<span class="st">"balance"</span>: <span class="st">"$</span><span class="sc">{:,.2f}</span><span class="st">"</span>}).hide(axis<span class="op">=</span><span class="st">"index"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="1">
+<style type="text/css">
+</style>
+
+<table id="T_c72df" class="caption-top table table-sm table-striped small" data-quarto-postprocess="true">
+<thead>
+<tr class="header">
+<th id="T_c72df_level0_col0" class="col_heading level0 col0" data-quarto-table-cell-role="th">compounding</th>
+<th id="T_c72df_level0_col1" class="col_heading level0 col1" data-quarto-table-cell-role="th">balance</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td id="T_c72df_row0_col0" class="data row0 col0">yearly</td>
+<td id="T_c72df_row0_col1" class="data row0 col1">$132,994.22</td>
+</tr>
+<tr class="even">
+<td id="T_c72df_row1_col0" class="data row1 col0">quarterly</td>
+<td id="T_c72df_row1_col1" class="data row1 col1">$133,539.39</td>
+</tr>
+<tr class="odd">
+<td id="T_c72df_row2_col0" class="data row2 col0">monthly</td>
+<td id="T_c72df_row2_col1" class="data row2 col1">$133,663.70</td>
+</tr>
+<tr class="even">
+<td id="T_c72df_row3_col0" class="data row3 col0">daily</td>
+<td id="T_c72df_row3_col1" class="data row3 col1">$133,724.24</td>
+</tr>
+<tr class="odd">
+<td id="T_c72df_row4_col0" class="data row4 col0">continuous</td>
+<td id="T_c72df_row4_col1" class="data row4 col1">$133,726.30</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>Daily and continuous compounding differ by about two dollars on <span class="math inline">\(\$133,000\)</span>. So <span class="math inline">\(e^{rt}\)</span> is the natural function for growth, and it is a perfect first example for Taylor series.</p>
+<p>Every derivative of <span class="math inline">\(e^x\)</span> is <span class="math inline">\(e^x\)</span> again, and <span class="math inline">\(e^0 = 1\)</span>. So around <span class="math inline">\(a = 0\)</span> every derivative is 1, and the Taylor series is very simple:</p>
+<p><span class="math display">\[
+e^{x} = 1 + x + \frac{x^2}{2} + \frac{x^3}{6} + \frac{x^4}{24} + \cdots
+\]</span></p>
+<p>Here <span class="math inline">\(x = r\,t\)</span>, the rate times the years. For our CD, <span class="math inline">\(x = 0.03875 \times 7.5 = 0.29\)</span>. In plain Python, with no library:</p>
+<div id="c7f9de8a" class="cell" data-execution_count="2">
+<div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> taylor_exp(x, order):</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""e^x from its Taylor series around 0, keeping powers up to `order`."""</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="bu">sum</span>(x <span class="op">**</span> n <span class="op">/</span> math.factorial(n) <span class="cf">for</span> n <span class="kw">in</span> <span class="bu">range</span>(order <span class="op">+</span> <span class="dv">1</span>))</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>x <span class="op">=</span> rate <span class="op">*</span> years</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> order <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">5</span>):</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>    approx <span class="op">=</span> P <span class="op">*</span> taylor_exp(x, order)</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"order </span><span class="sc">{</span>order<span class="sc">}</span><span class="ss">: $</span><span class="sc">{</span>approx<span class="sc">:12,.2f}</span><span class="ss">   error $</span><span class="sc">{</span>P <span class="op">*</span> math<span class="sc">.</span>exp(x) <span class="op">-</span> approx<span class="sc">:10,.2f}</span><span class="ss">"</span>)</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"math.exp:  $</span><span class="sc">{</span>P <span class="op">*</span> math<span class="sc">.</span>exp(x)<span class="sc">:12,.2f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>order 0: $  100,000.00   error $ 33,726.30
+order 1: $  129,062.50   error $  4,663.80
+order 2: $  133,285.64   error $    440.66
+order 3: $  133,694.76   error $     31.54
+order 4: $  133,724.49   error $      1.82
+math.exp:  $  133,726.30</code></pre>
+</div>
+</div>
+<p>Order 0 is just “no growth”. Order 1 is simple interest, <span class="math inline">\(P(1 + rt)\)</span>. Its answer, <span class="math inline">\(\$129,062.50\)</span>, is exactly the old book’s buddy deposit figure for the same money, rate and time. So <strong>simple interest is the first-order Taylor approximation of compound interest</strong>. Order 2 adds “interest on the interest” and the error drops from thousands of dollars to about <span class="math inline">\(\$400\)</span>. By order 4 the error is a couple of dollars.</p>
+<p>sympy can write the series for us, for any function:</p>
+<div id="62aad84c" class="cell" data-execution_count="3">
+<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>z <span class="op">=</span> sp.symbols(<span class="st">"x"</span>)</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(sp.series(sp.exp(z), z, <span class="dv">0</span>, <span class="dv">5</span>))</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>taylor3 <span class="op">=</span> sp.series(sp.exp(z), z, <span class="dv">0</span>, <span class="dv">4</span>).removeO()</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"order 3 at x = 0.29:"</span>, <span class="bu">float</span>(taylor3.subs(z, x)), <span class="st">"| plain Python:"</span>, taylor_exp(x, <span class="dv">3</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>1 + x + x**2/2 + x**3/6 + x**4/24 + O(x**5)
+order 3 at x = 0.29: 1.3369476165771483 | plain Python: 1.3369476165771486</code></pre>
+</div>
+</div>
+<p>The <code>O(x**5)</code> at the end means “plus pieces of power 5 and higher that we did not write”. <code>removeO()</code> drops it so we can compute with the rest.</p>
+<p><a href="#fig-taylor-exp" class="quarto-xref">Figure&nbsp;<span>34.2</span></a> shows how each order copies the true growth curve. All of them agree with the curve near <span class="math inline">\(x = 0\)</span> (short times or low rates). Higher orders stay close for longer.</p>
+<div id="cell-fig-taylor-exp" class="cell" data-execution_count="4">
+<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>xs <span class="op">=</span> np.linspace(<span class="dv">0</span>, <span class="fl">1.5</span>, <span class="dv">200</span>)</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>fig, (ax1, ax2) <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="dv">10</span>, <span class="dv">4</span>))</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>ax1.plot(xs, P <span class="op">*</span> np.exp(xs), color<span class="op">=</span>COFFEE, lw<span class="op">=</span><span class="dv">3</span>, label<span class="op">=</span><span class="st">"true: P e^x"</span>)</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> order, col <span class="kw">in</span> [(<span class="dv">1</span>, CREMA), (<span class="dv">2</span>, ORANGE), (<span class="dv">3</span>, TEAL)]:</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>    approx <span class="op">=</span> P <span class="op">*</span> np.array([taylor_exp(v, order) <span class="cf">for</span> v <span class="kw">in</span> xs])</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>    ax1.plot(xs, approx, color<span class="op">=</span>col, lw<span class="op">=</span><span class="dv">2</span>, ls<span class="op">=</span><span class="st">"--"</span>, label<span class="op">=</span><span class="ss">f"order </span><span class="sc">{</span>order<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>    ax2.semilogy(xs[<span class="dv">1</span>:], np.<span class="bu">abs</span>(P <span class="op">*</span> np.exp(xs[<span class="dv">1</span>:]) <span class="op">-</span> approx[<span class="dv">1</span>:]), color<span class="op">=</span>col, lw<span class="op">=</span><span class="dv">2</span>,</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>                 label<span class="op">=</span><span class="ss">f"order </span><span class="sc">{</span>order<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>ax1.set_xlabel(<span class="st">"x = rate × years"</span>)</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>ax1.set_ylabel(<span class="st">"Balance ($)"</span>)</span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>ax1.yaxis.set_major_formatter(plt.FuncFormatter(<span class="kw">lambda</span> v, _: <span class="ss">f"$</span><span class="sc">{</span>v<span class="sc">:,.0f}</span><span class="ss">"</span>))</span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>ax1.set_title(<span class="st">"Taylor approximations of growth"</span>)</span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>ax1.legend()</span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>ax2.set_xlabel(<span class="st">"x = rate × years"</span>)</span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>ax2.set_ylabel(<span class="st">"Error ($, log scale)"</span>)</span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>ax2.set_title(<span class="st">"Error shrinks with each extra order"</span>)</span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a>ax2.legend()</span>
+<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-taylor-exp" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-taylor-exp-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch34-taylor-fourier_files/figure-html/fig-taylor-exp-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-taylor-exp-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;34.2: Growth of a $100,000 deposit with continuous compounding (brown) and its Taylor approximations of order 1, 2 and 3. Here x = rate × years; x = 1.5 is, for example, 5% for 30 years. Right: the error of each approximation on a log scale.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>Read the right panel from bottom to top. Near <span class="math inline">\(x = 0\)</span> all errors are tiny. Each extra order pushes the error curve down by a large factor. The error grows as we move away from the point <span class="math inline">\(a = 0\)</span>. This is the main lesson of Taylor series: <strong>a Taylor approximation is very good near its point and gets worse with distance</strong>.</p>
+</section>
+<section id="the-rule-of-72-is-a-taylor-approximation" class="level3" data-number="34.2.3">
+<h3 data-number="34.2.3" class="anchored" data-anchor-id="the-rule-of-72-is-a-taylor-approximation"><span class="header-section-number">34.2.3</span> The rule of 72 is a Taylor approximation</h3>
+<p>Back to the owner’s question. At yearly rate <span class="math inline">\(r\)</span>, with yearly compounding, money doubles when <span class="math inline">\((1 + r)^T = 2\)</span>. Take the natural log of both sides and solve for <span class="math inline">\(T\)</span>:</p>
+<p><span class="math display">\[
+T = \frac{\ln 2}{\ln(1 + r)}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(T\)</span> is the doubling time in years.</li>
+<li><span class="math inline">\(\ln\)</span> is the natural logarithm, the opposite of <span class="math inline">\(e^x\)</span>. <span class="math inline">\(\ln 2 \approx 0.6931\)</span>.</li>
+<li><span class="math inline">\(r\)</span> is the yearly rate as a decimal (<span class="math inline">\(0.08\)</span> for <span class="math inline">\(8\%\)</span>).</li>
+</ul>
+<p>This formula is exact, but nobody can compute <span class="math inline">\(\ln(1.08)\)</span> in their head. Taylor can help. The series of <span class="math inline">\(\ln(1 + r)\)</span> around <span class="math inline">\(r = 0\)</span> is:</p>
+<p><span class="math display">\[
+\ln(1 + r) = r - \frac{r^2}{2} + \frac{r^3}{3} - \cdots
+\]</span></p>
+<p>Keep only the first piece, <span class="math inline">\(\ln(1+r) \approx r\)</span>, and the doubling time becomes <span class="math inline">\(T \approx 0.693 / r\)</span>. With the rate in percent, <span class="math inline">\(R = 100\,r\)</span>, that is <span class="math inline">\(T \approx 69.3 / R\)</span>: the “rule of 69.3”. A better copy comes from the series of the whole fraction <span class="math inline">\(\frac{1}{\ln(1+r)}\)</span>:</p>
+<p><span class="math display">\[
+T = \ln 2 \cdot \frac{1}{\ln(1 + r)} \approx \ln 2 \left( \frac{1}{r} + \frac{1}{2} - \frac{r}{12} \right)
+\approx \frac{69.3}{R} + 0.35
+\]</span></p>
+<p>Let sympy check both series:</p>
+<div id="05a1bb7c" class="cell" data-execution_count="5">
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>r <span class="op">=</span> sp.symbols(<span class="st">"r"</span>, positive<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"ln(1+r)      ="</span>, sp.series(sp.log(<span class="dv">1</span> <span class="op">+</span> r), r, <span class="dv">0</span>, <span class="dv">4</span>))</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"1 / ln(1+r)  ="</span>, sp.series(<span class="dv">1</span> <span class="op">/</span> sp.log(<span class="dv">1</span> <span class="op">+</span> r), r, <span class="dv">0</span>, <span class="dv">2</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>ln(1+r)      = r - r**2/2 + r**3/3 + O(r**4)
+1 / ln(1+r)  = 1/r + 1/2 - r/12 + O(r**2)</code></pre>
+</div>
+</div>
+<p>The second series starts with a <span class="math inline">\(\frac{1}{r}\)</span> piece. It is not a pure polynomial, but the idea is the same: a few simple pieces copy a complicated function near <span class="math inline">\(r = 0\)</span>.</p>
+<p>Now the rule of 72. At <span class="math inline">\(8\%\)</span>, the Taylor version gives <span class="math inline">\(69.3 / 8 + 0.35 = 9.01\)</span> years, and so does <span class="math inline">\(72 / 8 = 9\)</span>. The two agree when <span class="math inline">\(0.35 \times R \approx 2.7\)</span>, that is, at rates around <span class="math inline">\(8\%\)</span>. People picked 72 because it is close to the Taylor answer for everyday interest rates, and because 72 divides evenly by 2, 3, 4, 6, 8, 9 and 12. It is a Taylor approximation tuned for mental math.</p>
+<div id="cell-fig-rule-of-72" class="cell" data-execution_count="6">
+<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>R <span class="op">=</span> np.linspace(<span class="dv">1</span>, <span class="dv">20</span>, <span class="dv">200</span>)</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>exact <span class="op">=</span> np.log(<span class="dv">2</span>) <span class="op">/</span> np.log(<span class="dv">1</span> <span class="op">+</span> R <span class="op">/</span> <span class="dv">100</span>)</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>rules <span class="op">=</span> {<span class="st">"exact ln2 / ln(1+r)"</span>: (exact, COFFEE, <span class="st">"-"</span>),</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>         <span class="st">"Taylor: 69.3/R + 0.35"</span>: (<span class="fl">69.3</span> <span class="op">/</span> R <span class="op">+</span> <span class="fl">0.35</span>, TEAL, <span class="st">"--"</span>),</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>         <span class="st">"rule of 72: 72/R"</span>: (<span class="dv">72</span> <span class="op">/</span> R, ORANGE, <span class="st">":"</span>),</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>         <span class="st">"rule of 69.3: 69.3/R"</span>: (<span class="fl">69.3</span> <span class="op">/</span> R, CREMA, <span class="st">"-."</span>)}</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>fig, (ax1, ax2) <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="dv">10</span>, <span class="dv">4</span>))</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> name, (vals, col, ls) <span class="kw">in</span> rules.items():</span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>    ax1.plot(R, vals, color<span class="op">=</span>col, ls<span class="op">=</span>ls, lw<span class="op">=</span><span class="dv">2</span>, label<span class="op">=</span>name)</span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> name <span class="op">!=</span> <span class="st">"exact ln2 / ln(1+r)"</span>:</span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>        ax2.plot(R, vals <span class="op">-</span> exact, color<span class="op">=</span>col, ls<span class="op">=</span>ls, lw<span class="op">=</span><span class="dv">2</span>, label<span class="op">=</span>name)</span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>ax1.set_xlabel(<span class="st">"Yearly rate R (%)"</span>)<span class="op">;</span> ax1.set_ylabel(<span class="st">"Years to double"</span>)</span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>ax1.set_ylim(<span class="dv">0</span>, <span class="dv">40</span>)<span class="op">;</span> ax1.set_title(<span class="st">"Doubling time"</span>)<span class="op">;</span> ax1.legend(fontsize<span class="op">=</span><span class="dv">8</span>)</span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a>ax2.axhline(<span class="dv">0</span>, color<span class="op">=</span><span class="st">"grey"</span>, lw<span class="op">=</span><span class="fl">0.8</span>)</span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a>ax2.set_xlabel(<span class="st">"Yearly rate R (%)"</span>)<span class="op">;</span> ax2.set_ylabel(<span class="st">"Error (years)"</span>)</span>
+<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a>ax2.set_title(<span class="st">"Error of each shortcut"</span>)<span class="op">;</span> ax2.legend(fontsize<span class="op">=</span><span class="dv">8</span>)</span>
+<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-rule-of-72" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-rule-of-72-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch34-taylor-fourier_files/figure-html/fig-rule-of-72-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-rule-of-72-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;34.3: Years to double money at yearly rates from 1% to 20%. The exact formula (brown), the two-piece Taylor approximation 69.3/R + 0.35 (teal, almost on top of it), the rule of 72 (orange) and the one-piece rule of 69.3 (crema).
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<div id="1af914c6" class="cell" data-execution_count="7">
+<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> R_pct <span class="kw">in</span> [<span class="dv">4</span>, <span class="dv">8</span>, <span class="dv">12</span>]:</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>    exact_T <span class="op">=</span> math.log(<span class="dv">2</span>) <span class="op">/</span> math.log(<span class="dv">1</span> <span class="op">+</span> R_pct <span class="op">/</span> <span class="dv">100</span>)</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>R_pct<span class="sc">:2d}</span><span class="ss">%: exact </span><span class="sc">{</span>exact_T<span class="sc">:6.3f}</span><span class="ss"> | rule of 72 </span><span class="sc">{</span><span class="dv">72</span> <span class="op">/</span> R_pct<span class="sc">:6.3f}</span><span class="ss"> "</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>          <span class="ss">f"| Taylor </span><span class="sc">{</span><span class="fl">69.3</span> <span class="op">/</span> R_pct <span class="op">+</span> <span class="fl">0.35</span><span class="sc">:6.3f}</span><span class="ss"> years"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code> 4%: exact 17.673 | rule of 72 18.000 | Taylor 17.675 years
+ 8%: exact  9.006 | rule of 72  9.000 | Taylor  9.012 years
+12%: exact  6.116 | rule of 72  6.000 | Taylor  6.125 years</code></pre>
+</div>
+</div>
+<p>The two-piece Taylor rule is right to about a hundredth of a year across the whole range. The rule of 72 is very good between 6% and 10%, where most deposit and loan rates live.</p>
+<div class="callout callout-style-default callout-tip callout-titled" title="In the real world">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+In the real world
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Taylor approximations hide inside many finance tools. Bond traders use <strong>duration</strong> (a first derivative) and <strong>convexity</strong> (a second derivative) to estimate how a bond price moves when interest rates move: that is a second-order Taylor series. Risk teams use the same idea, called “delta-gamma”, for options. In <a href="ch35-optimization.html" class="quarto-xref"><span>Chapter 35</span></a>, gradient descent trusts a first-order Taylor copy of the error for one small step at a time.</p>
+</div>
+</div>
+</section>
+</section>
+<section id="fourier-any-repeating-pattern-is-a-sum-of-waves" class="level2" data-number="34.3">
+<h2 data-number="34.3" class="anchored" data-anchor-id="fourier-any-repeating-pattern-is-a-sum-of-waves"><span class="header-section-number">34.3</span> Fourier: any repeating pattern is a sum of waves</h2>
+<section id="waves-in-plain-words" class="level3" data-number="34.3.1">
+<h3 data-number="34.3.1" class="anchored" data-anchor-id="waves-in-plain-words"><span class="header-section-number">34.3.1</span> Waves in plain words</h3>
+<p>Now the operations manager’s question. Daily cafe sales go up and down for many reasons, but some of the movement repeats:</p>
+<ul>
+<li>every week (weekends are busier),</li>
+<li>every year (more hot coffee in winter).</li>
+</ul>
+<p>In 1807 the French mathematician Joseph Fourier showed that a repeating pattern can be written as a sum of simple waves. A <strong>wave</strong> here is a cosine curve with three properties:</p>
+<p><span class="math display">\[
+w(n) = A \cos\!\left(\frac{2\pi\, k\, n}{N} + \varphi\right)
+\]</span></p>
+<ul>
+<li><span class="math inline">\(n\)</span> is the day number: <span class="math inline">\(0, 1, 2, \ldots, N - 1\)</span>.</li>
+<li><span class="math inline">\(N\)</span> is the number of days we have (365 for one year).</li>
+<li><span class="math inline">\(A\)</span> is the <strong>amplitude</strong>: how high the wave goes above its middle, in dollars.</li>
+<li><span class="math inline">\(k\)</span> is the <strong>frequency</strong>: how many full waves fit in the <span class="math inline">\(N\)</span> days. <span class="math inline">\(k = 1\)</span> is one wave per year. <span class="math inline">\(k = 52\)</span> is one wave per week.</li>
+<li><span class="math inline">\(N / k\)</span> is the <strong>period</strong>: how many days one wave takes.</li>
+<li><span class="math inline">\(\varphi\)</span> (the Greek letter “phi”) is the <strong>phase</strong>: where in its cycle the wave starts.</li>
+</ul>
+<p><a href="#fig-waves-sum" class="quarto-xref">Figure&nbsp;<span>34.4</span></a> builds a sales-like pattern from waves, the same way nature (and our sample data) builds real sales.</p>
+<div class="callout callout-style-default callout-note callout-titled" title="This is sample data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This is sample data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>The four panels below are pure sample data made with numpy and a fixed seed. A yearly wave of <span class="math inline">\(\pm\$1,000\)</span> mimics more hot coffee in winter. A weekly pattern of <span class="math inline">\(+\$2,100\)</span> on Saturday and Sunday mimics weekend crowds. Random noise mimics weather, events and luck. Riverbend’s ledger data in the next section is made the same way, so real cafe data has the same shape.</p>
+</div>
+</div>
+<div id="cell-fig-waves-sum" class="cell" data-execution_count="8">
+<div class="sourceCode cell-code" id="cb12"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">34</span>)</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>day <span class="op">=</span> np.arange(<span class="dv">365</span>)</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>yearly <span class="op">=</span> <span class="dv">1_000</span> <span class="op">*</span> np.cos(<span class="dv">2</span> <span class="op">*</span> np.pi <span class="op">*</span> <span class="dv">1</span> <span class="op">*</span> (day <span class="op">-</span> <span class="dv">14</span>) <span class="op">/</span> <span class="dv">365</span>)</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>weekday <span class="op">=</span> (pd.Timestamp(<span class="st">"2025-01-01"</span>).dayofweek <span class="op">+</span> day) <span class="op">%</span> <span class="dv">7</span>          <span class="co"># 0 = Monday</span></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>weekly <span class="op">=</span> np.where(weekday <span class="op">&gt;=</span> <span class="dv">5</span>, <span class="dv">2_100</span>, <span class="dv">0</span>) <span class="op">-</span> <span class="dv">600</span></span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>noise <span class="op">=</span> rng.normal(<span class="dv">0</span>, <span class="dv">500</span>, <span class="dv">365</span>)</span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>parts <span class="op">=</span> [(<span class="st">"Yearly wave"</span>, yearly), (<span class="st">"Weekly pattern"</span>, weekly), (<span class="st">"Noise"</span>, noise),</span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>         (<span class="st">"Sum + $8,800 average"</span>, <span class="dv">8_800</span> <span class="op">+</span> yearly <span class="op">+</span> weekly <span class="op">+</span> noise)]</span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">4</span>, <span class="dv">1</span>, figsize<span class="op">=</span>(<span class="dv">8</span>, <span class="dv">7</span>), sharex<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> ax, (name, values), col <span class="kw">in</span> <span class="bu">zip</span>(axes, parts, [CREMA, ORANGE, <span class="st">"grey"</span>, COFFEE]):</span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a>    ax.plot(day, values, color<span class="op">=</span>col, lw<span class="op">=</span><span class="fl">1.2</span>)</span>
+<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a>    ax.set_title(name, fontsize<span class="op">=</span><span class="dv">10</span>, loc<span class="op">=</span><span class="st">"left"</span>)</span>
+<span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a>    ax.yaxis.set_major_formatter(plt.FuncFormatter(<span class="kw">lambda</span> v, _: <span class="ss">f"$</span><span class="sc">{</span>v<span class="sc">:,.0f}</span><span class="ss">"</span>))</span>
+<span id="cb12-14"><a href="#cb12-14" aria-hidden="true" tabindex="-1"></a>axes[<span class="op">-</span><span class="dv">1</span>].set_xlabel(<span class="st">"Day of the year"</span>)</span>
+<span id="cb12-15"><a href="#cb12-15" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb12-16"><a href="#cb12-16" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-waves-sum" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-waves-sum-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch34-taylor-fourier_files/figure-html/fig-waves-sum-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-waves-sum-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;34.4: Building a sales pattern from pieces (sample data): a yearly wave, a weekly pattern and random noise. Their sum looks like real daily sales.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The weekly pattern is not a smooth wave. It is flat on weekdays and jumps up on the weekend. Fourier’s result says even this blocky shape is a sum of smooth waves: one with a 7-day period, plus smaller “helper” waves with periods of 3.5 days and 2.33 days. Those helpers are called <strong>harmonics</strong>. We will see them in the data.</p>
+</section>
+<section id="the-discrete-fourier-transform" class="level3" data-number="34.3.2">
+<h3 data-number="34.3.2" class="anchored" data-anchor-id="the-discrete-fourier-transform"><span class="header-section-number">34.3.2</span> The discrete Fourier transform</h3>
+<p>Fourier analysis runs the building process backward. We start with the sum (the sales) and ask: how much of each wave is inside? The tool is the <strong>discrete Fourier transform (DFT)</strong>:</p>
+<p><span class="math display">\[
+X_k = \sum_{n=0}^{N-1} x_n \, e^{-2\pi i\, k\, n / N}, \qquad k = 0, 1, \ldots, N-1
+\]</span></p>
+<ul>
+<li><span class="math inline">\(x_n\)</span> is the sales on day <span class="math inline">\(n\)</span>.</li>
+<li><span class="math inline">\(X_k\)</span> is the result for frequency <span class="math inline">\(k\)</span>: how much of the wave with <span class="math inline">\(k\)</span> cycles in <span class="math inline">\(N\)</span> days is inside the data.</li>
+<li><span class="math inline">\(i\)</span> is the imaginary unit, <span class="math inline">\(i^2 = -1\)</span>. Python writes it as <code>1j</code>.</li>
+<li><span class="math inline">\(e^{-2\pi i k n / N}\)</span> is a wave written in a compact form, explained below.</li>
+</ul>
+<p>This formula looks scary because of <span class="math inline">\(i\)</span>. Here is the gentle version. <strong>Euler’s formula</strong> says:</p>
+<p><span class="math display">\[
+e^{i\theta} = \cos\theta + i\,\sin\theta
+\]</span></p>
+<p>Think of <span class="math inline">\(e^{i\theta}\)</span> as a clock hand of length 1 that points at angle <span class="math inline">\(\theta\)</span>. As <span class="math inline">\(\theta\)</span> grows, the hand turns around the clock. Its shadow on the horizontal line is the cosine wave, and its shadow on the vertical line is the sine wave. So <span class="math inline">\(e^{-2\pi i k n / N}\)</span> is a hand that turns <span class="math inline">\(k\)</span> full circles while <span class="math inline">\(n\)</span> walks through the <span class="math inline">\(N\)</span> days. Python can check Euler’s formula for us:</p>
+<div id="598ff216" class="cell" data-execution_count="9">
+<div class="sourceCode cell-code" id="cb13"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> cmath</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>theta <span class="op">=</span> <span class="dv">2</span> <span class="op">*</span> math.pi <span class="op">*</span> <span class="dv">52</span> <span class="op">*</span> <span class="dv">3</span> <span class="op">/</span> <span class="dv">365</span>       <span class="co"># the weekly hand (k = 52) on day n = 3</span></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"cmath.exp(i theta)   :"</span>, cmath.exp(<span class="ot">1j</span> <span class="op">*</span> theta))</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"cos theta + i sin theta:"</span>, <span class="bu">complex</span>(math.cos(theta), math.sin(theta)))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>cmath.exp(i theta)   : (-0.8977433935342339+0.44051878435049463j)
+cos theta + i sin theta: (-0.8977433935342339+0.44051878435049463j)</code></pre>
+</div>
+</div>
+<p>The DFT multiplies each day’s sales by the hand’s position on that day, and adds everything up. If the sales go up and down in step with the hand, the products pile up in one direction and <span class="math inline">\(X_k\)</span> is large. If they do not match, the products point in all directions, cancel out, and <span class="math inline">\(X_k\)</span> is small. In short, <strong><span class="math inline">\(X_k\)</span> measures how well the data matches a wave of frequency <span class="math inline">\(k\)</span></strong>.</p>
+<p>From <span class="math inline">\(X_k\)</span> we read the wave’s height in dollars:</p>
+<p><span class="math display">\[
+A_k = \frac{2\,|X_k|}{N} \quad (k \ge 1), \qquad A_0 = \frac{|X_0|}{N} = \text{the average}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(|X_k|\)</span> is the size (length) of the complex number <span class="math inline">\(X_k\)</span>.</li>
+<li>The factor <span class="math inline">\(2/N\)</span> turns a sum over <span class="math inline">\(N\)</span> days back into dollars. (Half the wave’s strength shows up at <span class="math inline">\(k\)</span> and half at <span class="math inline">\(N - k\)</span>, hence the 2.)</li>
+</ul>
+</section>
+<section id="riverbends-daily-cafe-sales" class="level3" data-number="34.3.3">
+<h3 data-number="34.3.3" class="anchored" data-anchor-id="riverbends-daily-cafe-sales"><span class="header-section-number">34.3.3</span> Riverbend’s daily cafe sales</h3>
+<p>We take one year of daily cafe sales from the ledger: the credits to account 4000 (cafe sales), added across the four cafes.</p>
+<div class="callout callout-style-default callout-note callout-titled" title="This is sample data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This is sample data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Riverbend Coffee Roasters is not a real company. The <code>erp_gl</code> package generates its 2025 ledger with numpy and Faker, using a fixed random seed. Each cafe’s daily sales follow the same recipe as above: busier on Saturday and Sunday, busier in winter, plus random noise. Real point of sale data has the same shape, so these steps work on real data too.</p>
+</div>
+</div>
+<div id="86f808c6" class="cell" data-execution_count="10">
+<div class="sourceCode cell-code" id="cb15"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_gl.sample_data <span class="im">import</span> build_sample_ledger</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>lines <span class="op">=</span> build_sample_ledger().lines_frame()</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>cafe_sales <span class="op">=</span> (lines[lines.account <span class="op">==</span> <span class="st">"4000"</span>]</span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>              .groupby(<span class="st">"date"</span>).credit.<span class="bu">sum</span>()</span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>              .asfreq(<span class="st">"D"</span>))                       <span class="co"># one row per calendar day</span></span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span><span class="bu">len</span>(cafe_sales)<span class="sc">}</span><span class="ss"> days, missing days: </span><span class="sc">{</span>cafe_sales<span class="sc">.</span>isna()<span class="sc">.</span><span class="bu">sum</span>()<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a>cafe_sales.head(<span class="dv">7</span>).<span class="bu">map</span>(<span class="st">"$</span><span class="sc">{:,.2f}</span><span class="st">"</span>.<span class="bu">format</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>365 days, missing days: 0</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="10">
+<pre><code>date
+2025-01-01     $9,201.78
+2025-01-02     $9,568.55
+2025-01-03     $9,670.13
+2025-01-04    $11,757.94
+2025-01-05    $12,020.28
+2025-01-06     $8,714.19
+2025-01-07     $9,190.93
+Freq: D, Name: credit, dtype: str</code></pre>
+</div>
+</div>
+<p>First, the DFT in plain Python, straight from the formula. Python has complex numbers built in, and <code>cmath.exp</code> works on them:</p>
+<div id="eb2ce542" class="cell" data-execution_count="11">
+<div class="sourceCode cell-code" id="cb18"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> dft(values):</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>    N <span class="op">=</span> <span class="bu">len</span>(values)</span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> [<span class="bu">sum</span>(values[n] <span class="op">*</span> cmath.exp(<span class="op">-</span><span class="ot">2j</span> <span class="op">*</span> math.pi <span class="op">*</span> k <span class="op">*</span> n <span class="op">/</span> N) <span class="cf">for</span> n <span class="kw">in</span> <span class="bu">range</span>(N))</span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>            <span class="cf">for</span> k <span class="kw">in</span> <span class="bu">range</span>(N)]</span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a>x_n <span class="op">=</span> cafe_sales.to_numpy()</span>
+<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a>X_plain <span class="op">=</span> dft(<span class="bu">list</span>(x_n))</span>
+<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a>X_numpy <span class="op">=</span> np.fft.fft(x_n)</span>
+<span id="cb18-9"><a href="#cb18-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"same as numpy.fft:"</span>, np.allclose(X_plain, X_numpy))</span>
+<span id="cb18-10"><a href="#cb18-10" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"average from X_0: $</span><span class="sc">{</span><span class="bu">abs</span>(X_numpy[<span class="dv">0</span>]) <span class="op">/</span> <span class="bu">len</span>(x_n)<span class="sc">:,.2f}</span><span class="ss"> | pandas mean: $</span><span class="sc">{</span>x_n<span class="sc">.</span>mean()<span class="sc">:,.2f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>same as numpy.fft: True
+average from X_0: $8,859.16 | pandas mean: $8,859.16</code></pre>
+</div>
+</div>
+<p>Both agree. The plain version is slow, though: it does <span class="math inline">\(N \times N\)</span> multiplications. numpy uses the <strong>fast Fourier transform (FFT)</strong>, a clever way to compute the same numbers with about <span class="math inline">\(N \log_2 N\)</span> steps. For 365 days that is the difference between 133,000 and about 3,100 steps. For a million rows of sensor or trade data, it is the difference between days and a second.</p>
+<div id="208ba63d" class="cell" data-execution_count="12">
+<div class="sourceCode cell-code" id="cb20"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> time</span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>t0 <span class="op">=</span> time.perf_counter()<span class="op">;</span> dft(<span class="bu">list</span>(x_n))<span class="op">;</span> t1 <span class="op">=</span> time.perf_counter()</span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>np.fft.fft(x_n)<span class="op">;</span> t2 <span class="op">=</span> time.perf_counter()</span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"plain Python DFT: </span><span class="sc">{</span><span class="dv">1000</span> <span class="op">*</span> (t1 <span class="op">-</span> t0)<span class="sc">:8.1f}</span><span class="ss"> ms"</span>)</span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"numpy FFT:        </span><span class="sc">{</span><span class="dv">1000</span> <span class="op">*</span> (t2 <span class="op">-</span> t1)<span class="sc">:8.3f}</span><span class="ss"> ms"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>plain Python DFT:    219.3 ms
+numpy FFT:           0.122 ms</code></pre>
+</div>
+</div>
+<p>Your timings will differ, but the FFT is always far faster.</p>
+</section>
+<section id="reading-the-periodogram" class="level3" data-number="34.3.4">
+<h3 data-number="34.3.4" class="anchored" data-anchor-id="reading-the-periodogram"><span class="header-section-number">34.3.4</span> Reading the periodogram</h3>
+<p>Sales are real numbers, so the results for <span class="math inline">\(k\)</span> and <span class="math inline">\(N - k\)</span> mirror each other. We only need <span class="math inline">\(k = 0\)</span> to <span class="math inline">\(N/2\)</span>. numpy’s <code>rfft</code> (“real FFT”) returns just that half, and <code>rfftfreq</code> gives each frequency. A chart of the strength of each frequency is called a <strong>periodogram</strong>. We draw the amplitude <span class="math inline">\(A_k\)</span> in dollars, so you can read each wave’s height directly.</p>
+<div id="5be419c8" class="cell" data-execution_count="13">
+<div class="sourceCode cell-code" id="cb22"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>N <span class="op">=</span> <span class="bu">len</span>(x_n)</span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>X <span class="op">=</span> np.fft.rfft(x_n)</span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>amplitude <span class="op">=</span> <span class="dv">2</span> <span class="op">*</span> np.<span class="bu">abs</span>(X) <span class="op">/</span> N</span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a>amplitude[<span class="dv">0</span>] <span class="op">=</span> <span class="bu">abs</span>(X[<span class="dv">0</span>]) <span class="op">/</span> N                      <span class="co"># the average</span></span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a>k <span class="op">=</span> np.arange(<span class="bu">len</span>(X))                             <span class="co"># cycles per year</span></span>
+<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a>spectrum <span class="op">=</span> pd.DataFrame({<span class="st">"k"</span>: k, <span class="st">"period_days"</span>: np.where(k <span class="op">&gt;</span> <span class="dv">0</span>, N <span class="op">/</span> np.maximum(k, <span class="dv">1</span>), np.inf),</span>
+<span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a>                         <span class="st">"amplitude"</span>: amplitude})</span>
+<span id="cb22-8"><a href="#cb22-8" aria-hidden="true" tabindex="-1"></a>top <span class="op">=</span> spectrum[spectrum.k <span class="op">&gt;</span> <span class="dv">0</span>].nlargest(<span class="dv">6</span>, <span class="st">"amplitude"</span>)</span>
+<span id="cb22-9"><a href="#cb22-9" aria-hidden="true" tabindex="-1"></a>top.style.<span class="bu">format</span>({<span class="st">"period_days"</span>: <span class="st">"</span><span class="sc">{:.2f}</span><span class="st">"</span>, <span class="st">"amplitude"</span>: <span class="st">"$</span><span class="sc">{:,.0f}</span><span class="st">"</span>}).hide(axis<span class="op">=</span><span class="st">"index"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="13">
+<style type="text/css">
+</style>
+
+<table id="T_32605" class="caption-top table table-sm table-striped small" data-quarto-postprocess="true">
+<thead>
+<tr class="header">
+<th id="T_32605_level0_col0" class="col_heading level0 col0" data-quarto-table-cell-role="th">k</th>
+<th id="T_32605_level0_col1" class="col_heading level0 col1" data-quarto-table-cell-role="th">period_days</th>
+<th id="T_32605_level0_col2" class="col_heading level0 col2" data-quarto-table-cell-role="th">amplitude</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td id="T_32605_row0_col0" class="data row0 col0">1</td>
+<td id="T_32605_row0_col1" class="data row0 col1">365.00</td>
+<td id="T_32605_row0_col2" class="data row0 col2">$1,077</td>
+</tr>
+<tr class="even">
+<td id="T_32605_row1_col0" class="data row1 col0">52</td>
+<td id="T_32605_row1_col1" class="data row1 col1">7.02</td>
+<td id="T_32605_row1_col2" class="data row1 col2">$1,047</td>
+</tr>
+<tr class="odd">
+<td id="T_32605_row2_col0" class="data row2 col0">104</td>
+<td id="T_32605_row2_col1" class="data row2 col1">3.51</td>
+<td id="T_32605_row2_col2" class="data row2 col2">$632</td>
+</tr>
+<tr class="even">
+<td id="T_32605_row3_col0" class="data row3 col0">105</td>
+<td id="T_32605_row3_col1" class="data row3 col1">3.48</td>
+<td id="T_32605_row3_col2" class="data row3 col2">$233</td>
+</tr>
+<tr class="odd">
+<td id="T_32605_row4_col0" class="data row4 col0">51</td>
+<td id="T_32605_row4_col1" class="data row4 col1">7.16</td>
+<td id="T_32605_row4_col2" class="data row4 col2">$227</td>
+</tr>
+<tr class="even">
+<td id="T_32605_row5_col0" class="data row5 col0">156</td>
+<td id="T_32605_row5_col1" class="data row5 col1">2.34</td>
+<td id="T_32605_row5_col2" class="data row5 col2">$184</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div id="cell-fig-periodogram" class="cell" data-execution_count="14">
+<div class="sourceCode cell-code" id="cb23"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">8</span>, <span class="dv">4</span>))</span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>ax.vlines(k[<span class="dv">1</span>:], <span class="dv">0</span>, amplitude[<span class="dv">1</span>:], color<span class="op">=</span>COFFEE, lw<span class="op">=</span><span class="fl">1.2</span>)</span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>labels <span class="op">=</span> {<span class="dv">1</span>: <span class="st">"yearly</span><span class="ch">\n</span><span class="st">365 days"</span>, <span class="dv">52</span>: <span class="st">"weekly</span><span class="ch">\n</span><span class="st">7.0 days"</span>, <span class="dv">104</span>: <span class="st">"harmonic</span><span class="ch">\n</span><span class="st">3.5 days"</span>,</span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a>          <span class="dv">156</span>: <span class="st">"harmonic</span><span class="ch">\n</span><span class="st">2.3 days"</span>}</span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> kk, text <span class="kw">in</span> labels.items():</span>
+<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a>    ax.annotate(text, (kk, amplitude[kk]), textcoords<span class="op">=</span><span class="st">"offset points"</span>, xytext<span class="op">=</span>(<span class="dv">18</span>, <span class="dv">0</span>),</span>
+<span id="cb23-7"><a href="#cb23-7" aria-hidden="true" tabindex="-1"></a>                fontsize<span class="op">=</span><span class="dv">9</span>, color<span class="op">=</span>ORANGE, va<span class="op">=</span><span class="st">"center"</span>)</span>
+<span id="cb23-8"><a href="#cb23-8" aria-hidden="true" tabindex="-1"></a>    ax.scatter([kk], [amplitude[kk]], color<span class="op">=</span>ORANGE, zorder<span class="op">=</span><span class="dv">3</span>)</span>
+<span id="cb23-9"><a href="#cb23-9" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"Frequency k (cycles per year)"</span>)</span>
+<span id="cb23-10"><a href="#cb23-10" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"Wave height ($)"</span>)</span>
+<span id="cb23-11"><a href="#cb23-11" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Which waves are inside daily cafe sales?"</span>)</span>
+<span id="cb23-12"><a href="#cb23-12" aria-hidden="true" tabindex="-1"></a>ax.yaxis.set_major_formatter(plt.FuncFormatter(<span class="kw">lambda</span> v, _: <span class="ss">f"$</span><span class="sc">{</span>v<span class="sc">:,.0f}</span><span class="ss">"</span>))</span>
+<span id="cb23-13"><a href="#cb23-13" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-periodogram" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-periodogram-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch34-taylor-fourier_files/figure-html/fig-periodogram-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-periodogram-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;34.5: Periodogram of Riverbend’s 2025 daily cafe sales (sample data). Each bar is the height of one wave. The peaks are the yearly wave (k = 1), the weekly wave (k = 52, period 7 days) and its harmonics at 3.5 and 2.3 days.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>Without telling the computer anything about weeks or seasons, the Fourier transform found:</p>
+<ul>
+<li><strong>A yearly wave</strong> (<span class="math inline">\(k = 1\)</span>) of about <span class="math inline">\(\$1,080\)</span>. Winter days sell about <span class="math inline">\(\$1,000\)</span> more than the average day, summer days about <span class="math inline">\(\$1,000\)</span> less.</li>
+<li><strong>A weekly wave</strong> (<span class="math inline">\(k = 52\)</span>, period <span class="math inline">\(365 / 52 = 7.02\)</span> days) of about <span class="math inline">\(\$1,050\)</span>. The weekend effect.</li>
+<li><strong>Harmonics</strong> at <span class="math inline">\(k = 104\)</span> and <span class="math inline">\(k = 156\)</span>. They are not new patterns. They sharpen the weekly wave into the blocky “flat weekdays, high weekend” shape we built in <a href="#fig-waves-sum" class="quarto-xref">Figure&nbsp;<span>34.4</span></a>.</li>
+</ul>
+<p>A year has 52 weeks and one day, so the weekly wave falls between two bins, and some of its strength leaks into the neighbours <span class="math inline">\(k = 51\)</span> and <span class="math inline">\(k = 105\)</span>. This is called <strong>leakage</strong>. It is normal, and it is why you see small bars next to the big ones.</p>
+<p>Let us check the weekly finding the ordinary way, with an average by day of the week:</p>
+<div id="8607214b" class="cell" data-execution_count="15">
+<div class="sourceCode cell-code" id="cb24"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>by_weekday <span class="op">=</span> cafe_sales.groupby(cafe_sales.index.day_name()).mean()</span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>by_weekday <span class="op">=</span> by_weekday.reindex([<span class="st">"Monday"</span>, <span class="st">"Tuesday"</span>, <span class="st">"Wednesday"</span>, <span class="st">"Thursday"</span>,</span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>                                 <span class="st">"Friday"</span>, <span class="st">"Saturday"</span>, <span class="st">"Sunday"</span>])</span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a>by_weekday.<span class="bu">map</span>(<span class="st">"$</span><span class="sc">{:,.0f}</span><span class="st">"</span>.<span class="bu">format</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="15">
+<pre><code>date
+Monday        $8,287
+Tuesday       $8,285
+Wednesday     $8,247
+Thursday      $8,257
+Friday        $8,222
+Saturday     $10,348
+Sunday       $10,381
+Name: credit, dtype: str</code></pre>
+</div>
+</div>
+<p>Saturday and Sunday are about <span class="math inline">\(\$2,100\)</span> above the weekdays, the same weekend jump we used in the sample panels. When you know the cycle (weeks), a group-by is enough. Fourier is the tool for when you do not know which cycles exist: payment runs, billing cycles, machine maintenance, or the cycles inside sensor data.</p>
+</section>
+<section id="rebuilding-sales-from-the-strongest-waves" class="level3" data-number="34.3.5">
+<h3 data-number="34.3.5" class="anchored" data-anchor-id="rebuilding-sales-from-the-strongest-waves"><span class="header-section-number">34.3.5</span> Rebuilding sales from the strongest waves</h3>
+<p>The DFT can be undone. The <strong>inverse DFT</strong> adds the waves back together and gives the original data:</p>
+<p><span class="math display">\[
+x_n = \frac{1}{N} \sum_{k=0}^{N-1} X_k \, e^{+2\pi i\, k\, n / N}
+\]</span></p>
+<p>The symbols are the same as before. The only changes are the plus sign in the exponent (the clock hands turn the other way) and the <span class="math inline">\(\frac{1}{N}\)</span> in front.</p>
+<p>The useful trick: set the small <span class="math inline">\(X_k\)</span> to zero before going back. What is left is a clean version of the data built from only the waves we kept. Two common choices:</p>
+<ul>
+<li>A <strong>low-pass filter</strong> keeps only the slow waves (small <span class="math inline">\(k\)</span>). It shows the season and removes weekly ups and downs.</li>
+<li>Keeping the <strong>strongest waves</strong> keeps whatever patterns are big, slow or fast, and drops the noise.</li>
+</ul>
+<div id="0924deea" class="cell" data-execution_count="16">
+<div class="sourceCode cell-code" id="cb26"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> rebuild(X, keep):</span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Inverse FFT using only the frequencies in `keep` (plus the average)."""</span></span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>    kept <span class="op">=</span> np.zeros_like(X)</span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a>    kept[<span class="dv">0</span>] <span class="op">=</span> X[<span class="dv">0</span>]</span>
+<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a>    kept[keep] <span class="op">=</span> X[keep]</span>
+<span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> np.fft.irfft(kept, n<span class="op">=</span>N)</span>
+<span id="cb26-7"><a href="#cb26-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-8"><a href="#cb26-8" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> share_explained(rebuilt):</span>
+<span id="cb26-9"><a href="#cb26-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="dv">1</span> <span class="op">-</span> np.var(x_n <span class="op">-</span> rebuilt) <span class="op">/</span> np.var(x_n)</span>
+<span id="cb26-10"><a href="#cb26-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-11"><a href="#cb26-11" aria-hidden="true" tabindex="-1"></a>low_pass <span class="op">=</span> rebuild(X, np.arange(<span class="dv">1</span>, <span class="dv">5</span>))                       <span class="co"># k = 1..4: slow waves only</span></span>
+<span id="cb26-12"><a href="#cb26-12" aria-hidden="true" tabindex="-1"></a>strongest <span class="op">=</span> rebuild(X, top.k.to_numpy())                     <span class="co"># the 6 strongest waves</span></span>
+<span id="cb26-13"><a href="#cb26-13" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> name, rebuilt <span class="kw">in</span> [(<span class="st">"low-pass, k = 1..4"</span>, low_pass), (<span class="st">"6 strongest waves"</span>, strongest)]:</span>
+<span id="cb26-14"><a href="#cb26-14" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>name<span class="sc">:20s}</span><span class="ss"> explains </span><span class="sc">{</span>share_explained(rebuilt)<span class="sc">:.0%}</span><span class="ss"> of the day-to-day variation"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>low-pass, k = 1..4   explains 36% of the day-to-day variation
+6 strongest waves    explains 87% of the day-to-day variation</code></pre>
+</div>
+</div>
+<div id="cell-fig-fourier-rebuild" class="cell" data-execution_count="17">
+<div class="sourceCode cell-code" id="cb28"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>dates <span class="op">=</span> cafe_sales.index</span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a>fig, (ax1, ax2) <span class="op">=</span> plt.subplots(<span class="dv">2</span>, <span class="dv">1</span>, figsize<span class="op">=</span>(<span class="dv">8</span>, <span class="fl">6.5</span>))</span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>ax1.plot(dates, x_n, color<span class="op">=</span><span class="st">"grey"</span>, lw<span class="op">=</span><span class="fl">0.8</span>, alpha<span class="op">=</span><span class="fl">0.7</span>, label<span class="op">=</span><span class="st">"actual"</span>)</span>
+<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a>ax1.plot(dates, low_pass, color<span class="op">=</span>COFFEE, lw<span class="op">=</span><span class="fl">2.5</span>, label<span class="op">=</span><span class="st">"low-pass (k = 1 to 4)"</span>)</span>
+<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a>ax1.set_title(<span class="st">"The season: slow waves only"</span>, loc<span class="op">=</span><span class="st">"left"</span>, fontsize<span class="op">=</span><span class="dv">10</span>)</span>
+<span id="cb28-6"><a href="#cb28-6" aria-hidden="true" tabindex="-1"></a>first_q <span class="op">=</span> dates <span class="op">&lt;</span> <span class="st">"2025-04-01"</span></span>
+<span id="cb28-7"><a href="#cb28-7" aria-hidden="true" tabindex="-1"></a>ax2.plot(dates[first_q], x_n[first_q], color<span class="op">=</span><span class="st">"grey"</span>, lw<span class="op">=</span><span class="dv">1</span>, marker<span class="op">=</span><span class="st">"o"</span>, ms<span class="op">=</span><span class="fl">2.5</span>, label<span class="op">=</span><span class="st">"actual"</span>)</span>
+<span id="cb28-8"><a href="#cb28-8" aria-hidden="true" tabindex="-1"></a>ax2.plot(dates[first_q], strongest[first_q], color<span class="op">=</span>ORANGE, lw<span class="op">=</span><span class="dv">2</span>, label<span class="op">=</span><span class="st">"6 strongest waves"</span>)</span>
+<span id="cb28-9"><a href="#cb28-9" aria-hidden="true" tabindex="-1"></a>ax2.set_title(<span class="st">"The week: strongest waves, January to March"</span>, loc<span class="op">=</span><span class="st">"left"</span>, fontsize<span class="op">=</span><span class="dv">10</span>)</span>
+<span id="cb28-10"><a href="#cb28-10" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> ax <span class="kw">in</span> (ax1, ax2):</span>
+<span id="cb28-11"><a href="#cb28-11" aria-hidden="true" tabindex="-1"></a>    ax.set_ylabel(<span class="st">"Daily cafe sales ($)"</span>)</span>
+<span id="cb28-12"><a href="#cb28-12" aria-hidden="true" tabindex="-1"></a>    ax.yaxis.set_major_formatter(plt.FuncFormatter(<span class="kw">lambda</span> v, _: <span class="ss">f"$</span><span class="sc">{</span>v<span class="sc">:,.0f}</span><span class="ss">"</span>))</span>
+<span id="cb28-13"><a href="#cb28-13" aria-hidden="true" tabindex="-1"></a>    ax.legend(loc<span class="op">=</span><span class="st">"upper right"</span>, fontsize<span class="op">=</span><span class="dv">8</span>)</span>
+<span id="cb28-14"><a href="#cb28-14" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb28-15"><a href="#cb28-15" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-fourier-rebuild" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-fourier-rebuild-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch34-taylor-fourier_files/figure-html/fig-fourier-rebuild-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-fourier-rebuild-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;34.6: Riverbend’s daily cafe sales (grey, sample data) rebuilt from a few waves. Top: a low-pass filter keeps only the slow yearly movement. Bottom: the six strongest waves, zoomed in on January to March, follow the weekly rhythm closely.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The low-pass line is the season on its own, the yearly wave from the periodogram. The six strongest waves capture the season <em>and</em> the week and explain most of the day-to-day movement. What is left over is mostly noise, the part no pattern can predict.</p>
+<p>This split, <strong>pattern plus noise</strong>, is the starting point of time series forecasting. To forecast next month, we extend the waves into the future and add a trend. In Part 5 (<a href="../part5/ch36-time-series.html" class="quarto-xref"><span>Chapter 36</span></a>) we build forecasts for Riverbend’s sales this way, and in <a href="../part5/ch37-anomaly-detection.html" class="quarto-xref"><span>Chapter 37</span></a> we use what is left over, the noise, to spot unusual days.</p>
+<div class="callout callout-style-default callout-warning callout-titled" title="Common mistakes">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Common mistakes
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>Gaps in the dates.</strong> The DFT assumes one value per equal time step. If a cafe is closed on a holiday and the day is missing, the waves shift. Use <code>asfreq("D")</code> and fill gaps (for example with zero sales) before the FFT.</li>
+<li><strong>A strong trend.</strong> Online sales grow all year. A growing line looks to the DFT like a mix of many slow waves. Remove the trend first (for example, subtract a fitted straight line) and then look for cycles.</li>
+<li><strong>Reading frequency as period.</strong> <span class="math inline">\(k\)</span> counts cycles per <span class="math inline">\(N\)</span> days. The period in days is <span class="math inline">\(N / k\)</span>. A peak at <span class="math inline">\(k = 52\)</span> means “every 7 days”, not “every 52 days”.</li>
+<li><strong>Trusting Taylor far from its point.</strong> A Taylor copy around <span class="math inline">\(r = 0\)</span> is great for 8% and poor for 80%. Check the error before you use a shortcut outside its comfort zone.</li>
+</ul>
+</div>
+</div>
+</section>
+</section>
+<section id="summary" class="level2" data-number="34.4">
+<h2 data-number="34.4" class="anchored" data-anchor-id="summary"><span class="header-section-number">34.4</span> Summary</h2>
+<ul>
+<li>A <strong>Taylor series</strong> copies a smooth function near one point with a sum of powers. The coefficients come from the derivatives at that point. The copy is best near the point and improves with each extra order.</li>
+<li>Simple interest is the first-order Taylor copy of compound interest. The <strong>rule of 72</strong> is a tuned version of the Taylor approximation <span class="math inline">\(T \approx 69.3/R + 0.35\)</span>.</li>
+<li>A <strong>Fourier transform</strong> writes a pattern over time as a sum of waves, each with an amplitude, a frequency and a phase.</li>
+<li>The <strong>DFT</strong> measures how well the data matches each wave. numpy’s <strong>FFT</strong> computes it quickly. A <strong>periodogram</strong> shows the strength of each frequency.</li>
+<li>In Riverbend’s cafe sales, the FFT finds a yearly wave, a weekly wave and the weekly wave’s harmonics without being told about weeks.</li>
+<li>Keeping only the strongest waves and running the inverse FFT gives a clean pattern. The rest is noise. Forecasting in Part 5 starts here.</li>
+</ul>
+</section>
+<section id="try-it-yourself" class="level2" data-number="34.5">
+<h2 data-number="34.5" class="anchored" data-anchor-id="try-it-yourself"><span class="header-section-number">34.5</span> Try it yourself</h2>
+<ol type="1">
+<li>Write <code>taylor_log(r, order)</code> for <span class="math inline">\(\ln(1 + r)\)</span> in plain Python and compare it with <code>math.log(1 + r)</code> at <span class="math inline">\(r = 0.08\)</span> and <span class="math inline">\(r = 0.8\)</span>. How many orders do you need at each rate for an error below <span class="math inline">\(0.001\)</span>?</li>
+<li>Find the “rule of N” that is exactly right at 5%. Is it closer to 70 or to 72? Use the Taylor formula and then the exact formula.</li>
+<li>Run the FFT on daily <em>online</em> sales (account 4200). Do you still see a weekly peak? Remove the trend first with <code>np.polyfit(np.arange(N), y, 1)</code> and compare the periodograms.</li>
+<li>Build a daily series of payroll cash (credits to account 1010, with zero on days with no payroll) and run the FFT. Which period does the biggest peak show, and why?</li>
+</ol>
+</section>
+<section id="words-to-remember" class="level2" data-number="34.6">
+<h2 data-number="34.6" class="anchored" data-anchor-id="words-to-remember"><span class="header-section-number">34.6</span> Words to remember</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 40%">
+<col style="width: 60%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Word</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Taylor series</td>
+<td>A sum of powers that copies a function near one point</td>
+</tr>
+<tr class="even">
+<td>Order (of an approximation)</td>
+<td>The highest power kept in a Taylor approximation</td>
+</tr>
+<tr class="odd">
+<td>Factorial (<span class="math inline">\(n!\)</span>)</td>
+<td><span class="math inline">\(1 \times 2 \times \cdots \times n\)</span>; <span class="math inline">\(0! = 1\)</span></td>
+</tr>
+<tr class="even">
+<td>Continuous compounding</td>
+<td>Interest added all the time; growth factor <span class="math inline">\(e^{rt}\)</span></td>
+</tr>
+<tr class="odd">
+<td>Rule of 72</td>
+<td>Years to double money is about 72 divided by the rate in percent</td>
+</tr>
+<tr class="even">
+<td>Wave</td>
+<td>A repeating cosine curve with an amplitude, a frequency and a phase</td>
+</tr>
+<tr class="odd">
+<td>Amplitude</td>
+<td>How high a wave goes above its middle</td>
+</tr>
+<tr class="even">
+<td>Frequency</td>
+<td>How many full waves fit in the data’s time span</td>
+</tr>
+<tr class="odd">
+<td>Period</td>
+<td>How long one full wave takes</td>
+</tr>
+<tr class="even">
+<td>Phase</td>
+<td>Where in its cycle a wave starts</td>
+</tr>
+<tr class="odd">
+<td>Harmonic</td>
+<td>A helper wave at two, three or more times a base frequency</td>
+</tr>
+<tr class="even">
+<td>Discrete Fourier transform (DFT)</td>
+<td>Measures how much of each wave is inside a series</td>
+</tr>
+<tr class="odd">
+<td>Fast Fourier transform (FFT)</td>
+<td>A fast way to compute the DFT</td>
+</tr>
+<tr class="even">
+<td>Euler’s formula</td>
+<td><span class="math inline">\(e^{i\theta} = \cos\theta + i\sin\theta\)</span>, a turning clock hand</td>
+</tr>
+<tr class="odd">
+<td>Periodogram</td>
+<td>A chart of the strength of each frequency</td>
+</tr>
+<tr class="even">
+<td>Leakage</td>
+<td>Strength that spills into neighbour frequencies when a cycle does not fit the data length exactly</td>
+</tr>
+<tr class="odd">
+<td>Low-pass filter</td>
+<td>Keeps slow waves and removes fast ones</td>
+</tr>
+<tr class="even">
+<td>Inverse DFT</td>
+<td>Adds the waves back together to rebuild the data</td>
+</tr>
+</tbody>
+</table>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const onCopySuccess = function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  }
+  const getTextToCopy = function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+    text: getTextToCopy
+  });
+  clipboard.on('success', onCopySuccess);
+  if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+    const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+      text: getTextToCopy,
+      container: window.document.getElementById('quarto-embedded-source-code-modal')
+    });
+    clipboardModal.on('success', onCopySuccess);
+  }
+    var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+    var mailtoRegex = new RegExp(/^mailto:/);
+      var filterRegex = new RegExp("https:\/\/amitxshukla\.github\.io\/GeneralLedger\/");
+    var isInternal = (href) => {
+        return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+    }
+    // Inspect non-navigation links and adorn them if external
+ 	var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+    for (var i=0; i<links.length; i++) {
+      const link = links[i];
+      if (!isInternal(link.href)) {
+        // undo the damage that might have been done by quarto-nav.js in the case of
+        // links that we want to consider external
+        if (link.dataset.originalHref !== undefined) {
+          link.href = link.dataset.originalHref;
+        }
+      }
+    }
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      if (note) {
+        return note.innerHTML;
+      } else {
+        return "";
+      }
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../part4/ch33-derivatives-autodiff.html" class="pagination-link" aria-label="Derivatives, gradients, Jacobians, Hessians and automatic differentiation">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">33</span>&nbsp; <span class="chapter-title">Derivatives, gradients, Jacobians, Hessians and automatic differentiation</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../part4/ch35-optimization.html" class="pagination-link" aria-label="Optimization: loss functions, gradient descent and linear regression">
+        <span class="nav-page-text"><span class="chapter-number">35</span>&nbsp; <span class="chapter-title">Optimization: loss functions, gradient descent and linear regression</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

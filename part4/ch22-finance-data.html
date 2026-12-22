@@ -1,0 +1,2177 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.6.40">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>22&nbsp; Finance data – General Ledger from Scratch</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js" integrity="sha512-bLT0Qm9VnAYZDflyKcBaQ2gg0hSYNQrJ8RilYldYQ1FxQYoCLtUjuuRuZo+fjqhx/qtq/1itJ0C2ejDxltZVFg==" crossorigin="anonymous"></script><script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../part4/ch23-probability-basics.html" rel="next">
+<link href="../part4/ch21-what-is-ml.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-7542c3b3bfb46e5d3b7604853742ac02.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-96b2c36e5d297639c4f7a73bccf00ef7.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<script src="../site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="../site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="../site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" integrity="sha512-c3Nl8+7g4LMSTdrm621y7kf9v3SDPnhxLNhcjFJbKECVnmZHTdo+IRO05sNLTH/D3vA6u1X32ehoLC7WFVdheg==" crossorigin="anonymous"></script>
+
+<script type="application/javascript">define('jquery', [],function() {return window.jQuery;})</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN") {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="nav-sidebar floating">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part4/ch21-what-is-ml.html">Part 4: Math foundations for ML4GL</a></li><li class="breadcrumb-item"><a href="../part4/ch22-finance-data.html"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">Finance data</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">General Ledger from Scratch</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/AmitXShukla/GeneralLedger" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 1: Accounting and ERP basics</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch01-what-is-erp.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">What an ERP is, and why the ledger sits at its core</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch02-reading-finances.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Reading a company’s finances</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch03-setting-up-python.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Setting up Python</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch04-double-entry.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Double-entry bookkeeping in plain Python</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch05-chart-of-accounts.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">The chart of accounts and ledger dimensions</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch06-gl-processes.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">GL processes: journals, templates, uploads and allocations</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch07-gl-data-model.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">The GL data model</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch08-journal-entries.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Journal entries and the rule that debits equal credits</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch09-sqlite.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Storing the ledger in SQLite</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch10-periods-closing.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Periods, trial balance and closing</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 2: Building the ledger</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch11-subledgers.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Sub-ledgers and source documents</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch12-postgres.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Moving the ledger from SQLite to Postgres with SQLAlchemy</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch13-loading-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Loading data: CSV, Excel, web pages and ERP extracts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch14-elt-etl.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">ELT vs ETL</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch15-synthetic-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">Generating a synthetic company’s data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch16-financial-statements.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">Financial statements</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch17-currencies-business-units.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">Multiple currencies and business units</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 3: Analytics and visualization</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch18-self-service-analytics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">Self-service analytics</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch19-interactive-dashboards.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Interactive dashboards</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch20-operational-dashboards.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Operational dashboards</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 4: Math foundations for ML4GL</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch21-what-is-ml.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">What machine learning is</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch22-finance-data.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">Finance data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch23-probability-basics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">Probability: sample space, axioms and consequences</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch24-conditional-probability-bayes.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">Joint, marginal and conditional probability, and Bayes’ theorem</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch25-counting.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Counting: permutations and combinations</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch26-pmf-pdf-cdf.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Probability distribution functions: PMF, PDF and CDF</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch27-descriptive-statistics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Descriptive statistics</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch28-moments-entropy-quantiles.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">28</span>&nbsp; <span class="chapter-title">Moments, skewness, kurtosis, entropy and quantiles</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch29-distributions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">29</span>&nbsp; <span class="chapter-title">Discrete and continuous distributions</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch30-central-limit-theorem.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">30</span>&nbsp; <span class="chapter-title">The central limit theorem</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch31-hypothesis-tests.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">31</span>&nbsp; <span class="chapter-title">Hypothesis tests and p-values on ledger data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch32-streaming-statistics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">32</span>&nbsp; <span class="chapter-title">Real-time ledger analytics with streaming statistics</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch33-derivatives-autodiff.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">33</span>&nbsp; <span class="chapter-title">Derivatives, gradients, Jacobians, Hessians and automatic differentiation</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch34-taylor-fourier.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">34</span>&nbsp; <span class="chapter-title">Taylor series and Fourier transforms</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch35-optimization.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">35</span>&nbsp; <span class="chapter-title">Optimization: loss functions, gradient descent and linear regression</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 5: ML for GL</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch36-time-series.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">36</span>&nbsp; <span class="chapter-title">Time series: forecasting balances, statements and spend</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch37-anomaly-detection.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">37</span>&nbsp; <span class="chapter-title">Anomaly detection in journal entries</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch38-neural-networks.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">38</span>&nbsp; <span class="chapter-title">Neural networks</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch39-deep-learning-gl.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">39</span>&nbsp; <span class="chapter-title">Training and predicting with deep learning on GL data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch40-nlp-for-gl.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">40</span>&nbsp; <span class="chapter-title">NLP for GL</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch41-transformers-llms.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">41</span>&nbsp; <span class="chapter-title">Transformers and LLMs for finance text</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch42-graph-analytics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">42</span>&nbsp; <span class="chapter-title">Graph analytics in Neo4j</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true">
+ <span class="menu-text">Appendices</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-6" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../appendix-julia.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">A</span>&nbsp; <span class="chapter-title">The same ledger in Julia</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#the-average-account-is-2664" id="toc-the-average-account-is-2664" class="nav-link active" data-scroll-target="#the-average-account-is-2664"><span class="header-section-number">22.1</span> “The average account is 2,664”</a></li>
+  <li><a href="#a-map-of-data-types" id="toc-a-map-of-data-types" class="nav-link" data-scroll-target="#a-map-of-data-types"><span class="header-section-number">22.2</span> A map of data types</a></li>
+  <li><a href="#numerical-data" id="toc-numerical-data" class="nav-link" data-scroll-target="#numerical-data"><span class="header-section-number">22.3</span> Numerical data</a>
+  <ul class="collapse">
+  <li><a href="#the-treasurys-fund-groups" id="toc-the-treasurys-fund-groups" class="nav-link" data-scroll-target="#the-treasurys-fund-groups"><span class="header-section-number">22.3.1</span> The treasury’s fund groups</a></li>
+  </ul></li>
+  <li><a href="#categorical-data" id="toc-categorical-data" class="nav-link" data-scroll-target="#categorical-data"><span class="header-section-number">22.4</span> Categorical data</a></li>
+  <li><a href="#qualitative-and-quantitative-data" id="toc-qualitative-and-quantitative-data" class="nav-link" data-scroll-target="#qualitative-and-quantitative-data"><span class="header-section-number">22.5</span> Qualitative and quantitative data</a></li>
+  <li><a href="#discrete-and-continuous-data" id="toc-discrete-and-continuous-data" class="nav-link" data-scroll-target="#discrete-and-continuous-data"><span class="header-section-number">22.6</span> Discrete and continuous data</a></li>
+  <li><a href="#finite-and-infinite-data" id="toc-finite-and-infinite-data" class="nav-link" data-scroll-target="#finite-and-infinite-data"><span class="header-section-number">22.7</span> Finite and infinite data</a></li>
+  <li><a href="#random-data" id="toc-random-data" class="nav-link" data-scroll-target="#random-data"><span class="header-section-number">22.8</span> Random data</a></li>
+  <li><a href="#measurement-scales-what-you-may-calculate" id="toc-measurement-scales-what-you-may-calculate" class="nav-link" data-scroll-target="#measurement-scales-what-you-may-calculate"><span class="header-section-number">22.9</span> Measurement scales: what you may calculate</a></li>
+  <li><a href="#classifying-every-column-of-the-journal-lines" id="toc-classifying-every-column-of-the-journal-lines" class="nav-link" data-scroll-target="#classifying-every-column-of-the-journal-lines"><span class="header-section-number">22.10</span> Classifying every column of the journal lines</a></li>
+  <li><a href="#encoding-categories-for-machine-learning" id="toc-encoding-categories-for-machine-learning" class="nav-link" data-scroll-target="#encoding-categories-for-machine-learning"><span class="header-section-number">22.11</span> Encoding categories for machine learning</a>
+  <ul class="collapse">
+  <li><a href="#the-wrong-way-label-encoding" id="toc-the-wrong-way-label-encoding" class="nav-link" data-scroll-target="#the-wrong-way-label-encoding"><span class="header-section-number">22.11.1</span> The wrong way: label encoding</a></li>
+  <li><a href="#the-right-way-one-hot-encoding" id="toc-the-right-way-one-hot-encoding" class="nav-link" data-scroll-target="#the-right-way-one-hot-encoding"><span class="header-section-number">22.11.2</span> The right way: one-hot encoding</a></li>
+  </ul></li>
+  <li><a href="#univariate-and-multivariate-analysis" id="toc-univariate-and-multivariate-analysis" class="nav-link" data-scroll-target="#univariate-and-multivariate-analysis"><span class="header-section-number">22.12</span> Univariate and multivariate analysis</a>
+  <ul class="collapse">
+  <li><a href="#univariate-daily-cafe-sales" id="toc-univariate-daily-cafe-sales" class="nav-link" data-scroll-target="#univariate-daily-cafe-sales"><span class="header-section-number">22.12.1</span> Univariate: daily cafe sales</a></li>
+  <li><a href="#multivariate-two-variables-together" id="toc-multivariate-two-variables-together" class="nav-link" data-scroll-target="#multivariate-two-variables-together"><span class="header-section-number">22.12.2</span> Multivariate: two variables together</a></li>
+  <li><a href="#measuring-move-together-the-correlation" id="toc-measuring-move-together-the-correlation" class="nav-link" data-scroll-target="#measuring-move-together-the-correlation"><span class="header-section-number">22.12.3</span> Measuring “move together”: the correlation</a></li>
+  <li><a href="#a-correlation-heatmap" id="toc-a-correlation-heatmap" class="nav-link" data-scroll-target="#a-correlation-heatmap"><span class="header-section-number">22.12.4</span> A correlation heatmap</a></li>
+  </ul></li>
+  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary"><span class="header-section-number">22.13</span> Summary</a></li>
+  <li><a href="#try-it-yourself" id="toc-try-it-yourself" class="nav-link" data-scroll-target="#try-it-yourself"><span class="header-section-number">22.14</span> Try it yourself</a></li>
+  <li><a href="#words-to-remember" id="toc-words-to-remember" class="nav-link" data-scroll-target="#words-to-remember"><span class="header-section-number">22.15</span> Words to remember</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part4/ch21-what-is-ml.html">Part 4: Math foundations for ML4GL</a></li><li class="breadcrumb-item"><a href="../part4/ch22-finance-data.html"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">Finance data</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span id="sec-ch22" class="quarto-section-identifier"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">Finance data</span></span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p><strong>In this chapter</strong></p>
+<ul>
+<li>The main kinds of data: numerical and categorical, quantitative and qualitative, discrete and continuous, finite and infinite, random.</li>
+<li>The four measurement scales (nominal, ordinal, interval, ratio) and what you may calculate on each one.</li>
+<li>How to classify every column of Riverbend’s journal lines.</li>
+<li>Why machine learning models need numbers, and how one-hot encoding turns categories into numbers.</li>
+<li>Univariate and multivariate analysis: histograms, box plots, scatter plots and a correlation heatmap.</li>
+</ul>
+<section id="the-average-account-is-2664" class="level2" data-number="22.1">
+<h2 data-number="22.1" class="anchored" data-anchor-id="the-average-account-is-2664"><span class="header-section-number">22.1</span> “The average account is 2,664”</h2>
+<p>A new analyst joins Riverbend’s finance team. On day one, they load the journal lines into pandas. They turn the <code>account</code> column into integers “so it sorts nicely” and run <code>lines.describe()</code>. Then they send a proud message to the team: “The average account number is 2,664, and the average entry ID is 1,938.”</p>
+<p>Both numbers are correct. Python calculated them without any error. And both numbers are completely meaningless. An account number is a <em>name</em> written with digits. Account <code>4000</code> (Cafe Sales) is not “twice” account <code>2000</code> (Accounts Payable). Adding account numbers makes as much sense as adding phone numbers.</p>
+<p>This mistake is common in real projects, in Excel and in big BI tools. It is also the most common mistake when people feed ERP data into machine learning models. The model does not know that <code>4000</code> is a name. It sees a big number and treats it like money.</p>
+<p>So before we learn any statistics, we must answer one question for every column: <strong>what kind of data is this?</strong> The answer decides which calculations make sense, which charts to draw and how to give the column to a model.</p>
+<p>My old Julia book started this topic with a sentence I still like: there is no such thing as finance math or finance data. Math is math, and data is data. We only look at it from a finance point of view.</p>
+</section>
+<section id="a-map-of-data-types" class="level2" data-number="22.2">
+<h2 data-number="22.2" class="anchored" data-anchor-id="a-map-of-data-types"><span class="header-section-number">22.2</span> A map of data types</h2>
+<p><strong>Data</strong> is useful information that a computer can read, write and understand (<a href="ch21-what-is-ml.html" class="quarto-xref"><span>Chapter 21</span></a>). <a href="#fig-data-kinds" class="quarto-xref">Figure&nbsp;<span>22.1</span></a> shows the main families of data we meet in a ledger. Do not try to remember it all now. We go through each box in this chapter.</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div id="fig-data-kinds" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-data-kinds-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div>
+<pre class="mermaid mermaid-js" data-label="fig-data-kinds">%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart TB
+    D[Data in the ledger] --&gt; QN[Quantitative&lt;br/&gt;numbers you measure or count]
+    D --&gt; QL[Qualitative&lt;br/&gt;names, labels, words]
+    QN --&gt; DC[Discrete&lt;br/&gt;entries per day]
+    QN --&gt; CO[Continuous&lt;br/&gt;amount in dollars]
+    QL --&gt; NO[Categorical, nominal&lt;br/&gt;account, location]
+    QL --&gt; OR[Categorical, ordinal&lt;br/&gt;period, aging bucket]
+    QL --&gt; TX[Free text&lt;br/&gt;description]
+</pre>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-data-kinds-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;22.1: The main kinds of data in a general ledger. Quantitative data is measured or counted; qualitative data describes or names things.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="This is sample data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This is sample data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Riverbend Coffee Roasters is not a real company. The <code>erp_gl</code> package generates its 2025 ledger with numpy and Faker, using a fixed random seed, so you get the same numbers as this book. The data mimics a real small business: four cafes that sell more on weekends and in winter, an online store that grows each month, wholesale invoices twice a week and bills on the 1st (see <a href="../part2/ch15-synthetic-data.html" class="quarto-xref"><span>Chapter 15</span></a>). Real ERP data has the same columns and the same shape, so everything in this chapter works on real data too.</p>
+</div>
+</div>
+<div id="86a01f36" class="cell" data-execution_count="1">
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_gl.sample_data <span class="im">import</span> build_sample_ledger</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>COFFEE, CREMA, TEAL, RED <span class="op">=</span> <span class="st">"#6f4e37"</span>, <span class="st">"#c8a27c"</span>, <span class="st">"#3b7d6e"</span>, <span class="st">"#b4432f"</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>gl <span class="op">=</span> build_sample_ledger()</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>lines <span class="op">=</span> gl.lines_frame()</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>lines.dtypes</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="1">
+<pre><code>business_unit              str
+entry_id                 int64
+line_no                  int64
+date             datetime64[s]
+period                     str
+source                     str
+reference                  str
+description                str
+account                    str
+account_name               str
+account_type               str
+department                 str
+location                   str
+debit                  float64
+credit                 float64
+dtype: object</code></pre>
+</div>
+</div>
+<p>pandas gives every column a <strong>dtype</strong>: <code>int64</code>, <code>float64</code>, <code>str</code>, <code>datetime64</code>. A dtype says how the computer <em>stores</em> a column. It does not say what the column <em>means</em>. <code>entry_id</code> is stored as <code>int64</code>, but it is a name, not an amount. Keep this difference in mind for the whole chapter.</p>
+</section>
+<section id="numerical-data" class="level2" data-number="22.3">
+<h2 data-number="22.3" class="anchored" data-anchor-id="numerical-data"><span class="header-section-number">22.3</span> Numerical data</h2>
+<p><strong>Numerical data</strong> is data written as numbers. In the ledger, <code>debit</code> and <code>credit</code> are numerical. So is a count, like the number of journal entries on a day.</p>
+<p>In fact, almost all data becomes numbers inside a computer. My old book gave the example of colours. Riverbend’s brand colour, the coffee brown used in this book’s charts, is written <code>#6f4e37</code>. Those are three numbers in base 16: red, green and blue.</p>
+<div id="50270dfd" class="cell" data-execution_count="2">
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>brand_colour <span class="op">=</span> <span class="st">"#6f4e37"</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>red, green, blue <span class="op">=</span> (<span class="bu">int</span>(brand_colour[i:i <span class="op">+</span> <span class="dv">2</span>], <span class="dv">16</span>) <span class="cf">for</span> i <span class="kw">in</span> (<span class="dv">1</span>, <span class="dv">3</span>, <span class="dv">5</span>))</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(red, green, blue)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>111 78 55</code></pre>
+</div>
+</div>
+<p>Once data is numbers, we can do numerical analysis on it: averages, spreads, trends, patterns. This is why every model in Part 5 starts by turning data into numbers.</p>
+<section id="the-treasurys-fund-groups" class="level3" data-number="22.3.1">
+<h3 data-number="22.3.1" class="anchored" data-anchor-id="the-treasurys-fund-groups"><span class="header-section-number">22.3.1</span> The treasury’s fund groups</h3>
+<p>Here is a finance example from my old book, rewritten for Riverbend. In <a href="../part2/ch15-synthetic-data.html" class="quarto-xref"><span>Chapter 15</span></a> Riverbend’s treasury put spare cash into deposits and funds. Now the owners want to compare three <strong>investment groups</strong> offered by their bank:</p>
+<ul>
+<li>Group A, <em>growth</em>: funds that buy shares in fast-growing companies.</li>
+<li>Group B, <em>balanced</em>: a mix of shares and bonds.</li>
+<li>Group C, <em>income</em>: mostly bonds, slower but steadier.</li>
+</ul>
+<p>A fund can sit in more than one group. The bank reports one <strong>return on investment (ROI)</strong> for each group over the last year.</p>
+<p>The idea of ROI: how much did the money grow, as a percent of what we put in?</p>
+<p><span class="math display">\[
+\text{ROI} = \frac{V_{\text{end}} - V_{\text{start}}}{V_{\text{start}}} \times 100
+\]</span></p>
+<ul>
+<li><span class="math inline">\(V_{\text{start}}\)</span> is the value of the investment at the start of the year.</li>
+<li><span class="math inline">\(V_{\text{end}}\)</span> is the value at the end of the year.</li>
+<li>The top, <span class="math inline">\(V_{\text{end}} - V_{\text{start}}\)</span>, is the gain (or loss).</li>
+<li>Dividing by <span class="math inline">\(V_{\text{start}}\)</span> and multiplying by 100 gives a percent.</li>
+</ul>
+<div id="5e7b8392" class="cell" data-execution_count="3">
+<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> roi_percent(v_start, v_end):</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> (v_end <span class="op">-</span> v_start) <span class="op">/</span> v_start <span class="op">*</span> <span class="dv">100</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>starts <span class="op">=</span> [<span class="dv">50_000</span>, <span class="dv">50_000</span>, <span class="dv">50_000</span>]          <span class="co"># $50k placed in each group</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>ends <span class="op">=</span> [<span class="dv">52_800</span>, <span class="dv">52_150</span>, <span class="dv">51_650</span>]            <span class="co"># values one year later</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>plain <span class="op">=</span> [roi_percent(s, e) <span class="cf">for</span> s, e <span class="kw">in</span> <span class="bu">zip</span>(starts, ends)]</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>vector <span class="op">=</span> (np.array(ends) <span class="op">-</span> np.array(starts)) <span class="op">/</span> np.array(starts) <span class="op">*</span> <span class="dv">100</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>([<span class="bu">round</span>(r, <span class="dv">2</span>) <span class="cf">for</span> r <span class="kw">in</span> plain], <span class="st">"same:"</span>, np.allclose(plain, vector))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[5.6, 4.3, 3.3] same: True</code></pre>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="This is sample data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This is sample data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>The fund names and returns below are made up. The names sound like funds from the Pacific Northwest, where Riverbend is based, but no such funds exist. The returns (3% to 6% a year) are typical for growth, balanced and bond funds in a normal year.</p>
+</div>
+</div>
+<div id="52545fc4" class="cell" data-execution_count="4">
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>funds <span class="op">=</span> pd.DataFrame({</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>    <span class="st">"group"</span>: [<span class="st">"A"</span>, <span class="st">"A"</span>, <span class="st">"B"</span>, <span class="st">"B"</span>, <span class="st">"B"</span>, <span class="st">"C"</span>, <span class="st">"C"</span>],</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    <span class="st">"fund"</span>: [<span class="st">"Cascade Growth"</span>, <span class="st">"Rainier Tech"</span>, <span class="st">"Puget Balanced"</span>, <span class="st">"Rainier Tech"</span>,</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>             <span class="st">"Olympic Index"</span>, <span class="st">"Columbia Bond"</span>, <span class="st">"Olympic Index"</span>],</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">"roi_pct"</span>: [<span class="fl">5.6</span>, <span class="fl">5.6</span>, <span class="fl">4.3</span>, <span class="fl">4.3</span>, <span class="fl">4.3</span>, <span class="fl">3.3</span>, <span class="fl">3.3</span>],</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>funds</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="4">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">group</th>
+<th data-quarto-table-cell-role="th">fund</th>
+<th data-quarto-table-cell-role="th">roi_pct</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>A</td>
+<td>Cascade Growth</td>
+<td>5.6</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>A</td>
+<td>Rainier Tech</td>
+<td>5.6</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>B</td>
+<td>Puget Balanced</td>
+<td>4.3</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>B</td>
+<td>Rainier Tech</td>
+<td>4.3</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>B</td>
+<td>Olympic Index</td>
+<td>4.3</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">5</td>
+<td>C</td>
+<td>Columbia Bond</td>
+<td>3.3</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">6</td>
+<td>C</td>
+<td>Olympic Index</td>
+<td>3.3</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<div id="cell-fig-fund-roi" class="cell" data-execution_count="5">
+<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>group_colour <span class="op">=</span> {<span class="st">"A"</span>: COFFEE, <span class="st">"B"</span>: TEAL, <span class="st">"C"</span>: CREMA}</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>labels <span class="op">=</span> funds.group <span class="op">+</span> <span class="st">" | "</span> <span class="op">+</span> funds.fund</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">8</span>, <span class="fl">3.6</span>))</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>ax.barh(labels, funds.roi_pct, color<span class="op">=</span>[group_colour[g] <span class="cf">for</span> g <span class="kw">in</span> funds.group])</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> y, v <span class="kw">in</span> <span class="bu">enumerate</span>(funds.roi_pct):</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>    ax.text(v <span class="op">+</span> <span class="fl">0.05</span>, y, <span class="ss">f"</span><span class="sc">{</span>v<span class="sc">:.1f}</span><span class="ss">%"</span>, va<span class="op">=</span><span class="st">"center"</span>)</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>ax.invert_yaxis()</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>ax.<span class="bu">set</span>(xlabel<span class="op">=</span><span class="st">"ROI (%)"</span>, title<span class="op">=</span><span class="st">"Return on investment by group and fund"</span>, xlim<span class="op">=</span>(<span class="dv">0</span>, <span class="fl">6.5</span>))</span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-fund-roi" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-fund-roi-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch22-finance-data_files/figure-html/fig-fund-roi-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-fund-roi-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;22.2: One-year return of Riverbend’s three investment groups, shown for each fund in the group (sample data). The same fund can appear in more than one group.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>This small table already holds four different kinds of data. Let’s name them one by one.</p>
+</section>
+</section>
+<section id="categorical-data" class="level2" data-number="22.4">
+<h2 data-number="22.4" class="anchored" data-anchor-id="categorical-data"><span class="header-section-number">22.4</span> Categorical data</h2>
+<p><strong>Categorical data</strong> takes its value from a fixed list of possible values, called <strong>categories</strong> or <strong>levels</strong>. <code>group</code> is categorical: its only values are A, B and C. In the ledger, <code>account</code>, <code>location</code>, <code>department</code>, <code>source</code> and <code>account_type</code> are categorical.</p>
+<p>There are two kinds of categorical data:</p>
+<ul>
+<li><strong>Nominal</strong>: the categories are only names. There is no order. Location <code>SEA</code> is not “more” than <code>PDX</code>. Account <code>4000</code> is not “more” than <code>2000</code>.</li>
+<li><strong>Ordinal</strong>: the categories have a natural order. Accounting period <code>2025-03</code> comes after <code>2025-02</code>. An accounts receivable <strong>aging bucket</strong> (“0-30 days”, “31-60 days”, “61-90 days”, “over 90 days”) goes from “fine” to “worrying”.</li>
+</ul>
+<p>For ordinal data, pandas can remember the order. This helps sorting and charts, and it lets you ask “is this period after March?”:</p>
+<div id="7ebcb8b7" class="cell" data-execution_count="6">
+<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>period_type <span class="op">=</span> pd.CategoricalDtype(<span class="bu">sorted</span>(lines.period.unique()), ordered<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>periods <span class="op">=</span> lines.period.astype(period_type)</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(periods.<span class="bu">min</span>(), periods.<span class="bu">max</span>())</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>((periods <span class="op">&gt;</span> <span class="st">"2025-09"</span>).mean().<span class="bu">round</span>(<span class="dv">3</span>), <span class="st">"of lines are in Q4"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>2025-01 2025-12
+0.252 of lines are in Q4</code></pre>
+</div>
+</div>
+</section>
+<section id="qualitative-and-quantitative-data" class="level2" data-number="22.5">
+<h2 data-number="22.5" class="anchored" data-anchor-id="qualitative-and-quantitative-data"><span class="header-section-number">22.5</span> Qualitative and quantitative data</h2>
+<p><strong>Quantitative data</strong> is anything you can count or measure: amounts, counts, days, percents. You can say “how much” or “how many”.</p>
+<p><strong>Qualitative data</strong> describes qualities. It names, labels or characterises things. Categories are qualitative. So is free text, like an entry’s <code>description</code>. So is a judgement like “Group A funds are the leaders this year”. That sentence does not measure anything. It describes a pattern we saw in the numbers.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th></th>
+<th>Quantitative</th>
+<th>Qualitative</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Question it answers</td>
+<td>How much? How many?</td>
+<td>What kind? Which one?</td>
+</tr>
+<tr class="even">
+<td>Riverbend examples</td>
+<td><code>debit</code>, <code>credit</code>, entries per day, ROI</td>
+<td><code>account</code>, <code>location</code>, <code>description</code></td>
+</tr>
+<tr class="odd">
+<td>Typical summary</td>
+<td>Average, total, spread</td>
+<td>Count per category, most common value</td>
+</tr>
+<tr class="even">
+<td>Typical chart</td>
+<td>Histogram, line, scatter</td>
+<td>Bar chart of counts</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="discrete-and-continuous-data" class="level2" data-number="22.6">
+<h2 data-number="22.6" class="anchored" data-anchor-id="discrete-and-continuous-data"><span class="header-section-number">22.6</span> Discrete and continuous data</h2>
+<p>In <a href="ch21-what-is-ml.html" class="quarto-xref"><span>Chapter 21</span></a> we met discrete and continuous <em>functions</em>. Data has the same two kinds.</p>
+<p><strong>Discrete data</strong> has separate values with gaps between them, usually counts. The number of journal entries Riverbend posts in a day is discrete. It can be 9 or 10, never 9.5. <a href="#fig-entries-count" class="quarto-xref">Figure&nbsp;<span>22.3</span></a> shows how many days of 2025 had each count.</p>
+<div id="cell-fig-entries-count" class="cell" data-execution_count="7">
+<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>entries_per_day <span class="op">=</span> lines.drop_duplicates(<span class="st">"entry_id"</span>).groupby(<span class="st">"date"</span>).size()</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>counts <span class="op">=</span> entries_per_day.value_counts().sort_index()</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">8</span>, <span class="fl">3.6</span>))</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>ax.bar(counts.index, counts.values, width<span class="op">=</span><span class="fl">0.6</span>, color<span class="op">=</span>COFFEE)</span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>ax.<span class="bu">set</span>(xlabel<span class="op">=</span><span class="st">"Journal entries in one day"</span>, ylabel<span class="op">=</span><span class="st">"Number of days"</span>,</span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>       title<span class="op">=</span><span class="st">"How busy is a normal day in the ledger?"</span>)</span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>ax.set_xticks(counts.index)</span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-entries-count" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-entries-count-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch22-finance-data_files/figure-html/fig-entries-count-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-entries-count-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;22.3: Discrete data: how many days in 2025 had 9, 10, 11 and more journal entries (sample data). The bars stand apart because nothing exists between two whole counts.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>Most days have 9 entries (four cafe sales, four cost-of-sales entries, one online batch). Wholesale days and bill days add more.</p>
+<p><strong>Continuous data</strong> can take any value in a range. An amount of money is continuous. The ROI of a fund over the next year is continuous. It could be 4.3%, 4.31% or 4.3127%.</p>
+<p>To see this, we simulate many possible one-year returns for Group B. We cannot know the real one, as <a href="../part2/ch15-synthetic-data.html" class="quarto-xref"><span>Chapter 15</span></a> said: for a fund, “nobody knows”. We can only look at what is <em>possible</em>.</p>
+<div class="callout callout-style-default callout-note callout-titled" title="This is sample data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This is sample data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>We draw 100,000 possible one-year returns for the balanced group from a normal distribution with numpy (<code>seed=22</code>). We centre it on 4.3%, the group’s return last year, with a spread of 2 percentage points. Real balanced funds move about this much from year to year. <a href="ch29-distributions.html" class="quarto-xref"><span>Chapter 29</span></a> explains the normal distribution.</p>
+</div>
+</div>
+<div id="cell-fig-roi-simulated" class="cell" data-execution_count="8">
+<div class="sourceCode cell-code" id="cb12"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">22</span>)</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>possible_roi <span class="op">=</span> rng.normal(loc<span class="op">=</span><span class="fl">4.3</span>, scale<span class="op">=</span><span class="fl">2.0</span>, size<span class="op">=</span><span class="dv">100_000</span>)</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">8</span>, <span class="fl">3.6</span>))</span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>ax.hist(possible_roi, bins<span class="op">=</span><span class="dv">60</span>, color<span class="op">=</span>TEAL, edgecolor<span class="op">=</span><span class="st">"white"</span>)</span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>ax.axvline(<span class="fl">4.3</span>, color<span class="op">=</span>COFFEE, ls<span class="op">=</span><span class="st">"--"</span>, label<span class="op">=</span><span class="st">"Last year: 4.3%"</span>)</span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>ax.<span class="bu">set</span>(xlabel<span class="op">=</span><span class="st">"One-year ROI (%)"</span>, ylabel<span class="op">=</span><span class="st">"Number of simulations"</span>,</span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>       title<span class="op">=</span><span class="st">"Possible returns for Group B next year"</span>)</span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>ax.legend()</span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-roi-simulated" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-roi-simulated-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch22-finance-data_files/figure-html/fig-roi-simulated-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-roi-simulated-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;22.4: Continuous data: 100,000 simulated one-year returns for the balanced fund group (sample data). The return can be any value, so we group values into narrow bins to draw them.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>For discrete data we draw separate bars, one per value. For continuous data there are too many possible values, so we cut the range into small <strong>bins</strong> and count how many values fall in each. That chart is a <strong>histogram</strong>.</p>
+</section>
+<section id="finite-and-infinite-data" class="level2" data-number="22.7">
+<h2 data-number="22.7" class="anchored" data-anchor-id="finite-and-infinite-data"><span class="header-section-number">22.7</span> Finite and infinite data</h2>
+<p><strong>Finite data</strong> has a number of possible values that you can count to the end. Riverbend has 3 investment groups, 5 funds, 4 cafes and 22 accounts in use. You can list every possible value.</p>
+<p><strong>Infinite data</strong> has more possible values than you can ever list. The ROI of a group can be any number between, say, 3.3% and 5.6%. Between any two values there is always another one. You can never finish counting them.</p>
+<div class="callout callout-style-default callout-tip callout-titled" title="In the real world">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+In the real world
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Inside a computer, nothing is truly infinite. Money in an ERP is usually stored with exactly two decimal places, so $10.00 to $10.01 has no value in between. Strictly speaking, that makes money finite and discrete. In practice there are so many possible values that we treat amounts as continuous, and all the math for continuous data works well on them.</p>
+</div>
+</div>
+</section>
+<section id="random-data" class="level2" data-number="22.8">
+<h2 data-number="22.8" class="anchored" data-anchor-id="random-data"><span class="header-section-number">22.8</span> Random data</h2>
+<p><strong>Random data</strong> is data whose value we do not know before an event happens, because chance plays a part. In math, we give a name, often a capital letter like <span class="math inline">\(X\)</span>, to “the number we will get”. This name is called a <strong>random variable</strong>:</p>
+<ul>
+<li><span class="math inline">\(X\)</span> = Riverbend’s total cafe sales tomorrow.</li>
+<li><span class="math inline">\(Y\)</span> = the number of wholesale customers who pay late next month.</li>
+<li><span class="math inline">\(R\)</span> = the ROI of Group B next year, like the 100,000 values above.</li>
+</ul>
+<p>Today <span class="math inline">\(X\)</span> is unknown. Tomorrow evening the cafes close, the sales are posted, and <span class="math inline">\(X\)</span> becomes one known number in the ledger. Every number in the ledger was random data before it happened. Probability, from <a href="ch23-probability-basics.html" class="quarto-xref"><span>Chapter 23</span></a> on, is the math of random variables.</p>
+</section>
+<section id="measurement-scales-what-you-may-calculate" class="level2" data-number="22.9">
+<h2 data-number="22.9" class="anchored" data-anchor-id="measurement-scales-what-you-may-calculate"><span class="header-section-number">22.9</span> Measurement scales: what you may calculate</h2>
+<p>Statisticians sort data into four <strong>measurement scales</strong>. Each scale allows a few more calculations than the one before. This is the practical answer to the analyst’s problem at the start of the chapter.</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div id="fig-measurement-scales" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-measurement-scales-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div>
+<pre class="mermaid mermaid-js" data-label="fig-measurement-scales">%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    N["Nominal&lt;br/&gt;equal or not equal&lt;br/&gt;account, location"] --&gt; O["Ordinal&lt;br/&gt;+ before and after&lt;br/&gt;period, aging bucket"]
+    O --&gt; I["Interval&lt;br/&gt;+ differences&lt;br/&gt;posting date"]
+    I --&gt; R["Ratio&lt;br/&gt;+ times and divided by&lt;br/&gt;amount, entries per day"]
+</pre>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-measurement-scales-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;22.5: The four measurement scales. Each step up allows one more kind of calculation.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 12%">
+<col style="width: 29%">
+<col style="width: 23%">
+<col style="width: 34%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Scale</th>
+<th>In plain words</th>
+<th>You may use</th>
+<th>Riverbend example</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Nominal</td>
+<td>Names only</td>
+<td><span class="math inline">\(=\)</span>, <span class="math inline">\(\ne\)</span>, count per name</td>
+<td><code>account</code>, <code>location</code>, <code>source</code></td>
+</tr>
+<tr class="even">
+<td>Ordinal</td>
+<td>Names with an order</td>
+<td><span class="math inline">\(&lt;\)</span>, <span class="math inline">\(&gt;\)</span>, sort, median</td>
+<td><code>period</code>, aging bucket</td>
+</tr>
+<tr class="odd">
+<td>Interval</td>
+<td>Equal steps, no true zero</td>
+<td><span class="math inline">\(+\)</span>, <span class="math inline">\(-\)</span> (differences)</td>
+<td><code>date</code>, temperature in °F</td>
+</tr>
+<tr class="even">
+<td>Ratio</td>
+<td>Equal steps and a true zero</td>
+<td><span class="math inline">\(\times\)</span>, <span class="math inline">\(\div\)</span>, percent change</td>
+<td><code>debit</code>, <code>credit</code>, entries per day</td>
+</tr>
+</tbody>
+</table>
+<p>The difference between interval and ratio is the <strong>true zero</strong>. On a ratio scale, zero means “none at all”. $0 means no money, so $2,000 is truly twice $1,000. On an interval scale, zero is just a point someone picked. A posting date is interval data. “Paid 30 days after the invoice” is a meaningful difference. But “1 June is twice 1 March” means nothing, because the calendar’s zero is not “no time”.</p>
+<div id="eb0cbaaf" class="cell" data-execution_count="9">
+<div class="sourceCode cell-code" id="cb13"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>invoice_date <span class="op">=</span> pd.Timestamp(<span class="st">"2025-03-04"</span>)</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>paid_date <span class="op">=</span> pd.Timestamp(<span class="st">"2025-04-02"</span>)</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Days to pay:"</span>, (paid_date <span class="op">-</span> invoice_date).days)      <span class="co"># interval: fine</span></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>amounts <span class="op">=</span> lines.debit[lines.debit <span class="op">&gt;</span> <span class="dv">0</span>]</span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Largest debit is </span><span class="sc">{</span>amounts<span class="sc">.</span><span class="bu">max</span>() <span class="op">/</span> amounts<span class="sc">.</span>median()<span class="sc">:,.0f}</span><span class="ss"> times the median"</span>)  <span class="co"># ratio: fine</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Days to pay: 29
+Largest debit is 152 times the median</code></pre>
+</div>
+</div>
+</section>
+<section id="classifying-every-column-of-the-journal-lines" class="level2" data-number="22.10">
+<h2 data-number="22.10" class="anchored" data-anchor-id="classifying-every-column-of-the-journal-lines"><span class="header-section-number">22.10</span> Classifying every column of the journal lines</h2>
+<p>Now we can answer the analyst’s question properly. The table below classifies every column of <code>lines_frame()</code>. We put the pandas dtype next to our classification, so you can see that they often disagree.</p>
+<div id="52af690e" class="cell" data-execution_count="10">
+<div class="sourceCode cell-code" id="cb15"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>kind <span class="op">=</span> {</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>    <span class="st">"business_unit"</span>: (<span class="st">"Categorical"</span>, <span class="st">"Nominal"</span>), <span class="st">"entry_id"</span>: (<span class="st">"Identifier"</span>, <span class="st">"Nominal"</span>),</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>    <span class="st">"line_no"</span>: (<span class="st">"Discrete"</span>, <span class="st">"Ordinal"</span>), <span class="st">"date"</span>: (<span class="st">"Continuous (time)"</span>, <span class="st">"Interval"</span>),</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">"period"</span>: (<span class="st">"Categorical"</span>, <span class="st">"Ordinal"</span>), <span class="st">"source"</span>: (<span class="st">"Categorical"</span>, <span class="st">"Nominal"</span>),</span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">"reference"</span>: (<span class="st">"Identifier"</span>, <span class="st">"Nominal"</span>), <span class="st">"description"</span>: (<span class="st">"Text"</span>, <span class="st">"Nominal"</span>),</span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">"account"</span>: (<span class="st">"Categorical"</span>, <span class="st">"Nominal"</span>), <span class="st">"account_name"</span>: (<span class="st">"Categorical"</span>, <span class="st">"Nominal"</span>),</span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>    <span class="st">"account_type"</span>: (<span class="st">"Categorical"</span>, <span class="st">"Nominal"</span>), <span class="st">"department"</span>: (<span class="st">"Categorical"</span>, <span class="st">"Nominal"</span>),</span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a>    <span class="st">"location"</span>: (<span class="st">"Categorical"</span>, <span class="st">"Nominal"</span>), <span class="st">"debit"</span>: (<span class="st">"Numerical, continuous"</span>, <span class="st">"Ratio"</span>),</span>
+<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a>    <span class="st">"credit"</span>: (<span class="st">"Numerical, continuous"</span>, <span class="st">"Ratio"</span>),</span>
+<span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb15-11"><a href="#cb15-11" aria-hidden="true" tabindex="-1"></a>columns <span class="op">=</span> pd.DataFrame({</span>
+<span id="cb15-12"><a href="#cb15-12" aria-hidden="true" tabindex="-1"></a>    <span class="st">"pandas dtype"</span>: lines.dtypes.astype(<span class="bu">str</span>),</span>
+<span id="cb15-13"><a href="#cb15-13" aria-hidden="true" tabindex="-1"></a>    <span class="st">"distinct values"</span>: lines.nunique(),</span>
+<span id="cb15-14"><a href="#cb15-14" aria-hidden="true" tabindex="-1"></a>    <span class="st">"kind"</span>: [kind[c][<span class="dv">0</span>] <span class="cf">for</span> c <span class="kw">in</span> lines.columns],</span>
+<span id="cb15-15"><a href="#cb15-15" aria-hidden="true" tabindex="-1"></a>    <span class="st">"scale"</span>: [kind[c][<span class="dv">1</span>] <span class="cf">for</span> c <span class="kw">in</span> lines.columns],</span>
+<span id="cb15-16"><a href="#cb15-16" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cb15-17"><a href="#cb15-17" aria-hidden="true" tabindex="-1"></a>columns</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="10">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">pandas dtype</th>
+<th data-quarto-table-cell-role="th">distinct values</th>
+<th data-quarto-table-cell-role="th">kind</th>
+<th data-quarto-table-cell-role="th">scale</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">business_unit</td>
+<td>str</td>
+<td>1</td>
+<td>Categorical</td>
+<td>Nominal</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">entry_id</td>
+<td>int64</td>
+<td>3876</td>
+<td>Identifier</td>
+<td>Nominal</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">line_no</td>
+<td>int64</td>
+<td>6</td>
+<td>Discrete</td>
+<td>Ordinal</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">date</td>
+<td>datetime64[s]</td>
+<td>365</td>
+<td>Continuous (time)</td>
+<td>Interval</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">period</td>
+<td>str</td>
+<td>12</td>
+<td>Categorical</td>
+<td>Ordinal</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">source</td>
+<td>str</td>
+<td>10</td>
+<td>Categorical</td>
+<td>Nominal</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">reference</td>
+<td>str</td>
+<td>1654</td>
+<td>Identifier</td>
+<td>Nominal</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">description</td>
+<td>str</td>
+<td>31</td>
+<td>Text</td>
+<td>Nominal</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">account</td>
+<td>str</td>
+<td>22</td>
+<td>Categorical</td>
+<td>Nominal</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">account_name</td>
+<td>str</td>
+<td>22</td>
+<td>Categorical</td>
+<td>Nominal</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">account_type</td>
+<td>str</td>
+<td>5</td>
+<td>Categorical</td>
+<td>Nominal</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">department</td>
+<td>str</td>
+<td>5</td>
+<td>Categorical</td>
+<td>Nominal</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">location</td>
+<td>str</td>
+<td>4</td>
+<td>Categorical</td>
+<td>Nominal</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">debit</td>
+<td>float64</td>
+<td>3709</td>
+<td>Numerical, continuous</td>
+<td>Ratio</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">credit</td>
+<td>float64</td>
+<td>4971</td>
+<td>Numerical, continuous</td>
+<td>Ratio</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>A few things to notice:</p>
+<ul>
+<li><code>entry_id</code> and <code>account</code> <em>look</em> like numbers, but they are names. An <strong>identifier</strong> is a nominal value that is unique, or nearly unique, for each record. Never average an identifier.</li>
+<li><code>description</code> is text with only 31 distinct values here, because Riverbend’s descriptions are generated from a template. In a real ERP, people type descriptions, and they become messy free text. <a href="../part5/ch40-nlp-for-gl.html" class="quarto-xref"><span>Chapter 40</span></a> in Part 5 reads them with NLP.</li>
+<li><code>debit</code> and <code>credit</code> are the only true measurements in the table. Most of a ledger’s columns are qualitative. This surprises many developers.</li>
+<li>The <strong>number of entries per day</strong> is not a column at all. We <em>made</em> it by counting rows. Many useful numbers in finance are made this way.</li>
+</ul>
+</section>
+<section id="encoding-categories-for-machine-learning" class="level2" data-number="22.11">
+<h2 data-number="22.11" class="anchored" data-anchor-id="encoding-categories-for-machine-learning"><span class="header-section-number">22.11</span> Encoding categories for machine learning</h2>
+<p>Most machine learning models only understand numbers. A model that forecasts daily cafe sales should know <em>which</em> cafe a row belongs to. But <code>location</code> is text. How do we give it to the model?</p>
+<section id="the-wrong-way-label-encoding" class="level3" data-number="22.11.1">
+<h3 data-number="22.11.1" class="anchored" data-anchor-id="the-wrong-way-label-encoding"><span class="header-section-number">22.11.1</span> The wrong way: label encoding</h3>
+<p>The first idea most people have is to number the categories: <code>SEA = 1</code>, <code>PDX = 2</code>, <code>DEN = 3</code>, <code>AUS = 4</code>. This is called <strong>label encoding</strong>. It is quick, and for nominal data it is usually wrong. The model now believes Austin is “four times” Seattle, and that Denver sits “between” Portland and Austin. None of that is true. It is the analyst’s “average account” mistake again.</p>
+</section>
+<section id="the-right-way-one-hot-encoding" class="level3" data-number="22.11.2">
+<h3 data-number="22.11.2" class="anchored" data-anchor-id="the-right-way-one-hot-encoding"><span class="header-section-number">22.11.2</span> The right way: one-hot encoding</h3>
+<p><strong>One-hot encoding</strong> gives each category its own column. A row gets a 1 in the column of its own category and a 0 in all the others. Exactly one column is “hot”, hence the name.</p>
+<p>For a column with <span class="math inline">\(K\)</span> possible categories, the value <span class="math inline">\(c\)</span> becomes a list of <span class="math inline">\(K\)</span> numbers:</p>
+<p><span class="math display">\[
+\text{onehot}(c)_k =
+\begin{cases}
+1 &amp; \text{if } k = c \\
+0 &amp; \text{otherwise}
+\end{cases}
+\qquad k = 1, \dots, K
+\]</span></p>
+<ul>
+<li><span class="math inline">\(K\)</span> is the number of categories. For Riverbend’s cafes, <span class="math inline">\(K = 4\)</span>.</li>
+<li><span class="math inline">\(c\)</span> is the category of one row, for example <code>PDX</code>.</li>
+<li><span class="math inline">\(k\)</span> runs over all the categories, one new column each.</li>
+<li>The result has a 1 in exactly one place and 0 everywhere else.</li>
+</ul>
+<p>First in plain Python, then with pandas, which does it in one call with <code>pd.get_dummies</code>:</p>
+<div id="7c25488f" class="cell" data-execution_count="11">
+<div class="sourceCode cell-code" id="cb16"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>cafes <span class="op">=</span> [<span class="st">"SEA"</span>, <span class="st">"PDX"</span>, <span class="st">"DEN"</span>, <span class="st">"AUS"</span>]</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> one_hot(value, categories):</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> [<span class="dv">1</span> <span class="cf">if</span> value <span class="op">==</span> k <span class="cf">else</span> <span class="dv">0</span> <span class="cf">for</span> k <span class="kw">in</span> categories]</span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>rows <span class="op">=</span> [<span class="st">"PDX"</span>, <span class="st">"SEA"</span>, <span class="st">"AUS"</span>]</span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>plain <span class="op">=</span> [one_hot(v, cafes) <span class="cf">for</span> v <span class="kw">in</span> rows]</span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a>with_pandas <span class="op">=</span> pd.get_dummies(pd.Categorical(rows, categories<span class="op">=</span>cafes), dtype<span class="op">=</span><span class="bu">int</span>)</span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(plain)</span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"same:"</span>, plain <span class="op">==</span> with_pandas.values.tolist())</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[[0, 1, 0, 0], [1, 0, 0, 0], [0, 0, 0, 1]]
+same: True</code></pre>
+</div>
+</div>
+<p>Here it is on real ledger data: one row per cafe per day, with the day’s sales and the cafe as one-hot columns.</p>
+<div id="b4b0fd9c" class="cell" data-execution_count="12">
+<div class="sourceCode cell-code" id="cb18"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>cafe_days <span class="op">=</span> (lines[lines.account <span class="op">==</span> <span class="st">"4000"</span>]</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>             .groupby([<span class="st">"date"</span>, <span class="st">"location"</span>], as_index<span class="op">=</span><span class="va">False</span>).credit.<span class="bu">sum</span>()</span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>             .rename(columns<span class="op">=</span>{<span class="st">"credit"</span>: <span class="st">"sales"</span>}))</span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>encoded <span class="op">=</span> pd.get_dummies(cafe_days, columns<span class="op">=</span>[<span class="st">"location"</span>], prefix<span class="op">=</span><span class="st">"loc"</span>, dtype<span class="op">=</span><span class="bu">int</span>)</span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>encoded.head(<span class="dv">5</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="12">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">date</th>
+<th data-quarto-table-cell-role="th">sales</th>
+<th data-quarto-table-cell-role="th">loc_AUS</th>
+<th data-quarto-table-cell-role="th">loc_DEN</th>
+<th data-quarto-table-cell-role="th">loc_PDX</th>
+<th data-quarto-table-cell-role="th">loc_SEA</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>2025-01-01</td>
+<td>2030.31</td>
+<td>1</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>2025-01-01</td>
+<td>1601.84</td>
+<td>0</td>
+<td>1</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>2025-01-01</td>
+<td>2367.13</td>
+<td>0</td>
+<td>0</td>
+<td>1</td>
+<td>0</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>2025-01-01</td>
+<td>3202.50</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>1</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>2025-01-02</td>
+<td>2151.91</td>
+<td>1</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Now the model can learn one effect per cafe. When it sees <code>loc_SEA = 1</code> it can add “Seattle’s extra” to the forecast, and nothing else.</p>
+<div class="callout callout-style-default callout-warning callout-titled" title="Common mistakes with one-hot encoding">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Common mistakes with one-hot encoding
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>Too many categories.</strong> One-hot encoding <code>reference</code> would create over 1,600 columns, almost one per row. Identifiers should not go into a model at all.</li>
+<li><strong>Different columns in training and in use.</strong> If a new cafe opens in 2026, the one-hot columns change. Fix the list of categories, as we did with <code>pd.Categorical(..., categories=cafes)</code>.</li>
+<li><strong>Forgetting order.</strong> For ordinal data such as aging buckets, simple numbers 1, 2, 3, 4 can be fine, because the order is real.</li>
+</ul>
+</div>
+</div>
+</section>
+</section>
+<section id="univariate-and-multivariate-analysis" class="level2" data-number="22.12">
+<h2 data-number="22.12" class="anchored" data-anchor-id="univariate-and-multivariate-analysis"><span class="header-section-number">22.12</span> Univariate and multivariate analysis</h2>
+<p><strong>Univariate analysis</strong> looks at one variable at a time. “Uni” means one. We ask: what values does it take? Where is the middle? How spread out is it? Are there strange values?</p>
+<p><strong>Multivariate analysis</strong> looks at two or more variables together. “Multi” means many. We ask: do they move together? Does one help to predict the other?</p>
+<p>My old book used the deposits of <a href="../part2/ch15-synthetic-data.html" class="quarto-xref"><span>Chapter 15</span></a> to explain this. If a friend lends you money with no interest, what you pay back depends only on one thing: how much you borrowed. That is univariate. A certificate of deposit pays back an amount that depends on the principal, the rate, the time and how often interest is added. That is multivariate. Most questions in finance are multivariate.</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div id="fig-uni-multi" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-uni-multi-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div>
+<pre class="mermaid mermaid-js" data-label="fig-uni-multi">%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    subgraph U["Univariate"]
+        C1[Daily cafe sales] --&gt; H[Histogram&lt;br/&gt;box plot]
+    end
+    subgraph M["Multivariate"]
+        C2[Daily cafe sales] --&gt; S[Scatter plot&lt;br/&gt;correlation]
+        O2[Daily online sales] --&gt; S
+        W2[Weekend or not] --&gt; S
+    end
+</pre>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-uni-multi-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;22.6: Univariate analysis studies one variable alone. Multivariate analysis studies how several variables relate to each other.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>First we build one row per day, with several daily numbers from the ledger.</p>
+<div id="134c1a86" class="cell" data-execution_count="13">
+<div class="sourceCode cell-code" id="cb19"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>days <span class="op">=</span> pd.date_range(<span class="st">"2025-01-01"</span>, <span class="st">"2025-12-31"</span>, name<span class="op">=</span><span class="st">"date"</span>)</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> daily(account, side<span class="op">=</span><span class="st">"credit"</span>):</span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>    rows <span class="op">=</span> lines[lines.account <span class="op">==</span> account]</span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> rows.groupby(<span class="st">"date"</span>)[side].<span class="bu">sum</span>().reindex(days, fill_value<span class="op">=</span><span class="dv">0</span>)</span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a>daily_gl <span class="op">=</span> pd.DataFrame({</span>
+<span id="cb19-8"><a href="#cb19-8" aria-hidden="true" tabindex="-1"></a>    <span class="st">"cafe_sales"</span>: daily(<span class="st">"4000"</span>), <span class="st">"online_sales"</span>: daily(<span class="st">"4200"</span>),</span>
+<span id="cb19-9"><a href="#cb19-9" aria-hidden="true" tabindex="-1"></a>    <span class="st">"wholesale_sales"</span>: daily(<span class="st">"4100"</span>), <span class="st">"cost_of_sales"</span>: daily(<span class="st">"5000"</span>, <span class="st">"debit"</span>),</span>
+<span id="cb19-10"><a href="#cb19-10" aria-hidden="true" tabindex="-1"></a>    <span class="st">"sales_tax"</span>: daily(<span class="st">"2200"</span>),</span>
+<span id="cb19-11"><a href="#cb19-11" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cb19-12"><a href="#cb19-12" aria-hidden="true" tabindex="-1"></a>daily_gl[<span class="st">"weekend"</span>] <span class="op">=</span> (daily_gl.index.dayofweek <span class="op">&gt;=</span> <span class="dv">5</span>).astype(<span class="bu">int</span>)</span>
+<span id="cb19-13"><a href="#cb19-13" aria-hidden="true" tabindex="-1"></a>daily_gl.head(<span class="dv">3</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="13">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">cafe_sales</th>
+<th data-quarto-table-cell-role="th">online_sales</th>
+<th data-quarto-table-cell-role="th">wholesale_sales</th>
+<th data-quarto-table-cell-role="th">cost_of_sales</th>
+<th data-quarto-table-cell-role="th">sales_tax</th>
+<th data-quarto-table-cell-role="th">weekend</th>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">date</th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2025-01-01</td>
+<td>9201.78</td>
+<td>581.53</td>
+<td>0.00</td>
+<td>2703.05</td>
+<td>736.14</td>
+<td>0</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">2025-01-02</td>
+<td>9568.55</td>
+<td>1047.99</td>
+<td>2760.53</td>
+<td>4106.37</td>
+<td>765.48</td>
+<td>0</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2025-01-03</td>
+<td>9670.13</td>
+<td>444.49</td>
+<td>0.00</td>
+<td>2896.17</td>
+<td>773.61</td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<section id="univariate-daily-cafe-sales" class="level3" data-number="22.12.1">
+<h3 data-number="22.12.1" class="anchored" data-anchor-id="univariate-daily-cafe-sales"><span class="header-section-number">22.12.1</span> Univariate: daily cafe sales</h3>
+<p><a href="#fig-cafe-univariate" class="quarto-xref">Figure&nbsp;<span>22.7</span></a> shows one variable, the total cafe sales of each day, in two ways. The <strong>histogram</strong> on the left shows how often each range of sales happened. The <strong>box plot</strong> on the right is a short summary of the same data:</p>
+<ul>
+<li>The line inside the box is the <strong>median</strong>, the middle day.</li>
+<li>The box holds the middle half of all days. Its bottom edge is the 25th <strong>percentile</strong> (a quarter of days are lower) and its top edge is the 75th percentile.</li>
+<li>The thin lines, called <strong>whiskers</strong>, reach out to the normal range. Dots beyond them are unusually high or low days.</li>
+</ul>
+<p>We study the median and percentiles properly in <a href="ch27-descriptive-statistics.html" class="quarto-xref"><span>Chapter 27</span></a> and <a href="ch28-moments-entropy-quantiles.html" class="quarto-xref"><span>Chapter 28</span></a>.</p>
+<div id="cell-fig-cafe-univariate" class="cell" data-execution_count="14">
+<div class="sourceCode cell-code" id="cb20"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>sales <span class="op">=</span> daily_gl.cafe_sales</span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>fig, (ax1, ax2) <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="dv">10</span>, <span class="fl">3.8</span>),</span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>                               gridspec_kw<span class="op">=</span>{<span class="st">"width_ratios"</span>: [<span class="dv">3</span>, <span class="dv">1</span>]})</span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>ax1.hist(sales, bins<span class="op">=</span><span class="dv">30</span>, color<span class="op">=</span>COFFEE, edgecolor<span class="op">=</span><span class="st">"white"</span>)</span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a>ax1.axvline(sales.median(), color<span class="op">=</span>CREMA, lw<span class="op">=</span><span class="fl">2.5</span>, label<span class="op">=</span><span class="ss">f"Median $</span><span class="sc">{</span>sales<span class="sc">.</span>median()<span class="sc">:,.0f}</span><span class="ss">"</span>)</span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a>ax1.<span class="bu">set</span>(xlabel<span class="op">=</span><span class="st">"Cafe sales in one day (USD)"</span>, ylabel<span class="op">=</span><span class="st">"Number of days"</span>,</span>
+<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a>        title<span class="op">=</span><span class="st">"Histogram"</span>)</span>
+<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a>ax1.legend()</span>
+<span id="cb20-9"><a href="#cb20-9" aria-hidden="true" tabindex="-1"></a>ax2.boxplot(sales, widths<span class="op">=</span><span class="fl">0.5</span>, patch_artist<span class="op">=</span><span class="va">True</span>,</span>
+<span id="cb20-10"><a href="#cb20-10" aria-hidden="true" tabindex="-1"></a>            boxprops<span class="op">=</span>{<span class="st">"facecolor"</span>: CREMA}, medianprops<span class="op">=</span>{<span class="st">"color"</span>: COFFEE, <span class="st">"lw"</span>: <span class="dv">2</span>})</span>
+<span id="cb20-11"><a href="#cb20-11" aria-hidden="true" tabindex="-1"></a>ax2.<span class="bu">set</span>(title<span class="op">=</span><span class="st">"Box plot"</span>, ylabel<span class="op">=</span><span class="st">"Cafe sales in one day (USD)"</span>, xticks<span class="op">=</span>[])</span>
+<span id="cb20-12"><a href="#cb20-12" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> ax <span class="kw">in</span> (ax2,):</span>
+<span id="cb20-13"><a href="#cb20-13" aria-hidden="true" tabindex="-1"></a>    ax.yaxis.set_major_formatter(<span class="kw">lambda</span> v, _: <span class="ss">f"$</span><span class="sc">{</span>v<span class="op">/</span><span class="dv">1000</span><span class="sc">:,.0f}</span><span class="ss">k"</span>)</span>
+<span id="cb20-14"><a href="#cb20-14" aria-hidden="true" tabindex="-1"></a>ax1.xaxis.set_major_formatter(<span class="kw">lambda</span> v, _: <span class="ss">f"$</span><span class="sc">{</span>v<span class="op">/</span><span class="dv">1000</span><span class="sc">:,.0f}</span><span class="ss">k"</span>)</span>
+<span id="cb20-15"><a href="#cb20-15" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb20-16"><a href="#cb20-16" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-cafe-univariate" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-cafe-univariate-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch22-finance-data_files/figure-html/fig-cafe-univariate-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-cafe-univariate-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;22.7: Univariate analysis of Riverbend’s daily cafe sales in 2025 (sample data): a histogram (left) and a box plot (right) of the same 365 values.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>Most days sell between about $7,800 and $9,500. But the histogram has a long tail to the right, with a small second hump above $10,000. One variable alone cannot tell us why. To find out, we need a second variable.</p>
+</section>
+<section id="multivariate-two-variables-together" class="level3" data-number="22.12.2">
+<h3 data-number="22.12.2" class="anchored" data-anchor-id="multivariate-two-variables-together"><span class="header-section-number">22.12.2</span> Multivariate: two variables together</h3>
+<p>A <strong>scatter plot</strong> draws one dot per day, with one variable on each axis. <a href="#fig-cafe-vs-online" class="quarto-xref">Figure&nbsp;<span>22.8</span></a> puts cafe sales against online sales, and colours each dot by a third variable: weekend or weekday.</p>
+<div id="cell-fig-cafe-vs-online" class="cell" data-execution_count="15">
+<div class="sourceCode cell-code" id="cb21"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">8</span>, <span class="fl">4.2</span>))</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> flag, colour, name <span class="kw">in</span> [(<span class="dv">0</span>, COFFEE, <span class="st">"Weekday"</span>), (<span class="dv">1</span>, TEAL, <span class="st">"Weekend"</span>)]:</span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>    part <span class="op">=</span> daily_gl[daily_gl.weekend <span class="op">==</span> flag]</span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a>    ax.scatter(part.cafe_sales, part.online_sales, s<span class="op">=</span><span class="dv">18</span>, alpha<span class="op">=</span><span class="fl">0.7</span>,</span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a>               color<span class="op">=</span>colour, label<span class="op">=</span><span class="ss">f"</span><span class="sc">{</span>name<span class="sc">}</span><span class="ss"> (</span><span class="sc">{</span><span class="bu">len</span>(part)<span class="sc">}</span><span class="ss"> days)"</span>)</span>
+<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a>ax.<span class="bu">set</span>(xlabel<span class="op">=</span><span class="st">"Cafe sales in one day (USD)"</span>, ylabel<span class="op">=</span><span class="st">"Online sales in one day (USD)"</span>,</span>
+<span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a>       title<span class="op">=</span><span class="st">"Do cafe sales and online sales move together?"</span>)</span>
+<span id="cb21-8"><a href="#cb21-8" aria-hidden="true" tabindex="-1"></a>ax.xaxis.set_major_formatter(<span class="kw">lambda</span> v, _: <span class="ss">f"$</span><span class="sc">{</span>v<span class="op">/</span><span class="dv">1000</span><span class="sc">:,.0f}</span><span class="ss">k"</span>)</span>
+<span id="cb21-9"><a href="#cb21-9" aria-hidden="true" tabindex="-1"></a>ax.yaxis.set_major_formatter(<span class="kw">lambda</span> v, _: <span class="ss">f"$</span><span class="sc">{</span>v<span class="sc">:,.0f}</span><span class="ss">"</span>)</span>
+<span id="cb21-10"><a href="#cb21-10" aria-hidden="true" tabindex="-1"></a>ax.legend()</span>
+<span id="cb21-11"><a href="#cb21-11" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb21-12"><a href="#cb21-12" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-cafe-vs-online" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-cafe-vs-online-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch22-finance-data_files/figure-html/fig-cafe-vs-online-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-cafe-vs-online-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;22.8: Multivariate analysis: daily cafe sales against daily online sales in 2025, coloured by weekday or weekend (sample data). The weekend days form the high group of cafe sales; online sales do not follow the cafes.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>Now the second hump has an explanation: it is the weekends. The weekend dots sit on the right, the weekday dots on the left. This is the weekend rule we built in <a href="../part2/ch15-synthetic-data.html" class="quarto-xref"><span>Chapter 15</span></a>, found again from the data.</p>
+<p>The other direction tells a story too. The dots do not slope up or down. A busy cafe day is not a busy online day. Cafe customers and online customers behave on their own.</p>
+</section>
+<section id="measuring-move-together-the-correlation" class="level3" data-number="22.12.3">
+<h3 data-number="22.12.3" class="anchored" data-anchor-id="measuring-move-together-the-correlation"><span class="header-section-number">22.12.3</span> Measuring “move together”: the correlation</h3>
+<p>We can put a number on “do they move together”. The <strong>correlation</strong> (Pearson’s <span class="math inline">\(r\)</span>) is a number between <span class="math inline">\(-1\)</span> and <span class="math inline">\(+1\)</span>:</p>
+<ul>
+<li><span class="math inline">\(+1\)</span>: when one goes up, the other always goes up, on a straight line.</li>
+<li><span class="math inline">\(0\)</span>: no straight-line relationship.</li>
+<li><span class="math inline">\(-1\)</span>: when one goes up, the other always goes down.</li>
+</ul>
+<p><span class="math display">\[
+r = \frac{\sum_{i=1}^{n} (x_i - \bar{x})(y_i - \bar{y})}
+         {\sqrt{\sum_{i=1}^{n} (x_i - \bar{x})^2}\;\sqrt{\sum_{i=1}^{n} (y_i - \bar{y})^2}}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(x_i\)</span> and <span class="math inline">\(y_i\)</span> are the two values on day <span class="math inline">\(i\)</span>, for example cafe sales and online sales.</li>
+<li><span class="math inline">\(\bar{x}\)</span> and <span class="math inline">\(\bar{y}\)</span> are their averages over all <span class="math inline">\(n\)</span> days.</li>
+<li>The top adds up “both above average” and “both below average” days as positive, and mixed days as negative. You saw it in the least squares formula in <a href="ch21-what-is-ml.html" class="quarto-xref"><span>Chapter 21</span></a>.</li>
+<li>The bottom scales the result so it always lands between <span class="math inline">\(-1\)</span> and <span class="math inline">\(+1\)</span>, whatever the units.</li>
+</ul>
+<div id="956c2dbe" class="cell" data-execution_count="16">
+<div class="sourceCode cell-code" id="cb22"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> correlation(xs, ys):</span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>    x_bar, y_bar <span class="op">=</span> <span class="bu">sum</span>(xs) <span class="op">/</span> <span class="bu">len</span>(xs), <span class="bu">sum</span>(ys) <span class="op">/</span> <span class="bu">len</span>(ys)</span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>    top <span class="op">=</span> <span class="bu">sum</span>((x <span class="op">-</span> x_bar) <span class="op">*</span> (y <span class="op">-</span> y_bar) <span class="cf">for</span> x, y <span class="kw">in</span> <span class="bu">zip</span>(xs, ys))</span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a>    sx <span class="op">=</span> <span class="bu">sum</span>((x <span class="op">-</span> x_bar) <span class="op">**</span> <span class="dv">2</span> <span class="cf">for</span> x <span class="kw">in</span> xs) <span class="op">**</span> <span class="fl">0.5</span></span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a>    sy <span class="op">=</span> <span class="bu">sum</span>((y <span class="op">-</span> y_bar) <span class="op">**</span> <span class="dv">2</span> <span class="cf">for</span> y <span class="kw">in</span> ys) <span class="op">**</span> <span class="fl">0.5</span></span>
+<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> top <span class="op">/</span> (sx <span class="op">*</span> sy)</span>
+<span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-8"><a href="#cb22-8" aria-hidden="true" tabindex="-1"></a>pairs <span class="op">=</span> [(<span class="st">"cafe_sales"</span>, <span class="st">"online_sales"</span>), (<span class="st">"cafe_sales"</span>, <span class="st">"weekend"</span>)]</span>
+<span id="cb22-9"><a href="#cb22-9" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> a, b <span class="kw">in</span> pairs:</span>
+<span id="cb22-10"><a href="#cb22-10" aria-hidden="true" tabindex="-1"></a>    plain <span class="op">=</span> correlation(<span class="bu">list</span>(daily_gl[a]), <span class="bu">list</span>(daily_gl[b]))</span>
+<span id="cb22-11"><a href="#cb22-11" aria-hidden="true" tabindex="-1"></a>    lib <span class="op">=</span> np.corrcoef(daily_gl[a], daily_gl[b])[<span class="dv">0</span>, <span class="dv">1</span>]</span>
+<span id="cb22-12"><a href="#cb22-12" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>a<span class="sc">}</span><span class="ss"> vs </span><span class="sc">{</span>b<span class="sc">}</span><span class="ss">: plain </span><span class="sc">{</span>plain<span class="sc">:.3f}</span><span class="ss">  numpy </span><span class="sc">{</span>lib<span class="sc">:.3f}</span><span class="ss">  same: </span><span class="sc">{</span>np<span class="sc">.</span>isclose(plain, lib)<span class="sc">}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>cafe_sales vs online_sales: plain -0.058  numpy -0.058  same: True
+cafe_sales vs weekend: plain 0.750  numpy 0.750  same: True</code></pre>
+</div>
+</div>
+<p>Cafe sales and online sales have a correlation close to zero. Cafe sales and the weekend flag have a strong positive correlation. This matches what we saw in the scatter plot.</p>
+</section>
+<section id="a-correlation-heatmap" class="level3" data-number="22.12.4">
+<h3 data-number="22.12.4" class="anchored" data-anchor-id="a-correlation-heatmap"><span class="header-section-number">22.12.4</span> A correlation heatmap</h3>
+<p>With many variables, we calculate the correlation of every pair at once with pandas <code>.corr()</code>, and draw it as a <strong>heatmap</strong>: a grid of coloured squares, one per pair.</p>
+<div id="cell-fig-corr-heatmap" class="cell" data-execution_count="17">
+<div class="sourceCode cell-code" id="cb24"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>corr <span class="op">=</span> daily_gl.corr()</span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>names <span class="op">=</span> [<span class="st">"Cafe sales"</span>, <span class="st">"Online sales"</span>, <span class="st">"Wholesale sales"</span>, <span class="st">"Cost of sales"</span>,</span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>         <span class="st">"Sales tax"</span>, <span class="st">"Weekend"</span>]</span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">7</span>, <span class="fl">5.6</span>))</span>
+<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> matplotlib.colors <span class="im">import</span> LinearSegmentedColormap</span>
+<span id="cb24-7"><a href="#cb24-7" aria-hidden="true" tabindex="-1"></a>cmap <span class="op">=</span> LinearSegmentedColormap.from_list(<span class="st">"coffee"</span>, [TEAL, <span class="st">"#f6efe7"</span>, COFFEE])</span>
+<span id="cb24-8"><a href="#cb24-8" aria-hidden="true" tabindex="-1"></a>im <span class="op">=</span> ax.imshow(corr, cmap<span class="op">=</span>cmap, vmin<span class="op">=-</span><span class="dv">1</span>, vmax<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb24-9"><a href="#cb24-9" aria-hidden="true" tabindex="-1"></a>ax.set_xticks(<span class="bu">range</span>(<span class="dv">6</span>), names, rotation<span class="op">=</span><span class="dv">40</span>, ha<span class="op">=</span><span class="st">"right"</span>)</span>
+<span id="cb24-10"><a href="#cb24-10" aria-hidden="true" tabindex="-1"></a>ax.set_yticks(<span class="bu">range</span>(<span class="dv">6</span>), names)</span>
+<span id="cb24-11"><a href="#cb24-11" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">6</span>):</span>
+<span id="cb24-12"><a href="#cb24-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> j <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">6</span>):</span>
+<span id="cb24-13"><a href="#cb24-13" aria-hidden="true" tabindex="-1"></a>        ax.text(j, i, <span class="ss">f"</span><span class="sc">{</span>corr<span class="sc">.</span>iloc[i, j]<span class="sc">:.2f}</span><span class="ss">"</span>, ha<span class="op">=</span><span class="st">"center"</span>, va<span class="op">=</span><span class="st">"center"</span>,</span>
+<span id="cb24-14"><a href="#cb24-14" aria-hidden="true" tabindex="-1"></a>                color<span class="op">=</span><span class="st">"white"</span> <span class="cf">if</span> <span class="bu">abs</span>(corr.iloc[i, j]) <span class="op">&gt;</span> <span class="fl">0.6</span> <span class="cf">else</span> <span class="st">"black"</span>)</span>
+<span id="cb24-15"><a href="#cb24-15" aria-hidden="true" tabindex="-1"></a>fig.colorbar(im, ax<span class="op">=</span>ax, label<span class="op">=</span><span class="st">"Correlation r"</span>)</span>
+<span id="cb24-16"><a href="#cb24-16" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Which daily numbers move together?"</span>)</span>
+<span id="cb24-17"><a href="#cb24-17" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb24-18"><a href="#cb24-18" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-corr-heatmap" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-corr-heatmap-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch22-finance-data_files/figure-html/fig-corr-heatmap-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-corr-heatmap-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;22.9: Correlation heatmap of six daily series from Riverbend’s 2025 ledger (sample data). Dark brown means strong positive correlation, teal means negative.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>Read the heatmap one square at a time. Each one tells a small accounting story:</p>
+<ul>
+<li><strong>Cafe sales and sales tax: 1.00.</strong> Tax is always 8% of cafe sales. The two columns carry the same information. A model needs only one of them. Giving it both can confuse some models.</li>
+<li><strong>Wholesale sales and cost of sales: about 0.89.</strong> On a wholesale day, the inventory module also posts the cost of the beans that left the roastery (<a href="../part2/ch15-synthetic-data.html" class="quarto-xref"><span>Chapter 15</span></a>). The two travel together.</li>
+<li><strong>Cafe sales and weekend: about 0.75.</strong> The weekend rule again.</li>
+<li><strong>Online sales and everything else: close to 0.</strong> The online store lives its own life. To forecast it, we need other inputs, such as its growth trend.</li>
+<li><strong>Wholesale sales and weekend: negative.</strong> Wholesale invoices go out on Tuesdays and Thursdays, never on weekends.</li>
+</ul>
+<div class="callout callout-style-default callout-important callout-titled" title="Correlation is not cause">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Correlation is not cause
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>A correlation says two numbers move together. It does not say that one <em>causes</em> the other. Sales tax does not cause cafe sales. Both come from the same sale. In the ledger, many strong correlations come from accounting rules, not from customer behaviour. Always ask “which journal entry made these two numbers?” before you trust a pattern. <a href="ch31-hypothesis-tests.html" class="quarto-xref"><span>Chapter 31</span></a> shows how to test if a pattern is real or just chance.</p>
+</div>
+</div>
+</section>
+</section>
+<section id="summary" class="level2" data-number="22.13">
+<h2 data-number="22.13" class="anchored" data-anchor-id="summary"><span class="header-section-number">22.13</span> Summary</h2>
+<ul>
+<li>A pandas <strong>dtype</strong> says how data is stored. It does not say what the data means. Never average an identifier such as an account number.</li>
+<li><strong>Quantitative</strong> data is measured or counted. <strong>Qualitative</strong> data names or describes. Most ledger columns are qualitative.</li>
+<li><strong>Categorical</strong> data comes from a fixed list: <strong>nominal</strong> (no order, like <code>location</code>) or <strong>ordinal</strong> (with order, like <code>period</code>).</li>
+<li><strong>Discrete</strong> data has gaps (entries per day). <strong>Continuous</strong> data can be any value in a range (amounts, ROI). <strong>Finite</strong> data can be counted to the end; <strong>infinite</strong> data cannot.</li>
+<li><strong>Random</strong> data is unknown until an event happens. We call it a random variable, such as <span class="math inline">\(X\)</span> = tomorrow’s cafe sales.</li>
+<li>The four <strong>measurement scales</strong> (nominal, ordinal, interval, ratio) say which calculations make sense.</li>
+<li>Models need numbers. Use <strong>one-hot encoding</strong> (<code>pd.get_dummies</code>) for nominal categories, not label encoding.</li>
+<li><strong>Univariate</strong> analysis studies one variable (histogram, box plot). <strong>Multivariate</strong> analysis studies several together (scatter plot, correlation, heatmap).</li>
+</ul>
+</section>
+<section id="try-it-yourself" class="level2" data-number="22.14">
+<h2 data-number="22.14" class="anchored" data-anchor-id="try-it-yourself"><span class="header-section-number">22.14</span> Try it yourself</h2>
+<ol type="1">
+<li>Run <code>lines.describe()</code> and find every number in the output that is meaningless because the column is an identifier or a code.</li>
+<li>Build an aging bucket column for Riverbend’s wholesale invoices (“0-30”, “31-60”, “over 60” days to pay) as an ordered categorical with <code>pd.CategoricalDtype(..., ordered=True)</code>. Which scale is it?</li>
+<li>One-hot encode <code>source</code> for all journal lines. How many new columns do you get? Would you give <code>reference</code> the same treatment? Why not?</li>
+<li>Add a <code>days_since_start</code> column (0 to 364) to <code>daily_gl</code> and look at its correlation with <code>online_sales</code>. What does it tell you about the online store?</li>
+</ol>
+</section>
+<section id="words-to-remember" class="level2" data-number="22.15">
+<h2 data-number="22.15" class="anchored" data-anchor-id="words-to-remember"><span class="header-section-number">22.15</span> Words to remember</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 40%">
+<col style="width: 60%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Word</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>dtype</td>
+<td>How pandas stores a column (int, float, text, date)</td>
+</tr>
+<tr class="even">
+<td>Numerical data</td>
+<td>Data written as numbers</td>
+</tr>
+<tr class="odd">
+<td>Categorical data</td>
+<td>Data that takes values from a fixed list of categories</td>
+</tr>
+<tr class="even">
+<td>Nominal</td>
+<td>Categories with no order (location, account)</td>
+</tr>
+<tr class="odd">
+<td>Ordinal</td>
+<td>Categories with a natural order (period, aging bucket)</td>
+</tr>
+<tr class="even">
+<td>Quantitative</td>
+<td>Measured or counted: how much, how many</td>
+</tr>
+<tr class="odd">
+<td>Qualitative</td>
+<td>Names, labels or descriptions: what kind</td>
+</tr>
+<tr class="even">
+<td>Discrete</td>
+<td>Separate values with gaps, such as counts</td>
+</tr>
+<tr class="odd">
+<td>Continuous</td>
+<td>Any value in a range, such as money</td>
+</tr>
+<tr class="even">
+<td>Finite / infinite</td>
+<td>Possible values can / cannot be counted to the end</td>
+</tr>
+<tr class="odd">
+<td>Random variable</td>
+<td>A name for a number we will only know after an event</td>
+</tr>
+<tr class="even">
+<td>Interval scale</td>
+<td>Equal steps but no true zero, such as dates</td>
+</tr>
+<tr class="odd">
+<td>Ratio scale</td>
+<td>Equal steps and a true zero, such as amounts</td>
+</tr>
+<tr class="even">
+<td>Identifier</td>
+<td>A unique name for a record, such as <code>entry_id</code></td>
+</tr>
+<tr class="odd">
+<td>One-hot encoding</td>
+<td>One 0/1 column per category, so a model can use it</td>
+</tr>
+<tr class="even">
+<td>Univariate analysis</td>
+<td>Studying one variable alone</td>
+</tr>
+<tr class="odd">
+<td>Multivariate analysis</td>
+<td>Studying how several variables relate</td>
+</tr>
+<tr class="even">
+<td>Correlation (<span class="math inline">\(r\)</span>)</td>
+<td>A number from <span class="math inline">\(-1\)</span> to <span class="math inline">\(+1\)</span> for how two variables move together</td>
+</tr>
+<tr class="odd">
+<td>ROI</td>
+<td>Return on investment: gain as a percent of the money put in</td>
+</tr>
+</tbody>
+</table>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const onCopySuccess = function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  }
+  const getTextToCopy = function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+    text: getTextToCopy
+  });
+  clipboard.on('success', onCopySuccess);
+  if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+    const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+      text: getTextToCopy,
+      container: window.document.getElementById('quarto-embedded-source-code-modal')
+    });
+    clipboardModal.on('success', onCopySuccess);
+  }
+    var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+    var mailtoRegex = new RegExp(/^mailto:/);
+      var filterRegex = new RegExp("https:\/\/amitxshukla\.github\.io\/GeneralLedger\/");
+    var isInternal = (href) => {
+        return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+    }
+    // Inspect non-navigation links and adorn them if external
+ 	var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+    for (var i=0; i<links.length; i++) {
+      const link = links[i];
+      if (!isInternal(link.href)) {
+        // undo the damage that might have been done by quarto-nav.js in the case of
+        // links that we want to consider external
+        if (link.dataset.originalHref !== undefined) {
+          link.href = link.dataset.originalHref;
+        }
+      }
+    }
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      if (note) {
+        return note.innerHTML;
+      } else {
+        return "";
+      }
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../part4/ch21-what-is-ml.html" class="pagination-link" aria-label="What machine learning is">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">What machine learning is</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../part4/ch23-probability-basics.html" class="pagination-link" aria-label="Probability: sample space, axioms and consequences">
+        <span class="nav-page-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">Probability: sample space, axioms and consequences</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

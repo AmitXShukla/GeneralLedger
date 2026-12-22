@@ -1,0 +1,2194 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.6.40">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>31&nbsp; Hypothesis tests and p-values on ledger data – General Ledger from Scratch</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js" integrity="sha512-bLT0Qm9VnAYZDflyKcBaQ2gg0hSYNQrJ8RilYldYQ1FxQYoCLtUjuuRuZo+fjqhx/qtq/1itJ0C2ejDxltZVFg==" crossorigin="anonymous"></script><script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../part4/ch32-streaming-statistics.html" rel="next">
+<link href="../part4/ch30-central-limit-theorem.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-7542c3b3bfb46e5d3b7604853742ac02.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-96b2c36e5d297639c4f7a73bccf00ef7.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<script src="../site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="../site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="../site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" integrity="sha512-c3Nl8+7g4LMSTdrm621y7kf9v3SDPnhxLNhcjFJbKECVnmZHTdo+IRO05sNLTH/D3vA6u1X32ehoLC7WFVdheg==" crossorigin="anonymous"></script>
+
+<script type="application/javascript">define('jquery', [],function() {return window.jQuery;})</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN") {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="nav-sidebar floating">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part4/ch21-what-is-ml.html">Part 4: Math foundations for ML4GL</a></li><li class="breadcrumb-item"><a href="../part4/ch31-hypothesis-tests.html"><span class="chapter-number">31</span>&nbsp; <span class="chapter-title">Hypothesis tests and p-values on ledger data</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">General Ledger from Scratch</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/AmitXShukla/GeneralLedger" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 1: Accounting and ERP basics</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch01-what-is-erp.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">What an ERP is, and why the ledger sits at its core</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch02-reading-finances.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Reading a company’s finances</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch03-setting-up-python.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Setting up Python</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch04-double-entry.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Double-entry bookkeeping in plain Python</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch05-chart-of-accounts.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">The chart of accounts and ledger dimensions</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch06-gl-processes.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">GL processes: journals, templates, uploads and allocations</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch07-gl-data-model.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">The GL data model</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch08-journal-entries.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Journal entries and the rule that debits equal credits</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch09-sqlite.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Storing the ledger in SQLite</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch10-periods-closing.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Periods, trial balance and closing</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 2: Building the ledger</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch11-subledgers.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Sub-ledgers and source documents</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch12-postgres.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Moving the ledger from SQLite to Postgres with SQLAlchemy</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch13-loading-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Loading data: CSV, Excel, web pages and ERP extracts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch14-elt-etl.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">ELT vs ETL</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch15-synthetic-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">Generating a synthetic company’s data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch16-financial-statements.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">Financial statements</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch17-currencies-business-units.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">Multiple currencies and business units</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 3: Analytics and visualization</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch18-self-service-analytics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">Self-service analytics</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch19-interactive-dashboards.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Interactive dashboards</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch20-operational-dashboards.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Operational dashboards</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 4: Math foundations for ML4GL</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch21-what-is-ml.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">What machine learning is</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch22-finance-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">Finance data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch23-probability-basics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">Probability: sample space, axioms and consequences</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch24-conditional-probability-bayes.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">Joint, marginal and conditional probability, and Bayes’ theorem</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch25-counting.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Counting: permutations and combinations</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch26-pmf-pdf-cdf.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Probability distribution functions: PMF, PDF and CDF</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch27-descriptive-statistics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Descriptive statistics</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch28-moments-entropy-quantiles.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">28</span>&nbsp; <span class="chapter-title">Moments, skewness, kurtosis, entropy and quantiles</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch29-distributions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">29</span>&nbsp; <span class="chapter-title">Discrete and continuous distributions</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch30-central-limit-theorem.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">30</span>&nbsp; <span class="chapter-title">The central limit theorem</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch31-hypothesis-tests.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">31</span>&nbsp; <span class="chapter-title">Hypothesis tests and p-values on ledger data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch32-streaming-statistics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">32</span>&nbsp; <span class="chapter-title">Real-time ledger analytics with streaming statistics</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch33-derivatives-autodiff.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">33</span>&nbsp; <span class="chapter-title">Derivatives, gradients, Jacobians, Hessians and automatic differentiation</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch34-taylor-fourier.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">34</span>&nbsp; <span class="chapter-title">Taylor series and Fourier transforms</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch35-optimization.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">35</span>&nbsp; <span class="chapter-title">Optimization: loss functions, gradient descent and linear regression</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 5: ML for GL</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch36-time-series.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">36</span>&nbsp; <span class="chapter-title">Time series: forecasting balances, statements and spend</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch37-anomaly-detection.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">37</span>&nbsp; <span class="chapter-title">Anomaly detection in journal entries</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch38-neural-networks.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">38</span>&nbsp; <span class="chapter-title">Neural networks</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch39-deep-learning-gl.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">39</span>&nbsp; <span class="chapter-title">Training and predicting with deep learning on GL data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch40-nlp-for-gl.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">40</span>&nbsp; <span class="chapter-title">NLP for GL</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch41-transformers-llms.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">41</span>&nbsp; <span class="chapter-title">Transformers and LLMs for finance text</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch42-graph-analytics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">42</span>&nbsp; <span class="chapter-title">Graph analytics in Neo4j</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true">
+ <span class="menu-text">Appendices</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-6" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../appendix-julia.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">A</span>&nbsp; <span class="chapter-title">The same ledger in Julia</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#is-denver-really-selling-less" id="toc-is-denver-really-selling-less" class="nav-link active" data-scroll-target="#is-denver-really-selling-less"><span class="header-section-number">31.1</span> “Is Denver really selling less?”</a></li>
+  <li><a href="#the-idea-in-plain-words" id="toc-the-idea-in-plain-words" class="nav-link" data-scroll-target="#the-idea-in-plain-words"><span class="header-section-number">31.2</span> The idea in plain words</a>
+  <ul class="collapse">
+  <li><a href="#what-a-p-value-is-not" id="toc-what-a-p-value-is-not" class="nav-link" data-scroll-target="#what-a-p-value-is-not"><span class="header-section-number">31.2.1</span> What a p-value is not</a></li>
+  </ul></li>
+  <li><a href="#type-i-and-type-ii-errors" id="toc-type-i-and-type-ii-errors" class="nav-link" data-scroll-target="#type-i-and-type-ii-errors"><span class="header-section-number">31.3</span> Type I and type II errors</a></li>
+  <li><a href="#getting-the-data" id="toc-getting-the-data" class="nav-link" data-scroll-target="#getting-the-data"><span class="header-section-number">31.4</span> Getting the data</a></li>
+  <li><a href="#one-sample-t-test-did-denver-meet-its-budget" id="toc-one-sample-t-test-did-denver-meet-its-budget" class="nav-link" data-scroll-target="#one-sample-t-test-did-denver-meet-its-budget"><span class="header-section-number">31.5</span> One-sample t-test: did Denver meet its budget?</a></li>
+  <li><a href="#two-sample-t-test-are-weekends-busier" id="toc-two-sample-t-test-are-weekends-busier" class="nav-link" data-scroll-target="#two-sample-t-test-are-weekends-busier"><span class="header-section-number">31.6</span> Two-sample t-test: are weekends busier?</a></li>
+  <li><a href="#two-sample-t-test-denver-against-austin" id="toc-two-sample-t-test-denver-against-austin" class="nav-link" data-scroll-target="#two-sample-t-test-denver-against-austin"><span class="header-section-number">31.7</span> Two-sample t-test: Denver against Austin</a></li>
+  <li><a href="#permutation-test-a-p-value-from-shuffling" id="toc-permutation-test-a-p-value-from-shuffling" class="nav-link" data-scroll-target="#permutation-test-a-p-value-from-shuffling"><span class="header-section-number">31.8</span> Permutation test: a p-value from shuffling</a></li>
+  <li><a href="#chi-square-test-do-some-customers-pay-late-more-often" id="toc-chi-square-test-do-some-customers-pay-late-more-often" class="nav-link" data-scroll-target="#chi-square-test-do-some-customers-pay-late-more-often"><span class="header-section-number">31.9</span> Chi-square test: do some customers pay late more often?</a></li>
+  <li><a href="#the-old-books-question-is-operating-expense-within-10" id="toc-the-old-books-question-is-operating-expense-within-10" class="nav-link" data-scroll-target="#the-old-books-question-is-operating-expense-within-10"><span class="header-section-number">31.10</span> The old book’s question: is operating expense within 10%?</a>
+  <ul class="collapse">
+  <li><a href="#a-z-test-against-the-recent-months" id="toc-a-z-test-against-the-recent-months" class="nav-link" data-scroll-target="#a-z-test-against-the-recent-months"><span class="header-section-number">31.10.1</span> A z-test against the recent months</a></li>
+  <li><a href="#equivalence-showing-close-enough" id="toc-equivalence-showing-close-enough" class="nav-link" data-scroll-target="#equivalence-showing-close-enough"><span class="header-section-number">31.10.2</span> Equivalence: showing “close enough”</a></li>
+  </ul></li>
+  <li><a href="#many-tests-at-once-a-warning" id="toc-many-tests-at-once-a-warning" class="nav-link" data-scroll-target="#many-tests-at-once-a-warning"><span class="header-section-number">31.11</span> Many tests at once: a warning</a></li>
+  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary"><span class="header-section-number">31.12</span> Summary</a></li>
+  <li><a href="#try-it-yourself" id="toc-try-it-yourself" class="nav-link" data-scroll-target="#try-it-yourself"><span class="header-section-number">31.13</span> Try it yourself</a></li>
+  <li><a href="#words-to-remember" id="toc-words-to-remember" class="nav-link" data-scroll-target="#words-to-remember"><span class="header-section-number">31.14</span> Words to remember</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part4/ch21-what-is-ml.html">Part 4: Math foundations for ML4GL</a></li><li class="breadcrumb-item"><a href="../part4/ch31-hypothesis-tests.html"><span class="chapter-number">31</span>&nbsp; <span class="chapter-title">Hypothesis tests and p-values on ledger data</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span id="sec-ch31" class="quarto-section-identifier"><span class="chapter-number">31</span>&nbsp; <span class="chapter-title">Hypothesis tests and p-values on ledger data</span></span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p><strong>In this chapter</strong></p>
+<ul>
+<li>What a hypothesis test is: a null hypothesis, an alternative, a test statistic and a p-value.</li>
+<li>What a p-value tells you, and the common things it does <em>not</em> tell you.</li>
+<li>Type I and type II errors, explained as false alarms and missed problems in the ledger.</li>
+<li>One-sample and two-sample t-tests, a chi-square test and a permutation test, all on Riverbend data.</li>
+<li>How to turn the old “is operating expense within 10%?” question into a proper test, and why testing 100 accounts at once needs extra care.</li>
+</ul>
+<section id="is-denver-really-selling-less" class="level2" data-number="31.1">
+<h2 data-number="31.1" class="anchored" data-anchor-id="is-denver-really-selling-less"><span class="header-section-number">31.1</span> “Is Denver really selling less?”</h2>
+<p>It is the first week of April. The regional manager looks at the March numbers and sees that the Denver cafe sold about $100 less per day than the Austin cafe. The manager sends head office a simple question:</p>
+<blockquote class="blockquote">
+<p>“Is Denver really weaker than Austin, or was March just a bad month?”</p>
+</blockquote>
+<p>This is a very common question in finance. Numbers always move a little. Sales go up and down with the weather, a holiday, a road closed for repairs. The real question is: <strong>is this difference bigger than the normal noise?</strong></p>
+<p>In <a href="ch27-descriptive-statistics.html" class="quarto-xref"><span>Chapter 27</span></a> we described data with averages and spreads. In <a href="ch30-central-limit-theorem.html" class="quarto-xref"><span>Chapter 30</span></a> we saw that an average of many days follows a bell curve. A <strong>hypothesis test</strong> puts these two ideas together. It is a fixed recipe that tells us how surprised we should be by a difference, if in truth nothing special is going on.</p>
+<p>In practice, finance teams make these calls every month by feel. “Ten percent up? Probably fine.” “Twenty percent down? Call the cafe.” A test does not replace that judgment. It gives the judgment a number, and the same rule for every account.</p>
+</section>
+<section id="the-idea-in-plain-words" class="level2" data-number="31.2">
+<h2 data-number="31.2" class="anchored" data-anchor-id="the-idea-in-plain-words"><span class="header-section-number">31.2</span> The idea in plain words</h2>
+<p>Every test has the same five parts.</p>
+<ol type="1">
+<li><strong>Null hypothesis</strong>, written <span class="math inline">\(H_0\)</span>. This is the boring story: “nothing special is happening”. For example, “Denver and Austin have the same average daily sales”.</li>
+<li><strong>Alternative hypothesis</strong>, written <span class="math inline">\(H_1\)</span>. This is the story we want to check: “the averages are different”.</li>
+<li><strong>Test statistic</strong>. One number, computed from the data, that measures how far the data is from the boring story. A bigger number means more surprise.</li>
+<li><strong>p-value</strong>. The probability of seeing a test statistic at least this extreme <em>if the null hypothesis were true</em>.</li>
+<li><strong>Significance level</strong>, written <span class="math inline">\(\alpha\)</span> (alpha). A cut-off we choose <em>before</em> we look at the data, usually 0.05. If the p-value is smaller than <span class="math inline">\(\alpha\)</span>, we <strong>reject</strong> <span class="math inline">\(H_0\)</span>.</li>
+</ol>
+<p>A court case is a good picture. The null hypothesis is “the person is innocent”. We only say “guilty” when the evidence is strong. If the evidence is weak, the verdict is “not guilty”, which is not the same as “proven innocent”. In the same way, a test never proves <span class="math inline">\(H_0\)</span>. It only says “reject <span class="math inline">\(H_0\)</span>” or “not enough evidence to reject <span class="math inline">\(H_0\)</span>”.</p>
+<p>The flow below is the recipe we follow in every example of this chapter.</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div id="fig-test-recipe" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-test-recipe-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div>
+<pre class="mermaid mermaid-js" data-label="fig-test-recipe">%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart TD
+    Q[Business question] --&gt; H["Write H0 (nothing special)&lt;br/&gt;and H1 (what we want to check)"]
+    H --&gt; A["Choose alpha, for example 0.05,&lt;br/&gt;before looking at the data"]
+    A --&gt; T[Pick a test that fits the data]
+    T --&gt; S[Compute the test statistic]
+    S --&gt; P[Compute the p-value]
+    P --&gt; D{"Is p smaller&lt;br/&gt;than alpha?"}
+    D -- yes --&gt; R["Reject H0:&lt;br/&gt;evidence of a difference"]
+    D -- no --&gt; F["Do not reject H0:&lt;br/&gt;not enough evidence"]
+    R --&gt; E["Report the size of the difference&lt;br/&gt;and what it means for the business"]
+    F --&gt; E
+</pre>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-test-recipe-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;31.1: How to run a hypothesis test. Choose the hypotheses and the significance level first, then look at the data.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<section id="what-a-p-value-is-not" class="level3" data-number="31.2.1">
+<h3 data-number="31.2.1" class="anchored" data-anchor-id="what-a-p-value-is-not"><span class="header-section-number">31.2.1</span> What a p-value is not</h3>
+<p>The p-value is the most misunderstood number in statistics. Keep this table close.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 73%">
+<col style="width: 26%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>A p-value of 0.03 means…</th>
+<th>Correct?</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>If nothing special were happening, data this extreme would appear about 3% of the time</td>
+<td>Yes</td>
+</tr>
+<tr class="even">
+<td>There is a 3% chance that <span class="math inline">\(H_0\)</span> is true</td>
+<td>No</td>
+</tr>
+<tr class="odd">
+<td>There is a 97% chance that our finding is real</td>
+<td>No</td>
+</tr>
+<tr class="even">
+<td>The difference is big and important for the business</td>
+<td>No.&nbsp;A tiny difference can have a tiny p-value with enough data</td>
+</tr>
+<tr class="odd">
+<td>A p-value of 0.20 proves the two groups are the same</td>
+<td>No.&nbsp;It only means “not enough evidence”</td>
+</tr>
+</tbody>
+</table>
+<p>We can write the definition in one line. For a two-sided test:</p>
+<p><span class="math display">\[
+p = P\left(|T| \ge |t_{\text{obs}}| \;\middle|\; H_0 \text{ is true}\right)
+\]</span></p>
+<ul>
+<li><span class="math inline">\(T\)</span> is the test statistic as a random quantity, before we see data.</li>
+<li><span class="math inline">\(t_{\text{obs}}\)</span> is the value we actually computed from our data.</li>
+<li><span class="math inline">\(|\cdot|\)</span> means “size, ignoring the sign”, so we count surprises in both directions.</li>
+<li>The bar <span class="math inline">\(\mid\)</span> means “given that”, so we compute the probability in a world where <span class="math inline">\(H_0\)</span> is true (<a href="ch24-conditional-probability-bayes.html" class="quarto-xref"><span>Chapter 24</span></a>).</li>
+</ul>
+<p>We will compute this probability in three ways in this chapter: with a formula by hand, with scipy, and by simply shuffling data and counting.</p>
+</section>
+</section>
+<section id="type-i-and-type-ii-errors" class="level2" data-number="31.3">
+<h2 data-number="31.3" class="anchored" data-anchor-id="type-i-and-type-ii-errors"><span class="header-section-number">31.3</span> Type I and type II errors</h2>
+<p>A test can be wrong in two ways. Statisticians gave them dull names, type I and type II. Finance people use better names: false alarm and missed problem.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 2%">
+<col style="width: 46%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th></th>
+<th><span class="math inline">\(H_0\)</span> is really true (nothing changed)</th>
+<th><span class="math inline">\(H_0\)</span> is really false (something changed)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>We reject <span class="math inline">\(H_0\)</span></strong></td>
+<td><strong>Type I error</strong>: a false alarm. Probability <span class="math inline">\(\alpha\)</span></td>
+<td>Correct: we caught it. Probability <span class="math inline">\(1-\beta\)</span>, called <strong>power</strong></td>
+</tr>
+<tr class="even">
+<td><strong>We do not reject <span class="math inline">\(H_0\)</span></strong></td>
+<td>Correct: no alarm</td>
+<td><strong>Type II error</strong>: a missed problem. Probability <span class="math inline">\(\beta\)</span></td>
+</tr>
+</tbody>
+</table>
+<p>In the ledger:</p>
+<ul>
+<li>A <strong>type I error</strong> is when we flag a normal month as unusual. An accountant spends half a day checking invoices and finds nothing.</li>
+<li>A <strong>type II error</strong> is when a real problem, for example a duplicated vendor payment, slips through because the test was not sensitive enough.</li>
+</ul>
+<p>You cannot push both errors to zero at the same time. A smaller <span class="math inline">\(\alpha\)</span> gives fewer false alarms but more missed problems. More data is the only free way to reduce both. Remember this trade-off. We meet it again in anomaly detection in Part 5.</p>
+</section>
+<section id="getting-the-data" class="level2" data-number="31.4">
+<h2 data-number="31.4" class="anchored" data-anchor-id="getting-the-data"><span class="header-section-number">31.4</span> Getting the data</h2>
+<p>We use Riverbend’s daily cafe sales. Each cafe posts one sales entry per day to account 4000 (Cafe Sales), so one credit line is one day of sales.</p>
+<div class="callout callout-style-default callout-note callout-titled" title="This is sample data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This is sample data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Riverbend Coffee Roasters is not a real company. The <code>erp_gl</code> package generates its ledger with numpy and a fixed seed. The cafe sales mimic a real coffee shop: weekends are about 25% busier, winter is busier than summer, and each cafe has its own size (Seattle is the biggest, Denver the smallest). Because we <em>wrote</em> the generator, we know the true answers. That is very useful in this chapter: we can check whether each test finds the truth.</p>
+</div>
+</div>
+<div id="18d21f84" class="cell" data-execution_count="1">
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> math</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> scipy <span class="im">import</span> stats</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_gl.sample_data <span class="im">import</span> build_sample_ledger</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>BROWN, TAN, TEAL, RED <span class="op">=</span> <span class="st">"#6f4e37"</span>, <span class="st">"#c8a27c"</span>, <span class="st">"#3b7d6e"</span>, <span class="st">"#b23a48"</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>lines <span class="op">=</span> build_sample_ledger().lines_frame()</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>cafe <span class="op">=</span> (lines[lines.account <span class="op">==</span> <span class="st">"4000"</span>]</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>        .loc[:, [<span class="st">"date"</span>, <span class="st">"location"</span>, <span class="st">"credit"</span>]]</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>        .rename(columns<span class="op">=</span>{<span class="st">"credit"</span>: <span class="st">"sales"</span>}))</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>cafe[<span class="st">"weekend"</span>] <span class="op">=</span> cafe.date.dt.weekday <span class="op">&gt;=</span> <span class="dv">5</span></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>march <span class="op">=</span> cafe[cafe.date.dt.month <span class="op">==</span> <span class="dv">3</span>]</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>march.groupby(<span class="st">"location"</span>).sales.agg([<span class="st">"count"</span>, <span class="st">"mean"</span>, <span class="st">"std"</span>]).<span class="bu">round</span>(<span class="dv">0</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="1">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">count</th>
+<th data-quarto-table-cell-role="th">mean</th>
+<th data-quarto-table-cell-role="th">std</th>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">location</th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">AUS</td>
+<td>31</td>
+<td>2021.0</td>
+<td>233.0</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">DEN</td>
+<td>31</td>
+<td>1922.0</td>
+<td>267.0</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">PDX</td>
+<td>31</td>
+<td>2284.0</td>
+<td>314.0</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">SEA</td>
+<td>31</td>
+<td>3135.0</td>
+<td>412.0</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Each cafe has 31 days in March. Seattle sells the most, as we expect. Now let’s ask our questions one by one.</p>
+</section>
+<section id="one-sample-t-test-did-denver-meet-its-budget" class="level2" data-number="31.5">
+<h2 data-number="31.5" class="anchored" data-anchor-id="one-sample-t-test-did-denver-meet-its-budget"><span class="header-section-number">31.5</span> One-sample t-test: did Denver meet its budget?</h2>
+<p>The Denver manager budgeted $1,800 of sales per day for March. The actual average was higher. Is that just luck, or did Denver really beat the budget?</p>
+<ul>
+<li><span class="math inline">\(H_0\)</span>: Denver’s true average daily sales in March is $1,800.</li>
+<li><span class="math inline">\(H_1\)</span>: the true average is different from $1,800.</li>
+</ul>
+<p>The <strong>one-sample t statistic</strong> measures how far the sample average is from the budget, in units of “normal wobble of an average”:</p>
+<p><span class="math display">\[
+t = \frac{\bar{x} - \mu_0}{s / \sqrt{n}}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(\bar{x}\)</span> is the sample mean, here Denver’s average daily sales in March.</li>
+<li><span class="math inline">\(\mu_0\)</span> (said “mu zero”) is the value in the null hypothesis, here the $1,800 budget.</li>
+<li><span class="math inline">\(s\)</span> is the sample standard deviation of the daily sales (<a href="ch27-descriptive-statistics.html" class="quarto-xref"><span>Chapter 27</span></a>).</li>
+<li><span class="math inline">\(n\)</span> is the number of days.</li>
+<li><span class="math inline">\(s / \sqrt{n}\)</span> is the <strong>standard error</strong>: how much an average of <span class="math inline">\(n\)</span> days moves around (<a href="ch30-central-limit-theorem.html" class="quarto-xref"><span>Chapter 30</span></a>).</li>
+</ul>
+<p>First in plain Python, with nothing but loops and <code>math</code>:</p>
+<div id="176f4bb3" class="cell" data-execution_count="2">
+<div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>den <span class="op">=</span> march.loc[march.location <span class="op">==</span> <span class="st">"DEN"</span>, <span class="st">"sales"</span>].tolist()</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>budget <span class="op">=</span> <span class="dv">1_800</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>n <span class="op">=</span> <span class="bu">len</span>(den)</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>mean <span class="op">=</span> <span class="bu">sum</span>(den) <span class="op">/</span> n</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>s <span class="op">=</span> math.sqrt(<span class="bu">sum</span>((x <span class="op">-</span> mean) <span class="op">**</span> <span class="dv">2</span> <span class="cf">for</span> x <span class="kw">in</span> den) <span class="op">/</span> (n <span class="op">-</span> <span class="dv">1</span>))</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>t_plain <span class="op">=</span> (mean <span class="op">-</span> budget) <span class="op">/</span> (s <span class="op">/</span> math.sqrt(n))</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"n = </span><span class="sc">{</span>n<span class="sc">}</span><span class="ss">, mean = $</span><span class="sc">{</span>mean<span class="sc">:,.2f}</span><span class="ss">, s = $</span><span class="sc">{</span>s<span class="sc">:,.2f}</span><span class="ss">"</span>)</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"t (plain Python) = </span><span class="sc">{</span>t_plain<span class="sc">:.4f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>n = 31, mean = $1,922.20, s = $267.09
+t (plain Python) = 2.5475</code></pre>
+</div>
+</div>
+<p>Now with scipy. <code>ttest_1samp</code> gives the same statistic, plus the p-value:</p>
+<div id="edc4474d" class="cell" data-execution_count="3">
+<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>res <span class="op">=</span> stats.ttest_1samp(den, popmean<span class="op">=</span>budget)</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"t (scipy)        = </span><span class="sc">{</span>res<span class="sc">.</span>statistic<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"p-value          = </span><span class="sc">{</span>res<span class="sc">.</span>pvalue<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Same t?"</span>, math.isclose(t_plain, res.statistic))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>t (scipy)        = 2.5475
+p-value          = 0.0162
+Same t? True</code></pre>
+</div>
+</div>
+<p>The p-value is about 0.016, smaller than <span class="math inline">\(\alpha = 0.05\)</span>. We reject <span class="math inline">\(H_0\)</span>: Denver’s March average is very likely above the budget, not just by luck. The average was about $120 above budget per day. That is the number the manager cares about. The p-value only tells us that the $120 is not noise.</p>
+<div class="callout callout-style-default callout-tip callout-titled" title="Why not plain Python for the p-value too?">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Why not plain Python for the p-value too?
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>The t statistic is easy to compute by hand. Its p-value needs the area under the <strong>t distribution</strong>, a bell curve with fatter tails (<a href="ch29-distributions.html" class="quarto-xref"><span>Chapter 29</span></a>). That area needs a special function, so we let scipy do it. Later in this chapter, the permutation test finds a p-value with nothing but shuffling and counting.</p>
+</div>
+</div>
+</section>
+<section id="two-sample-t-test-are-weekends-busier" class="level2" data-number="31.6">
+<h2 data-number="31.6" class="anchored" data-anchor-id="two-sample-t-test-are-weekends-busier"><span class="header-section-number">31.6</span> Two-sample t-test: are weekends busier?</h2>
+<p>The cafe staff say weekends are busier. Can the data show it? This time we only care about one direction. We do not want to know whether weekends are <em>different</em>. We want to know whether they are <em>higher</em>. This is a <strong>one-sided</strong> test.</p>
+<ul>
+<li><span class="math inline">\(H_0\)</span>: weekend and weekday average sales are the same.</li>
+<li><span class="math inline">\(H_1\)</span>: weekend average sales are higher.</li>
+</ul>
+<div id="cell-fig-weekend-days" class="cell" data-execution_count="4">
+<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>den_march <span class="op">=</span> march[march.location <span class="op">==</span> <span class="st">"DEN"</span>]</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>colors <span class="op">=</span> np.where(den_march.weekend, TEAL, BROWN)</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">8</span>, <span class="fl">3.6</span>))</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>ax.bar(den_march.date.dt.day, den_march.sales, color<span class="op">=</span>colors)</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"Day of March 2025"</span>)</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"Daily sales (USD)"</span>)</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Denver cafe: weekend days stand out"</span>)</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>ax.yaxis.set_major_formatter(<span class="kw">lambda</span> v, _: <span class="ss">f"$</span><span class="sc">{</span>v<span class="sc">:,.0f}</span><span class="ss">"</span>)</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>ax.bar(<span class="dv">0</span>, <span class="dv">0</span>, color<span class="op">=</span>TEAL, label<span class="op">=</span><span class="st">"Weekend"</span>)</span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>ax.bar(<span class="dv">0</span>, <span class="dv">0</span>, color<span class="op">=</span>BROWN, label<span class="op">=</span><span class="st">"Weekday"</span>)</span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>ax.legend(loc<span class="op">=</span><span class="st">"upper right"</span>)</span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-weekend-days" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-weekend-days-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch31-hypothesis-tests_files/figure-html/fig-weekend-days-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-weekend-days-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;31.2: Denver cafe sales for each day of March 2025. Weekend days (teal) are clearly above weekdays (brown). Sample data.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The chart already tells the story. To give it a number we use the <strong>two-sample t statistic</strong>. We use the version called <strong>Welch’s t-test</strong>, which does not assume the two groups have the same spread:</p>
+<p><span class="math display">\[
+t = \frac{\bar{x}_1 - \bar{x}_2}{\sqrt{s_1^2/n_1 + s_2^2/n_2}}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(\bar{x}_1, \bar{x}_2\)</span> are the averages of group 1 (weekend) and group 2 (weekday).</li>
+<li><span class="math inline">\(s_1^2, s_2^2\)</span> are their sample variances (standard deviation squared).</li>
+<li><span class="math inline">\(n_1, n_2\)</span> are the number of days in each group.</li>
+<li>The bottom of the fraction is the standard error of the <em>difference</em> between two averages.</li>
+</ul>
+<p>Here is a small helper in plain Python, so we can reuse it:</p>
+<div id="dcb686ae" class="cell" data-execution_count="5">
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> welch_t(a, b):</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Welch's two-sample t statistic, written with plain Python only."""</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    n1, n2 <span class="op">=</span> <span class="bu">len</span>(a), <span class="bu">len</span>(b)</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>    m1, m2 <span class="op">=</span> <span class="bu">sum</span>(a) <span class="op">/</span> n1, <span class="bu">sum</span>(b) <span class="op">/</span> n2</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>    v1 <span class="op">=</span> <span class="bu">sum</span>((x <span class="op">-</span> m1) <span class="op">**</span> <span class="dv">2</span> <span class="cf">for</span> x <span class="kw">in</span> a) <span class="op">/</span> (n1 <span class="op">-</span> <span class="dv">1</span>)</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>    v2 <span class="op">=</span> <span class="bu">sum</span>((x <span class="op">-</span> m2) <span class="op">**</span> <span class="dv">2</span> <span class="cf">for</span> x <span class="kw">in</span> b) <span class="op">/</span> (n2 <span class="op">-</span> <span class="dv">1</span>)</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> (m1 <span class="op">-</span> m2) <span class="op">/</span> math.sqrt(v1 <span class="op">/</span> n1 <span class="op">+</span> v2 <span class="op">/</span> n2)</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>weekend <span class="op">=</span> den_march.loc[den_march.weekend, <span class="st">"sales"</span>].tolist()</span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>weekday <span class="op">=</span> den_march.loc[<span class="op">~</span>den_march.weekend, <span class="st">"sales"</span>].tolist()</span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>t_plain <span class="op">=</span> welch_t(weekend, weekday)</span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>res <span class="op">=</span> stats.ttest_ind(weekend, weekday, equal_var<span class="op">=</span><span class="va">False</span>, alternative<span class="op">=</span><span class="st">"greater"</span>)</span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span><span class="bu">len</span>(weekend)<span class="sc">}</span><span class="ss"> weekend days, </span><span class="sc">{</span><span class="bu">len</span>(weekday)<span class="sc">}</span><span class="ss"> weekdays"</span>)</span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"t plain = </span><span class="sc">{</span>t_plain<span class="sc">:.4f}</span><span class="ss">, t scipy = </span><span class="sc">{</span>res<span class="sc">.</span>statistic<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
+<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"one-sided p-value = </span><span class="sc">{</span>res<span class="sc">.</span>pvalue<span class="sc">:.2e}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>10 weekend days, 21 weekdays
+t plain = 8.1552, t scipy = 8.1552
+one-sided p-value = 1.33e-07</code></pre>
+</div>
+</div>
+<p>The t statistic is above 8 and the p-value is tiny, far below 0.05. We reject <span class="math inline">\(H_0\)</span>. Weekends are busier. This is also the truth: the generator adds 25% on weekends.</p>
+</section>
+<section id="two-sample-t-test-denver-against-austin" class="level2" data-number="31.7">
+<h2 data-number="31.7" class="anchored" data-anchor-id="two-sample-t-test-denver-against-austin"><span class="header-section-number">31.7</span> Two-sample t-test: Denver against Austin</h2>
+<p>Now the manager’s real question. This time we do not know the direction in advance, so we use a <strong>two-sided</strong> test.</p>
+<ul>
+<li><span class="math inline">\(H_0\)</span>: Denver and Austin have the same average daily sales.</li>
+<li><span class="math inline">\(H_1\)</span>: their averages are different.</li>
+</ul>
+<div id="012ff331" class="cell" data-execution_count="6">
+<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>den <span class="op">=</span> march.loc[march.location <span class="op">==</span> <span class="st">"DEN"</span>, <span class="st">"sales"</span>].to_numpy()</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>aus <span class="op">=</span> march.loc[march.location <span class="op">==</span> <span class="st">"AUS"</span>, <span class="st">"sales"</span>].to_numpy()</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>t_plain <span class="op">=</span> welch_t(<span class="bu">list</span>(den), <span class="bu">list</span>(aus))</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>res <span class="op">=</span> stats.ttest_ind(den, aus, equal_var<span class="op">=</span><span class="va">False</span>)</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Denver mean $</span><span class="sc">{</span>den<span class="sc">.</span>mean()<span class="sc">:,.0f}</span><span class="ss">, Austin mean $</span><span class="sc">{</span>aus<span class="sc">.</span>mean()<span class="sc">:,.0f}</span><span class="ss">"</span>)</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"t plain = </span><span class="sc">{</span>t_plain<span class="sc">:.4f}</span><span class="ss">, t scipy = </span><span class="sc">{</span>res<span class="sc">.</span>statistic<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"degrees of freedom = </span><span class="sc">{</span>res<span class="sc">.</span>df<span class="sc">:.1f}</span><span class="ss">, p-value = </span><span class="sc">{</span>res<span class="sc">.</span>pvalue<span class="sc">:.3f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Denver mean $1,922, Austin mean $2,021
+t plain = -1.5457, t scipy = -1.5457
+degrees of freedom = 58.9, p-value = 0.128</code></pre>
+</div>
+</div>
+<p>The p-value is about 0.13. That is bigger than 0.05, so we do <strong>not</strong> reject <span class="math inline">\(H_0\)</span>. With only one month of data, a $100 difference is within the normal noise. (scipy also works out the <strong>degrees of freedom</strong>, a number that sets the exact shape of the t curve. It grows with the number of days.)</p>
+<p>The picture below shows what the p-value means. The curve is the <strong>null distribution</strong>: the values the t statistic takes when <span class="math inline">\(H_0\)</span> is true. The shaded tails are the area beyond our observed value, on both sides. That area is the p-value.</p>
+<div id="cell-fig-null-distribution" class="cell" data-execution_count="7">
+<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>t_obs, df <span class="op">=</span> res.statistic, res.df</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>xs <span class="op">=</span> np.linspace(<span class="op">-</span><span class="fl">4.5</span>, <span class="fl">4.5</span>, <span class="dv">400</span>)</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>ys <span class="op">=</span> stats.t.pdf(xs, df)</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">8</span>, <span class="fl">3.8</span>))</span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>ax.plot(xs, ys, color<span class="op">=</span>BROWN, lw<span class="op">=</span><span class="dv">2</span>, label<span class="op">=</span><span class="ss">f"t distribution, df = </span><span class="sc">{</span>df<span class="sc">:.0f}</span><span class="ss">"</span>)</span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>tail <span class="op">=</span> np.<span class="bu">abs</span>(xs) <span class="op">&gt;=</span> <span class="bu">abs</span>(t_obs)</span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>ax.fill_between(xs, ys, where<span class="op">=</span>tail, color<span class="op">=</span>RED, alpha<span class="op">=</span><span class="fl">0.35</span>,</span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>                label<span class="op">=</span><span class="ss">f"p-value area = </span><span class="sc">{</span>res<span class="sc">.</span>pvalue<span class="sc">:.3f}</span><span class="ss">"</span>)</span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>ax.axvline(t_obs, color<span class="op">=</span>RED, lw<span class="op">=</span><span class="dv">2</span>, ls<span class="op">=</span><span class="st">"--"</span>)</span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a>ax.axvline(<span class="op">-</span>t_obs, color<span class="op">=</span>RED, lw<span class="op">=</span><span class="dv">1</span>, ls<span class="op">=</span><span class="st">":"</span>)</span>
+<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a>ax.text(t_obs <span class="op">-</span> <span class="fl">0.1</span>, <span class="fl">0.36</span>, <span class="ss">f"observed t = </span><span class="sc">{</span>t_obs<span class="sc">:.2f}</span><span class="ss">"</span>, ha<span class="op">=</span><span class="st">"right"</span>, color<span class="op">=</span>RED)</span>
+<span id="cb11-13"><a href="#cb11-13" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"t statistic"</span>)</span>
+<span id="cb11-14"><a href="#cb11-14" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"Probability density"</span>)</span>
+<span id="cb11-15"><a href="#cb11-15" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"How surprising is March, if Denver and Austin were the same?"</span>)</span>
+<span id="cb11-16"><a href="#cb11-16" aria-hidden="true" tabindex="-1"></a>ax.legend(loc<span class="op">=</span><span class="st">"upper right"</span>)</span>
+<span id="cb11-17"><a href="#cb11-17" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb11-18"><a href="#cb11-18" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-null-distribution" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-null-distribution-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch31-hypothesis-tests_files/figure-html/fig-null-distribution-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-null-distribution-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;31.3: The t distribution under the null hypothesis (Denver and Austin are the same). The red dashed line is our observed t from March. The shaded tails add up to the p-value, about 0.13. Sample data.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>Here is the interesting part. We <em>know</em> the truth, because we wrote the generator: Denver’s cafe size is 0.85 and Austin’s is 0.90. They really are different. So the test made a <strong>type II error</strong>. It missed a real difference, because one month is not enough data to see a 6% gap.</p>
+<p>What happens with the whole year?</p>
+<div id="2cd3cfaf" class="cell" data-execution_count="8">
+<div class="sourceCode cell-code" id="cb12"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>den_year <span class="op">=</span> cafe.loc[cafe.location <span class="op">==</span> <span class="st">"DEN"</span>, <span class="st">"sales"</span>]</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>aus_year <span class="op">=</span> cafe.loc[cafe.location <span class="op">==</span> <span class="st">"AUS"</span>, <span class="st">"sales"</span>]</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>res_year <span class="op">=</span> stats.ttest_ind(den_year, aus_year, equal_var<span class="op">=</span><span class="va">False</span>)</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span><span class="bu">len</span>(den_year)<span class="sc">}</span><span class="ss"> days each"</span>)</span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Difference: </span><span class="sc">{</span>den_year<span class="sc">.</span>mean() <span class="op">-</span> aus_year<span class="sc">.</span>mean()<span class="sc">:,.0f}</span><span class="ss"> USD per day"</span>)</span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"t = </span><span class="sc">{</span>res_year<span class="sc">.</span>statistic<span class="sc">:.2f}</span><span class="ss">, p-value = </span><span class="sc">{</span>res_year<span class="sc">.</span>pvalue<span class="sc">:.1e}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>365 days each
+Difference: -107 USD per day
+t = -4.98, p-value = 8.0e-07</code></pre>
+</div>
+</div>
+<p>With 365 days, the p-value drops below one in a million. The difference did not change much. Our <em>evidence</em> did. This is the most important lesson about p-values: <strong>they depend on the size of the difference and on the amount of data</strong>. A small p-value with millions of rows can come from a difference too small to matter. Always report the difference itself, in dollars or percent, next to the p-value.</p>
+</section>
+<section id="permutation-test-a-p-value-from-shuffling" class="level2" data-number="31.8">
+<h2 data-number="31.8" class="anchored" data-anchor-id="permutation-test-a-p-value-from-shuffling"><span class="header-section-number">31.8</span> Permutation test: a p-value from shuffling</h2>
+<p>The t-test needs a formula and the t distribution. There is a second way to get a p-value that needs neither. It is called a <strong>permutation test</strong>, and I like it because you can explain it to anyone in finance.</p>
+<p>The idea: if <span class="math inline">\(H_0\)</span> is true, the labels “Denver” and “Austin” do not matter. Any day could have come from either cafe. So we:</p>
+<ol type="1">
+<li>Put all 62 March days in one pile.</li>
+<li>Shuffle the pile and deal 31 days to “Denver” and 31 to “Austin” at random.</li>
+<li>Compute the difference between the two averages.</li>
+<li>Repeat 10,000 times.</li>
+<li>Count how often a shuffled difference is at least as big as the real one.</li>
+</ol>
+<p>That count, divided by 10,000, is the p-value. It is exactly the definition we wrote earlier, computed by brute force.</p>
+<div id="a7ebee4c" class="cell" data-execution_count="9">
+<div class="sourceCode cell-code" id="cb14"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> permutation_test(a, b, n_shuffles<span class="op">=</span><span class="dv">10_000</span>, seed<span class="op">=</span><span class="dv">31</span>):</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Two-sided permutation test for a difference in means."""</span></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>    rng <span class="op">=</span> np.random.default_rng(seed)</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>    observed <span class="op">=</span> a.mean() <span class="op">-</span> b.mean()</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>    pooled <span class="op">=</span> np.concatenate([a, b])</span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>    diffs <span class="op">=</span> np.empty(n_shuffles)</span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(n_shuffles):</span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>        shuffled <span class="op">=</span> rng.permutation(pooled)</span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a>        diffs[i] <span class="op">=</span> shuffled[:<span class="bu">len</span>(a)].mean() <span class="op">-</span> shuffled[<span class="bu">len</span>(a):].mean()</span>
+<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a>    p <span class="op">=</span> np.mean(np.<span class="bu">abs</span>(diffs) <span class="op">&gt;=</span> <span class="bu">abs</span>(observed))</span>
+<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> observed, diffs, p</span>
+<span id="cb14-12"><a href="#cb14-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-13"><a href="#cb14-13" aria-hidden="true" tabindex="-1"></a>observed, diffs, p_perm <span class="op">=</span> permutation_test(den, aus)</span>
+<span id="cb14-14"><a href="#cb14-14" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Observed difference: </span><span class="sc">{</span>observed<span class="sc">:,.2f}</span><span class="ss"> USD per day"</span>)</span>
+<span id="cb14-15"><a href="#cb14-15" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Permutation p-value: </span><span class="sc">{</span>p_perm<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
+<span id="cb14-16"><a href="#cb14-16" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Welch t-test p-value: </span><span class="sc">{</span>res<span class="sc">.</span>pvalue<span class="sc">:.4f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Observed difference: -98.41 USD per day
+Permutation p-value: 0.1322
+Welch t-test p-value: 0.1275</code></pre>
+</div>
+</div>
+<p>The two p-values are very close, about 0.13 each. Two very different methods, one with a formula and one with only shuffling, agree. This gives us confidence in both.</p>
+<div id="cell-fig-permutation" class="cell" data-execution_count="10">
+<div class="sourceCode cell-code" id="cb16"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">8</span>, <span class="fl">3.8</span>))</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>bins <span class="op">=</span> np.linspace(diffs.<span class="bu">min</span>(), diffs.<span class="bu">max</span>(), <span class="dv">60</span>)</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>counts, edges, patches <span class="op">=</span> ax.hist(diffs, bins<span class="op">=</span>bins, color<span class="op">=</span>TAN, edgecolor<span class="op">=</span><span class="st">"white"</span>)</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> patch, left, right <span class="kw">in</span> <span class="bu">zip</span>(patches, edges[:<span class="op">-</span><span class="dv">1</span>], edges[<span class="dv">1</span>:]):</span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="bu">max</span>(<span class="bu">abs</span>(left), <span class="bu">abs</span>(right)) <span class="op">&gt;=</span> <span class="bu">abs</span>(observed):</span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>        patch.set_facecolor(RED)</span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>ax.axvline(observed, color<span class="op">=</span>RED, lw<span class="op">=</span><span class="dv">2</span>, ls<span class="op">=</span><span class="st">"--"</span>,</span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a>           label<span class="op">=</span><span class="ss">f"real difference = </span><span class="sc">{</span>observed<span class="sc">:,.0f}</span><span class="ss"> USD"</span>)</span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a>ax.axvline(<span class="op">-</span>observed, color<span class="op">=</span>RED, lw<span class="op">=</span><span class="dv">1</span>, ls<span class="op">=</span><span class="st">":"</span>)</span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"Denver average minus Austin average after shuffling (USD per day)"</span>)</span>
+<span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"Number of shuffles"</span>)</span>
+<span id="cb16-12"><a href="#cb16-12" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="ss">f"Permutation test: p = </span><span class="sc">{</span>p_perm<span class="sc">:.3f}</span><span class="ss">"</span>)</span>
+<span id="cb16-13"><a href="#cb16-13" aria-hidden="true" tabindex="-1"></a>ax.legend(loc<span class="op">=</span><span class="st">"upper right"</span>)</span>
+<span id="cb16-14"><a href="#cb16-14" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb16-15"><a href="#cb16-15" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-permutation" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-permutation-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch31-hypothesis-tests_files/figure-html/fig-permutation-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-permutation-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;31.4: Differences between the Denver and Austin averages after 10,000 random shuffles of the cafe labels. The red lines mark the real March difference. The red bars are shuffles at least as extreme; their share is the permutation p-value. Sample data.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>When should you use which?</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 7%">
+<col style="width: 28%">
+<col style="width: 64%">
+</colgroup>
+<thead>
+<tr class="header">
+<th></th>
+<th>t-test</th>
+<th>Permutation test</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Needs a formula</td>
+<td>Yes</td>
+<td>No</td>
+</tr>
+<tr class="even">
+<td>Speed</td>
+<td>Instant</td>
+<td>Slower (many shuffles)</td>
+</tr>
+<tr class="odd">
+<td>Assumes a bell-shaped average</td>
+<td>Yes, roughly</td>
+<td>No</td>
+</tr>
+<tr class="even">
+<td>Works for medians, ratios, anything</td>
+<td>No, only means</td>
+<td>Yes, swap <code>.mean()</code> for any statistic</td>
+</tr>
+</tbody>
+</table>
+<p>For skewed finance data, such as invoice amounts with a few very large ones, the permutation test is often the safer choice.</p>
+</section>
+<section id="chi-square-test-do-some-customers-pay-late-more-often" class="level2" data-number="31.9">
+<h2 data-number="31.9" class="anchored" data-anchor-id="chi-square-test-do-some-customers-pay-late-more-often"><span class="header-section-number">31.9</span> Chi-square test: do some customers pay late more often?</h2>
+<p>So far we compared averages of numbers. Sometimes the data is made of <strong>categories</strong>. Riverbend’s credit controller wants to know whether late payment depends on the type of wholesale customer. Hotels and restaurants feel slower, but is that real?</p>
+<p>The ledger records invoices and payments, but not a customer segment. For this question we generate a small accounts receivable sample.</p>
+<div class="callout callout-style-default callout-note callout-titled" title="This is sample data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This is sample data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>These 480 wholesale invoices are made up with numpy (seed 31) and Faker (seed 31). They mimic a real accounts receivable aging report: most customers are grocery stores, invoices are due in 30 days, and about one invoice in five is paid late. We built in a higher late rate for hotels and restaurants, because in real life their cash flow is seasonal. Real AR data from any ERP has the same shape: one row per invoice, with a customer, a segment and a paid-late flag.</p>
+</div>
+</div>
+<div id="49b135f9" class="cell" data-execution_count="11">
+<div class="sourceCode cell-code" id="cb17"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> faker <span class="im">import</span> Faker</span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">31</span>)</span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>fake <span class="op">=</span> Faker(<span class="st">"en_US"</span>)</span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>Faker.seed(<span class="dv">31</span>)</span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a>segments <span class="op">=</span> [<span class="st">"Grocery"</span>, <span class="st">"Office"</span>, <span class="st">"Hotel and restaurant"</span>, <span class="st">"University"</span>]</span>
+<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a>late_rate <span class="op">=</span> {<span class="st">"Grocery"</span>: <span class="fl">0.16</span>, <span class="st">"Office"</span>: <span class="fl">0.20</span>,</span>
+<span id="cb17-9"><a href="#cb17-9" aria-hidden="true" tabindex="-1"></a>             <span class="st">"Hotel and restaurant"</span>: <span class="fl">0.30</span>, <span class="st">"University"</span>: <span class="fl">0.22</span>}</span>
+<span id="cb17-10"><a href="#cb17-10" aria-hidden="true" tabindex="-1"></a>n_inv <span class="op">=</span> <span class="dv">480</span></span>
+<span id="cb17-11"><a href="#cb17-11" aria-hidden="true" tabindex="-1"></a>seg <span class="op">=</span> rng.choice(segments, size<span class="op">=</span>n_inv, p<span class="op">=</span>[<span class="fl">0.35</span>, <span class="fl">0.25</span>, <span class="fl">0.25</span>, <span class="fl">0.15</span>])</span>
+<span id="cb17-12"><a href="#cb17-12" aria-hidden="true" tabindex="-1"></a>ar <span class="op">=</span> pd.DataFrame({</span>
+<span id="cb17-13"><a href="#cb17-13" aria-hidden="true" tabindex="-1"></a>    <span class="st">"invoice"</span>: [<span class="ss">f"INV-</span><span class="sc">{</span><span class="dv">2001</span> <span class="op">+</span> i<span class="sc">}</span><span class="ss">"</span> <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(n_inv)],</span>
+<span id="cb17-14"><a href="#cb17-14" aria-hidden="true" tabindex="-1"></a>    <span class="st">"customer"</span>: [fake.company() <span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(n_inv)],</span>
+<span id="cb17-15"><a href="#cb17-15" aria-hidden="true" tabindex="-1"></a>    <span class="st">"segment"</span>: seg,</span>
+<span id="cb17-16"><a href="#cb17-16" aria-hidden="true" tabindex="-1"></a>    <span class="st">"paid_late"</span>: rng.random(n_inv) <span class="op">&lt;</span> np.array([late_rate[s] <span class="cf">for</span> s <span class="kw">in</span> seg]),</span>
+<span id="cb17-17"><a href="#cb17-17" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cb17-18"><a href="#cb17-18" aria-hidden="true" tabindex="-1"></a>ar.head()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="11">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">invoice</th>
+<th data-quarto-table-cell-role="th">customer</th>
+<th data-quarto-table-cell-role="th">segment</th>
+<th data-quarto-table-cell-role="th">paid_late</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>INV-2001</td>
+<td>Harrison Group</td>
+<td>University</td>
+<td>False</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>INV-2002</td>
+<td>Sutton and Sons</td>
+<td>Grocery</td>
+<td>False</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>INV-2003</td>
+<td>Nichols Ltd</td>
+<td>Hotel and restaurant</td>
+<td>False</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>INV-2004</td>
+<td>Hernandez Ltd</td>
+<td>Office</td>
+<td>False</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>INV-2005</td>
+<td>Bates and Sons</td>
+<td>Hotel and restaurant</td>
+<td>False</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>The hypotheses:</p>
+<ul>
+<li><span class="math inline">\(H_0\)</span>: paying late is <strong>independent</strong> of the segment. Every segment has the same late rate.</li>
+<li><span class="math inline">\(H_1\)</span>: the late rate depends on the segment.</li>
+</ul>
+<p>We first count invoices in a <strong>contingency table</strong>: one row per segment, one column per outcome.</p>
+<div id="8ac5c3fb" class="cell" data-execution_count="12">
+<div class="sourceCode cell-code" id="cb18"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>observed_tab <span class="op">=</span> pd.crosstab(ar.segment, ar.paid_late)</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>observed_tab.columns <span class="op">=</span> [<span class="st">"On time"</span>, <span class="st">"Late"</span>]</span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>observed_tab[<span class="st">"Late %"</span>] <span class="op">=</span> (<span class="dv">100</span> <span class="op">*</span> observed_tab[<span class="st">"Late"</span>]</span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>                          <span class="op">/</span> observed_tab.<span class="bu">sum</span>(axis<span class="op">=</span><span class="dv">1</span>)).<span class="bu">round</span>(<span class="dv">1</span>)</span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>observed_tab</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="12">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">On time</th>
+<th data-quarto-table-cell-role="th">Late</th>
+<th data-quarto-table-cell-role="th">Late %</th>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">segment</th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">Grocery</td>
+<td>144</td>
+<td>26</td>
+<td>15.3</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">Hotel and restaurant</td>
+<td>91</td>
+<td>32</td>
+<td>26.0</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">Office</td>
+<td>82</td>
+<td>26</td>
+<td>24.1</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">University</td>
+<td>54</td>
+<td>25</td>
+<td>31.6</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>If <span class="math inline">\(H_0\)</span> were true, each cell would hold an <strong>expected count</strong>: the segment’s share of invoices times the overall number of late (or on time) invoices. The <strong>chi-square statistic</strong> adds up how far each observed count is from its expected count:</p>
+<p><span class="math display">\[
+E_{ij} = \frac{R_i \times C_j}{N}, \qquad
+\chi^2 = \sum_{i}\sum_{j} \frac{(O_{ij} - E_{ij})^2}{E_{ij}}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(O_{ij}\)</span> is the observed count in row <span class="math inline">\(i\)</span> (segment) and column <span class="math inline">\(j\)</span> (on time or late).</li>
+<li><span class="math inline">\(R_i\)</span> is the total of row <span class="math inline">\(i\)</span>, <span class="math inline">\(C_j\)</span> the total of column <span class="math inline">\(j\)</span>, and <span class="math inline">\(N\)</span> the grand total.</li>
+<li><span class="math inline">\(E_{ij}\)</span> is the count we would expect in that cell if segment and lateness were independent.</li>
+<li><span class="math inline">\(\chi^2\)</span> (chi-square, said “kai square”) is zero when observed equals expected, and it grows with every difference.</li>
+<li>The test has <span class="math inline">\((\text{rows} - 1) \times (\text{columns} - 1)\)</span> <strong>degrees of freedom</strong>, here <span class="math inline">\(3 \times 1 = 3\)</span>.</li>
+</ul>
+<p>In plain Python:</p>
+<div id="d6b7b7a3" class="cell" data-execution_count="13">
+<div class="sourceCode cell-code" id="cb19"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>table <span class="op">=</span> observed_tab[[<span class="st">"On time"</span>, <span class="st">"Late"</span>]].to_numpy().tolist()</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>row_tot <span class="op">=</span> [<span class="bu">sum</span>(r) <span class="cf">for</span> r <span class="kw">in</span> table]</span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>col_tot <span class="op">=</span> [<span class="bu">sum</span>(r[j] <span class="cf">for</span> r <span class="kw">in</span> table) <span class="cf">for</span> j <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">2</span>)]</span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>N <span class="op">=</span> <span class="bu">sum</span>(row_tot)</span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a>chi2_plain <span class="op">=</span> <span class="fl">0.0</span></span>
+<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> i, row <span class="kw">in</span> <span class="bu">enumerate</span>(table):</span>
+<span id="cb19-8"><a href="#cb19-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> j, obs <span class="kw">in</span> <span class="bu">enumerate</span>(row):</span>
+<span id="cb19-9"><a href="#cb19-9" aria-hidden="true" tabindex="-1"></a>        exp <span class="op">=</span> row_tot[i] <span class="op">*</span> col_tot[j] <span class="op">/</span> N</span>
+<span id="cb19-10"><a href="#cb19-10" aria-hidden="true" tabindex="-1"></a>        chi2_plain <span class="op">+=</span> (obs <span class="op">-</span> exp) <span class="op">**</span> <span class="dv">2</span> <span class="op">/</span> exp</span>
+<span id="cb19-11"><a href="#cb19-11" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"chi-square (plain Python) = </span><span class="sc">{</span>chi2_plain<span class="sc">:.4f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>chi-square (plain Python) = 9.8010</code></pre>
+</div>
+</div>
+<p>And with scipy, which also gives the p-value and the expected table:</p>
+<div id="bdb7d178" class="cell" data-execution_count="14">
+<div class="sourceCode cell-code" id="cb21"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>chi2, p_chi, dof, expected <span class="op">=</span> stats.chi2_contingency(table, correction<span class="op">=</span><span class="va">False</span>)</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"chi-square (scipy) = </span><span class="sc">{</span>chi2<span class="sc">:.4f}</span><span class="ss">, degrees of freedom = </span><span class="sc">{</span>dof<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"p-value = </span><span class="sc">{</span>p_chi<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Same statistic?"</span>, math.isclose(chi2_plain, chi2))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>chi-square (scipy) = 9.8010, degrees of freedom = 3
+p-value = 0.0203
+Same statistic? True</code></pre>
+</div>
+</div>
+<p>The p-value is about 0.02. We reject independence: in this sample, the late rate really does depend on the segment.</p>
+<div id="cell-fig-late-by-segment" class="cell" data-execution_count="15">
+<div class="sourceCode cell-code" id="cb23"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>rates <span class="op">=</span> observed_tab[<span class="st">"Late %"</span>].sort_values()</span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>overall <span class="op">=</span> <span class="dv">100</span> <span class="op">*</span> ar.paid_late.mean()</span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">8</span>, <span class="fl">3.4</span>))</span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>bar_colors <span class="op">=</span> [RED <span class="cf">if</span> s <span class="op">==</span> <span class="st">"Hotel and restaurant"</span> <span class="cf">else</span> TAN <span class="cf">for</span> s <span class="kw">in</span> rates.index]</span>
+<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a>ax.barh(rates.index, rates.values, color<span class="op">=</span>bar_colors)</span>
+<span id="cb23-7"><a href="#cb23-7" aria-hidden="true" tabindex="-1"></a>ax.axvline(overall, color<span class="op">=</span>BROWN, ls<span class="op">=</span><span class="st">"--"</span>, label<span class="op">=</span><span class="ss">f"All customers: </span><span class="sc">{</span>overall<span class="sc">:.1f}</span><span class="ss">%"</span>)</span>
+<span id="cb23-8"><a href="#cb23-8" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> y, v <span class="kw">in</span> <span class="bu">enumerate</span>(rates.values):</span>
+<span id="cb23-9"><a href="#cb23-9" aria-hidden="true" tabindex="-1"></a>    ax.text(v <span class="op">+</span> <span class="fl">0.4</span>, y, <span class="ss">f"</span><span class="sc">{</span>v<span class="sc">:.1f}</span><span class="ss">%"</span>, va<span class="op">=</span><span class="st">"center"</span>)</span>
+<span id="cb23-10"><a href="#cb23-10" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"Invoices paid late (%)"</span>)</span>
+<span id="cb23-11"><a href="#cb23-11" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="ss">f"Late payment by segment (chi-square p = </span><span class="sc">{</span>p_chi<span class="sc">:.3f}</span><span class="ss">)"</span>)</span>
+<span id="cb23-12"><a href="#cb23-12" aria-hidden="true" tabindex="-1"></a>ax.legend(loc<span class="op">=</span><span class="st">"lower right"</span>)</span>
+<span id="cb23-13"><a href="#cb23-13" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb23-14"><a href="#cb23-14" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-late-by-segment" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-late-by-segment-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch31-hypothesis-tests_files/figure-html/fig-late-by-segment-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-late-by-segment-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;31.5: Share of invoices paid late in each wholesale customer segment. The dashed line is the overall late rate. Hotels and restaurants pay late most often. Sample data.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The test says “the segments differ”. The chart says <em>how</em>. Together they give the credit controller a clear action: ask hotels and restaurants for shorter terms or a deposit.</p>
+</section>
+<section id="the-old-books-question-is-operating-expense-within-10" class="level2" data-number="31.10">
+<h2 data-number="31.10" class="anchored" data-anchor-id="the-old-books-question-is-operating-expense-within-10"><span class="header-section-number">31.10</span> The old book’s question: is operating expense within 10%?</h2>
+<p>My old Julia book asked this question about a ledger:</p>
+<blockquote class="blockquote">
+<p>For a given fiscal year and period, are operating expenses within a 10% tolerance compared with the period before or after?</p>
+</blockquote>
+<p>Every controller asks this during month-end close. It is a simple <strong>variance check</strong>. Let’s first answer it the simple way, then turn it into a test.</p>
+<p>Riverbend’s operating expenses are the 6xxx accounts: salaries, rent, utilities, marketing, depreciation, interest and software.</p>
+<div id="1cb09d72" class="cell" data-execution_count="16">
+<div class="sourceCode cell-code" id="cb24"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>opex <span class="op">=</span> (lines[lines.account.<span class="bu">str</span>.startswith(<span class="st">"6"</span>)]</span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>        .assign(amount<span class="op">=</span><span class="kw">lambda</span> d: d.debit <span class="op">-</span> d.credit)</span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>        .groupby(<span class="st">"period"</span>).amount.<span class="bu">sum</span>())</span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a>check <span class="op">=</span> pd.DataFrame({<span class="st">"opex"</span>: opex})</span>
+<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a>check[<span class="st">"vs_before_%"</span>] <span class="op">=</span> <span class="dv">100</span> <span class="op">*</span> (opex <span class="op">/</span> opex.shift(<span class="dv">1</span>) <span class="op">-</span> <span class="dv">1</span>)</span>
+<span id="cb24-7"><a href="#cb24-7" aria-hidden="true" tabindex="-1"></a>check[<span class="st">"vs_after_%"</span>] <span class="op">=</span> <span class="dv">100</span> <span class="op">*</span> (opex <span class="op">/</span> opex.shift(<span class="op">-</span><span class="dv">1</span>) <span class="op">-</span> <span class="dv">1</span>)</span>
+<span id="cb24-8"><a href="#cb24-8" aria-hidden="true" tabindex="-1"></a>check[<span class="st">"within_10%"</span>] <span class="op">=</span> check[[<span class="st">"vs_before_%"</span>, <span class="st">"vs_after_%"</span>]].<span class="bu">abs</span>().<span class="bu">max</span>(axis<span class="op">=</span><span class="dv">1</span>) <span class="op">&lt;=</span> <span class="dv">10</span></span>
+<span id="cb24-9"><a href="#cb24-9" aria-hidden="true" tabindex="-1"></a>check.<span class="bu">round</span>(<span class="dv">1</span>).head(<span class="dv">6</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="16">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">opex</th>
+<th data-quarto-table-cell-role="th">vs_before_%</th>
+<th data-quarto-table-cell-role="th">vs_after_%</th>
+<th data-quarto-table-cell-role="th">within_10%</th>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">period</th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2025-01</td>
+<td>152292.4</td>
+<td>NaN</td>
+<td>1.1</td>
+<td>True</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">2025-02</td>
+<td>150670.8</td>
+<td>-1.1</td>
+<td>1.4</td>
+<td>True</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2025-03</td>
+<td>148610.7</td>
+<td>-1.4</td>
+<td>-0.8</td>
+<td>True</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">2025-04</td>
+<td>149860.5</td>
+<td>0.8</td>
+<td>1.7</td>
+<td>True</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2025-05</td>
+<td>147321.6</td>
+<td>-1.7</td>
+<td>-0.0</td>
+<td>True</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">2025-06</td>
+<td>147344.4</td>
+<td>0.0</td>
+<td>-1.9</td>
+<td>True</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<div id="d0de418c" class="cell" data-execution_count="17">
+<div class="sourceCode cell-code" id="cb25"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Months outside the 10% tolerance:"</span>, (<span class="op">~</span>check[<span class="st">"within_10%"</span>]).<span class="bu">sum</span>())</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Months outside the 10% tolerance: 0</code></pre>
+</div>
+</div>
+<p>Every month is within 10% of its neighbours. Riverbend has very stable costs, because payroll and rent are most of it. (January has no month before it and December no month after it in our data, so pandas compares them with the one neighbour they have.)</p>
+<p>This simple check has two weaknesses. It compares with only <em>one</em> month, which may itself be unusual. And 10% is the same for every account, whether that account normally moves 1% or 30%. A test fixes both by comparing with the <strong>recent average and its normal spread</strong>.</p>
+<section id="a-z-test-against-the-recent-months" class="level3" data-number="31.10.1">
+<h3 data-number="31.10.1" class="anchored" data-anchor-id="a-z-test-against-the-recent-months"><span class="header-section-number">31.10.1</span> A z-test against the recent months</h3>
+<p>Suppose it is the December close. We compare December with the six months before it, June to November. The test statistic is a <strong>z-score</strong>: how many “normal wobbles” December is away from the recent average.</p>
+<p><span class="math display">\[
+z = \frac{x - \bar{x}}{s\sqrt{1 + 1/n}}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(x\)</span> is the new month’s operating expense (December).</li>
+<li><span class="math inline">\(\bar{x}\)</span> and <span class="math inline">\(s\)</span> are the mean and standard deviation of the <span class="math inline">\(n\)</span> recent months.</li>
+<li><span class="math inline">\(\sqrt{1 + 1/n}\)</span> makes the spread a little wider, because our recent average is itself only an estimate from <span class="math inline">\(n\)</span> months.</li>
+<li>If <span class="math inline">\(|z|\)</span> is large, December does not look like the recent months.</li>
+</ul>
+<p>For a two-sided p-value we need the area of the normal curve beyond <span class="math inline">\(|z|\)</span> on both sides. Python’s <code>math.erfc</code> function gives it directly, so here we can stay in plain Python: <span class="math inline">\(p = \operatorname{erfc}\left(|z| / \sqrt{2}\right)\)</span>.</p>
+<div id="55b3685c" class="cell" data-execution_count="18">
+<div class="sourceCode cell-code" id="cb27"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> opex_z_test(history, x):</span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""z-score and two-sided p-value of a new month against history."""</span></span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a>    n <span class="op">=</span> <span class="bu">len</span>(history)</span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a>    m <span class="op">=</span> <span class="bu">sum</span>(history) <span class="op">/</span> n</span>
+<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a>    s <span class="op">=</span> math.sqrt(<span class="bu">sum</span>((h <span class="op">-</span> m) <span class="op">**</span> <span class="dv">2</span> <span class="cf">for</span> h <span class="kw">in</span> history) <span class="op">/</span> (n <span class="op">-</span> <span class="dv">1</span>))</span>
+<span id="cb27-6"><a href="#cb27-6" aria-hidden="true" tabindex="-1"></a>    z <span class="op">=</span> (x <span class="op">-</span> m) <span class="op">/</span> (s <span class="op">*</span> math.sqrt(<span class="dv">1</span> <span class="op">+</span> <span class="dv">1</span> <span class="op">/</span> n))</span>
+<span id="cb27-7"><a href="#cb27-7" aria-hidden="true" tabindex="-1"></a>    p <span class="op">=</span> math.erfc(<span class="bu">abs</span>(z) <span class="op">/</span> math.sqrt(<span class="dv">2</span>))</span>
+<span id="cb27-8"><a href="#cb27-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> m, z, p</span>
+<span id="cb27-9"><a href="#cb27-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-10"><a href="#cb27-10" aria-hidden="true" tabindex="-1"></a>recent <span class="op">=</span> opex.loc[<span class="st">"2025-06"</span>:<span class="st">"2025-11"</span>].tolist()</span>
+<span id="cb27-11"><a href="#cb27-11" aria-hidden="true" tabindex="-1"></a>december <span class="op">=</span> opex.loc[<span class="st">"2025-12"</span>]</span>
+<span id="cb27-12"><a href="#cb27-12" aria-hidden="true" tabindex="-1"></a>m, z, p <span class="op">=</span> opex_z_test(recent, december)</span>
+<span id="cb27-13"><a href="#cb27-13" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Recent average $</span><span class="sc">{</span>m<span class="sc">:,.0f}</span><span class="ss">, December $</span><span class="sc">{</span>december<span class="sc">:,.0f}</span><span class="ss">"</span>)</span>
+<span id="cb27-14"><a href="#cb27-14" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"z = </span><span class="sc">{</span>z<span class="sc">:.2f}</span><span class="ss">, p-value (plain Python) = </span><span class="sc">{</span>p<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
+<span id="cb27-15"><a href="#cb27-15" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"p-value (scipy)        = </span><span class="sc">{</span><span class="dv">2</span> <span class="op">*</span> stats<span class="sc">.</span>norm<span class="sc">.</span>sf(<span class="bu">abs</span>(z))<span class="sc">:.4f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Recent average $148,915, December $148,878
+z = -0.02, p-value (plain Python) = 0.9842
+p-value (scipy)        = 0.9842</code></pre>
+</div>
+</div>
+<p>December sits almost exactly on the recent average, and the p-value is close to 1. Nothing to see.</p>
+<p>Now let’s do what auditors do and plant a problem. Suppose a vendor invoice of $18,000 was paid twice in December, once from the scanned PDF and once from the email. This is one of the most common errors in accounts payable.</p>
+<div class="callout callout-style-default callout-note callout-titled" title="This is sample data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This is sample data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>The duplicate invoice is an anomaly we add on purpose. It mimics a real duplicate payment: same vendor, same amount, posted twice in the same month. We add it to the December total only, so the rest of the ledger stays as generated.</p>
+</div>
+</div>
+<div id="c12d9836" class="cell" data-execution_count="19">
+<div class="sourceCode cell-code" id="cb29"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>december_bad <span class="op">=</span> december <span class="op">+</span> <span class="dv">18_000</span></span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a>m, z_bad, p_bad <span class="op">=</span> opex_z_test(recent, december_bad)</span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a>change <span class="op">=</span> <span class="dv">100</span> <span class="op">*</span> (december_bad <span class="op">/</span> opex.loc[<span class="st">"2025-11"</span>] <span class="op">-</span> <span class="dv">1</span>)</span>
+<span id="cb29-4"><a href="#cb29-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"December with duplicate: $</span><span class="sc">{</span>december_bad<span class="sc">:,.0f}</span><span class="ss"> (</span><span class="sc">{</span>change<span class="sc">:+.1f}</span><span class="ss">% vs November)"</span>)</span>
+<span id="cb29-5"><a href="#cb29-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"z = </span><span class="sc">{</span>z_bad<span class="sc">:.1f}</span><span class="ss">, p-value = </span><span class="sc">{</span>p_bad<span class="sc">:.1e}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>December with duplicate: $166,878 (+12.9% vs November)
+z = 9.5, p-value = 2.2e-21</code></pre>
+</div>
+</div>
+<p>The simple 10% rule only just catches this (about 13%). A $12,000 duplicate would have passed it. The z-test is far more certain, because it knows that Riverbend’s operating expense normally moves by less than 2% from month to month.</p>
+</section>
+<section id="equivalence-showing-close-enough" class="level3" data-number="31.10.2">
+<h3 data-number="31.10.2" class="anchored" data-anchor-id="equivalence-showing-close-enough"><span class="header-section-number">31.10.2</span> Equivalence: showing “close enough”</h3>
+<p>There is a subtle point here. The z-test asks “is December <em>different</em>?”. A big p-value does not prove December is fine. It only says we found no difference. But the controller’s real question is the opposite: “is December <em>close enough</em>?”.</p>
+<p>An <strong>equivalence test</strong> flips the hypotheses:</p>
+<ul>
+<li><span class="math inline">\(H_0\)</span>: December is more than 10% away from the recent average (a problem).</li>
+<li><span class="math inline">\(H_1\)</span>: December is within 10% (fine).</li>
+</ul>
+<p>We run two one-sided tests, one against the lower edge (90% of the average) and one against the upper edge (110%). If <em>both</em> reject, we have evidence that December is inside the band. The p-value is the larger of the two. This method is called <strong>TOST</strong> (two one-sided tests).</p>
+<div id="503c2383" class="cell" data-execution_count="20">
+<div class="sourceCode cell-code" id="cb31"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> tost_within(history, x, tolerance<span class="op">=</span><span class="fl">0.10</span>):</span>
+<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Equivalence test: is x within +/- tolerance of the recent average?"""</span></span>
+<span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a>    n <span class="op">=</span> <span class="bu">len</span>(history)</span>
+<span id="cb31-4"><a href="#cb31-4" aria-hidden="true" tabindex="-1"></a>    m <span class="op">=</span> <span class="bu">sum</span>(history) <span class="op">/</span> n</span>
+<span id="cb31-5"><a href="#cb31-5" aria-hidden="true" tabindex="-1"></a>    s <span class="op">=</span> math.sqrt(<span class="bu">sum</span>((h <span class="op">-</span> m) <span class="op">**</span> <span class="dv">2</span> <span class="cf">for</span> h <span class="kw">in</span> history) <span class="op">/</span> (n <span class="op">-</span> <span class="dv">1</span>))</span>
+<span id="cb31-6"><a href="#cb31-6" aria-hidden="true" tabindex="-1"></a>    se <span class="op">=</span> s <span class="op">*</span> math.sqrt(<span class="dv">1</span> <span class="op">+</span> <span class="dv">1</span> <span class="op">/</span> n)</span>
+<span id="cb31-7"><a href="#cb31-7" aria-hidden="true" tabindex="-1"></a>    z_low <span class="op">=</span> (x <span class="op">-</span> (<span class="dv">1</span> <span class="op">-</span> tolerance) <span class="op">*</span> m) <span class="op">/</span> se     <span class="co"># is x above the lower edge?</span></span>
+<span id="cb31-8"><a href="#cb31-8" aria-hidden="true" tabindex="-1"></a>    z_high <span class="op">=</span> ((<span class="dv">1</span> <span class="op">+</span> tolerance) <span class="op">*</span> m <span class="op">-</span> x) <span class="op">/</span> se    <span class="co"># is x below the upper edge?</span></span>
+<span id="cb31-9"><a href="#cb31-9" aria-hidden="true" tabindex="-1"></a>    p_low <span class="op">=</span> stats.norm.sf(z_low)</span>
+<span id="cb31-10"><a href="#cb31-10" aria-hidden="true" tabindex="-1"></a>    p_high <span class="op">=</span> stats.norm.sf(z_high)</span>
+<span id="cb31-11"><a href="#cb31-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="bu">max</span>(p_low, p_high)</span>
+<span id="cb31-12"><a href="#cb31-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb31-13"><a href="#cb31-13" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> label, value <span class="kw">in</span> [(<span class="st">"December as posted"</span>, december),</span>
+<span id="cb31-14"><a href="#cb31-14" aria-hidden="true" tabindex="-1"></a>                     (<span class="st">"December with duplicate"</span>, december_bad)]:</span>
+<span id="cb31-15"><a href="#cb31-15" aria-hidden="true" tabindex="-1"></a>    p_eq <span class="op">=</span> tost_within(recent, value)</span>
+<span id="cb31-16"><a href="#cb31-16" aria-hidden="true" tabindex="-1"></a>    verdict <span class="op">=</span> <span class="st">"within 10%"</span> <span class="cf">if</span> p_eq <span class="op">&lt;</span> <span class="fl">0.05</span> <span class="cf">else</span> <span class="st">"NOT shown to be within 10%"</span></span>
+<span id="cb31-17"><a href="#cb31-17" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>label<span class="sc">:&lt;25}</span><span class="ss"> TOST p = </span><span class="sc">{</span>p_eq<span class="sc">:.3g}</span><span class="ss"> -&gt; </span><span class="sc">{</span>verdict<span class="sc">}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>December as posted        TOST p = 2.03e-15 -&gt; within 10%
+December with duplicate   TOST p = 0.948 -&gt; NOT shown to be within 10%</code></pre>
+</div>
+</div>
+<div id="cell-fig-opex-band" class="cell" data-execution_count="21">
+<div class="sourceCode cell-code" id="cb33"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">8</span>, <span class="fl">3.8</span>))</span>
+<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a>months <span class="op">=</span> <span class="bu">list</span>(opex.index)</span>
+<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a>ax.bar(months, opex.values, color<span class="op">=</span>TAN, label<span class="op">=</span><span class="st">"Operating expense"</span>)</span>
+<span id="cb33-4"><a href="#cb33-4" aria-hidden="true" tabindex="-1"></a>ax.bar([<span class="st">"2025-12"</span>], [december_bad], color<span class="op">=</span><span class="st">"none"</span>, edgecolor<span class="op">=</span>RED, lw<span class="op">=</span><span class="dv">2</span>,</span>
+<span id="cb33-5"><a href="#cb33-5" aria-hidden="true" tabindex="-1"></a>       ls<span class="op">=</span><span class="st">"--"</span>, label<span class="op">=</span><span class="st">"December with duplicate"</span>)</span>
+<span id="cb33-6"><a href="#cb33-6" aria-hidden="true" tabindex="-1"></a>ax.axhspan(<span class="fl">0.9</span> <span class="op">*</span> m, <span class="fl">1.1</span> <span class="op">*</span> m, color<span class="op">=</span>TEAL, alpha<span class="op">=</span><span class="fl">0.15</span>, label<span class="op">=</span><span class="st">"Recent average +/- 10%"</span>)</span>
+<span id="cb33-7"><a href="#cb33-7" aria-hidden="true" tabindex="-1"></a>ax.axhline(m, color<span class="op">=</span>TEAL, lw<span class="op">=</span><span class="fl">1.5</span>)</span>
+<span id="cb33-8"><a href="#cb33-8" aria-hidden="true" tabindex="-1"></a>ax.set_ylim(<span class="dv">100_000</span>, <span class="dv">195_000</span>)</span>
+<span id="cb33-9"><a href="#cb33-9" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"Operating expense (USD)"</span>)</span>
+<span id="cb33-10"><a href="#cb33-10" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Month-end check: is operating expense within tolerance?"</span>)</span>
+<span id="cb33-11"><a href="#cb33-11" aria-hidden="true" tabindex="-1"></a>ax.yaxis.set_major_formatter(<span class="kw">lambda</span> v, _: <span class="ss">f"$</span><span class="sc">{</span>v<span class="op">/</span><span class="dv">1000</span><span class="sc">:,.0f}</span><span class="ss">k"</span>)</span>
+<span id="cb33-12"><a href="#cb33-12" aria-hidden="true" tabindex="-1"></a>plt.xticks(rotation<span class="op">=</span><span class="dv">45</span>)</span>
+<span id="cb33-13"><a href="#cb33-13" aria-hidden="true" tabindex="-1"></a>ax.legend(loc<span class="op">=</span><span class="st">"upper center"</span>, ncol<span class="op">=</span><span class="dv">3</span>, fontsize<span class="op">=</span><span class="dv">8</span>)</span>
+<span id="cb33-14"><a href="#cb33-14" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb33-15"><a href="#cb33-15" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-opex-band" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-opex-band-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch31-hypothesis-tests_files/figure-html/fig-opex-band-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-opex-band-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;31.6: Riverbend’s monthly operating expense with a band of plus or minus 10% around the June to November average. December as posted sits well inside the band. December with a duplicate invoice is outside it. Sample data.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The posted December is shown to be within tolerance, with a tiny p-value. The duplicated December is not. This is the old book’s question, answered properly: not just “is it different?”, but “do we have evidence that it is fine?”.</p>
+</section>
+</section>
+<section id="many-tests-at-once-a-warning" class="level2" data-number="31.11">
+<h2 data-number="31.11" class="anchored" data-anchor-id="many-tests-at-once-a-warning"><span class="header-section-number">31.11</span> Many tests at once: a warning</h2>
+<p>Our ledger has 25 accounts. A large ERP has thousands of account, department and location combinations. It is tempting to run a test on every one and look at the small p-values. Be careful.</p>
+<p>At <span class="math inline">\(\alpha = 0.05\)</span>, each test has a 5% chance of a false alarm <em>when nothing is wrong</em>. Test 100 accounts where nothing is wrong, and you should expect about 5 false alarms. Let’s see it happen.</p>
+<div class="callout callout-style-default callout-note callout-titled" title="This is sample data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This is sample data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>We generate 100 made-up expense accounts, each with 12 months of costs around $5,000 and normal month-to-month noise (numpy, seed 12). For every account, the first six months and the last six months come from the <em>same</em> distribution. Nothing changed in any account. Real expense accounts look like this in a quiet year.</p>
+</div>
+</div>
+<div id="79730bca" class="cell" data-execution_count="22">
+<div class="sourceCode cell-code" id="cb34"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">12</span>)</span>
+<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a>p_values <span class="op">=</span> []</span>
+<span id="cb34-3"><a href="#cb34-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> acct <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">100</span>):</span>
+<span id="cb34-4"><a href="#cb34-4" aria-hidden="true" tabindex="-1"></a>    first_half <span class="op">=</span> rng.normal(<span class="dv">5_000</span>, <span class="dv">600</span>, size<span class="op">=</span><span class="dv">6</span>)</span>
+<span id="cb34-5"><a href="#cb34-5" aria-hidden="true" tabindex="-1"></a>    second_half <span class="op">=</span> rng.normal(<span class="dv">5_000</span>, <span class="dv">600</span>, size<span class="op">=</span><span class="dv">6</span>)</span>
+<span id="cb34-6"><a href="#cb34-6" aria-hidden="true" tabindex="-1"></a>    p_values.append(stats.ttest_ind(first_half, second_half).pvalue)</span>
+<span id="cb34-7"><a href="#cb34-7" aria-hidden="true" tabindex="-1"></a>p_values <span class="op">=</span> np.array(p_values)</span>
+<span id="cb34-8"><a href="#cb34-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb34-9"><a href="#cb34-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Accounts flagged at p &lt; 0.05:"</span>, (p_values <span class="op">&lt;</span> <span class="fl">0.05</span>).<span class="bu">sum</span>())</span>
+<span id="cb34-10"><a href="#cb34-10" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Accounts flagged with Bonferroni (p &lt; 0.05/100):"</span>,</span>
+<span id="cb34-11"><a href="#cb34-11" aria-hidden="true" tabindex="-1"></a>      (p_values <span class="op">&lt;</span> <span class="fl">0.05</span> <span class="op">/</span> <span class="dv">100</span>).<span class="bu">sum</span>())</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Accounts flagged at p &lt; 0.05: 5
+Accounts flagged with Bonferroni (p &lt; 0.05/100): 0</code></pre>
+</div>
+</div>
+<div id="cell-fig-multiple-testing" class="cell" data-execution_count="23">
+<div class="sourceCode cell-code" id="cb36"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a>order <span class="op">=</span> np.sort(p_values)</span>
+<span id="cb36-2"><a href="#cb36-2" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">8</span>, <span class="fl">3.6</span>))</span>
+<span id="cb36-3"><a href="#cb36-3" aria-hidden="true" tabindex="-1"></a>ax.scatter(<span class="bu">range</span>(<span class="dv">1</span>, <span class="dv">101</span>), order, s<span class="op">=</span><span class="dv">14</span>,</span>
+<span id="cb36-4"><a href="#cb36-4" aria-hidden="true" tabindex="-1"></a>           color<span class="op">=</span>np.where(order <span class="op">&lt;</span> <span class="fl">0.05</span>, RED, BROWN))</span>
+<span id="cb36-5"><a href="#cb36-5" aria-hidden="true" tabindex="-1"></a>ax.axhline(<span class="fl">0.05</span>, color<span class="op">=</span>RED, ls<span class="op">=</span><span class="st">"--"</span>, label<span class="op">=</span><span class="st">"alpha = 0.05"</span>)</span>
+<span id="cb36-6"><a href="#cb36-6" aria-hidden="true" tabindex="-1"></a>ax.axhline(<span class="fl">0.0005</span>, color<span class="op">=</span>TEAL, ls<span class="op">=</span><span class="st">":"</span>, label<span class="op">=</span><span class="st">"Bonferroni: 0.05 / 100"</span>)</span>
+<span id="cb36-7"><a href="#cb36-7" aria-hidden="true" tabindex="-1"></a>ax.set_yscale(<span class="st">"log"</span>)</span>
+<span id="cb36-8"><a href="#cb36-8" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"Account (sorted by p-value)"</span>)</span>
+<span id="cb36-9"><a href="#cb36-9" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"p-value (log scale)"</span>)</span>
+<span id="cb36-10"><a href="#cb36-10" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Test 100 quiet accounts, get false alarms anyway"</span>)</span>
+<span id="cb36-11"><a href="#cb36-11" aria-hidden="true" tabindex="-1"></a>ax.legend(loc<span class="op">=</span><span class="st">"lower right"</span>)</span>
+<span id="cb36-12"><a href="#cb36-12" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb36-13"><a href="#cb36-13" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-multiple-testing" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-multiple-testing-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch31-hypothesis-tests_files/figure-html/fig-multiple-testing-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-multiple-testing-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;31.7: p-values of 100 accounts where nothing changed, sorted from smallest to largest. Several fall below 0.05 by pure chance. The stricter Bonferroni line (0.0005) flags none. Sample data.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>Two simple rules protect you:</p>
+<ul>
+<li><strong>Bonferroni correction</strong>: divide <span class="math inline">\(\alpha\)</span> by the number of tests. With 100 tests, use 0.0005 instead of 0.05. It is strict, but simple and safe.</li>
+<li><strong>Rank, then review</strong>: treat small p-values as a list of places to look first, not as proof of problems.</li>
+</ul>
+<div class="callout callout-style-default callout-warning callout-titled" title="Do not p-hack">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Do not p-hack
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p><strong>p-hacking</strong> means trying many things until a p-value drops below 0.05, then reporting only that one. For example: test March, no result. Try Q1. Try weekends only. Try without Seattle. Finally, “Denver is weaker on weekends in Q1, p = 0.04”. Each try is another test, so a false alarm becomes very likely. Write down the question, the data and <span class="math inline">\(\alpha\)</span> <em>before</em> you look, and report every test you ran.</p>
+</div>
+</div>
+<div class="callout callout-style-default callout-tip callout-titled" title="In the real world">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+In the real world
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Audit firms use this exact thinking. Their analytics tools score every journal entry or account, then auditors review the top of the list. They know that with millions of lines, “unusual” is not the same as “wrong”. In Part 5 we build anomaly detection models that follow the same idea, with more than one number at a time.</p>
+</div>
+</div>
+</section>
+<section id="summary" class="level2" data-number="31.12">
+<h2 data-number="31.12" class="anchored" data-anchor-id="summary"><span class="header-section-number">31.12</span> Summary</h2>
+<ul>
+<li>A hypothesis test compares the data with a boring story, the <strong>null hypothesis</strong> <span class="math inline">\(H_0\)</span>, and measures surprise with a <strong>test statistic</strong>.</li>
+<li>The <strong>p-value</strong> is the chance of data this extreme <em>if <span class="math inline">\(H_0\)</span> were true</em>. It is not the chance that <span class="math inline">\(H_0\)</span> is true, and it says nothing about how big or important a difference is.</li>
+<li>We choose the <strong>significance level</strong> <span class="math inline">\(\alpha\)</span> before looking. Rejecting a true <span class="math inline">\(H_0\)</span> is a <strong>type I error</strong> (false alarm). Missing a real effect is a <strong>type II error</strong> (missed problem).</li>
+<li>t-tests compare averages: one sample against a budget, or two groups such as weekends and weekdays, or Denver and Austin.</li>
+<li>With little data, a real difference can hide (Denver and Austin in March). With lots of data, a tiny difference becomes “significant”.</li>
+<li>A <strong>permutation test</strong> gets a p-value by shuffling labels. It needs no formula, and it agreed closely with the t-test.</li>
+<li>A <strong>chi-square test</strong> checks whether two categories, such as customer segment and late payment, are independent.</li>
+<li>The old 10% tolerance check becomes a z-test against recent months, and an <strong>equivalence test</strong> (TOST) shows that a month is “close enough”.</li>
+<li>Testing many accounts gives false alarms by chance. Use Bonferroni or treat results as a review list, and never p-hack.</li>
+</ul>
+</section>
+<section id="try-it-yourself" class="level2" data-number="31.13">
+<h2 data-number="31.13" class="anchored" data-anchor-id="try-it-yourself"><span class="header-section-number">31.13</span> Try it yourself</h2>
+<ol type="1">
+<li>Repeat the Denver against Austin test for each month of 2025. In how many months is <span class="math inline">\(p &lt; 0.05\)</span>? What does this tell you about the type II error rate for a 6% difference with 30 days of data?</li>
+<li>Change the permutation test to compare <strong>medians</strong> instead of means. (Hint: replace <code>.mean()</code> with <code>np.median(...)</code>.) Is the p-value similar?</li>
+<li>Change the late rate of “Hotel and restaurant” to 0.22 and run the chi-square test again. What happens to the p-value? Try a few seeds.</li>
+<li>Run <code>opex_z_test</code> for the utilities account (6200) alone. Utilities are higher in winter and summer. Why might a comparison with the previous six months give a false alarm in December? What history would you compare with instead?</li>
+</ol>
+</section>
+<section id="words-to-remember" class="level2" data-number="31.14">
+<h2 data-number="31.14" class="anchored" data-anchor-id="words-to-remember"><span class="header-section-number">31.14</span> Words to remember</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 40%">
+<col style="width: 60%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Word</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Hypothesis test</td>
+<td>A fixed recipe to decide whether data is surprising under a boring story</td>
+</tr>
+<tr class="even">
+<td>Null hypothesis (<span class="math inline">\(H_0\)</span>)</td>
+<td>The “nothing special” story we look for evidence against</td>
+</tr>
+<tr class="odd">
+<td>Alternative hypothesis (<span class="math inline">\(H_1\)</span>)</td>
+<td>The story we want to check</td>
+</tr>
+<tr class="even">
+<td>Test statistic</td>
+<td>One number that measures how far the data is from <span class="math inline">\(H_0\)</span></td>
+</tr>
+<tr class="odd">
+<td>p-value</td>
+<td>The chance of data at least this extreme if <span class="math inline">\(H_0\)</span> were true</td>
+</tr>
+<tr class="even">
+<td>Significance level (<span class="math inline">\(\alpha\)</span>)</td>
+<td>The cut-off for the p-value, chosen before looking, often 0.05</td>
+</tr>
+<tr class="odd">
+<td>Type I error</td>
+<td>Rejecting a true <span class="math inline">\(H_0\)</span>: a false alarm</td>
+</tr>
+<tr class="even">
+<td>Type II error</td>
+<td>Not rejecting a false <span class="math inline">\(H_0\)</span>: a missed problem</td>
+</tr>
+<tr class="odd">
+<td>Power</td>
+<td>The chance of catching a real effect, <span class="math inline">\(1 - \beta\)</span></td>
+</tr>
+<tr class="even">
+<td>One-sided / two-sided</td>
+<td>Testing one direction (“higher”) or both (“different”)</td>
+</tr>
+<tr class="odd">
+<td>Standard error</td>
+<td>How much an average moves around from sample to sample</td>
+</tr>
+<tr class="even">
+<td>t-test</td>
+<td>A test that compares averages, using the t distribution</td>
+</tr>
+<tr class="odd">
+<td>Permutation test</td>
+<td>A test that finds the p-value by shuffling group labels</td>
+</tr>
+<tr class="even">
+<td>Chi-square test</td>
+<td>A test of whether two categories are independent</td>
+</tr>
+<tr class="odd">
+<td>Equivalence test (TOST)</td>
+<td>A test that shows a value is inside a tolerance band</td>
+</tr>
+<tr class="even">
+<td>Bonferroni correction</td>
+<td>Dividing <span class="math inline">\(\alpha\)</span> by the number of tests to limit false alarms</td>
+</tr>
+<tr class="odd">
+<td>p-hacking</td>
+<td>Trying many tests and reporting only the one that “worked”</td>
+</tr>
+</tbody>
+</table>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const onCopySuccess = function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  }
+  const getTextToCopy = function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+    text: getTextToCopy
+  });
+  clipboard.on('success', onCopySuccess);
+  if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+    const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+      text: getTextToCopy,
+      container: window.document.getElementById('quarto-embedded-source-code-modal')
+    });
+    clipboardModal.on('success', onCopySuccess);
+  }
+    var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+    var mailtoRegex = new RegExp(/^mailto:/);
+      var filterRegex = new RegExp("https:\/\/amitxshukla\.github\.io\/GeneralLedger\/");
+    var isInternal = (href) => {
+        return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+    }
+    // Inspect non-navigation links and adorn them if external
+ 	var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+    for (var i=0; i<links.length; i++) {
+      const link = links[i];
+      if (!isInternal(link.href)) {
+        // undo the damage that might have been done by quarto-nav.js in the case of
+        // links that we want to consider external
+        if (link.dataset.originalHref !== undefined) {
+          link.href = link.dataset.originalHref;
+        }
+      }
+    }
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      if (note) {
+        return note.innerHTML;
+      } else {
+        return "";
+      }
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../part4/ch30-central-limit-theorem.html" class="pagination-link" aria-label="The central limit theorem">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">30</span>&nbsp; <span class="chapter-title">The central limit theorem</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../part4/ch32-streaming-statistics.html" class="pagination-link" aria-label="Real-time ledger analytics with streaming statistics">
+        <span class="nav-page-text"><span class="chapter-number">32</span>&nbsp; <span class="chapter-title">Real-time ledger analytics with streaming statistics</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

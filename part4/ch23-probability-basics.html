@@ -1,0 +1,2008 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.6.40">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>23&nbsp; Probability: sample space, axioms and consequences – General Ledger from Scratch</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js" integrity="sha512-bLT0Qm9VnAYZDflyKcBaQ2gg0hSYNQrJ8RilYldYQ1FxQYoCLtUjuuRuZo+fjqhx/qtq/1itJ0C2ejDxltZVFg==" crossorigin="anonymous"></script><script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../part4/ch24-conditional-probability-bayes.html" rel="next">
+<link href="../part4/ch22-finance-data.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-7542c3b3bfb46e5d3b7604853742ac02.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-96b2c36e5d297639c4f7a73bccf00ef7.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<script type="module" src="../site_libs/quarto-ojs/quarto-ojs-runtime.js"></script>
+<link href="../site_libs/quarto-ojs/quarto-ojs.css" rel="stylesheet">
+<script src="../site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="../site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="../site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" integrity="sha512-c3Nl8+7g4LMSTdrm621y7kf9v3SDPnhxLNhcjFJbKECVnmZHTdo+IRO05sNLTH/D3vA6u1X32ehoLC7WFVdheg==" crossorigin="anonymous"></script>
+
+<script type="application/javascript">define('jquery', [],function() {return window.jQuery;})</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN") {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="nav-sidebar floating">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part4/ch21-what-is-ml.html">Part 4: Math foundations for ML4GL</a></li><li class="breadcrumb-item"><a href="../part4/ch23-probability-basics.html"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">Probability: sample space, axioms and consequences</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">General Ledger from Scratch</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/AmitXShukla/GeneralLedger" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 1: Accounting and ERP basics</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch01-what-is-erp.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">What an ERP is, and why the ledger sits at its core</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch02-reading-finances.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Reading a company’s finances</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch03-setting-up-python.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Setting up Python</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch04-double-entry.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Double-entry bookkeeping in plain Python</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch05-chart-of-accounts.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">The chart of accounts and ledger dimensions</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch06-gl-processes.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">GL processes: journals, templates, uploads and allocations</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch07-gl-data-model.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">The GL data model</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch08-journal-entries.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Journal entries and the rule that debits equal credits</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch09-sqlite.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Storing the ledger in SQLite</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch10-periods-closing.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Periods, trial balance and closing</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 2: Building the ledger</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch11-subledgers.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Sub-ledgers and source documents</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch12-postgres.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Moving the ledger from SQLite to Postgres with SQLAlchemy</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch13-loading-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Loading data: CSV, Excel, web pages and ERP extracts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch14-elt-etl.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">ELT vs ETL</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch15-synthetic-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">Generating a synthetic company’s data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch16-financial-statements.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">Financial statements</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch17-currencies-business-units.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">Multiple currencies and business units</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 3: Analytics and visualization</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch18-self-service-analytics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">Self-service analytics</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch19-interactive-dashboards.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Interactive dashboards</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch20-operational-dashboards.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Operational dashboards</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 4: Math foundations for ML4GL</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch21-what-is-ml.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">What machine learning is</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch22-finance-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">Finance data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch23-probability-basics.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">Probability: sample space, axioms and consequences</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch24-conditional-probability-bayes.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">Joint, marginal and conditional probability, and Bayes’ theorem</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch25-counting.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Counting: permutations and combinations</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch26-pmf-pdf-cdf.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Probability distribution functions: PMF, PDF and CDF</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch27-descriptive-statistics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Descriptive statistics</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch28-moments-entropy-quantiles.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">28</span>&nbsp; <span class="chapter-title">Moments, skewness, kurtosis, entropy and quantiles</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch29-distributions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">29</span>&nbsp; <span class="chapter-title">Discrete and continuous distributions</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch30-central-limit-theorem.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">30</span>&nbsp; <span class="chapter-title">The central limit theorem</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch31-hypothesis-tests.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">31</span>&nbsp; <span class="chapter-title">Hypothesis tests and p-values on ledger data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch32-streaming-statistics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">32</span>&nbsp; <span class="chapter-title">Real-time ledger analytics with streaming statistics</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch33-derivatives-autodiff.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">33</span>&nbsp; <span class="chapter-title">Derivatives, gradients, Jacobians, Hessians and automatic differentiation</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch34-taylor-fourier.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">34</span>&nbsp; <span class="chapter-title">Taylor series and Fourier transforms</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch35-optimization.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">35</span>&nbsp; <span class="chapter-title">Optimization: loss functions, gradient descent and linear regression</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 5: ML for GL</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch36-time-series.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">36</span>&nbsp; <span class="chapter-title">Time series: forecasting balances, statements and spend</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch37-anomaly-detection.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">37</span>&nbsp; <span class="chapter-title">Anomaly detection in journal entries</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch38-neural-networks.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">38</span>&nbsp; <span class="chapter-title">Neural networks</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch39-deep-learning-gl.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">39</span>&nbsp; <span class="chapter-title">Training and predicting with deep learning on GL data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch40-nlp-for-gl.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">40</span>&nbsp; <span class="chapter-title">NLP for GL</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch41-transformers-llms.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">41</span>&nbsp; <span class="chapter-title">Transformers and LLMs for finance text</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch42-graph-analytics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">42</span>&nbsp; <span class="chapter-title">Graph analytics in Neo4j</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true">
+ <span class="menu-text">Appendices</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-6" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../appendix-julia.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">A</span>&nbsp; <span class="chapter-title">The same ledger in Julia</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#will-the-grocery-chain-pay-on-time" id="toc-will-the-grocery-chain-pay-on-time" class="nav-link active" data-scroll-target="#will-the-grocery-chain-pay-on-time"><span class="header-section-number">23.1</span> Will the grocery chain pay on time?</a></li>
+  <li><a href="#what-is-probability" id="toc-what-is-probability" class="nav-link" data-scroll-target="#what-is-probability"><span class="header-section-number">23.2</span> What is probability?</a>
+  <ul class="collapse">
+  <li><a href="#the-simplest-formula" id="toc-the-simplest-formula" class="nav-link" data-scroll-target="#the-simplest-formula"><span class="header-section-number">23.2.1</span> The simplest formula</a></li>
+  </ul></li>
+  <li><a href="#experiments-outcomes-and-events" id="toc-experiments-outcomes-and-events" class="nav-link" data-scroll-target="#experiments-outcomes-and-events"><span class="header-section-number">23.3</span> Experiments, outcomes and events</a></li>
+  <li><a href="#sample-space-from-one-invoice-to-three" id="toc-sample-space-from-one-invoice-to-three" class="nav-link" data-scroll-target="#sample-space-from-one-invoice-to-three"><span class="header-section-number">23.4</span> Sample space: from one invoice to three</a></li>
+  <li><a href="#probability-space" id="toc-probability-space" class="nav-link" data-scroll-target="#probability-space"><span class="header-section-number">23.5</span> Probability space</a></li>
+  <li><a href="#cumulative-probability-adding-up-outcomes" id="toc-cumulative-probability-adding-up-outcomes" class="nav-link" data-scroll-target="#cumulative-probability-adding-up-outcomes"><span class="header-section-number">23.6</span> Cumulative probability: adding up outcomes</a></li>
+  <li><a href="#dependent-and-independent-events" id="toc-dependent-and-independent-events" class="nav-link" data-scroll-target="#dependent-and-independent-events"><span class="header-section-number">23.7</span> Dependent and independent events</a></li>
+  <li><a href="#the-three-axioms-of-probability" id="toc-the-three-axioms-of-probability" class="nav-link" data-scroll-target="#the-three-axioms-of-probability"><span class="header-section-number">23.8</span> The three axioms of probability</a></li>
+  <li><a href="#consequences-of-the-axioms" id="toc-consequences-of-the-axioms" class="nav-link" data-scroll-target="#consequences-of-the-axioms"><span class="header-section-number">23.9</span> Consequences of the axioms</a>
+  <ul class="collapse">
+  <li><a href="#monotonicity" id="toc-monotonicity" class="nav-link" data-scroll-target="#monotonicity"><span class="header-section-number">23.9.1</span> Monotonicity</a></li>
+  <li><a href="#the-probability-of-the-empty-set" id="toc-the-probability-of-the-empty-set" class="nav-link" data-scroll-target="#the-probability-of-the-empty-set"><span class="header-section-number">23.9.2</span> The probability of the empty set</a></li>
+  <li><a href="#the-complement-rule" id="toc-the-complement-rule" class="nav-link" data-scroll-target="#the-complement-rule"><span class="header-section-number">23.9.3</span> The complement rule</a></li>
+  <li><a href="#the-numeric-bound" id="toc-the-numeric-bound" class="nav-link" data-scroll-target="#the-numeric-bound"><span class="header-section-number">23.9.4</span> The numeric bound</a></li>
+  <li><a href="#the-addition-rule" id="toc-the-addition-rule" class="nav-link" data-scroll-target="#the-addition-rule"><span class="header-section-number">23.9.5</span> The addition rule</a></li>
+  </ul></li>
+  <li><a href="#estimating-probabilities-from-the-ledger" id="toc-estimating-probabilities-from-the-ledger" class="nav-link" data-scroll-target="#estimating-probabilities-from-the-ledger"><span class="header-section-number">23.10</span> Estimating probabilities from the ledger</a></li>
+  <li><a href="#the-law-of-large-numbers" id="toc-the-law-of-large-numbers" class="nav-link" data-scroll-target="#the-law-of-large-numbers"><span class="header-section-number">23.11</span> The law of large numbers</a>
+  <ul class="collapse">
+  <li><a href="#try-it-move-the-slider" id="toc-try-it-move-the-slider" class="nav-link" data-scroll-target="#try-it-move-the-slider"><span class="header-section-number">23.11.1</span> Try it: move the slider</a></li>
+  </ul></li>
+  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary"><span class="header-section-number">23.12</span> Summary</a></li>
+  <li><a href="#try-it-yourself" id="toc-try-it-yourself" class="nav-link" data-scroll-target="#try-it-yourself"><span class="header-section-number">23.13</span> Try it yourself</a></li>
+  <li><a href="#words-to-remember" id="toc-words-to-remember" class="nav-link" data-scroll-target="#words-to-remember"><span class="header-section-number">23.14</span> Words to remember</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part4/ch21-what-is-ml.html">Part 4: Math foundations for ML4GL</a></li><li class="breadcrumb-item"><a href="../part4/ch23-probability-basics.html"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">Probability: sample space, axioms and consequences</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span id="sec-ch23" class="quarto-section-identifier"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">Probability: sample space, axioms and consequences</span></span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p><strong>In this chapter</strong></p>
+<ul>
+<li>What probability means, in two views: counting how often, and how sure we are.</li>
+<li>Experiments, outcomes, events, sample spaces and probability spaces, with invoices instead of dice.</li>
+<li>The three rules (axioms) that every probability must follow, and five rules that come from them.</li>
+<li>How to estimate a probability from Riverbend’s ledger.</li>
+<li>Why an estimate gets closer to the truth as we collect more data (the law of large numbers).</li>
+</ul>
+<section id="will-the-grocery-chain-pay-on-time" class="level2" data-number="23.1">
+<h2 data-number="23.1" class="anchored" data-anchor-id="will-the-grocery-chain-pay-on-time"><span class="header-section-number">23.1</span> Will the grocery chain pay on time?</h2>
+<p>Every Monday morning at Riverbend, the finance team builds a <strong>cash forecast</strong>. A cash forecast is a list of the money we expect to come in and go out over the next few weeks. Payroll goes out on the 15th. Rent goes out on the 1st. Those are easy, because the dates are fixed.</p>
+<p>The hard part is money coming in. Riverbend sells coffee beans to grocery stores and offices on <strong>net 30</strong> terms. “Net 30” means the customer should pay within 30 days of the invoice date. Some customers pay in 20 days. Some pay in 40. When the treasurer asks, “How much of this week’s invoices will we collect by the end of the month?”, nobody can give a certain answer.</p>
+<p>What we <em>can</em> give is a probability. “About 4 in 10 wholesale invoices are paid within 30 days” is a useful sentence. It turns an unknown future into a number we can plan with. In practice, a cash forecast that says “probably” with a good number behind it beats a forecast that pretends to be certain.</p>
+<p>This chapter starts the math of Part 4 with the most basic idea of all: probability. We will use no dice and no coins. We will use invoices, sales days and investment funds, because that is the data a finance developer actually works with.</p>
+</section>
+<section id="what-is-probability" class="level2" data-number="23.2">
+<h2 data-number="23.2" class="anchored" data-anchor-id="what-is-probability"><span class="header-section-number">23.2</span> What is probability?</h2>
+<p><strong>Probability</strong> is a number between 0 and 1 that says how likely something is. A probability of 0 means “it never happens”. A probability of 1 means “it always happens”. A probability of 0.44 means “it happens 44 times out of 100, on average”.</p>
+<p>There are two common ways to think about this number.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 12%">
+<col style="width: 52%">
+<col style="width: 35%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>View</th>
+<th>The question it answers</th>
+<th>Finance example</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Frequency view</strong></td>
+<td>If we repeat this many times, how often does it happen?</td>
+<td>Out of the last 96 paid invoices, 39 were paid within 30 days.</td>
+</tr>
+<tr class="even">
+<td><strong>Belief view</strong></td>
+<td>How sure am I, given what I know today?</td>
+<td>The credit manager is 90% sure that a new customer will pay, after reading their bank reference.</td>
+</tr>
+</tbody>
+</table>
+<p>The frequency view works well when we have lots of history, like daily sales or invoices. The belief view works when something happens only once, like “Will this new customer pay?” Both views use the same math. In this book we mostly use the frequency view, because a ledger is a long history of events.</p>
+<section id="the-simplest-formula" class="level3" data-number="23.2.1">
+<h3 data-number="23.2.1" class="anchored" data-anchor-id="the-simplest-formula"><span class="header-section-number">23.2.1</span> The simplest formula</h3>
+<p>When all outcomes are equally likely, probability is just counting:</p>
+<p><span class="math display">\[
+P(A) = \frac{f}{T}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(P(A)\)</span> is the probability of the event <span class="math inline">\(A\)</span>.</li>
+<li><span class="math inline">\(f\)</span> is the number of <strong>favourable</strong> outcomes, the ones where <span class="math inline">\(A\)</span> happens.</li>
+<li><span class="math inline">\(T\)</span> is the <strong>total</strong> number of possible outcomes.</li>
+</ul>
+<p>My old Julia book had an example with investment funds, and it still works well. Riverbend keeps some spare cash in four fund groups, A, B, C and D. Last year their returns were 5.6%, 4.3%, 3.1% and 2.2%. If the treasurer picks one group at random, what is the chance of picking the group with the highest return? Only one group (A) is favourable, out of four.</p>
+<div id="d6e1d6b8" class="cell" data-execution_count="1">
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>fund_roi <span class="op">=</span> {<span class="st">"A"</span>: <span class="fl">0.056</span>, <span class="st">"B"</span>: <span class="fl">0.043</span>, <span class="st">"C"</span>: <span class="fl">0.031</span>, <span class="st">"D"</span>: <span class="fl">0.022</span>}</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>best <span class="op">=</span> <span class="bu">max</span>(fund_roi, key<span class="op">=</span>fund_roi.get)          <span class="co"># the group with the top return</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>f <span class="op">=</span> <span class="bu">sum</span>(<span class="dv">1</span> <span class="cf">for</span> g <span class="kw">in</span> fund_roi <span class="cf">if</span> g <span class="op">==</span> best)       <span class="co"># favourable outcomes</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>T <span class="op">=</span> <span class="bu">len</span>(fund_roi)                               <span class="co"># all outcomes</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"P(pick the best group) = </span><span class="sc">{</span>f<span class="sc">}</span><span class="ss">/</span><span class="sc">{</span>T<span class="sc">}</span><span class="ss"> = </span><span class="sc">{</span>f <span class="op">/</span> T<span class="sc">:.2f}</span><span class="ss">"</span>)</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>f4 <span class="op">=</span> <span class="bu">sum</span>(<span class="dv">1</span> <span class="cf">for</span> roi <span class="kw">in</span> fund_roi.values() <span class="cf">if</span> roi <span class="op">&gt;=</span> <span class="fl">0.04</span>)   <span class="co"># return of at least 4%</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"P(return of at least 4%) = </span><span class="sc">{</span>f4<span class="sc">}</span><span class="ss">/</span><span class="sc">{</span>T<span class="sc">}</span><span class="ss"> = </span><span class="sc">{</span>f4 <span class="op">/</span> T<span class="sc">:.2f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>P(pick the best group) = 1/4 = 0.25
+P(return of at least 4%) = 2/4 = 0.50</code></pre>
+</div>
+</div>
+<p>The second question, “at least 4%”, has two favourable groups (A and B), so the answer is 2 out of 4, or 0.50. Same groups, different question, different answer. Keep this in mind: a probability always belongs to a question.</p>
+</section>
+</section>
+<section id="experiments-outcomes-and-events" class="level2" data-number="23.3">
+<h2 data-number="23.3" class="anchored" data-anchor-id="experiments-outcomes-and-events"><span class="header-section-number">23.3</span> Experiments, outcomes and events</h2>
+<p>Probability has its own small vocabulary. Each word is simple once you see it with an invoice.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 17%">
+<col style="width: 26%">
+<col style="width: 55%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Word</th>
+<th>Meaning</th>
+<th>Riverbend example</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Experiment</strong></td>
+<td>Something we watch whose result we do not know in advance</td>
+<td>We send a wholesale invoice and wait for payment</td>
+</tr>
+<tr class="even">
+<td><strong>Outcome</strong></td>
+<td>One possible result of the experiment</td>
+<td>The invoice is paid on time (“O”)</td>
+</tr>
+<tr class="odd">
+<td><strong>Event</strong></td>
+<td>A group of outcomes we care about, with a name</td>
+<td>“At least one of our two invoices is paid late”</td>
+</tr>
+<tr class="even">
+<td><strong>Sample space</strong></td>
+<td>The set of <em>all</em> possible outcomes</td>
+<td>{on time, late}</td>
+</tr>
+</tbody>
+</table>
+<p>An outcome is one result. An event is a question about results. An event can hold one outcome, many outcomes, all outcomes, or none.</p>
+</section>
+<section id="sample-space-from-one-invoice-to-three" class="level2" data-number="23.4">
+<h2 data-number="23.4" class="anchored" data-anchor-id="sample-space-from-one-invoice-to-three"><span class="header-section-number">23.4</span> Sample space: from one invoice to three</h2>
+<p>The <strong>sample space</strong> is written with the Greek letter <span class="math inline">\(\Omega\)</span> (omega). For one invoice, it has two outcomes:</p>
+<p><span class="math display">\[
+\Omega_1 = \{O, L\}
+\]</span></p>
+<p>where <span class="math inline">\(O\)</span> means “paid on time” (within 30 days) and <span class="math inline">\(L\)</span> means “paid late”.</p>
+<p>Now send two invoices, to two different grocery stores. Each one can be on time or late, so there are <span class="math inline">\(2 \times 2 = 4\)</span> outcomes: both on time, the first on time and the second late, the other way round, or both late. Send three invoices and there are <span class="math inline">\(2 \times 2 \times 2 = 8\)</span> outcomes. A <strong>tree diagram</strong> shows how the sample space grows. Each level of the tree is one invoice. Each path from left to right is one outcome.</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div id="fig-invoice-tree" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-invoice-tree-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div>
+<pre class="mermaid mermaid-js" data-label="fig-invoice-tree">%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    S((Start)) --&gt; A1["INV-1 O"]
+    S --&gt; A2["INV-1 L"]
+    A1 --&gt; B1["INV-2 O"]
+    A1 --&gt; B2["INV-2 L"]
+    A2 --&gt; B3["INV-2 O"]
+    A2 --&gt; B4["INV-2 L"]
+    B1 --&gt; C1["INV-3 O: OOO"]
+    B1 --&gt; C2["INV-3 L: OOL"]
+    B2 --&gt; C3["INV-3 O: OLO"]
+    B2 --&gt; C4["INV-3 L: OLL"]
+    B3 --&gt; C5["INV-3 O: LOO"]
+    B3 --&gt; C6["INV-3 L: LOL"]
+    B4 --&gt; C7["INV-3 O: LLO"]
+    B4 --&gt; C8["INV-3 L: LLL"]
+</pre>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-invoice-tree-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;23.1: Tree diagram for three wholesale invoices. Each invoice is paid on time (O) or late (L). Two levels give 4 paths, three levels give 8 paths. Each full path is one outcome in the sample space.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>Python can list a sample space for us. <code>itertools.product</code> gives every way to combine the choices, which is exactly what the tree does.</p>
+<div id="73436bd1" class="cell" data-execution_count="2">
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> itertools <span class="im">import</span> product</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> invoice_sample_space(n_invoices):</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Every on-time (O) / late (L) pattern for n invoices, like 'OLO'."""</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> [<span class="st">""</span>.join(p) <span class="cf">for</span> p <span class="kw">in</span> product(<span class="st">"OL"</span>, repeat<span class="op">=</span>n_invoices)]</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>omega_2 <span class="op">=</span> invoice_sample_space(<span class="dv">2</span>)</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>omega_3 <span class="op">=</span> invoice_sample_space(<span class="dv">3</span>)</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Two invoices:  "</span>, omega_2, <span class="st">"-&gt;"</span>, <span class="bu">len</span>(omega_2), <span class="st">"outcomes"</span>)</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Three invoices:"</span>, omega_3, <span class="st">"-&gt;"</span>, <span class="bu">len</span>(omega_3), <span class="st">"outcomes"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Two invoices:   ['OO', 'OL', 'LO', 'LL'] -&gt; 4 outcomes
+Three invoices: ['OOO', 'OOL', 'OLO', 'OLL', 'LOO', 'LOL', 'LLO', 'LLL'] -&gt; 8 outcomes</code></pre>
+</div>
+</div>
+<p>If we pretend for a moment that on time and late are equally likely, every outcome gets the same share. With 4 outcomes each has probability <span class="math inline">\(\frac{1}{4}\)</span>. With 8 outcomes each has <span class="math inline">\(\frac{1}{8}\)</span>. The old book drew the same idea with 4 and 8 compass directions. Here it is with invoices.</p>
+<div id="cell-fig-sample-space-4-8" class="cell" data-execution_count="3">
+<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="dv">9</span>, <span class="fl">3.4</span>), sharey<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> ax, omega, color <span class="kw">in</span> [(axes[<span class="dv">0</span>], omega_2, <span class="st">"#6f4e37"</span>), (axes[<span class="dv">1</span>], omega_3, <span class="st">"#3b7d6e"</span>)]:</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>    probs <span class="op">=</span> [<span class="dv">1</span> <span class="op">/</span> <span class="bu">len</span>(omega)] <span class="op">*</span> <span class="bu">len</span>(omega)</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>    ax.bar(omega, probs, color<span class="op">=</span>color)</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>    ax.set_title(<span class="ss">f"Sample space = </span><span class="sc">{</span><span class="bu">len</span>(omega)<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>    ax.set_xlabel(<span class="st">"Outcome (O = on time, L = late)"</span>)</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> x, p <span class="kw">in</span> <span class="bu">zip</span>(omega, probs):</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>        ax.text(x, p <span class="op">+</span> <span class="fl">0.01</span>, <span class="ss">f"1/</span><span class="sc">{</span><span class="bu">len</span>(omega)<span class="sc">}</span><span class="ss">"</span>, ha<span class="op">=</span><span class="st">"center"</span>)</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].set_ylabel(<span class="st">"Probability"</span>)</span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-sample-space-4-8" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-sample-space-4-8-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch23-probability-basics_files/figure-html/fig-sample-space-4-8-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-sample-space-4-8-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;23.2: Sample space of 4 (two invoices) and of 8 (three invoices), if on time and late were equally likely. Each outcome gets an equal share, and the shares add up to 1.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="probability-space" class="level2" data-number="23.5">
+<h2 data-number="23.5" class="anchored" data-anchor-id="probability-space"><span class="header-section-number">23.5</span> Probability space</h2>
+<p>A sample space lists what <em>can</em> happen. A <strong>probability space</strong> adds how likely each thing is. Mathematicians write it as a group of three:</p>
+<p><span class="math display">\[
+(\Omega, \mathcal{F}, P)
+\]</span></p>
+<ul>
+<li><span class="math inline">\(\Omega\)</span> is the sample space, all possible outcomes.</li>
+<li><span class="math inline">\(\mathcal{F}\)</span> is the list of all events we are allowed to ask about. For a small, finite sample space this is simply every possible group of outcomes, so you can ask about any event you like.</li>
+<li><span class="math inline">\(P\)</span> is the rule that gives each event its probability.</li>
+</ul>
+<p>In real life the outcomes are rarely equally likely. Riverbend’s customers pay between 20 and 44 days after the invoice. We know this because we wrote the rule ourselves in <code>sample_data.py</code> (<code>rng.integers(20, 45)</code>), as we saw in <a href="../part2/ch15-synthetic-data.html" class="quarto-xref"><span>Chapter 15</span></a>. That rule gives 25 possible payment days, from day 20 to day 44, each equally likely. Days 20 to 30 count as on time. That is 11 days out of 25:</p>
+<p><span class="math display">\[
+P(O) = \frac{11}{25} = 0.44, \qquad P(L) = 1 - 0.44 = 0.56
+\]</span></p>
+<p>In a real company you never know this true rule. You only see the ledger. That is why sample data is so useful for learning: we know the right answer, so we can check our methods against it.</p>
+<p>For three invoices to three different customers, we multiply along each path of the tree (we explain why in the section on independent events below). The outcome <code>OOL</code> has probability <span class="math inline">\(0.44 \times 0.44 \times 0.56\)</span>.</p>
+<div id="dbd6df40" class="cell" data-execution_count="4">
+<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>P_ON_TIME <span class="op">=</span> <span class="dv">11</span> <span class="op">/</span> <span class="dv">25</span>       <span class="co"># from the generator: pay day 20..44, on time if &lt;= 30</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> outcome_prob(outcome, p<span class="op">=</span>P_ON_TIME):</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Probability of one path like 'OOL' when invoices do not affect each other."""</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>    prob <span class="op">=</span> <span class="fl">1.0</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> letter <span class="kw">in</span> outcome:</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>        prob <span class="op">*=</span> p <span class="cf">if</span> letter <span class="op">==</span> <span class="st">"O"</span> <span class="cf">else</span> (<span class="dv">1</span> <span class="op">-</span> p)</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> prob</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>space <span class="op">=</span> {o: outcome_prob(o) <span class="cf">for</span> o <span class="kw">in</span> omega_3}    <span class="co"># our probability space, as a dict</span></span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> o, pr <span class="kw">in</span> space.items():</span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>o<span class="sc">}</span><span class="ss">: </span><span class="sc">{</span>pr<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Total: </span><span class="sc">{</span><span class="bu">sum</span>(space.values())<span class="sc">:.4f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>OOO: 0.0852
+OOL: 0.1084
+OLO: 0.1084
+OLL: 0.1380
+LOO: 0.1084
+LOL: 0.1380
+LLO: 0.1380
+LLL: 0.1756
+Total: 1.0000</code></pre>
+</div>
+</div>
+<p>The dictionary <code>space</code> <em>is</em> a small probability space: keys are the outcomes, values are their probabilities, and any event is a group of keys. Notice that the total is still exactly 1.</p>
+<div id="cell-fig-prob-space-real" class="cell" data-execution_count="5">
+<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>x <span class="op">=</span> np.arange(<span class="bu">len</span>(omega_3))</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">8</span>, <span class="fl">3.6</span>))</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>ax.bar(x <span class="op">-</span> <span class="fl">0.2</span>, [<span class="dv">1</span> <span class="op">/</span> <span class="dv">8</span>] <span class="op">*</span> <span class="dv">8</span>, width<span class="op">=</span><span class="fl">0.4</span>, color<span class="op">=</span><span class="st">"#bfb3a8"</span>, label<span class="op">=</span><span class="st">"Equally likely (1/8)"</span>)</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>ax.bar(x <span class="op">+</span> <span class="fl">0.2</span>, <span class="bu">list</span>(space.values()), width<span class="op">=</span><span class="fl">0.4</span>, color<span class="op">=</span><span class="st">"#6f4e37"</span>, label<span class="op">=</span><span class="st">"P(on time) = 0.44"</span>)</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>ax.set_xticks(x, omega_3)</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"Outcome for three invoices"</span>)</span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"Probability"</span>)</span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Same sample space, two probability spaces"</span>)</span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>ax.legend()</span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-prob-space-real" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-prob-space-real-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch23-probability-basics_files/figure-html/fig-prob-space-real-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-prob-space-real-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;23.3: The 8 outcomes for three invoices: equally likely (grey) compared with the realistic case where each invoice is on time with probability 0.44 (brown). Patterns with more late payments are more likely.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The sample space did not change. Only <span class="math inline">\(P\)</span> changed. This is why the old book said that the sample space and the probability space are two different things.</p>
+</section>
+<section id="cumulative-probability-adding-up-outcomes" class="level2" data-number="23.6">
+<h2 data-number="23.6" class="anchored" data-anchor-id="cumulative-probability-adding-up-outcomes"><span class="header-section-number">23.6</span> Cumulative probability: adding up outcomes</h2>
+<p>Most business questions are about events, not single outcomes. “Exactly two of our three invoices are paid on time” is the event</p>
+<p><span class="math display">\[
+E = \{OOL,\ OLO,\ LOO\}
+\]</span></p>
+<p>To get its probability we add the probabilities of its outcomes. If all 8 outcomes were equally likely, that would be <span class="math inline">\(\frac{3}{8}\)</span>. When we add up the probability of several outcomes like this, we call it a <strong>cumulative probability</strong>. A very common form is “at most” or “at least”: “at least two invoices on time” adds four outcomes, <code>OOO</code> plus the three above.</p>
+<div id="71772a93" class="cell" data-execution_count="6">
+<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> prob_of_event(event, space):</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Add up the probability of every outcome in the event."""</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="bu">sum</span>(space[o] <span class="cf">for</span> o <span class="kw">in</span> event)</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>exactly_two <span class="op">=</span> [o <span class="cf">for</span> o <span class="kw">in</span> space <span class="cf">if</span> o.count(<span class="st">"O"</span>) <span class="op">==</span> <span class="dv">2</span>]</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>at_least_two <span class="op">=</span> [o <span class="cf">for</span> o <span class="kw">in</span> space <span class="cf">if</span> o.count(<span class="st">"O"</span>) <span class="op">&gt;=</span> <span class="dv">2</span>]</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Exactly two on time: "</span>, exactly_two, <span class="ss">f"-&gt; </span><span class="sc">{</span>prob_of_event(exactly_two, space)<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"At least two on time:"</span>, at_least_two, <span class="ss">f"-&gt; </span><span class="sc">{</span>prob_of_event(at_least_two, space)<span class="sc">:.4f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Exactly two on time:  ['OOL', 'OLO', 'LOO'] -&gt; 0.3252
+At least two on time: ['OOO', 'OOL', 'OLO', 'LOO'] -&gt; 0.4104</code></pre>
+</div>
+</div>
+<p>The chart below groups the 8 outcomes by <em>how many</em> invoices are paid on time, and adds a running total. The running total is the cumulative probability “at most <span class="math inline">\(k\)</span> invoices on time”. We meet this curve again, with its proper name, in <a href="ch26-pmf-pdf-cdf.html" class="quarto-xref"><span>Chapter 26</span></a>.</p>
+<div id="cell-fig-cumulative-invoices" class="cell" data-execution_count="7">
+<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>counts <span class="op">=</span> {k: prob_of_event([o <span class="cf">for</span> o <span class="kw">in</span> space <span class="cf">if</span> o.count(<span class="st">"O"</span>) <span class="op">==</span> k], space) <span class="cf">for</span> k <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">4</span>)}</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>running <span class="op">=</span> np.cumsum(<span class="bu">list</span>(counts.values()))</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">7</span>, <span class="fl">3.6</span>))</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>ax.bar(counts.keys(), counts.values(), color<span class="op">=</span><span class="st">"#c8a27c"</span>, label<span class="op">=</span><span class="st">"Exactly k on time"</span>)</span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>ax.step(<span class="bu">list</span>(counts.keys()), running, where<span class="op">=</span><span class="st">"mid"</span>, color<span class="op">=</span><span class="st">"#6f4e37"</span>, lw<span class="op">=</span><span class="dv">2</span>, label<span class="op">=</span><span class="st">"At most k on time"</span>)</span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> k, v <span class="kw">in</span> counts.items():</span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>    ax.text(k, v <span class="op">+</span> <span class="fl">0.02</span>, <span class="ss">f"</span><span class="sc">{</span>v<span class="sc">:.3f}</span><span class="ss">"</span>, ha<span class="op">=</span><span class="st">"center"</span>)</span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>ax.set_xticks(<span class="bu">range</span>(<span class="dv">4</span>))</span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"Number of invoices paid on time (k)"</span>)</span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"Probability"</span>)</span>
+<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Three invoices: exact and cumulative probability"</span>)</span>
+<span id="cb11-13"><a href="#cb11-13" aria-hidden="true" tabindex="-1"></a>ax.legend(loc<span class="op">=</span><span class="st">"upper left"</span>)</span>
+<span id="cb11-14"><a href="#cb11-14" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb11-15"><a href="#cb11-15" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-cumulative-invoices" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-cumulative-invoices-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch23-probability-basics_files/figure-html/fig-cumulative-invoices-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-cumulative-invoices-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;23.4: Three invoices, each on time with probability 0.44. Bars: probability of exactly k on-time invoices. Line: cumulative probability of at most k on time, which ends at 1.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled" title="Discrete now, continuous later">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Discrete now, continuous later
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>In this chapter every sample space is small and finite: we can list every outcome. These are called <strong>discrete</strong> probabilities. Sales amounts can take any value in a range, such as $2,973.41. Those need <strong>continuous</strong> probability, which <a href="ch26-pmf-pdf-cdf.html" class="quarto-xref"><span>Chapter 26</span></a> explains.</p>
+</div>
+</div>
+</section>
+<section id="dependent-and-independent-events" class="level2" data-number="23.7">
+<h2 data-number="23.7" class="anchored" data-anchor-id="dependent-and-independent-events"><span class="header-section-number">23.7</span> Dependent and independent events</h2>
+<p>Two events are <strong>independent</strong> when knowing that one happened does not change the probability of the other. Two events are <strong>dependent</strong> when it does.</p>
+<p>Finance data is full of dependent events, and that is why this idea matters so much. A green coffee importer ships late. The roastery roasts less. The wholesale team ships fewer bags. Revenue falls. Each event changes the chance of the next one.</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div id="fig-dependent-chain" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-dependent-chain-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div>
+<pre class="mermaid mermaid-js" data-label="fig-dependent-chain">%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    V["Importer ships&lt;br/&gt;green coffee late"] --&gt; R["Roastery&lt;br/&gt;roasts less"]
+    R --&gt; W["Wholesale orders&lt;br/&gt;shipped late"]
+    W --&gt; Rev["Wholesale revenue&lt;br/&gt;lower this month"]
+    W --&gt; AR["Customers&lt;br/&gt;pay later"]
+    C1["Customer X&lt;br/&gt;pays on time"] -.-|"no link"| C2["Customer Y&lt;br/&gt;pays on time"]
+</pre>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-dependent-chain-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;23.5: Dependent events in a supply chain. A late shipment raises the chance of every event after it. Independent events, like two different customers paying, do not affect each other.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>For independent events there is a simple rule: the probability that both happen is the product of their probabilities.</p>
+<p><span class="math display">\[
+P(A \cap B) = P(A) \times P(B) \quad \text{when } A \text{ and } B \text{ are independent}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(A \cap B\)</span> (read “A and B”) is the event that both <span class="math inline">\(A\)</span> and <span class="math inline">\(B\)</span> happen.</li>
+<li><span class="math inline">\(P(A)\)</span> and <span class="math inline">\(P(B)\)</span> are the probabilities of each event on its own.</li>
+</ul>
+<p>That is why we multiplied along the tree. In our sample data, each invoice gets its own random payment day, so two invoices really are independent. Let’s check it by simulation: we draw payment days for 100,000 pairs of invoices with numpy, using the same rule as the generator.</p>
+<div id="1468412b" class="cell" data-execution_count="8">
+<div class="sourceCode cell-code" id="cb12"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">23</span>)</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>days_x <span class="op">=</span> rng.integers(<span class="dv">20</span>, <span class="dv">45</span>, size<span class="op">=</span><span class="dv">100_000</span>)   <span class="co"># customer X, pay day 20..44</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>days_y <span class="op">=</span> rng.integers(<span class="dv">20</span>, <span class="dv">45</span>, size<span class="op">=</span><span class="dv">100_000</span>)   <span class="co"># customer Y, drawn separately</span></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>both_on_time <span class="op">=</span> np.mean((days_x <span class="op">&lt;=</span> <span class="dv">30</span>) <span class="op">&amp;</span> (days_y <span class="op">&lt;=</span> <span class="dv">30</span>))</span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Simulated P(both on time): </span><span class="sc">{</span>both_on_time<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Product rule 0.44 x 0.44:  </span><span class="sc">{</span>P_ON_TIME <span class="op">*</span> P_ON_TIME<span class="sc">:.4f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Simulated P(both on time): 0.1941
+Product rule 0.44 x 0.44:  0.1936</code></pre>
+</div>
+</div>
+<p>The two numbers agree to two decimal places. Now think of a dependent pair from the ledger: “a cafe day falls on a weekend” and “the Seattle cafe sells more than $3,000”. Riverbend’s cafes are busier on weekends, so these two events move together. We test this properly in <a href="ch24-conditional-probability-bayes.html" class="quarto-xref"><span>Chapter 24</span></a>. For now, keep the rule in your head: <em>multiply only when the events are independent.</em></p>
+</section>
+<section id="the-three-axioms-of-probability" class="level2" data-number="23.8">
+<h2 data-number="23.8" class="anchored" data-anchor-id="the-three-axioms-of-probability"><span class="header-section-number">23.8</span> The three axioms of probability</h2>
+<p>In 1933 the Russian mathematician Andrey Kolmogorov wrote down three rules that every probability must follow. They are called the <strong>axioms</strong> of probability. An axiom is a rule we accept as the starting point, without proof. Everything else in this part of the book is built on these three lines.</p>
+<p><strong>Axiom 1: no negative probabilities.</strong> The probability of any event is zero or more.</p>
+<p><span class="math display">\[
+P(E) \geq 0 \quad \text{for every event } E
+\]</span></p>
+<p><strong>Axiom 2: something always happens.</strong> The probability of the whole sample space is 1.</p>
+<p><span class="math display">\[
+P(\Omega) = 1
+\]</span></p>
+<p><strong>Axiom 3: add up events that cannot happen together.</strong> If events <span class="math inline">\(E_1, E_2, E_3, \dots\)</span> are <strong>mutually exclusive</strong>, which means no two of them can happen at the same time, then the probability that one of them happens is the sum of their probabilities.</p>
+<p><span class="math display">\[
+P\left(\bigcup_{i=1}^{\infty} E_i\right) = \sum_{i=1}^{\infty} P(E_i)
+\]</span></p>
+<ul>
+<li><span class="math inline">\(E\)</span>, <span class="math inline">\(E_1\)</span>, <span class="math inline">\(E_2\)</span> are events, groups of outcomes.</li>
+<li><span class="math inline">\(\Omega\)</span> is the sample space.</li>
+<li><span class="math inline">\(\bigcup\)</span> (a big “U”) means “or”: the event that at least one <span class="math inline">\(E_i\)</span> happens.</li>
+<li><span class="math inline">\(\sum\)</span> (a big Greek S, “sigma”) means “add up”.</li>
+<li><span class="math inline">\(i = 1\)</span> to <span class="math inline">\(\infty\)</span> means “for every event in the list, however long”.</li>
+</ul>
+<p>Let’s check all three on ledger data. We match each wholesale invoice (<code>INV-...</code>) in Riverbend’s receivables with its customer payment, and count the days in between.</p>
+<div class="callout callout-style-default callout-note callout-titled" title="This is sample data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This is sample data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Riverbend Coffee Roasters is not a real company. The <code>erp_gl</code> package generates its 2025 ledger with numpy and Faker, using a fixed random seed. Wholesale invoices go out every Tuesday and Thursday, with amounts that are usually around $3,000 but sometimes much larger, like real grocery orders. Each customer pays 20 to 44 days later, which mimics real customers on net 30 terms: some pay early, many pay a little late. Invoices from late December are still unpaid at year end, as in any real ledger. Real receivables data has the same shape.</p>
+</div>
+</div>
+<div id="725a096c" class="cell" data-execution_count="9">
+<div class="sourceCode cell-code" id="cb14"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_gl.sample_data <span class="im">import</span> build_sample_ledger</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>gl <span class="op">=</span> build_sample_ledger()</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>lines <span class="op">=</span> gl.lines_frame()</span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>ar <span class="op">=</span> lines[(lines.source <span class="op">==</span> <span class="st">"AR"</span>) <span class="op">&amp;</span> (lines.account <span class="op">==</span> <span class="st">"1100"</span>)]</span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>invoices <span class="op">=</span> ar[ar.debit <span class="op">&gt;</span> <span class="dv">0</span>][[<span class="st">"reference"</span>, <span class="st">"date"</span>, <span class="st">"debit"</span>]].rename(</span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a>    columns<span class="op">=</span>{<span class="st">"date"</span>: <span class="st">"invoice_date"</span>, <span class="st">"debit"</span>: <span class="st">"amount"</span>})</span>
+<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a>receipts <span class="op">=</span> ar[ar.credit <span class="op">&gt;</span> <span class="dv">0</span>][[<span class="st">"reference"</span>, <span class="st">"date"</span>]].rename(columns<span class="op">=</span>{<span class="st">"date"</span>: <span class="st">"paid_date"</span>})</span>
+<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a>paid <span class="op">=</span> invoices.merge(receipts, on<span class="op">=</span><span class="st">"reference"</span>)</span>
+<span id="cb14-12"><a href="#cb14-12" aria-hidden="true" tabindex="-1"></a>paid[<span class="st">"days_to_pay"</span>] <span class="op">=</span> (paid.paid_date <span class="op">-</span> paid.invoice_date).dt.days</span>
+<span id="cb14-13"><a href="#cb14-13" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Invoices: </span><span class="sc">{</span><span class="bu">len</span>(invoices)<span class="sc">}</span><span class="ss">, paid by 31 Dec: </span><span class="sc">{</span><span class="bu">len</span>(paid)<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb14-14"><a href="#cb14-14" aria-hidden="true" tabindex="-1"></a>paid.head()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Invoices: 104, paid by 31 Dec: 96</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="9">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">reference</th>
+<th data-quarto-table-cell-role="th">invoice_date</th>
+<th data-quarto-table-cell-role="th">amount</th>
+<th data-quarto-table-cell-role="th">paid_date</th>
+<th data-quarto-table-cell-role="th">days_to_pay</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>INV-1001</td>
+<td>2025-01-02</td>
+<td>2760.53</td>
+<td>2025-02-08</td>
+<td>37</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1</td>
+<td>INV-1002</td>
+<td>2025-01-07</td>
+<td>3752.17</td>
+<td>2025-02-18</td>
+<td>42</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2</td>
+<td>INV-1003</td>
+<td>2025-01-09</td>
+<td>1564.26</td>
+<td>2025-02-05</td>
+<td>27</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>INV-1004</td>
+<td>2025-01-14</td>
+<td>4846.73</td>
+<td>2025-02-15</td>
+<td>32</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>INV-1005</td>
+<td>2025-01-16</td>
+<td>1687.99</td>
+<td>2025-02-08</td>
+<td>23</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Each possible number of days to pay is one outcome. The share of invoices with that number of days is its estimated probability. First in plain Python, then with pandas.</p>
+<div id="c6478030" class="cell" data-execution_count="10">
+<div class="sourceCode cell-code" id="cb16"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Plain Python: count each outcome, then divide by the total</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>counts <span class="op">=</span> {}</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> d <span class="kw">in</span> paid.days_to_pay:</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>    counts[d] <span class="op">=</span> counts.get(d, <span class="dv">0</span>) <span class="op">+</span> <span class="dv">1</span></span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>probs_plain <span class="op">=</span> {d: c <span class="op">/</span> <span class="bu">len</span>(paid) <span class="cf">for</span> d, c <span class="kw">in</span> counts.items()}</span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Library: pandas does the same in one line</span></span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a>probs_pd <span class="op">=</span> paid.days_to_pay.value_counts(normalize<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Axiom 1, smallest probability &gt;= 0:"</span>, <span class="bu">min</span>(probs_plain.values()) <span class="op">&gt;=</span> <span class="dv">0</span>)</span>
+<span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Axiom 2, total probability:"</span>, <span class="bu">round</span>(<span class="bu">sum</span>(probs_plain.values()), <span class="dv">10</span>))</span>
+<span id="cb16-12"><a href="#cb16-12" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Plain Python and pandas agree:"</span>,</span>
+<span id="cb16-13"><a href="#cb16-13" aria-hidden="true" tabindex="-1"></a>      <span class="bu">all</span>(np.isclose(probs_plain[d], probs_pd[d]) <span class="cf">for</span> d <span class="kw">in</span> probs_pd.index))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Axiom 1, smallest probability &gt;= 0: True
+Axiom 2, total probability: 1.0
+Plain Python and pandas agree: True</code></pre>
+</div>
+</div>
+<p>For Axiom 3, take two events that cannot both happen: “paid in 20 to 25 days” and “paid in 26 to 30 days”. One invoice cannot be paid both ways.</p>
+<div id="a1eaf66f" class="cell" data-execution_count="11">
+<div class="sourceCode cell-code" id="cb18"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>early <span class="op">=</span> paid.days_to_pay.between(<span class="dv">20</span>, <span class="dv">25</span>)</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>mid <span class="op">=</span> paid.days_to_pay.between(<span class="dv">26</span>, <span class="dv">30</span>)</span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>p_either <span class="op">=</span> np.mean(early <span class="op">|</span> mid)                 <span class="co"># the union, counted directly</span></span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>p_sum <span class="op">=</span> np.mean(early) <span class="op">+</span> np.mean(mid)           <span class="co"># Axiom 3: add the two</span></span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"P(early or mid), counted:   </span><span class="sc">{</span>p_either<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
+<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"P(early) + P(mid), Axiom 3: </span><span class="sc">{</span>p_sum<span class="sc">:.4f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>P(early or mid), counted:   0.4062
+P(early) + P(mid), Axiom 3: 0.4062</code></pre>
+</div>
+</div>
+<p>The two numbers are equal, because no invoice is in both groups.</p>
+</section>
+<section id="consequences-of-the-axioms" class="level2" data-number="23.9">
+<h2 data-number="23.9" class="anchored" data-anchor-id="consequences-of-the-axioms"><span class="header-section-number">23.9</span> Consequences of the axioms</h2>
+<p>From those three short rules we can prove many more. Here are the five you will use most. For each, we use Riverbend’s paid invoices. Let <span class="math inline">\(A\)</span> = “paid within 30 days” and <span class="math inline">\(B\)</span> = “invoice amount above $3,000”.</p>
+<div id="1504ffa7" class="cell" data-execution_count="12">
+<div class="sourceCode cell-code" id="cb20"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>A <span class="op">=</span> paid.days_to_pay <span class="op">&lt;=</span> <span class="dv">30</span>          <span class="co"># paid on time</span></span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>B <span class="op">=</span> paid.amount <span class="op">&gt;</span> <span class="dv">3_000</span>             <span class="co"># a large invoice</span></span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"P(A) = </span><span class="sc">{</span>A<span class="sc">.</span>mean()<span class="sc">:.4f}</span><span class="ss">   P(B) = </span><span class="sc">{</span>B<span class="sc">.</span>mean()<span class="sc">:.4f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>P(A) = 0.4062   P(B) = 0.4583</code></pre>
+</div>
+</div>
+<section id="monotonicity" class="level3" data-number="23.9.1">
+<h3 data-number="23.9.1" class="anchored" data-anchor-id="monotonicity"><span class="header-section-number">23.9.1</span> Monotonicity</h3>
+<p>If every outcome in <span class="math inline">\(A\)</span> is also in <span class="math inline">\(B\)</span>, then <span class="math inline">\(A\)</span> cannot be more likely than <span class="math inline">\(B\)</span>. A smaller event has a smaller (or equal) probability.</p>
+<p><span class="math display">\[
+\text{if } A \subseteq B \text{ then } P(A) \leq P(B)
+\]</span></p>
+<ul>
+<li><span class="math inline">\(A \subseteq B\)</span> means “<span class="math inline">\(A\)</span> is a subset of <span class="math inline">\(B\)</span>”: every outcome in <span class="math inline">\(A\)</span> is also in <span class="math inline">\(B\)</span>.</li>
+</ul>
+<p>“Paid within 25 days” is inside “paid within 30 days”. Any invoice paid in 25 days was also paid in 30. So it must be less likely, or equally likely.</p>
+<div id="f66500c3" class="cell" data-execution_count="13">
+<div class="sourceCode cell-code" id="cb22"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>within_25 <span class="op">=</span> paid.days_to_pay <span class="op">&lt;=</span> <span class="dv">25</span></span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Is 'within 25' a subset of 'within 30'?"</span>, <span class="bu">bool</span>((within_25 <span class="op">&lt;=</span> A).<span class="bu">all</span>()))</span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"P(within 25) = </span><span class="sc">{</span>within_25<span class="sc">.</span>mean()<span class="sc">:.4f}</span><span class="ss"> &lt;= P(within 30) = </span><span class="sc">{</span>A<span class="sc">.</span>mean()<span class="sc">:.4f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Is 'within 25' a subset of 'within 30'? True
+P(within 25) = 0.2188 &lt;= P(within 30) = 0.4062</code></pre>
+</div>
+</div>
+</section>
+<section id="the-probability-of-the-empty-set" class="level3" data-number="23.9.2">
+<h3 data-number="23.9.2" class="anchored" data-anchor-id="the-probability-of-the-empty-set"><span class="header-section-number">23.9.2</span> The probability of the empty set</h3>
+<p>The <strong>empty set</strong> <span class="math inline">\(\varnothing\)</span> is an event with no outcomes at all. It never happens, so its probability is 0.</p>
+<p><span class="math display">\[
+P(\varnothing) = 0
+\]</span></p>
+<p>“Paid in less than 0 days” is an empty event: no customer pays before we send the invoice. Be careful in the other direction, though. An event with probability 0 is not always empty. “Paid in exactly 17 days” never happened in our data, so its estimate is 0. But it is not impossible in real life.</p>
+<div id="33931b01" class="cell" data-execution_count="14">
+<div class="sourceCode cell-code" id="cb24"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>impossible <span class="op">=</span> paid.days_to_pay <span class="op">&lt;</span> <span class="dv">0</span></span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"P(paid before the invoice) = </span><span class="sc">{</span>impossible<span class="sc">.</span>mean()<span class="sc">:.1f}</span><span class="ss">"</span>)</span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"P(paid in exactly 17 days) = </span><span class="sc">{</span>(paid.days_to_pay <span class="op">==</span> <span class="dv">17</span>)<span class="sc">.</span>mean()<span class="sc">:.1f}</span><span class="ss">  (rare, not impossible)"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>P(paid before the invoice) = 0.0
+P(paid in exactly 17 days) = 0.0  (rare, not impossible)</code></pre>
+</div>
+</div>
+</section>
+<section id="the-complement-rule" class="level3" data-number="23.9.3">
+<h3 data-number="23.9.3" class="anchored" data-anchor-id="the-complement-rule"><span class="header-section-number">23.9.3</span> The complement rule</h3>
+<p>The <strong>complement</strong> of <span class="math inline">\(A\)</span>, written <span class="math inline">\(A^c\)</span>, is “everything except <span class="math inline">\(A\)</span>”. Either an invoice is paid on time, or it is not. So the two probabilities must add up to 1.</p>
+<p><span class="math display">\[
+P(A^c) = P(\Omega \setminus A) = 1 - P(A)
+\]</span></p>
+<ul>
+<li><span class="math inline">\(A^c\)</span> is the complement of <span class="math inline">\(A\)</span>, “not <span class="math inline">\(A\)</span>”.</li>
+<li><span class="math inline">\(\Omega \setminus A\)</span> means “the sample space with <span class="math inline">\(A\)</span> taken out”.</li>
+</ul>
+<p>The complement rule is a great shortcut. “At least one of our three invoices is late” has 7 outcomes in the tree. Its complement, “all three on time”, has just one. So <span class="math inline">\(P(\text{at least one late}) = 1 - 0.44^3\)</span>.</p>
+<div id="39cbcdf8" class="cell" data-execution_count="15">
+<div class="sourceCode cell-code" id="cb26"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>p_late_plain <span class="op">=</span> <span class="dv">1</span> <span class="op">-</span> A.mean()                       <span class="co"># complement rule</span></span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>p_late_count <span class="op">=</span> (paid.days_to_pay <span class="op">&gt;</span> <span class="dv">30</span>).mean()     <span class="co"># counted directly</span></span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"P(late) by complement: </span><span class="sc">{</span>p_late_plain<span class="sc">:.4f}</span><span class="ss">, counted: </span><span class="sc">{</span>p_late_count<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a>p_any_late <span class="op">=</span> <span class="dv">1</span> <span class="op">-</span> P_ON_TIME <span class="op">**</span> <span class="dv">3</span>                   <span class="co"># 1 outcome instead of 7</span></span>
+<span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a>p_any_late_sum <span class="op">=</span> <span class="bu">sum</span>(pr <span class="cf">for</span> o, pr <span class="kw">in</span> space.items() <span class="cf">if</span> <span class="st">"L"</span> <span class="kw">in</span> o)</span>
+<span id="cb26-7"><a href="#cb26-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"P(at least one of three late): </span><span class="sc">{</span>p_any_late<span class="sc">:.4f}</span><span class="ss"> = </span><span class="sc">{</span>p_any_late_sum<span class="sc">:.4f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>P(late) by complement: 0.5938, counted: 0.5938
+P(at least one of three late): 0.9148 = 0.9148</code></pre>
+</div>
+</div>
+</section>
+<section id="the-numeric-bound" class="level3" data-number="23.9.4">
+<h3 data-number="23.9.4" class="anchored" data-anchor-id="the-numeric-bound"><span class="header-section-number">23.9.4</span> The numeric bound</h3>
+<p>Monotonicity and the axioms together give a bound: every probability lies between 0 and 1.</p>
+<p><span class="math display">\[
+0 \leq P(E) \leq 1 \quad \text{for every event } E
+\]</span></p>
+<p>This is a useful test in code. If you ever compute a “probability” of 1.07 or -0.2, there is a bug: often a double-counted row after a join, or a division by the wrong total.</p>
+<div id="ae5b1764" class="cell" data-execution_count="16">
+<div class="sourceCode cell-code" id="cb28"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> check_probability(p, name):</span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Stop the program if a number cannot be a probability."""</span></span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> <span class="dv">0</span> <span class="op">&lt;=</span> p <span class="op">&lt;=</span> <span class="dv">1</span>, <span class="ss">f"</span><span class="sc">{</span>name<span class="sc">}</span><span class="ss"> = </span><span class="sc">{</span>p<span class="sc">}</span><span class="ss"> is not a probability, look for a bug"</span></span>
+<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> p</span>
+<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb28-6"><a href="#cb28-6" aria-hidden="true" tabindex="-1"></a>check_probability(A.mean(), <span class="st">"P(on time)"</span>)</span>
+<span id="cb28-7"><a href="#cb28-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"All good: P(on time) is between 0 and 1"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>All good: P(on time) is between 0 and 1</code></pre>
+</div>
+</div>
+</section>
+<section id="the-addition-rule" class="level3" data-number="23.9.5">
+<h3 data-number="23.9.5" class="anchored" data-anchor-id="the-addition-rule"><span class="header-section-number">23.9.5</span> The addition rule</h3>
+<p>What is the chance that an invoice is paid on time <em>or</em> is large? We cannot just add <span class="math inline">\(P(A)\)</span> and <span class="math inline">\(P(B)\)</span>. The invoices that are both on time <em>and</em> large would be counted twice. So we take them away once.</p>
+<p><span class="math display">\[
+P(A \cup B) = P(A) + P(B) - P(A \cap B)
+\]</span></p>
+<ul>
+<li><span class="math inline">\(A \cup B\)</span> (read “A or B”) is the event that <span class="math inline">\(A\)</span> happens, <span class="math inline">\(B\)</span> happens, or both.</li>
+<li><span class="math inline">\(A \cap B\)</span> (read “A and B”) is the event that both happen.</li>
+<li>When <span class="math inline">\(A\)</span> and <span class="math inline">\(B\)</span> are mutually exclusive, <span class="math inline">\(P(A \cap B) = 0\)</span> and we are back to Axiom 3.</li>
+</ul>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div id="fig-addition-rule" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-addition-rule-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div>
+<pre class="mermaid mermaid-js" data-label="fig-addition-rule">%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    OA["On time, not large&lt;br/&gt;(in A only)"] --- AB["On time AND large&lt;br/&gt;(in A and in B)"]
+    AB --- OB["Large, not on time&lt;br/&gt;(in B only)"]
+    OB --- N["Neither&lt;br/&gt;(not in A, not in B)"]
+</pre>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-addition-rule-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;23.6: The addition rule as four groups of paid invoices. A covers the first two groups, B covers the second and third. Adding P(A) and P(B) counts the middle group twice, so we subtract it once.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>We can do this with Python sets of invoice numbers (plain Python), and with numpy arrays of True and False (the library way).</p>
+<div id="28178353" class="cell" data-execution_count="17">
+<div class="sourceCode cell-code" id="cb30"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Plain Python: events as sets of invoice references</span></span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a>set_a <span class="op">=</span> <span class="bu">set</span>(paid.reference[A])</span>
+<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a>set_b <span class="op">=</span> <span class="bu">set</span>(paid.reference[B])</span>
+<span id="cb30-4"><a href="#cb30-4" aria-hidden="true" tabindex="-1"></a>n <span class="op">=</span> <span class="bu">len</span>(paid)</span>
+<span id="cb30-5"><a href="#cb30-5" aria-hidden="true" tabindex="-1"></a>p_union_count <span class="op">=</span> <span class="bu">len</span>(set_a <span class="op">|</span> set_b) <span class="op">/</span> n                       <span class="co"># count the union</span></span>
+<span id="cb30-6"><a href="#cb30-6" aria-hidden="true" tabindex="-1"></a>p_union_rule <span class="op">=</span> <span class="bu">len</span>(set_a) <span class="op">/</span> n <span class="op">+</span> <span class="bu">len</span>(set_b) <span class="op">/</span> n <span class="op">-</span> <span class="bu">len</span>(set_a <span class="op">&amp;</span> set_b) <span class="op">/</span> n</span>
+<span id="cb30-7"><a href="#cb30-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb30-8"><a href="#cb30-8" aria-hidden="true" tabindex="-1"></a><span class="co"># Library: numpy boolean arrays</span></span>
+<span id="cb30-9"><a href="#cb30-9" aria-hidden="true" tabindex="-1"></a>a, b <span class="op">=</span> A.to_numpy(), B.to_numpy()</span>
+<span id="cb30-10"><a href="#cb30-10" aria-hidden="true" tabindex="-1"></a>p_union_np <span class="op">=</span> a.mean() <span class="op">+</span> b.mean() <span class="op">-</span> (a <span class="op">&amp;</span> b).mean()</span>
+<span id="cb30-11"><a href="#cb30-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb30-12"><a href="#cb30-12" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Counted directly: </span><span class="sc">{</span>p_union_count<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
+<span id="cb30-13"><a href="#cb30-13" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Addition rule:    </span><span class="sc">{</span>p_union_rule<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
+<span id="cb30-14"><a href="#cb30-14" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"numpy version:    </span><span class="sc">{</span>p_union_np<span class="sc">:.4f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Counted directly: 0.6771
+Addition rule:    0.6771
+numpy version:    0.6771</code></pre>
+</div>
+</div>
+<p>All three numbers are the same. Notice how Python’s set operators match the math symbols: <code>|</code> is <span class="math inline">\(\cup\)</span> (“or”) and <code>&amp;</code> is <span class="math inline">\(\cap\)</span> (“and”). That is not an accident. Probability is built on set theory.</p>
+</section>
+</section>
+<section id="estimating-probabilities-from-the-ledger" class="level2" data-number="23.10">
+<h2 data-number="23.10" class="anchored" data-anchor-id="estimating-probabilities-from-the-ledger"><span class="header-section-number">23.10</span> Estimating probabilities from the ledger</h2>
+<p>So far we had a rule to work from. In real work, we only have history. The <strong>estimated probability</strong> of an event is the share of past cases where it happened. We write it with a small hat:</p>
+<p><span class="math display">\[
+\hat{P}(A) = \frac{k}{n}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(\hat{P}(A)\)</span> (read “P hat of A”) is our estimate of the true <span class="math inline">\(P(A)\)</span>.</li>
+<li><span class="math inline">\(k\)</span> is the number of past cases where <span class="math inline">\(A\)</span> happened.</li>
+<li><span class="math inline">\(n\)</span> is the total number of past cases.</li>
+</ul>
+<p>Two questions the finance team really asks:</p>
+<ol type="1">
+<li>On how many days does the Seattle cafe sell more than $3,000? (The store manager gets a bonus on those days.)</li>
+<li>What share of wholesale invoices are paid within 30 days?</li>
+</ol>
+<div id="47241467" class="cell" data-execution_count="18">
+<div class="sourceCode cell-code" id="cb32"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>sea <span class="op">=</span> lines[(lines.account <span class="op">==</span> <span class="st">"4000"</span>) <span class="op">&amp;</span> (lines.location <span class="op">==</span> <span class="st">"SEA"</span>)]</span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a>sea_sales <span class="op">=</span> sea.groupby(<span class="st">"date"</span>).credit.<span class="bu">sum</span>()          <span class="co"># one number per day</span></span>
+<span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-4"><a href="#cb32-4" aria-hidden="true" tabindex="-1"></a>k_sea, n_sea <span class="op">=</span> <span class="bu">int</span>((sea_sales <span class="op">&gt;</span> <span class="dv">3_000</span>).<span class="bu">sum</span>()), <span class="bu">len</span>(sea_sales)</span>
+<span id="cb32-5"><a href="#cb32-5" aria-hidden="true" tabindex="-1"></a>k_ar, n_ar <span class="op">=</span> <span class="bu">int</span>(A.<span class="bu">sum</span>()), <span class="bu">len</span>(A)</span>
+<span id="cb32-6"><a href="#cb32-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"P(Seattle day &gt; $3,000) ~ </span><span class="sc">{</span>k_sea<span class="sc">}</span><span class="ss">/</span><span class="sc">{</span>n_sea<span class="sc">}</span><span class="ss"> = </span><span class="sc">{</span>k_sea <span class="op">/</span> n_sea<span class="sc">:.3f}</span><span class="ss">"</span>)</span>
+<span id="cb32-7"><a href="#cb32-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"P(invoice paid within 30 days) ~ </span><span class="sc">{</span>k_ar<span class="sc">}</span><span class="ss">/</span><span class="sc">{</span>n_ar<span class="sc">}</span><span class="ss"> = </span><span class="sc">{</span>k_ar <span class="op">/</span> n_ar<span class="sc">:.3f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>P(Seattle day &gt; $3,000) ~ 156/365 = 0.427
+P(invoice paid within 30 days) ~ 39/96 = 0.406</code></pre>
+</div>
+</div>
+<div id="cell-fig-ledger-estimates" class="cell" data-execution_count="19">
+<div class="sourceCode cell-code" id="cb34"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="dv">10</span>, <span class="fl">3.8</span>))</span>
+<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a>bins <span class="op">=</span> np.arange(<span class="dv">2_000</span>, <span class="dv">4_600</span>, <span class="dv">100</span>)</span>
+<span id="cb34-3"><a href="#cb34-3" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].hist(sea_sales[sea_sales <span class="op">&lt;=</span> <span class="dv">3_000</span>], bins<span class="op">=</span>bins, color<span class="op">=</span><span class="st">"#c8a27c"</span>, label<span class="op">=</span><span class="st">"$3,000 or less"</span>)</span>
+<span id="cb34-4"><a href="#cb34-4" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].hist(sea_sales[sea_sales <span class="op">&gt;</span> <span class="dv">3_000</span>], bins<span class="op">=</span>bins, color<span class="op">=</span><span class="st">"#6f4e37"</span>, label<span class="op">=</span><span class="st">"Above $3,000"</span>)</span>
+<span id="cb34-5"><a href="#cb34-5" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].axvline(<span class="dv">3_000</span>, color<span class="op">=</span><span class="st">"black"</span>, ls<span class="op">=</span><span class="st">"--"</span>, lw<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb34-6"><a href="#cb34-6" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].<span class="bu">set</span>(title<span class="op">=</span><span class="ss">f"Seattle: P(day &gt; $3,000) = </span><span class="sc">{</span>k_sea <span class="op">/</span> n_sea<span class="sc">:.2f}</span><span class="ss">"</span>,</span>
+<span id="cb34-7"><a href="#cb34-7" aria-hidden="true" tabindex="-1"></a>            xlabel<span class="op">=</span><span class="st">"Daily cafe sales (USD)"</span>, ylabel<span class="op">=</span><span class="st">"Number of days"</span>)</span>
+<span id="cb34-8"><a href="#cb34-8" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].xaxis.set_major_formatter(<span class="kw">lambda</span> v, _: <span class="ss">f"$</span><span class="sc">{</span>v<span class="sc">:,.0f}</span><span class="ss">"</span>)</span>
+<span id="cb34-9"><a href="#cb34-9" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].legend()</span>
+<span id="cb34-10"><a href="#cb34-10" aria-hidden="true" tabindex="-1"></a>day_bins <span class="op">=</span> np.arange(<span class="fl">19.5</span>, <span class="fl">45.5</span>, <span class="dv">1</span>)</span>
+<span id="cb34-11"><a href="#cb34-11" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">1</span>].hist(paid.days_to_pay[A], bins<span class="op">=</span>day_bins, color<span class="op">=</span><span class="st">"#3b7d6e"</span>, label<span class="op">=</span><span class="st">"Within 30 days"</span>)</span>
+<span id="cb34-12"><a href="#cb34-12" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">1</span>].hist(paid.days_to_pay[<span class="op">~</span>A], bins<span class="op">=</span>day_bins, color<span class="op">=</span><span class="st">"#bfb3a8"</span>, label<span class="op">=</span><span class="st">"Late"</span>)</span>
+<span id="cb34-13"><a href="#cb34-13" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">1</span>].<span class="bu">set</span>(title<span class="op">=</span><span class="ss">f"Wholesale: P(paid within 30 days) = </span><span class="sc">{</span>k_ar <span class="op">/</span> n_ar<span class="sc">:.2f}</span><span class="ss">"</span>,</span>
+<span id="cb34-14"><a href="#cb34-14" aria-hidden="true" tabindex="-1"></a>            xlabel<span class="op">=</span><span class="st">"Days from invoice to payment"</span>, ylabel<span class="op">=</span><span class="st">"Number of invoices"</span>)</span>
+<span id="cb34-15"><a href="#cb34-15" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">1</span>].legend(loc<span class="op">=</span><span class="st">"upper center"</span>)</span>
+<span id="cb34-16"><a href="#cb34-16" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb34-17"><a href="#cb34-17" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-ledger-estimates" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ledger-estimates-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch23-probability-basics_files/figure-html/fig-ledger-estimates-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ledger-estimates-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;23.7: Estimating probabilities from Riverbend’s 2025 ledger (sample data). Left: Seattle daily cafe sales, days above $3,000 in brown. Right: days from invoice to payment, payments within 30 days in green.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>Our estimate for on-time payment is 0.406. The true value, from the generator’s rule, is 0.44. They are close but not equal. Why? Because 96 invoices is not very many. With a small sample, luck plays a big part. The next section shows what happens when the sample grows.</p>
+</section>
+<section id="the-law-of-large-numbers" class="level2" data-number="23.11">
+<h2 data-number="23.11" class="anchored" data-anchor-id="the-law-of-large-numbers"><span class="header-section-number">23.11</span> The law of large numbers</h2>
+<p>The <strong>law of large numbers</strong> says: if you repeat an experiment many times, the share of times an event happens gets closer and closer to its true probability.</p>
+<p><span class="math display">\[
+\hat{P}_n(A) = \frac{k_n}{n} \longrightarrow P(A) \quad \text{as } n \to \infty
+\]</span></p>
+<ul>
+<li><span class="math inline">\(\hat{P}_n(A)\)</span> is the estimate after <span class="math inline">\(n\)</span> trials.</li>
+<li><span class="math inline">\(k_n\)</span> is how many of those <span class="math inline">\(n\)</span> trials had the event <span class="math inline">\(A\)</span>.</li>
+<li><span class="math inline">\(\longrightarrow\)</span> means “gets closer and closer to”.</li>
+<li><span class="math inline">\(n \to \infty\)</span> means “as <span class="math inline">\(n\)</span> grows without limit”.</li>
+</ul>
+<p>We cannot wait ten years for more invoices. But we know the payment rule, so we can simulate 5,000 invoices with numpy and watch the running estimate. We run it four times with four different seeds, like four different years with the same kind of customers.</p>
+<div id="cell-fig-law-large-numbers" class="cell" data-execution_count="20">
+<div class="sourceCode cell-code" id="cb35"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a>n_max <span class="op">=</span> <span class="dv">5_000</span></span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a>trials <span class="op">=</span> np.arange(<span class="dv">1</span>, n_max <span class="op">+</span> <span class="dv">1</span>)</span>
+<span id="cb35-3"><a href="#cb35-3" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">8</span>, <span class="dv">4</span>))</span>
+<span id="cb35-4"><a href="#cb35-4" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> seed, color <span class="kw">in</span> <span class="bu">zip</span>([<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">4</span>], [<span class="st">"#c8a27c"</span>, <span class="st">"#3b7d6e"</span>, <span class="st">"#8a7a6d"</span>, <span class="st">"#2f6f9f"</span>]):</span>
+<span id="cb35-5"><a href="#cb35-5" aria-hidden="true" tabindex="-1"></a>    on_time <span class="op">=</span> np.random.default_rng(seed).integers(<span class="dv">20</span>, <span class="dv">45</span>, size<span class="op">=</span>n_max) <span class="op">&lt;=</span> <span class="dv">30</span></span>
+<span id="cb35-6"><a href="#cb35-6" aria-hidden="true" tabindex="-1"></a>    ax.plot(trials, np.cumsum(on_time) <span class="op">/</span> trials, color<span class="op">=</span>color, lw<span class="op">=</span><span class="dv">1</span>, label<span class="op">=</span><span class="ss">f"Simulation, seed </span><span class="sc">{</span>seed<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb35-7"><a href="#cb35-7" aria-hidden="true" tabindex="-1"></a>ledger_running <span class="op">=</span> np.cumsum(A.to_numpy()) <span class="op">/</span> np.arange(<span class="dv">1</span>, <span class="bu">len</span>(A) <span class="op">+</span> <span class="dv">1</span>)</span>
+<span id="cb35-8"><a href="#cb35-8" aria-hidden="true" tabindex="-1"></a>ax.plot(np.arange(<span class="dv">1</span>, <span class="bu">len</span>(A) <span class="op">+</span> <span class="dv">1</span>), ledger_running, <span class="st">"o"</span>, ms<span class="op">=</span><span class="dv">3</span>, color<span class="op">=</span><span class="st">"#6f4e37"</span>, label<span class="op">=</span><span class="st">"Real 2025 ledger"</span>)</span>
+<span id="cb35-9"><a href="#cb35-9" aria-hidden="true" tabindex="-1"></a>ax.axhline(P_ON_TIME, color<span class="op">=</span><span class="st">"black"</span>, ls<span class="op">=</span><span class="st">"--"</span>, lw<span class="op">=</span><span class="dv">1</span>, label<span class="op">=</span><span class="st">"True value 0.44"</span>)</span>
+<span id="cb35-10"><a href="#cb35-10" aria-hidden="true" tabindex="-1"></a>ax.set_xscale(<span class="st">"log"</span>)</span>
+<span id="cb35-11"><a href="#cb35-11" aria-hidden="true" tabindex="-1"></a>ax.set_ylim(<span class="dv">0</span>, <span class="dv">1</span>)</span>
+<span id="cb35-12"><a href="#cb35-12" aria-hidden="true" tabindex="-1"></a>ax.<span class="bu">set</span>(xlabel<span class="op">=</span><span class="st">"Number of invoices (log scale)"</span>, ylabel<span class="op">=</span><span class="st">"Running estimate of P(on time)"</span>,</span>
+<span id="cb35-13"><a href="#cb35-13" aria-hidden="true" tabindex="-1"></a>       title<span class="op">=</span><span class="st">"More data, better estimate"</span>)</span>
+<span id="cb35-14"><a href="#cb35-14" aria-hidden="true" tabindex="-1"></a>ax.legend(fontsize<span class="op">=</span><span class="dv">8</span>, loc<span class="op">=</span><span class="st">"upper right"</span>)</span>
+<span id="cb35-15"><a href="#cb35-15" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb35-16"><a href="#cb35-16" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-law-large-numbers" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-law-large-numbers-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch23-probability-basics_files/figure-html/fig-law-large-numbers-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-law-large-numbers-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;23.8: The law of large numbers. Four simulated runs of 5,000 invoices each (thin lines) and the real 2025 ledger (brown dots). Each running estimate of P(paid within 30 days) wobbles at first, then settles near the true value 0.44 (dashed line).
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>Look at the left side of the chart. After 10 invoices, the estimates are all over the place. After 1,000 invoices they are all close to the truth. Our ledger, with 96 paid invoices, sits in the “still wobbling” zone. That is why one quarter of data is rarely enough to set a credit policy. The printout below puts numbers on it, using the first run.</p>
+<div id="c41b6419" class="cell" data-execution_count="21">
+<div class="sourceCode cell-code" id="cb36"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> n_check <span class="kw">in</span> [<span class="dv">10</span>, <span class="dv">100</span>, <span class="dv">1_000</span>, <span class="dv">5_000</span>]:</span>
+<span id="cb36-2"><a href="#cb36-2" aria-hidden="true" tabindex="-1"></a>    est <span class="op">=</span> np.mean(np.random.default_rng(<span class="dv">1</span>).integers(<span class="dv">20</span>, <span class="dv">45</span>, size<span class="op">=</span>n_check) <span class="op">&lt;=</span> <span class="dv">30</span>)</span>
+<span id="cb36-3"><a href="#cb36-3" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"n = </span><span class="sc">{</span>n_check<span class="sc">:&gt;5,}</span><span class="ss">: estimate = </span><span class="sc">{</span>est<span class="sc">:.3f}</span><span class="ss">, error = </span><span class="sc">{</span><span class="bu">abs</span>(est <span class="op">-</span> P_ON_TIME)<span class="sc">:.3f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>n =    10: estimate = 0.400, error = 0.040
+n =   100: estimate = 0.420, error = 0.020
+n = 1,000: estimate = 0.440, error = 0.000
+n = 5,000: estimate = 0.443, error = 0.003</code></pre>
+</div>
+</div>
+<section id="try-it-move-the-slider" class="level3" data-number="23.11.1">
+<h3 data-number="23.11.1" class="anchored" data-anchor-id="try-it-move-the-slider"><span class="header-section-number">23.11.1</span> Try it: move the slider</h3>
+<p>On the web version of this book, you can drag the slider to choose how many simulated invoices to use. The line shows the running estimate up to that point. <a href="#fig-law-large-numbers" class="quarto-xref">Figure&nbsp;<span>23.8</span></a> above is the printed twin of this view.</p>
+<div id="98e68ce7" class="cell" data-execution_count="22">
+<div class="sourceCode cell-code" id="cb38"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a>idx <span class="op">=</span> np.unique(np.geomspace(<span class="dv">1</span>, n_max, <span class="dv">300</span>).astype(<span class="bu">int</span>)) <span class="op">-</span> <span class="dv">1</span>   <span class="co"># 300 points are enough</span></span>
+<span id="cb38-2"><a href="#cb38-2" aria-hidden="true" tabindex="-1"></a>run1 <span class="op">=</span> np.cumsum(np.random.default_rng(<span class="dv">1</span>).integers(<span class="dv">20</span>, <span class="dv">45</span>, size<span class="op">=</span>n_max) <span class="op">&lt;=</span> <span class="dv">30</span>) <span class="op">/</span> trials</span>
+<span id="cb38-3"><a href="#cb38-3" aria-hidden="true" tabindex="-1"></a>ojs_define(lln_cols<span class="op">=</span>{<span class="st">"n"</span>: trials[idx].tolist(), <span class="st">"estimate"</span>: run1[idx].<span class="bu">round</span>(<span class="dv">4</span>).tolist()})</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<script type="ojs-define">{"contents": [{"name": "lln_cols", "value": {"n": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 44, 45, 46, 48, 49, 50, 52, 53, 55, 57, 58, 60, 62, 64, 65, 67, 69, 71, 73, 75, 78, 80, 82, 85, 87, 90, 92, 95, 98, 100, 103, 106, 109, 113, 116, 119, 123, 126, 130, 134, 138, 142, 146, 150, 154, 159, 163, 168, 173, 178, 183, 188, 194, 200, 205, 211, 217, 224, 230, 237, 244, 251, 258, 265, 273, 281, 289, 298, 306, 315, 324, 333, 343, 353, 363, 374, 385, 396, 407, 419, 431, 444, 456, 470, 483, 497, 512, 526, 542, 557, 573, 590, 607, 624, 643, 661, 680, 700, 720, 741, 762, 784, 807, 830, 854, 879, 905, 931, 958, 985, 1014, 1043, 1073, 1104, 1136, 1169, 1203, 1238, 1273, 1310, 1348, 1387, 1427, 1468, 1511, 1555, 1600, 1646, 1693, 1742, 1793, 1844, 1898, 1953, 2009, 2067, 2127, 2188, 2252, 2317, 2384, 2452, 2523, 2596, 2671, 2749, 2828, 2910, 2994, 3080, 3169, 3261, 3355, 3452, 3552, 3655, 3760, 3869, 3981, 4096, 4214, 4336, 4461, 4590, 4723, 4859, 5000], "estimate": [0.0, 0.0, 0.0, 0.0, 0.2, 0.3333, 0.2857, 0.25, 0.3333, 0.4, 0.3636, 0.4167, 0.4615, 0.4286, 0.4667, 0.5, 0.4706, 0.4444, 0.4737, 0.5, 0.4762, 0.4545, 0.4348, 0.4167, 0.4, 0.4231, 0.4074, 0.3929, 0.4138, 0.4333, 0.4516, 0.4375, 0.4242, 0.4412, 0.4571, 0.4722, 0.4595, 0.4737, 0.4615, 0.475, 0.4878, 0.4762, 0.5, 0.4889, 0.4783, 0.4792, 0.4694, 0.46, 0.4615, 0.4717, 0.4545, 0.4561, 0.4655, 0.4667, 0.4677, 0.4844, 0.4923, 0.4776, 0.4783, 0.4648, 0.4658, 0.4667, 0.4487, 0.4625, 0.4512, 0.4471, 0.4368, 0.4444, 0.4348, 0.4211, 0.4286, 0.42, 0.4175, 0.4151, 0.4128, 0.4248, 0.4138, 0.4118, 0.4065, 0.4048, 0.4077, 0.4104, 0.3986, 0.3944, 0.3973, 0.3933, 0.3896, 0.3774, 0.3804, 0.381, 0.3815, 0.3876, 0.388, 0.3936, 0.3969, 0.4, 0.4, 0.4028, 0.4009, 0.4152, 0.413, 0.4219, 0.4139, 0.4104, 0.4264, 0.4302, 0.4212, 0.4164, 0.4221, 0.4161, 0.4183, 0.4127, 0.4136, 0.4114, 0.4082, 0.4108, 0.4077, 0.4091, 0.413, 0.4141, 0.4177, 0.42, 0.4176, 0.4167, 0.4167, 0.417, 0.4182, 0.4225, 0.4258, 0.4354, 0.4336, 0.4327, 0.4311, 0.4288, 0.4267, 0.4231, 0.4246, 0.4327, 0.4353, 0.4371, 0.4361, 0.4372, 0.4383, 0.4388, 0.4374, 0.4398, 0.4379, 0.4414, 0.4409, 0.4447, 0.4405, 0.4416, 0.4428, 0.442, 0.4455, 0.4402, 0.4445, 0.444, 0.4464, 0.4483, 0.4478, 0.4489, 0.4473, 0.4434, 0.4429, 0.4414, 0.4401, 0.4431, 0.4431, 0.4423, 0.4418, 0.4449, 0.4384, 0.4382, 0.4362, 0.4363, 0.435, 0.4354, 0.4349, 0.4351, 0.4356, 0.435, 0.4329, 0.4335, 0.4289, 0.4326, 0.432, 0.4332, 0.4335, 0.4357, 0.4349, 0.4341, 0.4336, 0.4345, 0.4352, 0.4366, 0.435, 0.4361, 0.4362, 0.4347, 0.4363, 0.4377, 0.44, 0.4414, 0.4409, 0.4388, 0.4404, 0.4417, 0.4426]}}]}</script>
+</div>
+</div>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb39" data-startfrom="755" data-source-offset="-0"><pre class="sourceCode js code-with-copy"><code class="sourceCode javascript" style="counter-reset: source-line 754;"><span id="cb39-755"><a href="#cb39-755" aria-hidden="true" tabindex="-1"></a>lln <span class="op">=</span> <span class="fu">transpose</span>(lln_cols)</span>
+<span id="cb39-756"><a href="#cb39-756" aria-hidden="true" tabindex="-1"></a>viewof nInvoices <span class="op">=</span> Inputs<span class="op">.</span><span class="fu">range</span>([<span class="dv">10</span><span class="op">,</span> <span class="dv">5000</span>]<span class="op">,</span> {<span class="dt">step</span><span class="op">:</span> <span class="dv">10</span><span class="op">,</span> <span class="dt">value</span><span class="op">:</span> <span class="dv">100</span><span class="op">,</span> <span class="dt">label</span><span class="op">:</span> <span class="st">"Invoices simulated"</span>})</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-1-1" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-1-2" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb40" data-startfrom="761" data-source-offset="0"><pre class="sourceCode js code-with-copy"><code class="sourceCode javascript" style="counter-reset: source-line 760;"><span id="cb40-761"><a href="#cb40-761" aria-hidden="true" tabindex="-1"></a>Plot<span class="op">.</span><span class="fu">plot</span>({</span>
+<span id="cb40-762"><a href="#cb40-762" aria-hidden="true" tabindex="-1"></a>  <span class="dt">height</span><span class="op">:</span> <span class="dv">300</span><span class="op">,</span> <span class="dt">marginLeft</span><span class="op">:</span> <span class="dv">50</span><span class="op">,</span></span>
+<span id="cb40-763"><a href="#cb40-763" aria-hidden="true" tabindex="-1"></a>  <span class="dt">x</span><span class="op">:</span> {<span class="dt">label</span><span class="op">:</span> <span class="st">"Number of invoices"</span><span class="op">,</span> <span class="dt">domain</span><span class="op">:</span> [<span class="dv">0</span><span class="op">,</span> <span class="dv">5000</span>]}<span class="op">,</span></span>
+<span id="cb40-764"><a href="#cb40-764" aria-hidden="true" tabindex="-1"></a>  <span class="dt">y</span><span class="op">:</span> {<span class="dt">label</span><span class="op">:</span> <span class="st">"Running estimate"</span><span class="op">,</span> <span class="dt">domain</span><span class="op">:</span> [<span class="dv">0</span><span class="op">,</span> <span class="dv">1</span>]<span class="op">,</span> <span class="dt">grid</span><span class="op">:</span> <span class="kw">true</span>}<span class="op">,</span></span>
+<span id="cb40-765"><a href="#cb40-765" aria-hidden="true" tabindex="-1"></a>  <span class="dt">marks</span><span class="op">:</span> [</span>
+<span id="cb40-766"><a href="#cb40-766" aria-hidden="true" tabindex="-1"></a>    Plot<span class="op">.</span><span class="fu">line</span>(lln<span class="op">.</span><span class="fu">filter</span>(d <span class="kw">=&gt;</span> d<span class="op">.</span><span class="at">n</span> <span class="op">&lt;=</span> nInvoices)<span class="op">,</span> {<span class="dt">x</span><span class="op">:</span> <span class="st">"n"</span><span class="op">,</span> <span class="dt">y</span><span class="op">:</span> <span class="st">"estimate"</span><span class="op">,</span> <span class="dt">stroke</span><span class="op">:</span> <span class="st">"#6f4e37"</span>})<span class="op">,</span></span>
+<span id="cb40-767"><a href="#cb40-767" aria-hidden="true" tabindex="-1"></a>    Plot<span class="op">.</span><span class="fu">ruleY</span>([<span class="fl">0.44</span>]<span class="op">,</span> {<span class="dt">stroke</span><span class="op">:</span> <span class="st">"black"</span><span class="op">,</span> <span class="dt">strokeDasharray</span><span class="op">:</span> <span class="st">"4,4"</span>})</span>
+<span id="cb40-768"><a href="#cb40-768" aria-hidden="true" tabindex="-1"></a>  ]</span>
+<span id="cb40-769"><a href="#cb40-769" aria-hidden="true" tabindex="-1"></a>})</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div id="fig-ojs-lln" class="cell-output cell-output-display quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ojs-lln-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div id="ojs-cell-2" data-nodetype="expression">
+
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ojs-lln-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;23.9: Interactive: running estimate of P(paid within 30 days) for the first n simulated invoices (seed 1). The dashed line is the true value 0.44.
+</figcaption>
+</figure>
+</div>
+</div>
+<div class="callout callout-style-default callout-warning callout-titled" title="Common mistakes">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Common mistakes
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>Treating a small sample as the truth.</strong> 39 out of 96 is an estimate, not a fact. Always say how many cases an estimate is based on.</li>
+<li><strong>Assuming outcomes are equally likely.</strong> <span class="math inline">\(\frac{f}{T}\)</span> only works when every outcome has the same chance. Late and on-time payments do not.</li>
+<li><strong>Adding probabilities of events that overlap.</strong> Use the addition rule and subtract the overlap.</li>
+<li><strong>Multiplying probabilities of dependent events.</strong> Weekend days and high sales days move together. The product rule is only for independent events.</li>
+<li><strong>The gambler’s mistake.</strong> After five late payments in a row, the next invoice is not “due” to be on time. Independent events have no memory.</li>
+</ul>
+</div>
+</div>
+<div class="callout callout-style-default callout-tip callout-titled" title="In the real world">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+In the real world
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Credit teams in large ERPs (Oracle Advanced Collections, SAP Credit Management) use exactly these ideas. They estimate, for each customer, the probability of paying within terms, from the customer’s payment history. A customer with 200 invoices of history gets a trusted estimate. A new customer with 3 invoices gets a cautious one. The law of large numbers is the reason for that difference.</p>
+</div>
+</div>
+</section>
+</section>
+<section id="summary" class="level2" data-number="23.12">
+<h2 data-number="23.12" class="anchored" data-anchor-id="summary"><span class="header-section-number">23.12</span> Summary</h2>
+<ul>
+<li><strong>Probability</strong> is a number from 0 to 1 that says how likely an event is. The frequency view counts how often; the belief view says how sure we are.</li>
+<li>An <strong>experiment</strong> has <strong>outcomes</strong>. An <strong>event</strong> is a group of outcomes. The <strong>sample space</strong> <span class="math inline">\(\Omega\)</span> holds all outcomes.</li>
+<li>One invoice has 2 outcomes, two invoices have 4, three have 8. A tree diagram and <code>itertools.product</code> both list them.</li>
+<li>A <strong>probability space</strong> <span class="math inline">\((\Omega, \mathcal{F}, P)\)</span> adds the rule <span class="math inline">\(P\)</span> that gives each event a probability. The same sample space can have different probability spaces.</li>
+<li>The three <strong>axioms</strong>: no negative probabilities, <span class="math inline">\(P(\Omega) = 1\)</span>, and add up mutually exclusive events.</li>
+<li>Consequences: monotonicity, <span class="math inline">\(P(\varnothing) = 0\)</span>, the complement rule <span class="math inline">\(P(A^c) = 1 - P(A)\)</span>, the bound <span class="math inline">\(0 \leq P \leq 1\)</span>, and the addition rule <span class="math inline">\(P(A \cup B) = P(A) + P(B) - P(A \cap B)\)</span>.</li>
+<li>We <strong>estimate</strong> a probability from the ledger as <span class="math inline">\(k / n\)</span>. The <strong>law of large numbers</strong> says this estimate gets closer to the truth as <span class="math inline">\(n\)</span> grows.</li>
+</ul>
+</section>
+<section id="try-it-yourself" class="level2" data-number="23.13">
+<h2 data-number="23.13" class="anchored" data-anchor-id="try-it-yourself"><span class="header-section-number">23.13</span> Try it yourself</h2>
+<ol type="1">
+<li>List the sample space for four invoices with <code>invoice_sample_space(4)</code>. How many outcomes are there? What is <span class="math inline">\(P(\text{exactly two on time})\)</span> if each invoice is on time with probability 0.44?</li>
+<li>Estimate <span class="math inline">\(P(\text{Portland day} &gt; \$2{,}300)\)</span> from the ledger. Then use the complement rule to get <span class="math inline">\(P(\text{Portland day} \leq \$2{,}300)\)</span> and check it by counting.</li>
+<li>Let <span class="math inline">\(A\)</span> = “paid within 30 days” and <span class="math inline">\(C\)</span> = “invoice sent in the first half of the year”. Compute <span class="math inline">\(P(A \cup C)\)</span> by counting and by the addition rule.</li>
+<li>Change the simulation so customers pay 15 to 39 days after the invoice (<code>rng.integers(15, 40)</code>). What is the new true <span class="math inline">\(P(\text{on time})\)</span>? Draw the law of large numbers chart again.</li>
+</ol>
+</section>
+<section id="words-to-remember" class="level2" data-number="23.14">
+<h2 data-number="23.14" class="anchored" data-anchor-id="words-to-remember"><span class="header-section-number">23.14</span> Words to remember</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 40%">
+<col style="width: 60%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Word</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Probability</td>
+<td>A number from 0 to 1 that says how likely an event is</td>
+</tr>
+<tr class="even">
+<td>Experiment</td>
+<td>Something we watch whose result we do not know in advance</td>
+</tr>
+<tr class="odd">
+<td>Outcome</td>
+<td>One possible result of an experiment</td>
+</tr>
+<tr class="even">
+<td>Event</td>
+<td>A group of outcomes we ask a question about</td>
+</tr>
+<tr class="odd">
+<td>Sample space (<span class="math inline">\(\Omega\)</span>)</td>
+<td>The set of all possible outcomes</td>
+</tr>
+<tr class="even">
+<td>Probability space</td>
+<td>The sample space, the events, and the rule <span class="math inline">\(P\)</span> that gives each event a probability</td>
+</tr>
+<tr class="odd">
+<td>Cumulative probability</td>
+<td>The probability of several outcomes added together, often “at most” or “at least”</td>
+</tr>
+<tr class="even">
+<td>Independent events</td>
+<td>Events where one happening does not change the chance of the other</td>
+</tr>
+<tr class="odd">
+<td>Mutually exclusive</td>
+<td>Events that cannot happen at the same time</td>
+</tr>
+<tr class="even">
+<td>Axiom</td>
+<td>A basic rule we accept without proof and build everything else on</td>
+</tr>
+<tr class="odd">
+<td>Complement (<span class="math inline">\(A^c\)</span>)</td>
+<td>Everything in the sample space except <span class="math inline">\(A\)</span></td>
+</tr>
+<tr class="even">
+<td>Law of large numbers</td>
+<td>With more trials, the observed share gets closer to the true probability</td>
+</tr>
+</tbody>
+</table>
+
+
+</section>
+
+</main> <!-- /main -->
+<script type="ojs-module-contents">
+eyJjb250ZW50cyI6W3sibWV0aG9kTmFtZSI6ImludGVycHJldCIsImNlbGxOYW1lIjoib2pzLWNlbGwtMSIsImlubGluZSI6ZmFsc2UsInNvdXJjZSI6ImxsbiA9IHRyYW5zcG9zZShsbG5fY29scylcbnZpZXdvZiBuSW52b2ljZXMgPSBJbnB1dHMucmFuZ2UoWzEwLCA1MDAwXSwge3N0ZXA6IDEwLCB2YWx1ZTogMTAwLCBsYWJlbDogXCJJbnZvaWNlcyBzaW11bGF0ZWRcIn0pXG4ifSx7Im1ldGhvZE5hbWUiOiJpbnRlcnByZXQiLCJjZWxsTmFtZSI6Im9qcy1jZWxsLTIiLCJpbmxpbmUiOmZhbHNlLCJzb3VyY2UiOiJQbG90LnBsb3Qoe1xuICBoZWlnaHQ6IDMwMCwgbWFyZ2luTGVmdDogNTAsXG4gIHg6IHtsYWJlbDogXCJOdW1iZXIgb2YgaW52b2ljZXNcIiwgZG9tYWluOiBbMCwgNTAwMF19LFxuICB5OiB7bGFiZWw6IFwiUnVubmluZyBlc3RpbWF0ZVwiLCBkb21haW46IFswLCAxXSwgZ3JpZDogdHJ1ZX0sXG4gIG1hcmtzOiBbXG4gICAgUGxvdC5saW5lKGxsbi5maWx0ZXIoZCA9PiBkLm4gPD0gbkludm9pY2VzKSwge3g6IFwiblwiLCB5OiBcImVzdGltYXRlXCIsIHN0cm9rZTogXCIjNmY0ZTM3XCJ9KSxcbiAgICBQbG90LnJ1bGVZKFswLjQ0XSwge3N0cm9rZTogXCJibGFja1wiLCBzdHJva2VEYXNoYXJyYXk6IFwiNCw0XCJ9KVxuICBdXG59KVxuIn0seyJtZXRob2ROYW1lIjoiaW50ZXJwcmV0UXVpZXQiLCJzb3VyY2UiOiJzaGlueUlucHV0KCduSW52b2ljZXMnKSJ9XX0=
+</script>
+<script type="module">
+if (window.location.protocol === "file:") { alert("The OJS runtime does not work with file:// URLs. Please use a web server to view this document."); }
+window._ojs.paths.runtimeToDoc = "../../part4";
+window._ojs.paths.runtimeToRoot = "../..";
+window._ojs.paths.docToRoot = "..";
+window._ojs.selfContained = false;
+window._ojs.runtime.interpretFromScriptTags();
+</script>
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const onCopySuccess = function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  }
+  const getTextToCopy = function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+    text: getTextToCopy
+  });
+  clipboard.on('success', onCopySuccess);
+  if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+    const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+      text: getTextToCopy,
+      container: window.document.getElementById('quarto-embedded-source-code-modal')
+    });
+    clipboardModal.on('success', onCopySuccess);
+  }
+    var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+    var mailtoRegex = new RegExp(/^mailto:/);
+      var filterRegex = new RegExp("https:\/\/amitxshukla\.github\.io\/GeneralLedger\/");
+    var isInternal = (href) => {
+        return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+    }
+    // Inspect non-navigation links and adorn them if external
+ 	var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+    for (var i=0; i<links.length; i++) {
+      const link = links[i];
+      if (!isInternal(link.href)) {
+        // undo the damage that might have been done by quarto-nav.js in the case of
+        // links that we want to consider external
+        if (link.dataset.originalHref !== undefined) {
+          link.href = link.dataset.originalHref;
+        }
+      }
+    }
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      if (note) {
+        return note.innerHTML;
+      } else {
+        return "";
+      }
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../part4/ch22-finance-data.html" class="pagination-link" aria-label="Finance data">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">Finance data</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../part4/ch24-conditional-probability-bayes.html" class="pagination-link" aria-label="Joint, marginal and conditional probability, and Bayes' theorem">
+        <span class="nav-page-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">Joint, marginal and conditional probability, and Bayes’ theorem</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

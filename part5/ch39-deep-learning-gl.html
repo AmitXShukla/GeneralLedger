@@ -1,0 +1,2440 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.6.40">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>39&nbsp; Training and predicting with deep learning on GL data – General Ledger from Scratch</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js" integrity="sha512-bLT0Qm9VnAYZDflyKcBaQ2gg0hSYNQrJ8RilYldYQ1FxQYoCLtUjuuRuZo+fjqhx/qtq/1itJ0C2ejDxltZVFg==" crossorigin="anonymous"></script><script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../part5/ch40-nlp-for-gl.html" rel="next">
+<link href="../part5/ch38-neural-networks.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-7542c3b3bfb46e5d3b7604853742ac02.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-96b2c36e5d297639c4f7a73bccf00ef7.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<script src="../site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="../site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="../site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" integrity="sha512-c3Nl8+7g4LMSTdrm621y7kf9v3SDPnhxLNhcjFJbKECVnmZHTdo+IRO05sNLTH/D3vA6u1X32ehoLC7WFVdheg==" crossorigin="anonymous"></script>
+
+<script type="application/javascript">define('jquery', [],function() {return window.jQuery;})</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN") {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="nav-sidebar floating">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part5/ch36-time-series.html">Part 5: ML for GL</a></li><li class="breadcrumb-item"><a href="../part5/ch39-deep-learning-gl.html"><span class="chapter-number">39</span>&nbsp; <span class="chapter-title">Training and predicting with deep learning on GL data</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">General Ledger from Scratch</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/AmitXShukla/GeneralLedger" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 1: Accounting and ERP basics</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch01-what-is-erp.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">What an ERP is, and why the ledger sits at its core</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch02-reading-finances.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Reading a company’s finances</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch03-setting-up-python.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Setting up Python</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch04-double-entry.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Double-entry bookkeeping in plain Python</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch05-chart-of-accounts.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">The chart of accounts and ledger dimensions</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch06-gl-processes.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">GL processes: journals, templates, uploads and allocations</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch07-gl-data-model.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">The GL data model</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch08-journal-entries.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Journal entries and the rule that debits equal credits</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch09-sqlite.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Storing the ledger in SQLite</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch10-periods-closing.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Periods, trial balance and closing</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 2: Building the ledger</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch11-subledgers.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Sub-ledgers and source documents</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch12-postgres.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Moving the ledger from SQLite to Postgres with SQLAlchemy</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch13-loading-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Loading data: CSV, Excel, web pages and ERP extracts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch14-elt-etl.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">ELT vs ETL</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch15-synthetic-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">Generating a synthetic company’s data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch16-financial-statements.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">Financial statements</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch17-currencies-business-units.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">Multiple currencies and business units</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 3: Analytics and visualization</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch18-self-service-analytics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">Self-service analytics</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch19-interactive-dashboards.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Interactive dashboards</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch20-operational-dashboards.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Operational dashboards</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 4: Math foundations for ML4GL</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch21-what-is-ml.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">What machine learning is</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch22-finance-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">Finance data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch23-probability-basics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">Probability: sample space, axioms and consequences</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch24-conditional-probability-bayes.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">Joint, marginal and conditional probability, and Bayes’ theorem</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch25-counting.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Counting: permutations and combinations</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch26-pmf-pdf-cdf.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Probability distribution functions: PMF, PDF and CDF</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch27-descriptive-statistics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Descriptive statistics</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch28-moments-entropy-quantiles.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">28</span>&nbsp; <span class="chapter-title">Moments, skewness, kurtosis, entropy and quantiles</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch29-distributions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">29</span>&nbsp; <span class="chapter-title">Discrete and continuous distributions</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch30-central-limit-theorem.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">30</span>&nbsp; <span class="chapter-title">The central limit theorem</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch31-hypothesis-tests.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">31</span>&nbsp; <span class="chapter-title">Hypothesis tests and p-values on ledger data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch32-streaming-statistics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">32</span>&nbsp; <span class="chapter-title">Real-time ledger analytics with streaming statistics</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch33-derivatives-autodiff.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">33</span>&nbsp; <span class="chapter-title">Derivatives, gradients, Jacobians, Hessians and automatic differentiation</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch34-taylor-fourier.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">34</span>&nbsp; <span class="chapter-title">Taylor series and Fourier transforms</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch35-optimization.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">35</span>&nbsp; <span class="chapter-title">Optimization: loss functions, gradient descent and linear regression</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 5: ML for GL</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch36-time-series.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">36</span>&nbsp; <span class="chapter-title">Time series: forecasting balances, statements and spend</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch37-anomaly-detection.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">37</span>&nbsp; <span class="chapter-title">Anomaly detection in journal entries</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch38-neural-networks.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">38</span>&nbsp; <span class="chapter-title">Neural networks</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch39-deep-learning-gl.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">39</span>&nbsp; <span class="chapter-title">Training and predicting with deep learning on GL data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch40-nlp-for-gl.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">40</span>&nbsp; <span class="chapter-title">NLP for GL</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch41-transformers-llms.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">41</span>&nbsp; <span class="chapter-title">Transformers and LLMs for finance text</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch42-graph-analytics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">42</span>&nbsp; <span class="chapter-title">Graph analytics in Neo4j</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true">
+ <span class="menu-text">Appendices</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-6" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../appendix-julia.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">A</span>&nbsp; <span class="chapter-title">The same ledger in Julia</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#three-jobs-at-month-end" id="toc-three-jobs-at-month-end" class="nav-link active" data-scroll-target="#three-jobs-at-month-end"><span class="header-section-number">39.1</span> Three jobs at month end</a></li>
+  <li><a href="#the-tools-mlpregressor-and-mlpclassifier" id="toc-the-tools-mlpregressor-and-mlpclassifier" class="nav-link" data-scroll-target="#the-tools-mlpregressor-and-mlpclassifier"><span class="header-section-number">39.2</span> The tools: MLPRegressor and MLPClassifier</a></li>
+  <li><a href="#job-1-forecast-next-day-sales-per-cafe" id="toc-job-1-forecast-next-day-sales-per-cafe" class="nav-link" data-scroll-target="#job-1-forecast-next-day-sales-per-cafe"><span class="header-section-number">39.3</span> Job 1: forecast next-day sales per cafe</a>
+  <ul class="collapse">
+  <li><a href="#features-from-the-ledger" id="toc-features-from-the-ledger" class="nav-link" data-scroll-target="#features-from-the-ledger"><span class="header-section-number">39.3.1</span> Features from the ledger</a></li>
+  <li><a href="#two-baselines" id="toc-two-baselines" class="nav-link" data-scroll-target="#two-baselines"><span class="header-section-number">39.3.2</span> Two baselines</a></li>
+  <li><a href="#early-stopping" id="toc-early-stopping" class="nav-link" data-scroll-target="#early-stopping"><span class="header-section-number">39.3.3</span> Early stopping</a></li>
+  <li><a href="#choosing-the-penalty-then-a-walk-forward-test" id="toc-choosing-the-penalty-then-a-walk-forward-test" class="nav-link" data-scroll-target="#choosing-the-penalty-then-a-walk-forward-test"><span class="header-section-number">39.3.4</span> Choosing the penalty, then a walk-forward test</a></li>
+  <li><a href="#learning-curves-how-much-history-does-a-network-need" id="toc-learning-curves-how-much-history-does-a-network-need" class="nav-link" data-scroll-target="#learning-curves-how-much-history-does-a-network-need"><span class="header-section-number">39.3.5</span> Learning curves: how much history does a network need?</a></li>
+  <li><a href="#explaining-the-forecast-permutation-importance" id="toc-explaining-the-forecast-permutation-importance" class="nav-link" data-scroll-target="#explaining-the-forecast-permutation-importance"><span class="header-section-number">39.3.6</span> Explaining the forecast: permutation importance</a></li>
+  </ul></li>
+  <li><a href="#job-2-suggest-accounts-for-the-uncategorised-queue" id="toc-job-2-suggest-accounts-for-the-uncategorised-queue" class="nav-link" data-scroll-target="#job-2-suggest-accounts-for-the-uncategorised-queue"><span class="header-section-number">39.4</span> Job 2: suggest accounts for the uncategorised queue</a>
+  <ul class="collapse">
+  <li><a href="#the-queue" id="toc-the-queue" class="nav-link" data-scroll-target="#the-queue"><span class="header-section-number">39.4.1</span> The queue</a></li>
+  <li><a href="#turning-text-into-numbers" id="toc-turning-text-into-numbers" class="nav-link" data-scroll-target="#turning-text-into-numbers"><span class="header-section-number">39.4.2</span> Turning text into numbers</a></li>
+  <li><a href="#the-confusion-matrix" id="toc-the-confusion-matrix" class="nav-link" data-scroll-target="#the-confusion-matrix"><span class="header-section-number">39.4.3</span> The confusion matrix</a></li>
+  <li><a href="#suggest-do-not-post" id="toc-suggest-do-not-post" class="nav-link" data-scroll-target="#suggest-do-not-post"><span class="header-section-number">39.4.4</span> Suggest, do not post</a></li>
+  </ul></li>
+  <li><a href="#job-3-an-autoencoder-for-unusual-entries" id="toc-job-3-an-autoencoder-for-unusual-entries" class="nav-link" data-scroll-target="#job-3-an-autoencoder-for-unusual-entries"><span class="header-section-number">39.5</span> Job 3: an autoencoder for unusual entries</a>
+  <ul class="collapse">
+  <li><a href="#the-idea" id="toc-the-idea" class="nav-link" data-scroll-target="#the-idea"><span class="header-section-number">39.5.1</span> The idea</a></li>
+  <li><a href="#daily-cafe-entries-with-planted-problems" id="toc-daily-cafe-entries-with-planted-problems" class="nav-link" data-scroll-target="#daily-cafe-entries-with-planted-problems"><span class="header-section-number">39.5.2</span> Daily cafe entries, with planted problems</a></li>
+  <li><a href="#autoencoder-against-isolation-forest" id="toc-autoencoder-against-isolation-forest" class="nav-link" data-scroll-target="#autoencoder-against-isolation-forest"><span class="header-section-number">39.5.3</span> Autoencoder against isolation forest</a></li>
+  </ul></li>
+  <li><a href="#the-same-model-in-pytorch" id="toc-the-same-model-in-pytorch" class="nav-link" data-scroll-target="#the-same-model-in-pytorch"><span class="header-section-number">39.6</span> The same model in PyTorch</a></li>
+  <li><a href="#when-deep-learning-is-not-worth-it" id="toc-when-deep-learning-is-not-worth-it" class="nav-link" data-scroll-target="#when-deep-learning-is-not-worth-it"><span class="header-section-number">39.7</span> When deep learning is not worth it</a></li>
+  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary"><span class="header-section-number">39.8</span> Summary</a></li>
+  <li><a href="#try-it-yourself" id="toc-try-it-yourself" class="nav-link" data-scroll-target="#try-it-yourself"><span class="header-section-number">39.9</span> Try it yourself</a></li>
+  <li><a href="#words-to-remember" id="toc-words-to-remember" class="nav-link" data-scroll-target="#words-to-remember"><span class="header-section-number">39.10</span> Words to remember</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part5/ch36-time-series.html">Part 5: ML for GL</a></li><li class="breadcrumb-item"><a href="../part5/ch39-deep-learning-gl.html"><span class="chapter-number">39</span>&nbsp; <span class="chapter-title">Training and predicting with deep learning on GL data</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span id="sec-ch39" class="quarto-section-identifier"><span class="chapter-number">39</span>&nbsp; <span class="chapter-title">Training and predicting with deep learning on GL data</span></span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p><strong>In this chapter</strong></p>
+<ul>
+<li>How to train neural networks on ledger data with scikit-learn’s <code>MLPRegressor</code> and <code>MLPClassifier</code>, with feature scaling and early stopping.</li>
+<li>Forecasting next-day cafe sales per location, tested walk-forward against the seasonal-naive and linear baselines.</li>
+<li>Suggesting accounts for an “uncategorised” queue of bank and card lines, with a confusion matrix.</li>
+<li>An autoencoder that scores unusual daily entries, compared with an isolation forest on planted anomalies.</li>
+<li>How to explain a network’s predictions (permutation importance), what the same model looks like in PyTorch, and when deep learning is not worth it.</li>
+</ul>
+<section id="three-jobs-at-month-end" class="level2" data-number="39.1">
+<h2 data-number="39.1" class="anchored" data-anchor-id="three-jobs-at-month-end"><span class="header-section-number">39.1</span> Three jobs at month end</h2>
+<p>It is the second working day of the month at Riverbend. Three people have three problems, and all three have data in the general ledger.</p>
+<ul>
+<li><strong>The operations planner</strong> must decide tonight how much milk to order and how many baristas to schedule tomorrow, for each of the four cafes. They want a forecast of tomorrow’s sales per cafe.</li>
+<li><strong>The accounts payable clerk</strong> has 900 bank and card lines in the “uncategorised” queue. Each one needs an account before the books can close. They want the system to suggest the account.</li>
+<li><strong>The controller</strong> signs off on 1,460 daily cafe entries a year. They cannot read them all. They want the strange ones put at the top of the list.</li>
+</ul>
+<p>These are the same use cases my old Julia book listed for deep learning on the ledger: predict amounts by account and region, classify lines, and find unusual invoices. <a href="ch38-neural-networks.html" class="quarto-xref"><span>Chapter 38</span></a> built a neural network from scratch to understand how it works. In this chapter we use scikit-learn’s ready networks, the way you would at work, and we keep asking one question: <strong>is the network better than something simpler?</strong></p>
+<p><a href="#fig-dl-workflow" class="quarto-xref">Figure&nbsp;<span>39.1</span></a> shows the workflow we follow for every job. It is the same for every model in this book. Only the middle box changes.</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div id="fig-dl-workflow" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-dl-workflow-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div>
+<pre class="mermaid mermaid-js" data-label="fig-dl-workflow">%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    GL[("Ledger lines&lt;br/&gt;lines_frame()")] --&gt; F["Features&lt;br/&gt;lags, calendar, text"]
+    F --&gt; S["Scale&lt;br/&gt;fit on training data only"]
+    S --&gt; M["Train network&lt;br/&gt;early stopping"]
+    S --&gt; B["Train baseline&lt;br/&gt;naive or linear"]
+    M --&gt; T["Test on held-out data&lt;br/&gt;walk-forward"]
+    B --&gt; T
+    T --&gt; E["Explain&lt;br/&gt;permutation importance"]
+    E --&gt; U(["Use with a person&lt;br/&gt;in the loop"])
+</pre>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-dl-workflow-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;39.1: The workflow for every job in this chapter. The network is only one box. The steps around it (features, scaling, a baseline, an honest test and an explanation) decide whether the result can be trusted.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="the-tools-mlpregressor-and-mlpclassifier" class="level2" data-number="39.2">
+<h2 data-number="39.2" class="anchored" data-anchor-id="the-tools-mlpregressor-and-mlpclassifier"><span class="header-section-number">39.2</span> The tools: MLPRegressor and MLPClassifier</h2>
+<p><strong>MLP</strong> stands for <strong>multi-layer perceptron</strong>, an old name for the kind of network we built in <a href="ch38-neural-networks.html" class="quarto-xref"><span>Chapter 38</span></a>: layers of neurons, each a weighted sum plus an activation. scikit-learn has two versions. <code>MLPRegressor</code> predicts a number (sales in dollars) with squared error as its loss. <code>MLPClassifier</code> predicts a class (an account) with cross-entropy as its loss. Both do backpropagation and gradient descent for us.</p>
+<p>The settings we use most:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 21%">
+<col style="width: 35%">
+<col style="width: 42%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Setting</th>
+<th>What it means</th>
+<th>Our usual choice</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>hidden_layer_sizes</code></td>
+<td>Units in each hidden layer, for example <code>(32, 16)</code> for two layers</td>
+<td>Small: 8 to 64 units</td>
+</tr>
+<tr class="even">
+<td><code>activation</code></td>
+<td><code>"relu"</code> (default), <code>"tanh"</code> or <code>"logistic"</code> (sigmoid)</td>
+<td>Default, or tanh for tiny networks</td>
+</tr>
+<tr class="odd">
+<td><code>solver</code></td>
+<td>The optimizer: <code>"adam"</code> (default), <code>"lbfgs"</code> or <code>"sgd"</code></td>
+<td><code>"lbfgs"</code> for small data, <code>"adam"</code> for larger</td>
+</tr>
+<tr class="even">
+<td><code>alpha</code></td>
+<td>Strength of the L2 penalty, the <span class="math inline">\(\lambda\)</span> from <a href="ch38-neural-networks.html" class="quarto-xref"><span>Chapter 38</span></a></td>
+<td>Chosen on validation data</td>
+</tr>
+<tr class="odd">
+<td><code>early_stopping</code></td>
+<td>Hold back part of the training data and stop when it stops improving</td>
+<td><code>True</code> with <code>"adam"</code></td>
+</tr>
+<tr class="even">
+<td><code>random_state</code></td>
+<td>Seed for the random starting weights</td>
+<td>Always fixed</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Adam</strong> is gradient descent with two improvements: each weight gets its own step size, and steps keep some momentum from earlier steps. It is the usual optimizer for large networks. <strong>L-BFGS</strong>, which we met in <a href="ch38-neural-networks.html" class="quarto-xref"><span>Chapter 38</span></a>, is often better for small tables like ours.</p>
+<p>Networks need <strong>feature scaling</strong> even more than linear regression does (<a href="../part4/ch35-optimization.html" class="quarto-xref"><span>Chapter 35</span></a>). A raw amount of 3,000 next to a 0 or 1 calendar flag pushes tanh and sigmoid units into their flat parts, where the gradient is almost zero. So every model in this chapter is a scikit-learn <strong>pipeline</strong>: a <code>StandardScaler</code> that learns the mean and standard deviation from the training rows only, followed by the model. The pipeline makes it impossible to scale with test data by mistake.</p>
+</section>
+<section id="job-1-forecast-next-day-sales-per-cafe" class="level2" data-number="39.3">
+<h2 data-number="39.3" class="anchored" data-anchor-id="job-1-forecast-next-day-sales-per-cafe"><span class="header-section-number">39.3</span> Job 1: forecast next-day sales per cafe</h2>
+<section id="features-from-the-ledger" class="level3" data-number="39.3.1">
+<h3 data-number="39.3.1" class="anchored" data-anchor-id="features-from-the-ledger"><span class="header-section-number">39.3.1</span> Features from the ledger</h3>
+<div class="callout callout-style-default callout-note callout-titled" title="This is sample data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This is sample data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Riverbend Coffee Roasters is not a real company. The daily cafe sales come from <code>build_sample_ledger()</code> in the <code>erp_gl</code> package: account 4000, one entry per cafe per day for 2025. The generator makes Seattle the biggest cafe, weekends about 25% busier, winter busier than summer, and adds about 8% random noise each day, the way weather and luck move real point of sale totals.</p>
+</div>
+</div>
+<div id="2cf20fd1" class="cell" data-execution_count="1">
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> warnings</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.dates <span class="im">as</span> mdates</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.pipeline <span class="im">import</span> make_pipeline</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.preprocessing <span class="im">import</span> StandardScaler</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.linear_model <span class="im">import</span> LinearRegression</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.neural_network <span class="im">import</span> MLPRegressor</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_gl.sample_data <span class="im">import</span> build_sample_ledger</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>warnings.filterwarnings(<span class="st">"ignore"</span>)      <span class="co"># quiet convergence notes from small test fits</span></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>COFFEE, CREMA, TEAL, ORANGE, BLUE <span class="op">=</span> <span class="st">"#6f4e37"</span>, <span class="st">"#c8a27c"</span>, <span class="st">"#3b7d6e"</span>, <span class="st">"#f47230"</span>, <span class="st">"#257de0"</span></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>money <span class="op">=</span> plt.FuncFormatter(<span class="kw">lambda</span> v, _: <span class="ss">f"$</span><span class="sc">{</span>v<span class="sc">:,.0f}</span><span class="ss">"</span>)</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>lines <span class="op">=</span> build_sample_ledger().lines_frame()</span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>sales <span class="op">=</span> (lines[lines.account <span class="op">==</span> <span class="st">"4000"</span>].groupby([<span class="st">"location"</span>, <span class="st">"date"</span>]).credit.<span class="bu">sum</span>()</span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>         .rename(<span class="st">"sales"</span>).reset_index())</span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>sales[<span class="st">"date"</span>] <span class="op">=</span> pd.to_datetime(sales.date)</span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>sales <span class="op">=</span> sales.sort_values([<span class="st">"location"</span>, <span class="st">"date"</span>]).reset_index(drop<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>sales.pivot(index<span class="op">=</span><span class="st">"date"</span>, columns<span class="op">=</span><span class="st">"location"</span>, values<span class="op">=</span><span class="st">"sales"</span>).head(<span class="dv">3</span>).<span class="bu">round</span>(<span class="dv">0</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="1">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th">location</th>
+<th data-quarto-table-cell-role="th">AUS</th>
+<th data-quarto-table-cell-role="th">DEN</th>
+<th data-quarto-table-cell-role="th">PDX</th>
+<th data-quarto-table-cell-role="th">SEA</th>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">date</th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2025-01-01</td>
+<td>2030.0</td>
+<td>1602.0</td>
+<td>2367.0</td>
+<td>3202.0</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">2025-01-02</td>
+<td>2152.0</td>
+<td>1955.0</td>
+<td>2318.0</td>
+<td>3144.0</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">2025-01-03</td>
+<td>2356.0</td>
+<td>1962.0</td>
+<td>2330.0</td>
+<td>3022.0</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>A forecast for tomorrow can only use what we know tonight. So every feature looks backward:</p>
+<ul>
+<li><strong>Lag features</strong>: sales 1, 2, 7 and 14 days ago, for the same cafe. <code>lag_7</code> is “the same weekday last week”.</li>
+<li><strong>Rolling mean</strong>: the average of the last 7 days, a smooth level.</li>
+<li><strong>Calendar features</strong>: the day of the week (seven 0 or 1 columns) and the yearly season wave from <a href="../part4/ch35-optimization.html" class="quarto-xref"><span>Chapter 35</span></a> (<span class="math inline">\(\cos\)</span> and <span class="math inline">\(\sin\)</span> of the day of the year). The calendar of tomorrow is known tonight.</li>
+<li><strong>Location</strong>: four 0 or 1 columns, so one model serves all cafes.</li>
+</ul>
+<div id="cbe57d51" class="cell" data-execution_count="2">
+<div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>by_cafe <span class="op">=</span> sales.groupby(<span class="st">"location"</span>).sales</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> k <span class="kw">in</span> [<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">7</span>, <span class="dv">14</span>]:</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    sales[<span class="ss">f"lag_</span><span class="sc">{</span>k<span class="sc">}</span><span class="ss">"</span>] <span class="op">=</span> by_cafe.shift(k)                       <span class="co"># same cafe, k days earlier</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>sales[<span class="st">"mean_7"</span>] <span class="op">=</span> by_cafe.transform(<span class="kw">lambda</span> s: s.shift(<span class="dv">1</span>).rolling(<span class="dv">7</span>).mean())</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>day_of_year <span class="op">=</span> sales.date.dt.dayofyear</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>sales[<span class="st">"season_cos"</span>] <span class="op">=</span> np.cos(<span class="dv">2</span> <span class="op">*</span> np.pi <span class="op">*</span> day_of_year <span class="op">/</span> <span class="dv">365</span>)</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>sales[<span class="st">"season_sin"</span>] <span class="op">=</span> np.sin(<span class="dv">2</span> <span class="op">*</span> np.pi <span class="op">*</span> day_of_year <span class="op">/</span> <span class="dv">365</span>)</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>data <span class="op">=</span> sales.dropna().reset_index(drop<span class="op">=</span><span class="va">True</span>)                    <span class="co"># first 14 days have no lags</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>numeric <span class="op">=</span> [<span class="st">"lag_1"</span>, <span class="st">"lag_2"</span>, <span class="st">"lag_7"</span>, <span class="st">"lag_14"</span>, <span class="st">"mean_7"</span>, <span class="st">"season_cos"</span>, <span class="st">"season_sin"</span>]</span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>X <span class="op">=</span> pd.concat([data[numeric],</span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>               pd.get_dummies(data.date.dt.dayofweek, prefix<span class="op">=</span><span class="st">"dow"</span>).astype(<span class="bu">float</span>),</span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>               pd.get_dummies(data.location, prefix<span class="op">=</span><span class="st">"loc"</span>).astype(<span class="bu">float</span>)], axis<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>y <span class="op">=</span> data.sales</span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span><span class="bu">len</span>(X)<span class="sc">:,}</span><span class="ss"> rows (cafe-days), </span><span class="sc">{</span>X<span class="sc">.</span>shape[<span class="dv">1</span>]<span class="sc">}</span><span class="ss"> features"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>1,404 rows (cafe-days), 18 features</code></pre>
+</div>
+</div>
+</section>
+<section id="two-baselines" class="level3" data-number="39.3.2">
+<h3 data-number="39.3.2" class="anchored" data-anchor-id="two-baselines"><span class="header-section-number">39.3.2</span> Two baselines</h3>
+<p>We compare the network with two baselines from earlier chapters:</p>
+<ul>
+<li><strong>Seasonal naive</strong> (<a href="ch36-time-series.html" class="quarto-xref"><span>Chapter 36</span></a>): tomorrow will be the same as the same weekday last week. That is just <code>lag_7</code>.</li>
+<li><strong>Linear regression</strong> (<a href="../part4/ch35-optimization.html" class="quarto-xref"><span>Chapter 35</span></a>) on the same features.</li>
+</ul>
+<p>Our score is the <strong>mean absolute error (MAE)</strong> in dollars per cafe-day: how far off the forecast is on a typical day.</p>
+<p><span class="math display">\[
+\text{MAE} = \frac{1}{n}\sum_{i=1}^{n} \left| y_i - \hat{y}_i \right|
+\]</span></p>
+<ul>
+<li><span class="math inline">\(y_i\)</span> is the actual sales of one cafe on one day, <span class="math inline">\(\hat{y}_i\)</span> the forecast, and <span class="math inline">\(n\)</span> the number of cafe-days in the test period.</li>
+</ul>
+</section>
+<section id="early-stopping" class="level3" data-number="39.3.3">
+<h3 data-number="39.3.3" class="anchored" data-anchor-id="early-stopping"><span class="header-section-number">39.3.3</span> Early stopping</h3>
+<p>Before the real test, let us watch a network train. We use the Adam optimizer with <strong>early stopping</strong>. scikit-learn holds back 15% of the training rows as a <strong>validation set</strong>. After each pass over the data, called an <strong>epoch</strong>, it scores the validation set. When the score has not improved for 15 epochs in a row, it stops and keeps the best weights. It is the “stop when the test loss turns up” lesson from <a href="ch38-neural-networks.html#fig-nn-overfitting" class="quarto-xref">Figure&nbsp;<span>38.10</span></a>, done automatically, without ever touching the real test data.</p>
+<div id="ce8ed4da" class="cell" data-execution_count="3">
+<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>train_mask <span class="op">=</span> data.date <span class="op">&lt;</span> <span class="st">"2025-10-01"</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>mlp_adam <span class="op">=</span> make_pipeline(StandardScaler(), MLPRegressor(</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    hidden_layer_sizes<span class="op">=</span>(<span class="dv">32</span>, <span class="dv">16</span>), early_stopping<span class="op">=</span><span class="va">True</span>, validation_fraction<span class="op">=</span><span class="fl">0.15</span>,</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>    n_iter_no_change<span class="op">=</span><span class="dv">15</span>, learning_rate_init<span class="op">=</span><span class="fl">0.003</span>, max_iter<span class="op">=</span><span class="dv">2_000</span>, random_state<span class="op">=</span><span class="dv">0</span>))</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>mlp_adam.fit(X[train_mask], y[train_mask] <span class="op">/</span> <span class="dv">1000</span>)              <span class="co"># target in $ thousands</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>net <span class="op">=</span> mlp_adam[<span class="op">-</span><span class="dv">1</span>]</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"stopped after </span><span class="sc">{</span>net<span class="sc">.</span>n_iter_<span class="sc">}</span><span class="ss"> epochs; best validation R² </span><span class="sc">{</span>net<span class="sc">.</span>best_validation_score_<span class="sc">:.3f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>stopped after 163 epochs; best validation R² 0.891</code></pre>
+</div>
+</div>
+<p>We give the network the target in thousands of dollars. Networks train best when the numbers going in and coming out are near 1.</p>
+<div id="cell-fig-dl-early-stopping" class="cell" data-execution_count="4">
+<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>best_epoch <span class="op">=</span> <span class="bu">int</span>(np.argmax(net.validation_scores_)) <span class="op">+</span> <span class="dv">1</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>fig, ax1 <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">7</span>, <span class="fl">3.8</span>))</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>ax1.plot(<span class="bu">range</span>(<span class="dv">1</span>, net.n_iter_ <span class="op">+</span> <span class="dv">1</span>), net.loss_curve_, color<span class="op">=</span>COFFEE, lw<span class="op">=</span><span class="fl">2.5</span>, label<span class="op">=</span><span class="st">"training loss"</span>)</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>ax1.<span class="bu">set</span>(xlabel<span class="op">=</span><span class="st">"Epoch"</span>, ylabel<span class="op">=</span><span class="st">"Training loss (half MSE, $ thousands²)"</span>, yscale<span class="op">=</span><span class="st">"log"</span>)</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>ax2 <span class="op">=</span> ax1.twinx()</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>ax2.plot(<span class="bu">range</span>(<span class="dv">1</span>, net.n_iter_ <span class="op">+</span> <span class="dv">1</span>), net.validation_scores_, color<span class="op">=</span>ORANGE, lw<span class="op">=</span><span class="fl">2.5</span>, label<span class="op">=</span><span class="st">"validation R²"</span>)</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>ax2.<span class="bu">set</span>(ylabel<span class="op">=</span><span class="st">"Validation R²"</span>, ylim<span class="op">=</span>(<span class="dv">0</span>, <span class="dv">1</span>))</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>ax1.axvline(best_epoch, color<span class="op">=</span>TEAL, ls<span class="op">=</span><span class="st">"--"</span>)</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>ax1.annotate(<span class="st">"best weights kept"</span>, (best_epoch, net.loss_curve_[best_epoch <span class="op">-</span> <span class="dv">1</span>]),</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>             xytext<span class="op">=</span>(<span class="op">-</span><span class="dv">115</span>, <span class="dv">30</span>), textcoords<span class="op">=</span><span class="st">"offset points"</span>, color<span class="op">=</span>TEAL)</span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>fig.legend(loc<span class="op">=</span><span class="st">"center"</span>, ncol<span class="op">=</span><span class="dv">2</span>, bbox_to_anchor<span class="op">=</span>(<span class="fl">0.5</span>, <span class="fl">0.55</span>))</span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>ax1.set_title(<span class="st">"Early stopping"</span>)</span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-dl-early-stopping" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-dl-early-stopping-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch39-deep-learning-gl_files/figure-html/fig-dl-early-stopping-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-dl-early-stopping-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;39.2: Training a two-layer network on Riverbend’s cafe sales with early stopping (sample data). The training loss keeps falling, but the validation score (R², higher is better) stops improving. Training stops 15 epochs after the best validation score.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>One warning. scikit-learn picks the validation rows at random. For time series, that lets the network peek at days next to the ones it is scored on. It is good enough to decide when to stop, but it is not an honest test. The honest test comes next.</p>
+</section>
+<section id="choosing-the-penalty-then-a-walk-forward-test" class="level3" data-number="39.3.4">
+<h3 data-number="39.3.4" class="anchored" data-anchor-id="choosing-the-penalty-then-a-walk-forward-test"><span class="header-section-number">39.3.4</span> Choosing the penalty, then a walk-forward test</h3>
+<p>For a small table, L-BFGS with an L2 penalty usually beats Adam. We need to choose the penalty <code>alpha</code> without looking at the test months. So we train on January to May and score June, a <strong>validation month</strong>:</p>
+<div id="71d6e35b" class="cell" data-execution_count="5">
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> make_mlp(alpha):</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> make_pipeline(StandardScaler(), MLPRegressor(</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>        hidden_layer_sizes<span class="op">=</span>(<span class="dv">16</span>,), solver<span class="op">=</span><span class="st">"lbfgs"</span>, alpha<span class="op">=</span>alpha, max_iter<span class="op">=</span><span class="dv">2_000</span>, random_state<span class="op">=</span><span class="dv">0</span>))</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> mae(actual, forecast):</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="bu">float</span>(np.mean(np.<span class="bu">abs</span>(np.asarray(actual) <span class="op">-</span> np.asarray(forecast))))</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>fit_rows <span class="op">=</span> data.date <span class="op">&lt;</span> <span class="st">"2025-06-01"</span></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>val_rows <span class="op">=</span> (data.date <span class="op">&gt;=</span> <span class="st">"2025-06-01"</span>) <span class="op">&amp;</span> (data.date <span class="op">&lt;</span> <span class="st">"2025-07-01"</span>)</span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>alpha_scores <span class="op">=</span> {a: mae(y[val_rows], make_mlp(a).fit(X[fit_rows], y[fit_rows] <span class="op">/</span> <span class="dv">1000</span>)</span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>                       .predict(X[val_rows]) <span class="op">*</span> <span class="dv">1000</span>) <span class="cf">for</span> a <span class="kw">in</span> [<span class="fl">0.01</span>, <span class="fl">0.1</span>, <span class="dv">1</span>, <span class="dv">10</span>, <span class="dv">100</span>]}</span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>best_alpha <span class="op">=</span> <span class="bu">min</span>(alpha_scores, key<span class="op">=</span>alpha_scores.get)</span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>({a: <span class="bu">round</span>(s) <span class="cf">for</span> a, s <span class="kw">in</span> alpha_scores.items()}, <span class="st">"-&gt; alpha ="</span>, best_alpha)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>{0.01: 181, 0.1: 189, 1: 153, 10: 143, 100: 166} -&gt; alpha = 10</code></pre>
+</div>
+</div>
+<p>A strong penalty wins. Remember this. It will matter at the end of the chapter.</p>
+<p>Now the real test. A single train/test split tells us how a model did in one period. A <strong>walk-forward test</strong> repeats it the way the model would really be used: train on everything before a month, forecast that month, then move forward one month and train again (<a href="#fig-dl-walk-forward-plan" class="quarto-xref">Figure&nbsp;<span>39.3</span></a>).</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div id="fig-dl-walk-forward-plan" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-dl-walk-forward-plan-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div>
+<pre class="mermaid mermaid-js" data-label="fig-dl-walk-forward-plan">%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart TB
+    A["Train: Jan to Jun"] --&gt; A2["Test: Jul"]
+    B["Train: Jan to Jul"] --&gt; B2["Test: Aug"]
+    C["Train: Jan to Aug"] --&gt; C2["Test: Sep"]
+    D["..."] --&gt; D2["..."]
+    E["Train: Jan to Nov"] --&gt; E2["Test: Dec"]
+</pre>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-dl-walk-forward-plan-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;39.3: A walk-forward test. Each fold trains on all days before the test month and forecasts that month. The training window grows by one month each time, as it would in real use.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<div id="53cd0860" class="cell" data-execution_count="6">
+<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>results, december <span class="op">=</span> [], <span class="va">None</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> month <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">7</span>, <span class="dv">13</span>):</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>    start <span class="op">=</span> pd.Timestamp(<span class="dv">2025</span>, month, <span class="dv">1</span>)</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>    train <span class="op">=</span> data.date <span class="op">&lt;</span> start</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>    test <span class="op">=</span> (data.date <span class="op">&gt;=</span> start) <span class="op">&amp;</span> (data.date <span class="op">&lt;</span> start <span class="op">+</span> pd.offsets.MonthBegin(<span class="dv">1</span>))</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>    linear <span class="op">=</span> make_pipeline(StandardScaler(), LinearRegression()).fit(X[train], y[train])</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>    mlp <span class="op">=</span> make_mlp(best_alpha).fit(X[train], y[train] <span class="op">/</span> <span class="dv">1000</span>)</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>    forecasts <span class="op">=</span> {<span class="st">"seasonal naive"</span>: data.loc[test, <span class="st">"lag_7"</span>], <span class="st">"linear regression"</span>: linear.predict(X[test]),</span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>                 <span class="st">"neural network"</span>: mlp.predict(X[test]) <span class="op">*</span> <span class="dv">1000</span>}</span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>    results.append({<span class="st">"month"</span>: start.strftime(<span class="st">"%b"</span>)} <span class="op">|</span> {k: mae(y[test], v) <span class="cf">for</span> k, v <span class="kw">in</span> forecasts.items()})</span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> month <span class="op">==</span> <span class="dv">12</span>:</span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>        december <span class="op">=</span> data[test].assign(<span class="op">**</span>{k: np.asarray(v) <span class="cf">for</span> k, v <span class="kw">in</span> forecasts.items()})</span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>walk <span class="op">=</span> pd.DataFrame(results).set_index(<span class="st">"month"</span>)</span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a>walk.loc[<span class="st">"average"</span>] <span class="op">=</span> walk.mean()</span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a>walk.style.<span class="bu">format</span>(<span class="st">"$</span><span class="sc">{:,.0f}</span><span class="st">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="6">
+<style type="text/css">
+</style>
+
+<table id="T_eda51" class="caption-top table table-sm table-striped small" data-quarto-postprocess="true">
+<thead>
+<tr class="header">
+<th class="blank level0" data-quarto-table-cell-role="th">&nbsp;</th>
+<th id="T_eda51_level0_col0" class="col_heading level0 col0" data-quarto-table-cell-role="th">seasonal naive</th>
+<th id="T_eda51_level0_col1" class="col_heading level0 col1" data-quarto-table-cell-role="th">linear regression</th>
+<th id="T_eda51_level0_col2" class="col_heading level0 col2" data-quarto-table-cell-role="th">neural network</th>
+</tr>
+<tr class="even">
+<th class="index_name level0" data-quarto-table-cell-role="th">month</th>
+<th class="blank col0" data-quarto-table-cell-role="th">&nbsp;</th>
+<th class="blank col1" data-quarto-table-cell-role="th">&nbsp;</th>
+<th class="blank col2" data-quarto-table-cell-role="th">&nbsp;</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td id="T_eda51_level0_row0" class="row_heading level0 row0" data-quarto-table-cell-role="th">Jul</td>
+<td id="T_eda51_row0_col0" class="data row0 col0">$161</td>
+<td id="T_eda51_row0_col1" class="data row0 col1">$117</td>
+<td id="T_eda51_row0_col2" class="data row0 col2">$118</td>
+</tr>
+<tr class="even">
+<td id="T_eda51_level0_row1" class="row_heading level0 row1" data-quarto-table-cell-role="th">Aug</td>
+<td id="T_eda51_row1_col0" class="data row1 col0">$189</td>
+<td id="T_eda51_row1_col1" class="data row1 col1">$141</td>
+<td id="T_eda51_row1_col2" class="data row1 col2">$139</td>
+</tr>
+<tr class="odd">
+<td id="T_eda51_level0_row2" class="row_heading level0 row2" data-quarto-table-cell-role="th">Sep</td>
+<td id="T_eda51_row2_col0" class="data row2 col0">$181</td>
+<td id="T_eda51_row2_col1" class="data row2 col1">$141</td>
+<td id="T_eda51_row2_col2" class="data row2 col2">$135</td>
+</tr>
+<tr class="even">
+<td id="T_eda51_level0_row3" class="row_heading level0 row3" data-quarto-table-cell-role="th">Oct</td>
+<td id="T_eda51_row3_col0" class="data row3 col0">$194</td>
+<td id="T_eda51_row3_col1" class="data row3 col1">$142</td>
+<td id="T_eda51_row3_col2" class="data row3 col2">$138</td>
+</tr>
+<tr class="odd">
+<td id="T_eda51_level0_row4" class="row_heading level0 row4" data-quarto-table-cell-role="th">Nov</td>
+<td id="T_eda51_row4_col0" class="data row4 col0">$203</td>
+<td id="T_eda51_row4_col1" class="data row4 col1">$149</td>
+<td id="T_eda51_row4_col2" class="data row4 col2">$145</td>
+</tr>
+<tr class="even">
+<td id="T_eda51_level0_row5" class="row_heading level0 row5" data-quarto-table-cell-role="th">Dec</td>
+<td id="T_eda51_row5_col0" class="data row5 col0">$209</td>
+<td id="T_eda51_row5_col1" class="data row5 col1">$154</td>
+<td id="T_eda51_row5_col2" class="data row5 col2">$154</td>
+</tr>
+<tr class="odd">
+<td id="T_eda51_level0_row6" class="row_heading level0 row6" data-quarto-table-cell-role="th">average</td>
+<td id="T_eda51_row6_col0" class="data row6 col0">$189</td>
+<td id="T_eda51_row6_col1" class="data row6 col1">$141</td>
+<td id="T_eda51_row6_col2" class="data row6 col2">$138</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div id="cell-fig-dl-walk-forward" class="cell" data-execution_count="7">
+<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">8</span>, <span class="fl">3.8</span>))</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>months <span class="op">=</span> walk.index[:<span class="op">-</span><span class="dv">1</span>]</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> i, (name, col) <span class="kw">in</span> <span class="bu">enumerate</span>([(<span class="st">"seasonal naive"</span>, <span class="st">"grey"</span>), (<span class="st">"linear regression"</span>, TEAL),</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>                                 (<span class="st">"neural network"</span>, ORANGE)]):</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>    ax.bar(np.arange(<span class="bu">len</span>(months)) <span class="op">+</span> (i <span class="op">-</span> <span class="dv">1</span>) <span class="op">*</span> <span class="fl">0.27</span>, walk.loc[months, name], width<span class="op">=</span><span class="fl">0.27</span>,</span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>           color<span class="op">=</span>col, label<span class="op">=</span>name)</span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>ax.set_xticks(np.arange(<span class="bu">len</span>(months)), months)</span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>ax.yaxis.set_major_formatter(money)</span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>ax.<span class="bu">set</span>(ylabel<span class="op">=</span><span class="st">"MAE per cafe-day"</span>, title<span class="op">=</span><span class="st">"Walk-forward forecast error by month"</span>)</span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>ax.legend(ncol<span class="op">=</span><span class="dv">3</span>, fontsize<span class="op">=</span><span class="dv">8</span>, loc<span class="op">=</span><span class="st">"upper left"</span>)</span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-dl-walk-forward" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-dl-walk-forward-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch39-deep-learning-gl_files/figure-html/fig-dl-walk-forward-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-dl-walk-forward-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;39.4: Walk-forward test, July to December (sample data): mean absolute error per cafe-day for each model. Lower is better. Both learned models beat the seasonal-naive baseline every month. The network and linear regression are close.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<div id="cell-fig-dl-forecast-pdx" class="cell" data-execution_count="8">
+<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>pdx <span class="op">=</span> december[december.location <span class="op">==</span> <span class="st">"PDX"</span>]</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">8</span>, <span class="fl">3.8</span>))</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>ax.plot(pdx.date, pdx.sales, color<span class="op">=</span><span class="st">"black"</span>, marker<span class="op">=</span><span class="st">"o"</span>, ms<span class="op">=</span><span class="dv">4</span>, lw<span class="op">=</span><span class="dv">1</span>, label<span class="op">=</span><span class="st">"actual"</span>)</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> name, col, style <span class="kw">in</span> [(<span class="st">"seasonal naive"</span>, <span class="st">"grey"</span>, <span class="st">":"</span>), (<span class="st">"linear regression"</span>, TEAL, <span class="st">"--"</span>),</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>                         (<span class="st">"neural network"</span>, ORANGE, <span class="st">"-"</span>)]:</span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>    ax.plot(pdx.date, pdx[name], color<span class="op">=</span>col, ls<span class="op">=</span>style, lw<span class="op">=</span><span class="dv">2</span>, label<span class="op">=</span>name)</span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>ax.yaxis.set_major_formatter(money)</span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>ax.xaxis.set_major_formatter(mdates.DateFormatter(<span class="st">"</span><span class="sc">%d</span><span class="st"> %b"</span>))</span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>ax.<span class="bu">set</span>(ylabel<span class="op">=</span><span class="st">"Daily sales"</span>, title<span class="op">=</span><span class="st">"Portland cafe, December: actual and next-day forecasts"</span>)</span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>ax.legend(ncol<span class="op">=</span><span class="dv">4</span>, fontsize<span class="op">=</span><span class="dv">8</span>, loc<span class="op">=</span><span class="st">"upper left"</span>)</span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-dl-forecast-pdx" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-dl-forecast-pdx-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch39-deep-learning-gl_files/figure-html/fig-dl-forecast-pdx-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-dl-forecast-pdx-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;39.5: Next-day forecasts for the Portland cafe in December, from models trained on January to November (sample data). Both learned models follow the weekend rhythm. The seasonal-naive forecast copies last week, including last week’s noise.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The result is honest and a little humbling. The network beats the seasonal-naive baseline by a wide margin, but so does linear regression, and the two are about equal. Look back at how the sample data was made: size of the cafe, times a weekend factor, times a smooth season, times noise. That is a simple pattern, and once the features describe it, a straight line can follow it. There is nothing hidden left for the network to find. The rest of the error is the daily noise that no model can predict.</p>
+</section>
+<section id="learning-curves-how-much-history-does-a-network-need" class="level3" data-number="39.3.5">
+<h3 data-number="39.3.5" class="anchored" data-anchor-id="learning-curves-how-much-history-does-a-network-need"><span class="header-section-number">39.3.5</span> Learning curves: how much history does a network need?</h3>
+<p>A <strong>learning curve</strong> shows test error against the amount of training data. We keep October to December as the test set and train each model on only the last few weeks before it.</p>
+<div id="5aba0a34" class="cell" data-execution_count="9">
+<div class="sourceCode cell-code" id="cb12"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>test <span class="op">=</span> data.date <span class="op">&gt;=</span> <span class="st">"2025-10-01"</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>sizes <span class="op">=</span> [<span class="dv">21</span>, <span class="dv">42</span>, <span class="dv">84</span>, <span class="dv">168</span>, <span class="dv">259</span>]</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>curve <span class="op">=</span> []</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> days <span class="kw">in</span> sizes:</span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>    window <span class="op">=</span> (data.date <span class="op">&lt;</span> <span class="st">"2025-10-01"</span>) <span class="op">&amp;</span> (data.date <span class="op">&gt;=</span> pd.Timestamp(<span class="st">"2025-10-01"</span>) <span class="op">-</span> pd.Timedelta(days<span class="op">=</span>days))</span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>    lin <span class="op">=</span> make_pipeline(StandardScaler(), LinearRegression()).fit(X[window], y[window])</span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>    net_small <span class="op">=</span> make_mlp(best_alpha).fit(X[window], y[window] <span class="op">/</span> <span class="dv">1000</span>)</span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>    curve.append((days, mae(y[test], lin.predict(X[test])), mae(y[test], net_small.predict(X[test]) <span class="op">*</span> <span class="dv">1000</span>)))</span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>curve <span class="op">=</span> pd.DataFrame(curve, columns<span class="op">=</span>[<span class="st">"days"</span>, <span class="st">"linear regression"</span>, <span class="st">"neural network"</span>])</span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a>naive_test <span class="op">=</span> mae(y[test], data.loc[test, <span class="st">"lag_7"</span>])</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<div id="cell-fig-dl-learning-curve" class="cell" data-execution_count="10">
+<div class="sourceCode cell-code" id="cb13"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">7</span>, <span class="fl">3.8</span>))</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>ax.plot(curve.days, curve[<span class="st">"linear regression"</span>], <span class="st">"o-"</span>, color<span class="op">=</span>TEAL, lw<span class="op">=</span><span class="fl">2.5</span>, label<span class="op">=</span><span class="st">"linear regression"</span>)</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>ax.plot(curve.days, curve[<span class="st">"neural network"</span>], <span class="st">"s-"</span>, color<span class="op">=</span>ORANGE, lw<span class="op">=</span><span class="fl">2.5</span>, label<span class="op">=</span><span class="st">"neural network"</span>)</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>ax.axhline(naive_test, color<span class="op">=</span><span class="st">"grey"</span>, ls<span class="op">=</span><span class="st">":"</span>, lw<span class="op">=</span><span class="dv">2</span>, label<span class="op">=</span><span class="st">"seasonal naive (needs no training)"</span>)</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>ax.set_xscale(<span class="st">"log"</span>)</span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>ax.xaxis.set_minor_locator(plt.NullLocator())</span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>ax.set_xticks(sizes, [<span class="bu">str</span>(s) <span class="cf">for</span> s <span class="kw">in</span> sizes])</span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>ax.yaxis.set_major_formatter(money)</span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>ax.<span class="bu">set</span>(xlabel<span class="op">=</span><span class="st">"Days of training history (log scale)"</span>, ylabel<span class="op">=</span><span class="st">"Test MAE per cafe-day"</span>,</span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>       title<span class="op">=</span><span class="st">"More history, better forecasts"</span>)</span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a>ax.legend()</span>
+<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-dl-learning-curve" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-dl-learning-curve-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch39-deep-learning-gl_files/figure-html/fig-dl-learning-curve-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-dl-learning-curve-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;39.6: Learning curves (sample data): test error for October to December against the number of days of history used for training. With three weeks of history both models are worse than seasonal naive. The network, held back by its strong penalty, recovers sooner than plain linear regression. Both need some weeks of data before they pay off.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>With only three weeks of history, every weekday appears three times per cafe, and both models overfit. Here the network does better than linear regression with little data, because its strong L2 penalty keeps it from chasing the noise, while plain linear regression has no brake at all. A new cafe should still start with seasonal naive. The general rule: flexible models need enough data, or a strong penalty, before they beat a simple one.</p>
+</section>
+<section id="explaining-the-forecast-permutation-importance" class="level3" data-number="39.3.6">
+<h3 data-number="39.3.6" class="anchored" data-anchor-id="explaining-the-forecast-permutation-importance"><span class="header-section-number">39.3.6</span> Explaining the forecast: permutation importance</h3>
+<p>A planner will not trust a number they cannot explain. One simple way to explain any model, network or not, is <strong>permutation importance</strong>. Take the test data, shuffle one feature so its values land on the wrong rows, and measure how much worse the forecast gets. If the error jumps, the model relied on that feature. If nothing changes, the feature did not matter. We shuffle related columns together, for example all seven day-of-week columns as one group.</p>
+<p><span class="math display">\[
+\text{importance}_j = \text{MAE}\big(\text{test data with feature } j \text{ shuffled}\big) - \text{MAE}\big(\text{test data}\big)
+\]</span></p>
+<ul>
+<li><span class="math inline">\(j\)</span> is one feature or group of features.</li>
+<li>A bigger number means the model leans harder on that feature.</li>
+</ul>
+<div id="4a7f5f15" class="cell" data-execution_count="11">
+<div class="sourceCode cell-code" id="cb14"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>final_net <span class="op">=</span> make_mlp(best_alpha).fit(X[<span class="op">~</span>test], y[<span class="op">~</span>test] <span class="op">/</span> <span class="dv">1000</span>)</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>X_test, y_test <span class="op">=</span> X[test], y[test]</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>base_mae <span class="op">=</span> mae(y_test, final_net.predict(X_test) <span class="op">*</span> <span class="dv">1000</span>)</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>groups <span class="op">=</span> {<span class="st">"sales yesterday"</span>: [<span class="st">"lag_1"</span>], <span class="st">"sales 2 days ago"</span>: [<span class="st">"lag_2"</span>],</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>          <span class="st">"same weekday last week"</span>: [<span class="st">"lag_7"</span>], <span class="st">"same weekday 2 weeks ago"</span>: [<span class="st">"lag_14"</span>],</span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>          <span class="st">"7-day average"</span>: [<span class="st">"mean_7"</span>], <span class="st">"season"</span>: [<span class="st">"season_cos"</span>, <span class="st">"season_sin"</span>],</span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>          <span class="st">"day of week"</span>: [c <span class="cf">for</span> c <span class="kw">in</span> X <span class="cf">if</span> c.startswith(<span class="st">"dow_"</span>)],</span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>          <span class="st">"cafe"</span>: [c <span class="cf">for</span> c <span class="kw">in</span> X <span class="cf">if</span> c.startswith(<span class="st">"loc_"</span>)]}</span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">39</span>)</span>
+<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a>importance <span class="op">=</span> {}</span>
+<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> name, cols <span class="kw">in</span> groups.items():</span>
+<span id="cb14-12"><a href="#cb14-12" aria-hidden="true" tabindex="-1"></a>    rises <span class="op">=</span> []</span>
+<span id="cb14-13"><a href="#cb14-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">5</span>):</span>
+<span id="cb14-14"><a href="#cb14-14" aria-hidden="true" tabindex="-1"></a>        shuffled <span class="op">=</span> X_test.copy()</span>
+<span id="cb14-15"><a href="#cb14-15" aria-hidden="true" tabindex="-1"></a>        shuffled[cols] <span class="op">=</span> X_test[cols].to_numpy()[rng.permutation(<span class="bu">len</span>(X_test))]</span>
+<span id="cb14-16"><a href="#cb14-16" aria-hidden="true" tabindex="-1"></a>        rises.append(mae(y_test, final_net.predict(shuffled) <span class="op">*</span> <span class="dv">1000</span>) <span class="op">-</span> base_mae)</span>
+<span id="cb14-17"><a href="#cb14-17" aria-hidden="true" tabindex="-1"></a>    importance[name] <span class="op">=</span> np.mean(rises)</span>
+<span id="cb14-18"><a href="#cb14-18" aria-hidden="true" tabindex="-1"></a>importance <span class="op">=</span> pd.Series(importance).sort_values()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<div id="cell-fig-dl-importance" class="cell" data-execution_count="12">
+<div class="sourceCode cell-code" id="cb15"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">7</span>, <span class="fl">3.8</span>))</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>ax.barh(importance.index, importance.values, color<span class="op">=</span>[ORANGE <span class="cf">if</span> v <span class="op">==</span> importance.<span class="bu">max</span>() <span class="cf">else</span> CREMA</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>                                                    <span class="cf">for</span> v <span class="kw">in</span> importance.values])</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>ax.xaxis.set_major_formatter(money)</span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>ax.<span class="bu">set</span>(xlabel<span class="op">=</span><span class="st">"Increase in test MAE when shuffled"</span>, title<span class="op">=</span><span class="st">"What the sales network relies on"</span>)</span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-dl-importance" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-dl-importance-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch39-deep-learning-gl_files/figure-html/fig-dl-importance-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-dl-importance-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;39.7: Permutation importance of the network’s features on the October to December test set (sample data). Shuffling which cafe it is or the day of week makes the forecast much worse. The recent sales features matter less, and single lags least, because they overlap: each one carries much of the same information.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The network learned what a planner would say: “Seattle is our biggest cafe, Saturdays are busy, and this cafe has been doing about this much lately.” That is a good sign. If the top feature were something odd, such as a row number, we would suspect a mistake in the data. scikit-learn has the same idea built in as <code>sklearn.inspection.permutation_importance</code>, which shuffles one column at a time.</p>
+</section>
+</section>
+<section id="job-2-suggest-accounts-for-the-uncategorised-queue" class="level2" data-number="39.4">
+<h2 data-number="39.4" class="anchored" data-anchor-id="job-2-suggest-accounts-for-the-uncategorised-queue"><span class="header-section-number">39.4</span> Job 2: suggest accounts for the uncategorised queue</h2>
+<section id="the-queue" class="level3" data-number="39.4.1">
+<h3 data-number="39.4.1" class="anchored" data-anchor-id="the-queue"><span class="header-section-number">39.4.1</span> The queue</h3>
+<p>Every bank and card feed brings lines that nobody has coded yet: a card payment to a software company, a wire to a coffee importer, a monthly bank fee. In a large ERP they wait in a <strong>suspense</strong> or “uncategorised” queue until a person picks the account. We want a model that suggests the account from three things on each line: the description text, the amount, and the source (bank feed, card feed or AP).</p>
+<div class="callout callout-style-default callout-note callout-titled" title="This is sample data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This is sample data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>We generate 3,000 already-coded queue lines with numpy and Faker (fixed seeds), using accounts from Riverbend’s chart: green coffee (1200), cost of goods sold (5000), rent (6100), utilities (6200), marketing (6300), bank fees (6500) and office and software (6600). Descriptions look like real bank text: vendor names, upper and lower case, store numbers, and some vague lines such as a marketplace purchase or a wire where only the amount gives a clue. About 3% of the lines carry the wrong account on purpose, because people make coding mistakes too.</p>
+</div>
+</div>
+<div id="46a28b61" class="cell" data-execution_count="13">
+<div class="sourceCode cell-code" id="cb16"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> faker <span class="im">import</span> Faker</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>fake <span class="op">=</span> Faker(<span class="st">"en_US"</span>)</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>Faker.seed(<span class="dv">39</span>)</span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>gen <span class="op">=</span> np.random.default_rng(<span class="dv">39</span>)</span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>vendor <span class="op">=</span> {a: [fake.last_name() <span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">5</span>)] <span class="cf">for</span> a <span class="kw">in</span> [<span class="st">"1200"</span>, <span class="st">"5000"</span>, <span class="st">"6100"</span>, <span class="st">"6200"</span>, <span class="st">"6300"</span>, <span class="st">"6600"</span>]}</span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>PATTERNS <span class="op">=</span> {</span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a>    <span class="st">"1200"</span>: [<span class="st">"GREEN COFFEE </span><span class="sc">{v}</span><span class="st"> LOT </span><span class="sc">{n}</span><span class="st">"</span>, <span class="st">"</span><span class="sc">{v}</span><span class="st"> coffee import inv </span><span class="sc">{n}</span><span class="st">"</span>, <span class="st">"</span><span class="sc">{v}</span><span class="st"> GREEN BEANS PO </span><span class="sc">{n}</span><span class="st">"</span>],</span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a>    <span class="st">"5000"</span>: [<span class="st">"MILK DELIVERY </span><span class="sc">{v}</span><span class="st">"</span>, <span class="st">"</span><span class="sc">{v}</span><span class="st"> oat milk order"</span>, <span class="st">"PAPER CUPS 12OZ </span><span class="sc">{v}</span><span class="st">"</span>, <span class="st">"</span><span class="sc">{v}</span><span class="st"> lids sleeves"</span>],</span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a>    <span class="st">"6100"</span>: [<span class="st">"RENT </span><span class="sc">{loc}</span><span class="st"> </span><span class="sc">{mon}</span><span class="st">"</span>, <span class="st">"</span><span class="sc">{v}</span><span class="st"> lease payment </span><span class="sc">{loc}</span><span class="st">"</span>, <span class="st">"ACH LANDLORD </span><span class="sc">{loc}</span><span class="st">"</span>],</span>
+<span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a>    <span class="st">"6200"</span>: [<span class="st">"</span><span class="sc">{v}</span><span class="st"> ENERGY </span><span class="sc">{loc}</span><span class="st">"</span>, <span class="st">"CITY WATER SEWER </span><span class="sc">{loc}</span><span class="st">"</span>, <span class="st">"</span><span class="sc">{v}</span><span class="st"> power bill"</span>, <span class="st">"GAS UTILITY </span><span class="sc">{loc}</span><span class="st">"</span>],</span>
+<span id="cb16-12"><a href="#cb16-12" aria-hidden="true" tabindex="-1"></a>    <span class="st">"6300"</span>: [<span class="st">"</span><span class="sc">{v}</span><span class="st"> ADS </span><span class="sc">{mon}</span><span class="st">"</span>, <span class="st">"SOCIAL MEDIA ADS"</span>, <span class="st">"FLYERS PRINT </span><span class="sc">{v}</span><span class="st">"</span>, <span class="st">"COFFEE FEST BOOTH"</span>],</span>
+<span id="cb16-13"><a href="#cb16-13" aria-hidden="true" tabindex="-1"></a>    <span class="st">"6500"</span>: [<span class="st">"MONTHLY SERVICE FEE"</span>, <span class="st">"WIRE FEE"</span>, <span class="st">"CARD PROCESSING FEE"</span>, <span class="st">"MERCHANT FEES </span><span class="sc">{mon}</span><span class="st">"</span>],</span>
+<span id="cb16-14"><a href="#cb16-14" aria-hidden="true" tabindex="-1"></a>    <span class="st">"6600"</span>: [<span class="st">"</span><span class="sc">{v}</span><span class="st"> SOFTWARE </span><span class="sc">{mon}</span><span class="st">"</span>, <span class="st">"OFFICE SUPPLIES </span><span class="sc">{v}</span><span class="st">"</span>, <span class="st">"CLOUD STORAGE </span><span class="sc">{v}</span><span class="st">"</span>, <span class="st">"</span><span class="sc">{v}</span><span class="st"> subscription"</span>]}</span>
+<span id="cb16-15"><a href="#cb16-15" aria-hidden="true" tabindex="-1"></a>LOG_AMOUNT <span class="op">=</span> {<span class="st">"1200"</span>: (<span class="fl">9.6</span>, <span class="fl">0.15</span>), <span class="st">"5000"</span>: (<span class="fl">6.5</span>, <span class="fl">0.6</span>), <span class="st">"6100"</span>: (<span class="fl">9.0</span>, <span class="fl">0.25</span>), <span class="st">"6200"</span>: (<span class="fl">7.0</span>, <span class="fl">0.5</span>),</span>
+<span id="cb16-16"><a href="#cb16-16" aria-hidden="true" tabindex="-1"></a>              <span class="st">"6300"</span>: (<span class="fl">6.8</span>, <span class="fl">0.8</span>), <span class="st">"6500"</span>: (<span class="fl">4.5</span>, <span class="fl">1.0</span>), <span class="st">"6600"</span>: (<span class="fl">5.5</span>, <span class="fl">0.9</span>)}   <span class="co"># mean and spread of log(amount)</span></span>
+<span id="cb16-17"><a href="#cb16-17" aria-hidden="true" tabindex="-1"></a>SOURCES <span class="op">=</span> {<span class="st">"1200"</span>: [<span class="st">"AP"</span>], <span class="st">"5000"</span>: [<span class="st">"CARD"</span>, <span class="st">"AP"</span>], <span class="st">"6100"</span>: [<span class="st">"BANK"</span>], <span class="st">"6200"</span>: [<span class="st">"BANK"</span>, <span class="st">"AP"</span>],</span>
+<span id="cb16-18"><a href="#cb16-18" aria-hidden="true" tabindex="-1"></a>           <span class="st">"6300"</span>: [<span class="st">"CARD"</span>], <span class="st">"6500"</span>: [<span class="st">"BANK"</span>], <span class="st">"6600"</span>: [<span class="st">"CARD"</span>]}</span>
+<span id="cb16-19"><a href="#cb16-19" aria-hidden="true" tabindex="-1"></a><span class="co"># vague lines: one text shared by several accounts, with the lowest and highest amount</span></span>
+<span id="cb16-20"><a href="#cb16-20" aria-hidden="true" tabindex="-1"></a>VAGUE <span class="op">=</span> {<span class="st">"5000"</span>: (<span class="st">"MARKETPLACE ORDER"</span>, <span class="dv">60</span>, <span class="dv">400</span>), <span class="st">"6600"</span>: (<span class="st">"MARKETPLACE ORDER"</span>, <span class="dv">15</span>, <span class="dv">90</span>),</span>
+<span id="cb16-21"><a href="#cb16-21" aria-hidden="true" tabindex="-1"></a>         <span class="st">"6300"</span>: (<span class="st">"MARKETPLACE ORDER"</span>, <span class="dv">350</span>, <span class="dv">2_500</span>), <span class="st">"6500"</span>: (<span class="st">"PAYMENTS INC"</span>, <span class="dv">20</span>, <span class="dv">300</span>),</span>
+<span id="cb16-22"><a href="#cb16-22" aria-hidden="true" tabindex="-1"></a>         <span class="st">"1200"</span>: (<span class="st">"WIRE OUT </span><span class="sc">{v}</span><span class="st">"</span>, <span class="dv">8_000</span>, <span class="dv">30_000</span>), <span class="st">"6100"</span>: (<span class="st">"WIRE OUT </span><span class="sc">{v}</span><span class="st">"</span>, <span class="dv">5_000</span>, <span class="dv">9_000</span>)}</span>
+<span id="cb16-23"><a href="#cb16-23" aria-hidden="true" tabindex="-1"></a>SHARE <span class="op">=</span> {<span class="st">"1200"</span>: <span class="fl">.08</span>, <span class="st">"5000"</span>: <span class="fl">.25</span>, <span class="st">"6100"</span>: <span class="fl">.06</span>, <span class="st">"6200"</span>: <span class="fl">.10</span>, <span class="st">"6300"</span>: <span class="fl">.15</span>, <span class="st">"6500"</span>: <span class="fl">.12</span>, <span class="st">"6600"</span>: <span class="fl">.24</span>}</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<div id="b19285d9" class="cell" data-execution_count="14">
+<div class="sourceCode cell-code" id="cb17"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> queue_line():</span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>    account <span class="op">=</span> gen.choice(<span class="bu">list</span>(SHARE), p<span class="op">=</span><span class="bu">list</span>(SHARE.values()))</span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>    mu, sigma <span class="op">=</span> LOG_AMOUNT[account]</span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>    text, amount <span class="op">=</span> gen.choice(PATTERNS[account]), np.exp(gen.normal(mu, sigma))</span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> account <span class="kw">in</span> VAGUE <span class="kw">and</span> gen.random() <span class="op">&lt;</span> <span class="fl">0.3</span>:                 <span class="co"># a vague line: only the amount helps</span></span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a>        text, low, high <span class="op">=</span> VAGUE[account]</span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a>        amount <span class="op">=</span> np.exp(gen.uniform(np.log(low), np.log(high)))</span>
+<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a>    text <span class="op">=</span> text.<span class="bu">format</span>(v<span class="op">=</span>gen.choice(vendor.get(account, vendor[<span class="st">"6200"</span>])), n<span class="op">=</span>gen.integers(<span class="dv">1000</span>, <span class="dv">9999</span>),</span>
+<span id="cb17-9"><a href="#cb17-9" aria-hidden="true" tabindex="-1"></a>                       loc<span class="op">=</span>gen.choice([<span class="st">"SEA"</span>, <span class="st">"PDX"</span>, <span class="st">"DEN"</span>, <span class="st">"AUS"</span>]), mon<span class="op">=</span>fake.month_name()[:<span class="dv">3</span>].upper())</span>
+<span id="cb17-10"><a href="#cb17-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> gen.random() <span class="op">&lt;</span> <span class="fl">0.5</span>:</span>
+<span id="cb17-11"><a href="#cb17-11" aria-hidden="true" tabindex="-1"></a>        text <span class="op">=</span> text.lower() <span class="cf">if</span> gen.random() <span class="op">&lt;</span> <span class="fl">0.5</span> <span class="cf">else</span> text.title()</span>
+<span id="cb17-12"><a href="#cb17-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> gen.random() <span class="op">&lt;</span> <span class="fl">0.3</span>:</span>
+<span id="cb17-13"><a href="#cb17-13" aria-hidden="true" tabindex="-1"></a>        text <span class="op">+=</span> <span class="ss">f" #</span><span class="sc">{</span>gen<span class="sc">.</span>integers(<span class="dv">100</span>, <span class="dv">999</span>)<span class="sc">}</span><span class="ss">"</span></span>
+<span id="cb17-14"><a href="#cb17-14" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> text, <span class="bu">round</span>(<span class="bu">float</span>(amount), <span class="dv">2</span>), gen.choice(SOURCES[account]), account</span>
+<span id="cb17-15"><a href="#cb17-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-16"><a href="#cb17-16" aria-hidden="true" tabindex="-1"></a>queue <span class="op">=</span> pd.DataFrame([queue_line() <span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">3_000</span>)],</span>
+<span id="cb17-17"><a href="#cb17-17" aria-hidden="true" tabindex="-1"></a>                     columns<span class="op">=</span>[<span class="st">"description"</span>, <span class="st">"amount"</span>, <span class="st">"source"</span>, <span class="st">"account"</span>])</span>
+<span id="cb17-18"><a href="#cb17-18" aria-hidden="true" tabindex="-1"></a>miscoded <span class="op">=</span> gen.random(<span class="bu">len</span>(queue)) <span class="op">&lt;</span> <span class="fl">0.03</span></span>
+<span id="cb17-19"><a href="#cb17-19" aria-hidden="true" tabindex="-1"></a>queue.loc[miscoded, <span class="st">"account"</span>] <span class="op">=</span> gen.choice(<span class="bu">list</span>(SHARE), miscoded.<span class="bu">sum</span>())</span>
+<span id="cb17-20"><a href="#cb17-20" aria-hidden="true" tabindex="-1"></a>queue.sample(<span class="dv">6</span>, random_state<span class="op">=</span><span class="dv">1</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="14">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">description</th>
+<th data-quarto-table-cell-role="th">amount</th>
+<th data-quarto-table-cell-role="th">source</th>
+<th data-quarto-table-cell-role="th">account</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">1957</td>
+<td>marketplace order</td>
+<td>844.63</td>
+<td>CARD</td>
+<td>6300</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">2087</td>
+<td>clark green beans po 6022 #522</td>
+<td>13547.54</td>
+<td>AP</td>
+<td>1200</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">1394</td>
+<td>WIRE OUT Carter</td>
+<td>5587.88</td>
+<td>BANK</td>
+<td>6100</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1520</td>
+<td>Marketplace Order</td>
+<td>719.13</td>
+<td>CARD</td>
+<td>6300</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">1098</td>
+<td>Lopez subscription</td>
+<td>29.97</td>
+<td>CARD</td>
+<td>6600</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">393</td>
+<td>harvey software sep</td>
+<td>178.38</td>
+<td>CARD</td>
+<td>6600</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+</section>
+<section id="turning-text-into-numbers" class="level3" data-number="39.4.2">
+<h3 data-number="39.4.2" class="anchored" data-anchor-id="turning-text-into-numbers"><span class="header-section-number">39.4.2</span> Turning text into numbers</h3>
+<p>A network needs numbers, not words. The simplest way is a <strong>bag of words</strong>: one column per word in the vocabulary, holding how many times that word appears in the line. “PAPER CUPS 12OZ” becomes a 1 in the <code>paper</code> column and a 1 in the <code>cups</code> column. Word order is lost, but for short bank descriptions that is fine. <a href="ch40-nlp-for-gl.html" class="quarto-xref"><span>Chapter 40</span></a> goes much further with text.</p>
+<p>scikit-learn’s <code>ColumnTransformer</code> applies a different preparation to each column and glues the results side by side: a bag of words for the description, a scaled log amount, and 0 or 1 columns for the source.</p>
+<div id="3b2691ee" class="cell" data-execution_count="15">
+<div class="sourceCode cell-code" id="cb18"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.compose <span class="im">import</span> ColumnTransformer</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.feature_extraction.text <span class="im">import</span> CountVectorizer</span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.preprocessing <span class="im">import</span> OneHotEncoder, FunctionTransformer</span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.linear_model <span class="im">import</span> LogisticRegression</span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.neural_network <span class="im">import</span> MLPClassifier</span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.dummy <span class="im">import</span> DummyClassifier</span>
+<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a>prepare <span class="op">=</span> ColumnTransformer([</span>
+<span id="cb18-9"><a href="#cb18-9" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"words"</span>, CountVectorizer(token_pattern<span class="op">=</span><span class="vs">r"[a-zA-Z]{2,}"</span>, min_df<span class="op">=</span><span class="dv">2</span>), <span class="st">"description"</span>),</span>
+<span id="cb18-10"><a href="#cb18-10" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"amount"</span>, make_pipeline(FunctionTransformer(np.log10), StandardScaler()), [<span class="st">"amount"</span>]),</span>
+<span id="cb18-11"><a href="#cb18-11" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"source"</span>, OneHotEncoder(handle_unknown<span class="op">=</span><span class="st">"ignore"</span>), [<span class="st">"source"</span>])])</span>
+<span id="cb18-12"><a href="#cb18-12" aria-hidden="true" tabindex="-1"></a>q_train, q_test <span class="op">=</span> queue.iloc[:<span class="dv">2_100</span>], queue.iloc[<span class="dv">2_100</span>:]</span>
+<span id="cb18-13"><a href="#cb18-13" aria-hidden="true" tabindex="-1"></a>models <span class="op">=</span> {<span class="st">"most common account"</span>: DummyClassifier(strategy<span class="op">=</span><span class="st">"most_frequent"</span>),</span>
+<span id="cb18-14"><a href="#cb18-14" aria-hidden="true" tabindex="-1"></a>          <span class="st">"logistic regression"</span>: LogisticRegression(max_iter<span class="op">=</span><span class="dv">2_000</span>, C<span class="op">=</span><span class="dv">3</span>),</span>
+<span id="cb18-15"><a href="#cb18-15" aria-hidden="true" tabindex="-1"></a>          <span class="st">"neural network (64 units)"</span>: MLPClassifier(hidden_layer_sizes<span class="op">=</span>(<span class="dv">64</span>,), early_stopping<span class="op">=</span><span class="va">True</span>,</span>
+<span id="cb18-16"><a href="#cb18-16" aria-hidden="true" tabindex="-1"></a>                                                     max_iter<span class="op">=</span><span class="dv">500</span>, random_state<span class="op">=</span><span class="dv">0</span>)}</span>
+<span id="cb18-17"><a href="#cb18-17" aria-hidden="true" tabindex="-1"></a>fitted <span class="op">=</span> {name: make_pipeline(prepare, m).fit(q_train, q_train.account) <span class="cf">for</span> name, m <span class="kw">in</span> models.items()}</span>
+<span id="cb18-18"><a href="#cb18-18" aria-hidden="true" tabindex="-1"></a>pd.Series({name: (m.predict(q_test) <span class="op">==</span> q_test.account).mean() <span class="cf">for</span> name, m <span class="kw">in</span> fitted.items()},</span>
+<span id="cb18-19"><a href="#cb18-19" aria-hidden="true" tabindex="-1"></a>          name<span class="op">=</span><span class="st">"test accuracy"</span>).to_frame().style.<span class="bu">format</span>(<span class="st">"</span><span class="sc">{:.1%}</span><span class="st">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="15">
+<style type="text/css">
+</style>
+
+<table id="T_218ee" class="caption-top table table-sm table-striped small" data-quarto-postprocess="true">
+<thead>
+<tr class="header">
+<th class="blank level0" data-quarto-table-cell-role="th">&nbsp;</th>
+<th id="T_218ee_level0_col0" class="col_heading level0 col0" data-quarto-table-cell-role="th">test accuracy</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td id="T_218ee_level0_row0" class="row_heading level0 row0" data-quarto-table-cell-role="th">most common account</td>
+<td id="T_218ee_row0_col0" class="data row0 col0">22.4%</td>
+</tr>
+<tr class="even">
+<td id="T_218ee_level0_row1" class="row_heading level0 row1" data-quarto-table-cell-role="th">logistic regression</td>
+<td id="T_218ee_row1_col0" class="data row1 col0">95.3%</td>
+</tr>
+<tr class="odd">
+<td id="T_218ee_level0_row2" class="row_heading level0 row2" data-quarto-table-cell-role="th">neural network (64 units)</td>
+<td id="T_218ee_row2_col0" class="data row2 col0">95.4%</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>Both learned models get about 95% of the 900 test lines right. Most of the rest are the lines we miscoded on purpose, where the “right answer” in the data is itself wrong. Once again the network is no better than logistic regression. Words like “rent”, “energy” and “ads” are strong clues on their own, and a weighted sum of clues is exactly what a linear model does.</p>
+</section>
+<section id="the-confusion-matrix" class="level3" data-number="39.4.3">
+<h3 data-number="39.4.3" class="anchored" data-anchor-id="the-confusion-matrix"><span class="header-section-number">39.4.3</span> The confusion matrix</h3>
+<p>Accuracy is one number. A <strong>confusion matrix</strong> shows <em>which</em> mistakes a model makes: one row per true account, one column per suggested account, and a count in each cell. The diagonal holds the correct suggestions.</p>
+<div id="cell-fig-dl-confusion" class="cell" data-execution_count="16">
+<div class="sourceCode cell-code" id="cb19"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.metrics <span class="im">import</span> confusion_matrix</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_gl.accounts <span class="im">import</span> default_chart_of_accounts</span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>chart <span class="op">=</span> default_chart_of_accounts()</span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a>accounts <span class="op">=</span> <span class="bu">sorted</span>(SHARE)</span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a>short <span class="op">=</span> {<span class="st">"1200"</span>: <span class="st">"Green coffee"</span>, <span class="st">"5000"</span>: <span class="st">"Cost of goods"</span>, <span class="st">"6100"</span>: <span class="st">"Rent"</span>, <span class="st">"6200"</span>: <span class="st">"Utilities"</span>,</span>
+<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a>         <span class="st">"6300"</span>: <span class="st">"Marketing"</span>, <span class="st">"6500"</span>: <span class="st">"Bank fees"</span>, <span class="st">"6600"</span>: <span class="st">"Office, software"</span>}</span>
+<span id="cb19-8"><a href="#cb19-8" aria-hidden="true" tabindex="-1"></a>names <span class="op">=</span> [<span class="ss">f"</span><span class="sc">{</span>a<span class="sc">}</span><span class="ss"> </span><span class="sc">{</span>short[a]<span class="sc">}</span><span class="ss">"</span> <span class="cf">for</span> a <span class="kw">in</span> accounts]</span>
+<span id="cb19-9"><a href="#cb19-9" aria-hidden="true" tabindex="-1"></a>cm <span class="op">=</span> confusion_matrix(q_test.account, fitted[<span class="st">"neural network (64 units)"</span>].predict(q_test), labels<span class="op">=</span>accounts)</span>
+<span id="cb19-10"><a href="#cb19-10" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">7</span>, <span class="fl">5.5</span>))</span>
+<span id="cb19-11"><a href="#cb19-11" aria-hidden="true" tabindex="-1"></a>ax.imshow(cm, cmap<span class="op">=</span><span class="st">"YlOrBr"</span>)</span>
+<span id="cb19-12"><a href="#cb19-12" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(<span class="bu">len</span>(accounts)):</span>
+<span id="cb19-13"><a href="#cb19-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> j <span class="kw">in</span> <span class="bu">range</span>(<span class="bu">len</span>(accounts)):</span>
+<span id="cb19-14"><a href="#cb19-14" aria-hidden="true" tabindex="-1"></a>        ax.text(j, i, cm[i, j], ha<span class="op">=</span><span class="st">"center"</span>, va<span class="op">=</span><span class="st">"center"</span>, fontsize<span class="op">=</span><span class="dv">9</span>,</span>
+<span id="cb19-15"><a href="#cb19-15" aria-hidden="true" tabindex="-1"></a>                color<span class="op">=</span><span class="st">"white"</span> <span class="cf">if</span> cm[i, j] <span class="op">&gt;</span> cm.<span class="bu">max</span>() <span class="op">/</span> <span class="dv">2</span> <span class="cf">else</span> <span class="st">"black"</span>)</span>
+<span id="cb19-16"><a href="#cb19-16" aria-hidden="true" tabindex="-1"></a>ax.set_xticks(<span class="bu">range</span>(<span class="bu">len</span>(accounts)), names, rotation<span class="op">=</span><span class="dv">45</span>, ha<span class="op">=</span><span class="st">"right"</span>, fontsize<span class="op">=</span><span class="dv">8</span>)</span>
+<span id="cb19-17"><a href="#cb19-17" aria-hidden="true" tabindex="-1"></a>ax.set_yticks(<span class="bu">range</span>(<span class="bu">len</span>(accounts)), names, fontsize<span class="op">=</span><span class="dv">8</span>)</span>
+<span id="cb19-18"><a href="#cb19-18" aria-hidden="true" tabindex="-1"></a>ax.<span class="bu">set</span>(xlabel<span class="op">=</span><span class="st">"Suggested account"</span>, ylabel<span class="op">=</span><span class="st">"True account"</span>, title<span class="op">=</span><span class="st">"Where the suggestions go"</span>)</span>
+<span id="cb19-19"><a href="#cb19-19" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb19-20"><a href="#cb19-20" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-dl-confusion" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-dl-confusion-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch39-deep-learning-gl_files/figure-html/fig-dl-confusion-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-dl-confusion-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;39.8: Confusion matrix of the network’s account suggestions on 900 test lines (sample data). Rows are the true account, columns the suggestion. Nearly everything sits on the diagonal. The biggest group of errors is cost of goods sold suggested as office and software: vague marketplace orders, where only the amount separates paper cups from office supplies.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="suggest-do-not-post" class="level3" data-number="39.4.4">
+<h3 data-number="39.4.4" class="anchored" data-anchor-id="suggest-do-not-post"><span class="header-section-number">39.4.4</span> Suggest, do not post</h3>
+<p><code>MLPClassifier</code> gives a probability for every account, not only the top one. That lets us route the queue: lines where the model is very sure get a suggestion that a clerk accepts with one click, and unsure lines go to a person with the top three suggestions. The table shows the trade-off for a few confidence thresholds.</p>
+<div id="c8c9bbd7" class="cell" data-execution_count="17">
+<div class="sourceCode cell-code" id="cb20"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>proba <span class="op">=</span> fitted[<span class="st">"neural network (64 units)"</span>].predict_proba(q_test)</span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>confidence <span class="op">=</span> proba.<span class="bu">max</span>(axis<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>suggested <span class="op">=</span> fitted[<span class="st">"neural network (64 units)"</span>].classes_[proba.argmax(axis<span class="op">=</span><span class="dv">1</span>)]</span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>rows <span class="op">=</span> []</span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> threshold <span class="kw">in</span> [<span class="fl">0.5</span>, <span class="fl">0.8</span>, <span class="fl">0.9</span>, <span class="fl">0.95</span>]:</span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a>    sure <span class="op">=</span> confidence <span class="op">&gt;=</span> threshold</span>
+<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a>    rows.append((threshold, sure.mean(), (suggested[sure] <span class="op">==</span> q_test.account[sure]).mean()))</span>
+<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a>pd.DataFrame(rows, columns<span class="op">=</span>[<span class="st">"confidence at least"</span>, <span class="st">"share of queue"</span>, <span class="st">"accuracy on those lines"</span>]).style.<span class="bu">format</span>(</span>
+<span id="cb20-9"><a href="#cb20-9" aria-hidden="true" tabindex="-1"></a>    {<span class="st">"confidence at least"</span>: <span class="st">"</span><span class="sc">{:.2f}</span><span class="st">"</span>, <span class="st">"share of queue"</span>: <span class="st">"</span><span class="sc">{:.0%}</span><span class="st">"</span>, <span class="st">"accuracy on those lines"</span>: <span class="st">"</span><span class="sc">{:.1%}</span><span class="st">"</span>}</span>
+<span id="cb20-10"><a href="#cb20-10" aria-hidden="true" tabindex="-1"></a>).hide(axis<span class="op">=</span><span class="st">"index"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="17">
+<style type="text/css">
+</style>
+
+<table id="T_72eb5" class="caption-top table table-sm table-striped small" data-quarto-postprocess="true">
+<thead>
+<tr class="header">
+<th id="T_72eb5_level0_col0" class="col_heading level0 col0" data-quarto-table-cell-role="th">confidence at least</th>
+<th id="T_72eb5_level0_col1" class="col_heading level0 col1" data-quarto-table-cell-role="th">share of queue</th>
+<th id="T_72eb5_level0_col2" class="col_heading level0 col2" data-quarto-table-cell-role="th">accuracy on those lines</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td id="T_72eb5_row0_col0" class="data row0 col0">0.50</td>
+<td id="T_72eb5_row0_col1" class="data row0 col1">96%</td>
+<td id="T_72eb5_row0_col2" class="data row0 col2">96.9%</td>
+</tr>
+<tr class="even">
+<td id="T_72eb5_row1_col0" class="data row1 col0">0.80</td>
+<td id="T_72eb5_row1_col1" class="data row1 col1">88%</td>
+<td id="T_72eb5_row1_col2" class="data row1 col2">97.8%</td>
+</tr>
+<tr class="odd">
+<td id="T_72eb5_row2_col0" class="data row2 col0">0.90</td>
+<td id="T_72eb5_row2_col1" class="data row2 col1">77%</td>
+<td id="T_72eb5_row2_col2" class="data row2 col2">97.7%</td>
+</tr>
+<tr class="even">
+<td id="T_72eb5_row3_col0" class="data row3 col0">0.95</td>
+<td id="T_72eb5_row3_col1" class="data row3 col1">66%</td>
+<td id="T_72eb5_row3_col2" class="data row3 col2">97.8%</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>At a high threshold most of the queue is suggested with very high accuracy, and the clerk spends their time on the hard lines. The model never posts anything by itself. A person accepts each suggestion, and the accepted lines become new training data for next month.</p>
+</section>
+</section>
+<section id="job-3-an-autoencoder-for-unusual-entries" class="level2" data-number="39.5">
+<h2 data-number="39.5" class="anchored" data-anchor-id="job-3-an-autoencoder-for-unusual-entries"><span class="header-section-number">39.5</span> Job 3: an autoencoder for unusual entries</h2>
+<section id="the-idea" class="level3" data-number="39.5.1">
+<h3 data-number="39.5.1" class="anchored" data-anchor-id="the-idea"><span class="header-section-number">39.5.1</span> The idea</h3>
+<p>An <strong>autoencoder</strong> is a network trained to reproduce its own input. That sounds useless, but there is a trick: the middle layer is small, a <strong>bottleneck</strong>. To squeeze ten numbers through four and rebuild them, the network must learn the normal relationships between them. For a cafe-day that means: sales tax is 8% of sales, cost of sales is about 30% of sales, Seattle sells more than Denver, Saturdays sell more than Tuesdays.</p>
+<p>A normal entry follows these rules, so the network rebuilds it well. An entry that breaks a rule cannot be rebuilt well. The size of the miss, the <strong>reconstruction error</strong>, becomes the anomaly score:</p>
+<p><span class="math display">\[
+\text{score}(x) = \frac{1}{p} \sum_{j=1}^{p} \big( x_j - \hat{x}_j \big)^2
+\]</span></p>
+<ul>
+<li><span class="math inline">\(x = (x_1, \dots, x_p)\)</span> are the scaled features of one entry.</li>
+<li><span class="math inline">\(\hat{x}_j\)</span> is the network’s rebuilt value of feature <span class="math inline">\(j\)</span>.</li>
+<li>A big score means the entry does not fit the patterns of the others.</li>
+</ul>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div id="fig-dl-autoencoder" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-dl-autoencoder-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div>
+<pre class="mermaid mermaid-js" data-label="fig-dl-autoencoder">%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    IN["10 features&lt;br/&gt;log sales, tax rate,&lt;br/&gt;cost rate, weekend,&lt;br/&gt;season, cafe"] --&gt; E["Encoder&lt;br/&gt;12 units"]
+    E --&gt; BN(("Bottleneck&lt;br/&gt;4 units"))
+    BN --&gt; D["Decoder&lt;br/&gt;12 units"]
+    D --&gt; OUT["10 rebuilt&lt;br/&gt;features"]
+    OUT --&gt; ERR{"Reconstruction&lt;br/&gt;error = score"}
+    IN --&gt; ERR
+</pre>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-dl-autoencoder-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;39.9: An autoencoder for cafe-days. Ten features go in, are squeezed through a bottleneck of four units, and are rebuilt. The network learns the normal relationships. Entries it cannot rebuild well get a high anomaly score.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>In scikit-learn an autoencoder is just an <code>MLPRegressor</code> whose target is its own input: <code>fit(X, X)</code>. It is the network from <a href="ch38-neural-networks.html" class="quarto-xref"><span>Chapter 38</span></a> with as many outputs as inputs.</p>
+</section>
+<section id="daily-cafe-entries-with-planted-problems" class="level3" data-number="39.5.2">
+<h3 data-number="39.5.2" class="anchored" data-anchor-id="daily-cafe-entries-with-planted-problems"><span class="header-section-number">39.5.2</span> Daily cafe entries, with planted problems</h3>
+<p>We build one row per cafe per day from the ledger: sales (account 4000), sales tax (2200) and cost of sales (5000). Then we <strong>plant</strong> 25 problems on purpose, five of each kind, so that we know the right answers and can score the detectors. Real ledgers do not come with answers, which is why planting is the standard way to test an anomaly detector.</p>
+<div class="callout callout-style-default callout-note callout-titled" title="This is sample data, with planted anomalies">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This is sample data, with planted anomalies
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>The 1,460 cafe-days come from <code>build_sample_ledger()</code>. We then change 25 of them, chosen at random with a fixed seed, to copy common real mistakes: sales tax left out, cost of sales booked too high, a sales amount keyed twice (but not its tax or cost), a cafe’s sales booked to the wrong cafe (Seattle-sized sales in Denver, or the reverse), and the wrong sales tax rate. None of these lines exist in the original sample ledger.</p>
+</div>
+</div>
+<div id="14df3e36" class="cell" data-execution_count="18">
+<div class="sourceCode cell-code" id="cb21"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>cafe_lines <span class="op">=</span> lines[lines.location.isin([<span class="st">"SEA"</span>, <span class="st">"PDX"</span>, <span class="st">"DEN"</span>, <span class="st">"AUS"</span>]) <span class="op">&amp;</span> lines.department.eq(<span class="st">"D200"</span>)]</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> by_day(account, side):</span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> cafe_lines[cafe_lines.account <span class="op">==</span> account].groupby([<span class="st">"date"</span>, <span class="st">"location"</span>])[side].<span class="bu">sum</span>()</span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a>days <span class="op">=</span> pd.DataFrame({<span class="st">"sales"</span>: by_day(<span class="st">"4000"</span>, <span class="st">"credit"</span>), <span class="st">"tax"</span>: by_day(<span class="st">"2200"</span>, <span class="st">"credit"</span>),</span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a>                     <span class="st">"cogs"</span>: by_day(<span class="st">"5000"</span>, <span class="st">"debit"</span>)}).reset_index()</span>
+<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a>days[<span class="st">"date"</span>] <span class="op">=</span> pd.to_datetime(days.date)</span>
+<span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a>days[<span class="st">"kind"</span>] <span class="op">=</span> <span class="st">"normal"</span></span>
+<span id="cb21-8"><a href="#cb21-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-9"><a href="#cb21-9" aria-hidden="true" tabindex="-1"></a>plant <span class="op">=</span> np.random.default_rng(<span class="dv">39</span>)</span>
+<span id="cb21-10"><a href="#cb21-10" aria-hidden="true" tabindex="-1"></a>kinds <span class="op">=</span> [<span class="st">"tax missing"</span>, <span class="st">"cost of sales too high"</span>, <span class="st">"sales keyed twice"</span>, <span class="st">"wrong cafe"</span>, <span class="st">"wrong tax rate"</span>]</span>
+<span id="cb21-11"><a href="#cb21-11" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> i, kind <span class="kw">in</span> <span class="bu">zip</span>(plant.choice(<span class="bu">len</span>(days), <span class="dv">25</span>, replace<span class="op">=</span><span class="va">False</span>), np.repeat(kinds, <span class="dv">5</span>)):</span>
+<span id="cb21-12"><a href="#cb21-12" aria-hidden="true" tabindex="-1"></a>    days.loc[i, <span class="st">"kind"</span>] <span class="op">=</span> kind</span>
+<span id="cb21-13"><a href="#cb21-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> kind <span class="op">==</span> <span class="st">"tax missing"</span>:</span>
+<span id="cb21-14"><a href="#cb21-14" aria-hidden="true" tabindex="-1"></a>        days.loc[i, <span class="st">"tax"</span>] <span class="op">=</span> <span class="fl">0.0</span></span>
+<span id="cb21-15"><a href="#cb21-15" aria-hidden="true" tabindex="-1"></a>    <span class="cf">elif</span> kind <span class="op">==</span> <span class="st">"cost of sales too high"</span>:</span>
+<span id="cb21-16"><a href="#cb21-16" aria-hidden="true" tabindex="-1"></a>        days.loc[i, <span class="st">"cogs"</span>] <span class="op">*=</span> <span class="fl">1.8</span></span>
+<span id="cb21-17"><a href="#cb21-17" aria-hidden="true" tabindex="-1"></a>    <span class="cf">elif</span> kind <span class="op">==</span> <span class="st">"sales keyed twice"</span>:                       <span class="co"># tax and cost not doubled</span></span>
+<span id="cb21-18"><a href="#cb21-18" aria-hidden="true" tabindex="-1"></a>        days.loc[i, <span class="st">"sales"</span>] <span class="op">*=</span> <span class="dv">2</span></span>
+<span id="cb21-19"><a href="#cb21-19" aria-hidden="true" tabindex="-1"></a>    <span class="cf">elif</span> kind <span class="op">==</span> <span class="st">"wrong cafe"</span>:                              <span class="co"># Seattle-sized sales elsewhere, or the reverse</span></span>
+<span id="cb21-20"><a href="#cb21-20" aria-hidden="true" tabindex="-1"></a>        days.loc[i, [<span class="st">"sales"</span>, <span class="st">"tax"</span>, <span class="st">"cogs"</span>]] <span class="op">*=</span> <span class="fl">0.6</span> <span class="cf">if</span> days.loc[i, <span class="st">"location"</span>] <span class="op">==</span> <span class="st">"SEA"</span> <span class="cf">else</span> <span class="fl">1.4</span></span>
+<span id="cb21-21"><a href="#cb21-21" aria-hidden="true" tabindex="-1"></a>    <span class="cf">else</span>:                                                   <span class="co"># wrong tax rate: 10% instead of 8%</span></span>
+<span id="cb21-22"><a href="#cb21-22" aria-hidden="true" tabindex="-1"></a>        days.loc[i, <span class="st">"tax"</span>] <span class="op">=</span> days.loc[i, <span class="st">"sales"</span>] <span class="op">*</span> <span class="fl">0.10</span></span>
+<span id="cb21-23"><a href="#cb21-23" aria-hidden="true" tabindex="-1"></a>days[<span class="st">"planted"</span>] <span class="op">=</span> days.kind <span class="op">!=</span> <span class="st">"normal"</span></span>
+<span id="cb21-24"><a href="#cb21-24" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(days.kind.value_counts().to_string())</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>kind
+normal                    1435
+wrong tax rate               5
+tax missing                  5
+wrong cafe                   5
+cost of sales too high       5
+sales keyed twice            5</code></pre>
+</div>
+</div>
+<p>The features describe each cafe-day by its size and its ratios, plus the calendar and the cafe:</p>
+<div id="35e6caa0" class="cell" data-execution_count="19">
+<div class="sourceCode cell-code" id="cb23"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>doy <span class="op">=</span> days.date.dt.dayofyear</span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>entry_features <span class="op">=</span> pd.concat([pd.DataFrame({</span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>    <span class="st">"log_sales"</span>: np.log(days.sales), <span class="st">"tax_rate"</span>: days.tax <span class="op">/</span> days.sales, <span class="st">"cost_rate"</span>: days.cogs <span class="op">/</span> days.sales,</span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">"weekend"</span>: (days.date.dt.dayofweek <span class="op">&gt;=</span> <span class="dv">5</span>).astype(<span class="bu">float</span>),</span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">"season_cos"</span>: np.cos(<span class="dv">2</span> <span class="op">*</span> np.pi <span class="op">*</span> doy <span class="op">/</span> <span class="dv">365</span>), <span class="st">"season_sin"</span>: np.sin(<span class="dv">2</span> <span class="op">*</span> np.pi <span class="op">*</span> doy <span class="op">/</span> <span class="dv">365</span>)}),</span>
+<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a>    pd.get_dummies(days.location, prefix<span class="op">=</span><span class="st">"loc"</span>).astype(<span class="bu">float</span>)], axis<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb23-7"><a href="#cb23-7" aria-hidden="true" tabindex="-1"></a>Z <span class="op">=</span> StandardScaler().fit_transform(entry_features)</span>
+<span id="cb23-8"><a href="#cb23-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-9"><a href="#cb23-9" aria-hidden="true" tabindex="-1"></a>autoencoder <span class="op">=</span> MLPRegressor(hidden_layer_sizes<span class="op">=</span>(<span class="dv">12</span>, <span class="dv">4</span>, <span class="dv">12</span>), activation<span class="op">=</span><span class="st">"tanh"</span>, learning_rate_init<span class="op">=</span><span class="fl">0.003</span>,</span>
+<span id="cb23-10"><a href="#cb23-10" aria-hidden="true" tabindex="-1"></a>                           max_iter<span class="op">=</span><span class="dv">3_000</span>, tol<span class="op">=</span><span class="fl">1e-7</span>, n_iter_no_change<span class="op">=</span><span class="dv">50</span>, random_state<span class="op">=</span><span class="dv">0</span>).fit(Z, Z)</span>
+<span id="cb23-11"><a href="#cb23-11" aria-hidden="true" tabindex="-1"></a>days[<span class="st">"ae_score"</span>] <span class="op">=</span> ((autoencoder.predict(Z) <span class="op">-</span> Z) <span class="op">**</span> <span class="dv">2</span>).mean(axis<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb23-12"><a href="#cb23-12" aria-hidden="true" tabindex="-1"></a>days.sort_values(<span class="st">"ae_score"</span>, ascending<span class="op">=</span><span class="va">False</span>)[[<span class="st">"date"</span>, <span class="st">"location"</span>, <span class="st">"sales"</span>, <span class="st">"tax"</span>, <span class="st">"cogs"</span>, <span class="st">"kind"</span>]].head(<span class="dv">6</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="19">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">date</th>
+<th data-quarto-table-cell-role="th">location</th>
+<th data-quarto-table-cell-role="th">sales</th>
+<th data-quarto-table-cell-role="th">tax</th>
+<th data-quarto-table-cell-role="th">cogs</th>
+<th data-quarto-table-cell-role="th">kind</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">439</td>
+<td>2025-04-20</td>
+<td>SEA</td>
+<td>4010.18</td>
+<td>401.018</td>
+<td>1320.980</td>
+<td>wrong tax rate</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1106</td>
+<td>2025-10-04</td>
+<td>PDX</td>
+<td>2420.25</td>
+<td>242.025</td>
+<td>746.840</td>
+<td>wrong tax rate</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">195</td>
+<td>2025-02-18</td>
+<td>SEA</td>
+<td>3425.98</td>
+<td>342.598</td>
+<td>1005.050</td>
+<td>wrong tax rate</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1144</td>
+<td>2025-10-14</td>
+<td>AUS</td>
+<td>1766.34</td>
+<td>0.000</td>
+<td>610.230</td>
+<td>tax missing</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">776</td>
+<td>2025-07-14</td>
+<td>AUS</td>
+<td>1625.27</td>
+<td>130.020</td>
+<td>842.598</td>
+<td>cost of sales too high</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">1302</td>
+<td>2025-11-22</td>
+<td>PDX</td>
+<td>5723.68</td>
+<td>228.950</td>
+<td>889.700</td>
+<td>sales keyed twice</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>The autoencoder is <strong>unsupervised</strong>: it never sees the <code>kind</code> column. We train it on all days, planted ones included, just as you would on a real ledger where you do not know which entries are wrong. Because 25 out of 1,460 is a small share, the network still learns mostly normal behaviour.</p>
+</section>
+<section id="autoencoder-against-isolation-forest" class="level3" data-number="39.5.3">
+<h3 data-number="39.5.3" class="anchored" data-anchor-id="autoencoder-against-isolation-forest"><span class="header-section-number">39.5.3</span> Autoencoder against isolation forest</h3>
+<p>In <a href="ch37-anomaly-detection.html" class="quarto-xref"><span>Chapter 37</span></a> we met the <strong>isolation forest</strong>, which scores how easy it is to cut a point off from the rest with random splits. We run it on the same scaled features and compare. The question a controller cares about is practical: if I review the top entries on the list, how many real problems do I find?</p>
+<div id="c4850a7e" class="cell" data-execution_count="20">
+<div class="sourceCode cell-code" id="cb24"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.ensemble <span class="im">import</span> IsolationForest</span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>forest <span class="op">=</span> IsolationForest(n_estimators<span class="op">=</span><span class="dv">300</span>, random_state<span class="op">=</span><span class="dv">0</span>).fit(Z)</span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a>days[<span class="st">"forest_score"</span>] <span class="op">=</span> <span class="op">-</span>forest.score_samples(Z)            <span class="co"># higher = more unusual</span></span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> found_in_top(score, k):</span>
+<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="bu">int</span>(days.nlargest(k, score).planted.<span class="bu">sum</span>())</span>
+<span id="cb24-7"><a href="#cb24-7" aria-hidden="true" tabindex="-1"></a>pd.DataFrame({name: [found_in_top(col, <span class="dv">25</span>), found_in_top(col, <span class="dv">50</span>)]</span>
+<span id="cb24-8"><a href="#cb24-8" aria-hidden="true" tabindex="-1"></a>              <span class="cf">for</span> name, col <span class="kw">in</span> [(<span class="st">"autoencoder"</span>, <span class="st">"ae_score"</span>), (<span class="st">"isolation forest"</span>, <span class="st">"forest_score"</span>)]},</span>
+<span id="cb24-9"><a href="#cb24-9" aria-hidden="true" tabindex="-1"></a>             index<span class="op">=</span>[<span class="st">"planted problems in top 25"</span>, <span class="st">"planted problems in top 50"</span>])</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="20">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">autoencoder</th>
+<th data-quarto-table-cell-role="th">isolation forest</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">planted problems in top 25</td>
+<td>24</td>
+<td>16</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">planted problems in top 50</td>
+<td>25</td>
+<td>19</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<div id="cell-fig-dl-anomaly-review" class="cell" data-execution_count="21">
+<div class="sourceCode cell-code" id="cb25"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">7</span>, <span class="fl">3.8</span>))</span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>k <span class="op">=</span> np.arange(<span class="dv">1</span>, <span class="dv">101</span>)</span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> name, col, color <span class="kw">in</span> [(<span class="st">"autoencoder"</span>, <span class="st">"ae_score"</span>, ORANGE), (<span class="st">"isolation forest"</span>, <span class="st">"forest_score"</span>, TEAL)]:</span>
+<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a>    hits <span class="op">=</span> days.sort_values(col, ascending<span class="op">=</span><span class="va">False</span>).planted.to_numpy().cumsum()[:<span class="dv">100</span>]</span>
+<span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a>    ax.plot(k, hits, color<span class="op">=</span>color, lw<span class="op">=</span><span class="fl">2.5</span>, label<span class="op">=</span>name)</span>
+<span id="cb25-6"><a href="#cb25-6" aria-hidden="true" tabindex="-1"></a>ax.plot(k, k <span class="op">*</span> <span class="dv">25</span> <span class="op">/</span> <span class="bu">len</span>(days), color<span class="op">=</span><span class="st">"grey"</span>, ls<span class="op">=</span><span class="st">":"</span>, lw<span class="op">=</span><span class="dv">2</span>, label<span class="op">=</span><span class="st">"random order"</span>)</span>
+<span id="cb25-7"><a href="#cb25-7" aria-hidden="true" tabindex="-1"></a>ax.axhline(<span class="dv">25</span>, color<span class="op">=</span>COFFEE, ls<span class="op">=</span><span class="st">"--"</span>, lw<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb25-8"><a href="#cb25-8" aria-hidden="true" tabindex="-1"></a>ax.<span class="bu">set</span>(xlabel<span class="op">=</span><span class="st">"Entries reviewed, highest score first"</span>, ylabel<span class="op">=</span><span class="st">"Planted problems found"</span>,</span>
+<span id="cb25-9"><a href="#cb25-9" aria-hidden="true" tabindex="-1"></a>       title<span class="op">=</span><span class="st">"Review the top of the list"</span>, ylim<span class="op">=</span>(<span class="dv">0</span>, <span class="dv">27</span>))</span>
+<span id="cb25-10"><a href="#cb25-10" aria-hidden="true" tabindex="-1"></a>ax.legend(loc<span class="op">=</span><span class="st">"lower right"</span>)</span>
+<span id="cb25-11"><a href="#cb25-11" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-dl-anomaly-review" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-dl-anomaly-review-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch39-deep-learning-gl_files/figure-html/fig-dl-anomaly-review-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-dl-anomaly-review-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;39.10: How many of the 25 planted problems a reviewer finds after reading the top entries of each list (sample data). The autoencoder finds almost all of them in the first 25 to 30 entries. The isolation forest finds the obvious ones quickly, then flattens out. Random order finds almost none.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>Which kinds of problem does each method catch? We count how many of each kind land in the top 50:</p>
+<div id="a282b5ca" class="cell" data-execution_count="22">
+<div class="sourceCode cell-code" id="cb26"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>top50 <span class="op">=</span> {name: days.nlargest(<span class="dv">50</span>, col).kind.value_counts() <span class="cf">for</span> name, col <span class="kw">in</span></span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>         [(<span class="st">"autoencoder"</span>, <span class="st">"ae_score"</span>), (<span class="st">"isolation forest"</span>, <span class="st">"forest_score"</span>)]}</span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>pd.DataFrame(top50).reindex(kinds).fillna(<span class="dv">0</span>).astype(<span class="bu">int</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="22">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">autoencoder</th>
+<th data-quarto-table-cell-role="th">isolation forest</th>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">kind</th>
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th"></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">tax missing</td>
+<td>5</td>
+<td>5</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">cost of sales too high</td>
+<td>5</td>
+<td>5</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">sales keyed twice</td>
+<td>5</td>
+<td>5</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">wrong cafe</td>
+<td>5</td>
+<td>0</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">wrong tax rate</td>
+<td>5</td>
+<td>4</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>The isolation forest is good at points that are far out on one feature, such as a tax rate of zero or a doubled sales amount. It is weaker on problems that are only strange in combination. Sales of <span class="math inline">\(\$2,400\)</span> are an ordinary day in Portland, but a very high one for a Denver weekday. The tax and cost ratios of such a day are perfect. Only the size does not fit the cafe, and the forest looks at features more or less one at a time. The autoencoder learned how features go together, so it catches those relationship errors.</p>
+<p>Be fair to the simple tools, though. A one-line rule, “flag any day where tax is not 8% of sales”, catches fifteen of the 25 with no model at all: the ten tax problems and the five doubled sales amounts, whose tax was not doubled. If you know the rule, write the rule. The autoencoder earns its place when there are many rules that nobody has written down.</p>
+</section>
+</section>
+<section id="the-same-model-in-pytorch" class="level2" data-number="39.6">
+<h2 data-number="39.6" class="anchored" data-anchor-id="the-same-model-in-pytorch"><span class="header-section-number">39.6</span> The same model in PyTorch</h2>
+<p>scikit-learn’s networks are fine for tables of a few thousand rows. For bigger data, images, text or custom layers, teams move to a deep learning framework such as <strong>PyTorch</strong>. The listing shows the sales forecaster from Job 1 written in PyTorch, with Adam, weight decay (the L2 penalty) and early stopping done by hand on a time-based validation month. It is for reading only. Run it on your own machine after <code>pip install torch</code>; this book does not install PyTorch.</p>
+<div class="sourceCode" id="cb27"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Run this on your own machine: pip install torch</span></span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> torch</span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> torch <span class="im">import</span> nn</span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a>torch.manual_seed(<span class="dv">0</span>)</span>
+<span id="cb27-6"><a href="#cb27-6" aria-hidden="true" tabindex="-1"></a>scaler <span class="op">=</span> StandardScaler().fit(X[fit_rows])                    <span class="co"># same features as Job 1</span></span>
+<span id="cb27-7"><a href="#cb27-7" aria-hidden="true" tabindex="-1"></a>to_tensor <span class="op">=</span> <span class="kw">lambda</span> a: torch.tensor(a, dtype<span class="op">=</span>torch.float32)</span>
+<span id="cb27-8"><a href="#cb27-8" aria-hidden="true" tabindex="-1"></a>X_fit, y_fit <span class="op">=</span> to_tensor(scaler.transform(X[fit_rows])), to_tensor(y[fit_rows].to_numpy() <span class="op">/</span> <span class="dv">1000</span>)</span>
+<span id="cb27-9"><a href="#cb27-9" aria-hidden="true" tabindex="-1"></a>X_val, y_val <span class="op">=</span> to_tensor(scaler.transform(X[val_rows])), to_tensor(y[val_rows].to_numpy() <span class="op">/</span> <span class="dv">1000</span>)</span>
+<span id="cb27-10"><a href="#cb27-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-11"><a href="#cb27-11" aria-hidden="true" tabindex="-1"></a>model <span class="op">=</span> nn.Sequential(nn.Linear(X.shape[<span class="dv">1</span>], <span class="dv">16</span>), nn.Tanh(), nn.Linear(<span class="dv">16</span>, <span class="dv">1</span>))</span>
+<span id="cb27-12"><a href="#cb27-12" aria-hidden="true" tabindex="-1"></a>optimizer <span class="op">=</span> torch.optim.Adam(model.parameters(), lr<span class="op">=</span><span class="fl">0.003</span>, weight_decay<span class="op">=</span><span class="fl">1e-3</span>)</span>
+<span id="cb27-13"><a href="#cb27-13" aria-hidden="true" tabindex="-1"></a>loss_fn <span class="op">=</span> nn.MSELoss()</span>
+<span id="cb27-14"><a href="#cb27-14" aria-hidden="true" tabindex="-1"></a>best, best_state, patience <span class="op">=</span> <span class="bu">float</span>(<span class="st">"inf"</span>), <span class="va">None</span>, <span class="dv">0</span></span>
+<span id="cb27-15"><a href="#cb27-15" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> epoch <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">2_000</span>):</span>
+<span id="cb27-16"><a href="#cb27-16" aria-hidden="true" tabindex="-1"></a>    model.train()</span>
+<span id="cb27-17"><a href="#cb27-17" aria-hidden="true" tabindex="-1"></a>    optimizer.zero_grad()</span>
+<span id="cb27-18"><a href="#cb27-18" aria-hidden="true" tabindex="-1"></a>    loss <span class="op">=</span> loss_fn(model(X_fit).squeeze(<span class="dv">1</span>), y_fit)            <span class="co"># forward pass</span></span>
+<span id="cb27-19"><a href="#cb27-19" aria-hidden="true" tabindex="-1"></a>    loss.backward()                                           <span class="co"># backpropagation</span></span>
+<span id="cb27-20"><a href="#cb27-20" aria-hidden="true" tabindex="-1"></a>    optimizer.step()                                          <span class="co"># one Adam step</span></span>
+<span id="cb27-21"><a href="#cb27-21" aria-hidden="true" tabindex="-1"></a>    model.<span class="bu">eval</span>()</span>
+<span id="cb27-22"><a href="#cb27-22" aria-hidden="true" tabindex="-1"></a>    <span class="cf">with</span> torch.no_grad():</span>
+<span id="cb27-23"><a href="#cb27-23" aria-hidden="true" tabindex="-1"></a>        val_loss <span class="op">=</span> loss_fn(model(X_val).squeeze(<span class="dv">1</span>), y_val).item()</span>
+<span id="cb27-24"><a href="#cb27-24" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> val_loss <span class="op">&lt;</span> best:                                       <span class="co"># early stopping on June</span></span>
+<span id="cb27-25"><a href="#cb27-25" aria-hidden="true" tabindex="-1"></a>        best, best_state, patience <span class="op">=</span> val_loss, {k: v.clone() <span class="cf">for</span> k, v <span class="kw">in</span> model.state_dict().items()}, <span class="dv">0</span></span>
+<span id="cb27-26"><a href="#cb27-26" aria-hidden="true" tabindex="-1"></a>    <span class="cf">else</span>:</span>
+<span id="cb27-27"><a href="#cb27-27" aria-hidden="true" tabindex="-1"></a>        patience <span class="op">+=</span> <span class="dv">1</span></span>
+<span id="cb27-28"><a href="#cb27-28" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> patience <span class="op">==</span> <span class="dv">50</span>:</span>
+<span id="cb27-29"><a href="#cb27-29" aria-hidden="true" tabindex="-1"></a>            <span class="cf">break</span></span>
+<span id="cb27-30"><a href="#cb27-30" aria-hidden="true" tabindex="-1"></a>model.load_state_dict(best_state)</span>
+<span id="cb27-31"><a href="#cb27-31" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"stopped at epoch </span><span class="sc">{</span>epoch<span class="sc">}</span><span class="ss">, best validation MSE </span><span class="sc">{</span>best<span class="sc">:.4f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>The parts are the same as in <a href="ch38-neural-networks.html" class="quarto-xref"><span>Chapter 38</span></a>: layers, a loss, <code>backward()</code> for backpropagation and an optimizer step. PyTorch writes the gradients for you with reverse-mode automatic differentiation (<a href="../part4/ch33-derivatives-autodiff.html" class="quarto-xref"><span>Chapter 33</span></a>), and it can run on a graphics card (GPU) when the data is large.</p>
+</section>
+<section id="when-deep-learning-is-not-worth-it" class="level2" data-number="39.7">
+<h2 data-number="39.7" class="anchored" data-anchor-id="when-deep-learning-is-not-worth-it"><span class="header-section-number">39.7</span> When deep learning is not worth it</h2>
+<p>Here are the three jobs side by side, with the numbers from this chapter:</p>
+<div id="40767384" class="cell" data-execution_count="23">
+<div class="sourceCode cell-code" id="cb28"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>accuracy <span class="op">=</span> {name: (m.predict(q_test) <span class="op">==</span> q_test.account).mean() <span class="cf">for</span> name, m <span class="kw">in</span> fitted.items()}</span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a>comparison <span class="op">=</span> pd.DataFrame({</span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>    <span class="st">"simple model"</span>: [<span class="st">"linear regression"</span>, <span class="st">"logistic regression"</span>, <span class="st">"isolation forest"</span>],</span>
+<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">"simple score"</span>: [<span class="ss">f"$</span><span class="sc">{</span>walk<span class="sc">.</span>loc[<span class="st">'average'</span>, <span class="st">'linear regression'</span>]<span class="sc">:,.0f}</span><span class="ss"> MAE"</span>,</span>
+<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a>                     <span class="ss">f"</span><span class="sc">{</span>accuracy[<span class="st">'logistic regression'</span>]<span class="sc">:.1%}</span><span class="ss"> accuracy"</span>,</span>
+<span id="cb28-6"><a href="#cb28-6" aria-hidden="true" tabindex="-1"></a>                     <span class="ss">f"</span><span class="sc">{</span>found_in_top(<span class="st">'forest_score'</span>, <span class="dv">25</span>)<span class="sc">}</span><span class="ss"> of 25 found in top 25"</span>],</span>
+<span id="cb28-7"><a href="#cb28-7" aria-hidden="true" tabindex="-1"></a>    <span class="st">"network score"</span>: [<span class="ss">f"$</span><span class="sc">{</span>walk<span class="sc">.</span>loc[<span class="st">'average'</span>, <span class="st">'neural network'</span>]<span class="sc">:,.0f}</span><span class="ss"> MAE"</span>,</span>
+<span id="cb28-8"><a href="#cb28-8" aria-hidden="true" tabindex="-1"></a>                      <span class="ss">f"</span><span class="sc">{</span>accuracy[<span class="st">'neural network (64 units)'</span>]<span class="sc">:.1%}</span><span class="ss"> accuracy"</span>,</span>
+<span id="cb28-9"><a href="#cb28-9" aria-hidden="true" tabindex="-1"></a>                      <span class="ss">f"</span><span class="sc">{</span>found_in_top(<span class="st">'ae_score'</span>, <span class="dv">25</span>)<span class="sc">}</span><span class="ss"> of 25 found in top 25"</span>]},</span>
+<span id="cb28-10"><a href="#cb28-10" aria-hidden="true" tabindex="-1"></a>    index<span class="op">=</span>[<span class="st">"1. next-day sales forecast"</span>, <span class="st">"2. account suggestion"</span>, <span class="st">"3. unusual entries"</span>])</span>
+<span id="cb28-11"><a href="#cb28-11" aria-hidden="true" tabindex="-1"></a>comparison</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="23">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">simple model</th>
+<th data-quarto-table-cell-role="th">simple score</th>
+<th data-quarto-table-cell-role="th">network score</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">1. next-day sales forecast</td>
+<td>linear regression</td>
+<td>$141 MAE</td>
+<td>$138 MAE</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">2. account suggestion</td>
+<td>logistic regression</td>
+<td>95.3% accuracy</td>
+<td>95.4% accuracy</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">3. unusual entries</td>
+<td>isolation forest</td>
+<td>16 of 25 found in top 25</td>
+<td>24 of 25 found in top 25</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>On a small, clean ledger the network ties with the simple model in two jobs out of three. It wins only where the pattern is a combination that nobody wrote down. This is common in finance, and it is worth saying plainly. Use this table before reaching for a network:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 26%">
+<col style="width: 60%">
+<col style="width: 12%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Situation</th>
+<th>Deep learning worth it?</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>A few hundred or thousand rows</td>
+<td>Usually not</td>
+<td>Networks need data. Linear models and trees learn faster from little</td>
+</tr>
+<tr class="even">
+<td>The pattern is known (weekday, season, size)</td>
+<td>No</td>
+<td>Put the pattern in the features. A linear model then follows it</td>
+</tr>
+<tr class="odd">
+<td>Auditors or regulators must follow each number</td>
+<td>Often not</td>
+<td>A coefficient is easy to explain. A network needs extra tools</td>
+</tr>
+<tr class="even">
+<td>Many inputs that interact in unknown ways</td>
+<td>Yes</td>
+<td>This is what hidden units are for</td>
+</tr>
+<tr class="odd">
+<td>Text, images, scanned invoices, long sequences</td>
+<td>Yes</td>
+<td>Words and pixels have patterns that hand-made features miss (<a href="ch40-nlp-for-gl.html" class="quarto-xref"><span>Chapter 40</span></a>, <a href="ch41-transformers-llms.html" class="quarto-xref"><span>Chapter 41</span></a>)</td>
+</tr>
+<tr class="even">
+<td>Millions of lines across many companies</td>
+<td>Yes</td>
+<td>Big data lets big models learn without overfitting</td>
+</tr>
+<tr class="odd">
+<td>You need it working by Friday</td>
+<td>Start simple</td>
+<td>A baseline that works today beats a network next quarter</td>
+</tr>
+</tbody>
+</table>
+<p>A good habit: always build the baseline first, and keep it in the report next to the network. If the network cannot beat it on an honest test, ship the baseline.</p>
+<div class="callout callout-style-default callout-warning callout-titled" title="Common mistakes">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Common mistakes
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>Leaking the future into features.</strong> A rolling mean that includes today, or scaling with the whole year, makes the test look better than real life. Shift lags by at least one day and fit scalers on training rows only. Pipelines help.</li>
+<li><strong>Random splits for time series.</strong> Use a walk-forward test with the latest data as the test set.</li>
+<li><strong>No baseline.</strong> “92% accuracy” means nothing until you know the lazy model gets 90%.</li>
+<li><strong>Trusting the early-stopping score as a test.</strong> It picks the stopping point. It is not the final, honest score.</li>
+<li><strong>Letting the model post.</strong> Suggestions and anomaly scores sort a worklist. A person still approves the entry.</li>
+</ul>
+</div>
+</div>
+<div class="callout callout-style-default callout-tip callout-titled" title="In the real world">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+In the real world
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Most large ERP suites now ship features like Job 2 (account suggestions for bank lines and invoices) and Job 3 (journal entries flagged for review). They are trained on many companies’ data, which is how they get past the small-data problem. Many finance teams still keep a simple rule-based check next to them, because rules are easy to audit and the two together catch more than either alone.</p>
+</div>
+</div>
+</section>
+<section id="summary" class="level2" data-number="39.8">
+<h2 data-number="39.8" class="anchored" data-anchor-id="summary"><span class="header-section-number">39.8</span> Summary</h2>
+<ul>
+<li>scikit-learn’s <strong>MLPRegressor</strong> and <strong>MLPClassifier</strong> are the networks from <a href="ch38-neural-networks.html" class="quarto-xref"><span>Chapter 38</span></a>, ready to use. Put a <strong>StandardScaler</strong> in a <strong>pipeline</strong> in front of them.</li>
+<li><strong>Early stopping</strong> holds back validation data and stops training when it stops improving. L-BFGS with an L2 penalty chosen on a validation month works well on small tables.</li>
+<li>For next-day cafe sales, a <strong>walk-forward test</strong> showed the network and linear regression both well ahead of seasonal naive, and about equal to each other. <strong>Learning curves</strong> showed both need a few months of history.</li>
+<li><strong>Permutation importance</strong> explained the forecast: day of week and the recent average matter most.</li>
+<li>For the uncategorised queue, a <strong>bag of words</strong> plus amount and source gave about 95% accuracy. The <strong>confusion matrix</strong> showed where errors go, and a confidence threshold decides which lines get one-click suggestions.</li>
+<li>An <strong>autoencoder</strong> scores entries by how badly it rebuilds them. On planted problems it beat the isolation forest, mainly on relationship errors such as sales booked to the wrong cafe.</li>
+<li>The same model in <strong>PyTorch</strong> has the same parts: layers, loss, backward, step.</li>
+<li>On small, clean ledgers deep learning often only ties with simple models. Build the baseline first.</li>
+</ul>
+</section>
+<section id="try-it-yourself" class="level2" data-number="39.9">
+<h2 data-number="39.9" class="anchored" data-anchor-id="try-it-yourself"><span class="header-section-number">39.9</span> Try it yourself</h2>
+<ol type="1">
+<li>In Job 1, add a feature <code>is_payday</code> (1 on the 15th and the last day of the month). Does the network’s walk-forward MAE change? Check its permutation importance.</li>
+<li>Train the sales network with <code>hidden_layer_sizes=(64, 32)</code> and <code>alpha=0.01</code>. Is it better or worse on the walk-forward test? Why?</li>
+<li>In Job 2, remove the amount column from <code>prepare</code>. Which accounts get confused most? Look at the “MARKETPLACE ORDER” lines.</li>
+<li>In Job 3, plant a new kind of problem: a weekend-sized sale on a Tuesday. Which detector finds it? Try a bottleneck of 2 units and of 8 units.</li>
+</ol>
+</section>
+<section id="words-to-remember" class="level2" data-number="39.10">
+<h2 data-number="39.10" class="anchored" data-anchor-id="words-to-remember"><span class="header-section-number">39.10</span> Words to remember</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 40%">
+<col style="width: 60%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Word</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>MLP (multi-layer perceptron)</td>
+<td>A neural network of fully connected layers, as in <a href="ch38-neural-networks.html" class="quarto-xref"><span>Chapter 38</span></a></td>
+</tr>
+<tr class="even">
+<td>Adam</td>
+<td>Gradient descent with its own step size per weight and some momentum</td>
+</tr>
+<tr class="odd">
+<td>Pipeline</td>
+<td>A chain of preparation steps and a model, trained and used as one</td>
+</tr>
+<tr class="even">
+<td>Epoch</td>
+<td>One pass of training over all the training rows</td>
+</tr>
+<tr class="odd">
+<td>Validation set</td>
+<td>Data held back during training to tune settings or decide when to stop</td>
+</tr>
+<tr class="even">
+<td>Early stopping</td>
+<td>Stopping training when the validation score stops improving</td>
+</tr>
+<tr class="odd">
+<td>Lag feature</td>
+<td>A past value of the target used as an input, such as sales 7 days ago</td>
+</tr>
+<tr class="even">
+<td>Seasonal naive</td>
+<td>A forecast that repeats the value from one season ago, such as last week</td>
+</tr>
+<tr class="odd">
+<td>Walk-forward test</td>
+<td>Training on all data before a period and testing on that period, again and again</td>
+</tr>
+<tr class="even">
+<td>Learning curve</td>
+<td>A chart of test error against the amount of training data</td>
+</tr>
+<tr class="odd">
+<td>Permutation importance</td>
+<td>How much worse a model gets when one feature is shuffled</td>
+</tr>
+<tr class="even">
+<td>Bag of words</td>
+<td>Turning text into counts of each word</td>
+</tr>
+<tr class="odd">
+<td>Suspense (uncategorised) queue</td>
+<td>Lines waiting for a person to choose their account</td>
+</tr>
+<tr class="even">
+<td>Confusion matrix</td>
+<td>A table of true classes against predicted classes</td>
+</tr>
+<tr class="odd">
+<td>Autoencoder</td>
+<td>A network trained to rebuild its own input through a small bottleneck</td>
+</tr>
+<tr class="even">
+<td>Bottleneck</td>
+<td>The small middle layer of an autoencoder</td>
+</tr>
+<tr class="odd">
+<td>Reconstruction error</td>
+<td>How far the rebuilt input is from the real input; used as an anomaly score</td>
+</tr>
+<tr class="even">
+<td>Planted anomaly</td>
+<td>A problem added on purpose to test a detector</td>
+</tr>
+<tr class="odd">
+<td>Unsupervised</td>
+<td>Learning without labels, from the inputs alone</td>
+</tr>
+<tr class="even">
+<td>PyTorch</td>
+<td>A popular deep learning framework for Python</td>
+</tr>
+</tbody>
+</table>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const onCopySuccess = function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  }
+  const getTextToCopy = function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+    text: getTextToCopy
+  });
+  clipboard.on('success', onCopySuccess);
+  if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+    const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+      text: getTextToCopy,
+      container: window.document.getElementById('quarto-embedded-source-code-modal')
+    });
+    clipboardModal.on('success', onCopySuccess);
+  }
+    var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+    var mailtoRegex = new RegExp(/^mailto:/);
+      var filterRegex = new RegExp("https:\/\/amitxshukla\.github\.io\/GeneralLedger\/");
+    var isInternal = (href) => {
+        return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+    }
+    // Inspect non-navigation links and adorn them if external
+ 	var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+    for (var i=0; i<links.length; i++) {
+      const link = links[i];
+      if (!isInternal(link.href)) {
+        // undo the damage that might have been done by quarto-nav.js in the case of
+        // links that we want to consider external
+        if (link.dataset.originalHref !== undefined) {
+          link.href = link.dataset.originalHref;
+        }
+      }
+    }
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      if (note) {
+        return note.innerHTML;
+      } else {
+        return "";
+      }
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../part5/ch38-neural-networks.html" class="pagination-link" aria-label="Neural networks">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">38</span>&nbsp; <span class="chapter-title">Neural networks</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../part5/ch40-nlp-for-gl.html" class="pagination-link" aria-label="NLP for GL">
+        <span class="nav-page-text"><span class="chapter-number">40</span>&nbsp; <span class="chapter-title">NLP for GL</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

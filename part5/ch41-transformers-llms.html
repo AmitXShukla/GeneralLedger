@@ -1,0 +1,2221 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.6.40">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>41&nbsp; Transformers and LLMs for finance text – General Ledger from Scratch</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js" integrity="sha512-bLT0Qm9VnAYZDflyKcBaQ2gg0hSYNQrJ8RilYldYQ1FxQYoCLtUjuuRuZo+fjqhx/qtq/1itJ0C2ejDxltZVFg==" crossorigin="anonymous"></script><script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../part5/ch42-graph-analytics.html" rel="next">
+<link href="../part5/ch40-nlp-for-gl.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-7542c3b3bfb46e5d3b7604853742ac02.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-96b2c36e5d297639c4f7a73bccf00ef7.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<script src="../site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="../site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="../site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" integrity="sha512-c3Nl8+7g4LMSTdrm621y7kf9v3SDPnhxLNhcjFJbKECVnmZHTdo+IRO05sNLTH/D3vA6u1X32ehoLC7WFVdheg==" crossorigin="anonymous"></script>
+
+<script type="application/javascript">define('jquery', [],function() {return window.jQuery;})</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN") {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="nav-sidebar floating">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part5/ch36-time-series.html">Part 5: ML for GL</a></li><li class="breadcrumb-item"><a href="../part5/ch41-transformers-llms.html"><span class="chapter-number">41</span>&nbsp; <span class="chapter-title">Transformers and LLMs for finance text</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">General Ledger from Scratch</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/AmitXShukla/GeneralLedger" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 1: Accounting and ERP basics</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch01-what-is-erp.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">What an ERP is, and why the ledger sits at its core</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch02-reading-finances.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Reading a company’s finances</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch03-setting-up-python.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Setting up Python</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch04-double-entry.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Double-entry bookkeeping in plain Python</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch05-chart-of-accounts.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">The chart of accounts and ledger dimensions</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch06-gl-processes.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">GL processes: journals, templates, uploads and allocations</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch07-gl-data-model.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">The GL data model</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch08-journal-entries.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Journal entries and the rule that debits equal credits</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch09-sqlite.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Storing the ledger in SQLite</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part1/ch10-periods-closing.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Periods, trial balance and closing</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 2: Building the ledger</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch11-subledgers.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Sub-ledgers and source documents</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch12-postgres.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Moving the ledger from SQLite to Postgres with SQLAlchemy</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch13-loading-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Loading data: CSV, Excel, web pages and ERP extracts</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch14-elt-etl.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">ELT vs ETL</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch15-synthetic-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">Generating a synthetic company’s data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch16-financial-statements.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">Financial statements</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part2/ch17-currencies-business-units.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">Multiple currencies and business units</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 3: Analytics and visualization</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch18-self-service-analytics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">Self-service analytics</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch19-interactive-dashboards.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Interactive dashboards</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part3/ch20-operational-dashboards.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Operational dashboards</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 4: Math foundations for ML4GL</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch21-what-is-ml.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">What machine learning is</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch22-finance-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">Finance data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch23-probability-basics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">Probability: sample space, axioms and consequences</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch24-conditional-probability-bayes.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">Joint, marginal and conditional probability, and Bayes’ theorem</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch25-counting.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Counting: permutations and combinations</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch26-pmf-pdf-cdf.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Probability distribution functions: PMF, PDF and CDF</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch27-descriptive-statistics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Descriptive statistics</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch28-moments-entropy-quantiles.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">28</span>&nbsp; <span class="chapter-title">Moments, skewness, kurtosis, entropy and quantiles</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch29-distributions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">29</span>&nbsp; <span class="chapter-title">Discrete and continuous distributions</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch30-central-limit-theorem.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">30</span>&nbsp; <span class="chapter-title">The central limit theorem</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch31-hypothesis-tests.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">31</span>&nbsp; <span class="chapter-title">Hypothesis tests and p-values on ledger data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch32-streaming-statistics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">32</span>&nbsp; <span class="chapter-title">Real-time ledger analytics with streaming statistics</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch33-derivatives-autodiff.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">33</span>&nbsp; <span class="chapter-title">Derivatives, gradients, Jacobians, Hessians and automatic differentiation</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch34-taylor-fourier.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">34</span>&nbsp; <span class="chapter-title">Taylor series and Fourier transforms</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part4/ch35-optimization.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">35</span>&nbsp; <span class="chapter-title">Optimization: loss functions, gradient descent and linear regression</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">Part 5: ML for GL</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch36-time-series.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">36</span>&nbsp; <span class="chapter-title">Time series: forecasting balances, statements and spend</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch37-anomaly-detection.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">37</span>&nbsp; <span class="chapter-title">Anomaly detection in journal entries</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch38-neural-networks.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">38</span>&nbsp; <span class="chapter-title">Neural networks</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch39-deep-learning-gl.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">39</span>&nbsp; <span class="chapter-title">Training and predicting with deep learning on GL data</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch40-nlp-for-gl.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">40</span>&nbsp; <span class="chapter-title">NLP for GL</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch41-transformers-llms.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">41</span>&nbsp; <span class="chapter-title">Transformers and LLMs for finance text</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../part5/ch42-graph-analytics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">42</span>&nbsp; <span class="chapter-title">Graph analytics in Neo4j</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true">
+ <span class="menu-text">Appendices</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-6" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../appendix-julia.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">A</span>&nbsp; <span class="chapter-title">The same ledger in Julia</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#can-the-computer-read-this-for-us" id="toc-can-the-computer-read-this-for-us" class="nav-link active" data-scroll-target="#can-the-computer-read-this-for-us"><span class="header-section-number">41.1</span> “Can the computer read this for us?”</a></li>
+  <li><a href="#why-word-counts-are-not-enough" id="toc-why-word-counts-are-not-enough" class="nav-link" data-scroll-target="#why-word-counts-are-not-enough"><span class="header-section-number">41.2</span> Why word counts are not enough</a></li>
+  <li><a href="#tokens-cutting-text-into-pieces" id="toc-tokens-cutting-text-into-pieces" class="nav-link" data-scroll-target="#tokens-cutting-text-into-pieces"><span class="header-section-number">41.3</span> Tokens: cutting text into pieces</a>
+  <ul class="collapse">
+  <li><a href="#sample-invoice-memos" id="toc-sample-invoice-memos" class="nav-link" data-scroll-target="#sample-invoice-memos"><span class="header-section-number">41.3.1</span> Sample invoice memos</a></li>
+  <li><a href="#byte-pair-encoding-from-scratch" id="toc-byte-pair-encoding-from-scratch" class="nav-link" data-scroll-target="#byte-pair-encoding-from-scratch"><span class="header-section-number">41.3.2</span> Byte-pair encoding from scratch</a></li>
+  </ul></li>
+  <li><a href="#embeddings-words-as-vectors" id="toc-embeddings-words-as-vectors" class="nav-link" data-scroll-target="#embeddings-words-as-vectors"><span class="header-section-number">41.4</span> Embeddings: words as vectors</a></li>
+  <li><a href="#attention-letting-words-look-at-each-other" id="toc-attention-letting-words-look-at-each-other" class="nav-link" data-scroll-target="#attention-letting-words-look-at-each-other"><span class="header-section-number">41.5</span> Attention: letting words look at each other</a>
+  <ul class="collapse">
+  <li><a href="#the-formula" id="toc-the-formula" class="nav-link" data-scroll-target="#the-formula"><span class="header-section-number">41.5.1</span> The formula</a></li>
+  <li><a href="#a-worked-example-by-hand" id="toc-a-worked-example-by-hand" class="nav-link" data-scroll-target="#a-worked-example-by-hand"><span class="header-section-number">41.5.2</span> A worked example by hand</a></li>
+  <li><a href="#attention-on-a-real-memo" id="toc-attention-on-a-real-memo" class="nav-link" data-scroll-target="#attention-on-a-real-memo"><span class="header-section-number">41.5.3</span> Attention on a real memo</a></li>
+  </ul></li>
+  <li><a href="#multi-head-attention-and-the-transformer-block" id="toc-multi-head-attention-and-the-transformer-block" class="nav-link" data-scroll-target="#multi-head-attention-and-the-transformer-block"><span class="header-section-number">41.6</span> Multi-head attention and the transformer block</a></li>
+  <li><a href="#how-a-large-language-model-learns" id="toc-how-a-large-language-model-learns" class="nav-link" data-scroll-target="#how-a-large-language-model-learns"><span class="header-section-number">41.7</span> How a large language model learns</a>
+  <ul class="collapse">
+  <li><a href="#a-tiny-next-token-model" id="toc-a-tiny-next-token-model" class="nav-link" data-scroll-target="#a-tiny-next-token-model"><span class="header-section-number">41.7.1</span> A tiny next-token model</a></li>
+  </ul></li>
+  <li><a href="#what-llms-are-good-and-bad-at-in-finance" id="toc-what-llms-are-good-and-bad-at-in-finance" class="nav-link" data-scroll-target="#what-llms-are-good-and-bad-at-in-finance"><span class="header-section-number">41.8</span> What LLMs are good and bad at in finance</a></li>
+  <li><a href="#prompting-patterns-for-finance-tasks" id="toc-prompting-patterns-for-finance-tasks" class="nav-link" data-scroll-target="#prompting-patterns-for-finance-tasks"><span class="header-section-number">41.9</span> Prompting patterns for finance tasks</a></li>
+  <li><a href="#retrieval-giving-the-model-the-right-pages-rag" id="toc-retrieval-giving-the-model-the-right-pages-rag" class="nav-link" data-scroll-target="#retrieval-giving-the-model-the-right-pages-rag"><span class="header-section-number">41.10</span> Retrieval: giving the model the right pages (RAG)</a>
+  <ul class="collapse">
+  <li><a href="#a-tiny-retriever-over-riverbends-policies" id="toc-a-tiny-retriever-over-riverbends-policies" class="nav-link" data-scroll-target="#a-tiny-retriever-over-riverbends-policies"><span class="header-section-number">41.10.1</span> A tiny retriever over Riverbend’s policies</a></li>
+  <li><a href="#the-prompt-we-would-send" id="toc-the-prompt-we-would-send" class="nav-link" data-scroll-target="#the-prompt-we-would-send"><span class="header-section-number">41.10.2</span> The prompt we would send</a></li>
+  </ul></li>
+  <li><a href="#using-real-models-on-your-own-machine" id="toc-using-real-models-on-your-own-machine" class="nav-link" data-scroll-target="#using-real-models-on-your-own-machine"><span class="header-section-number">41.11</span> Using real models on your own machine</a>
+  <ul class="collapse">
+  <li><a href="#hugging-face-transformers" id="toc-hugging-face-transformers" class="nav-link" data-scroll-target="#hugging-face-transformers"><span class="header-section-number">41.11.1</span> Hugging Face transformers</a></li>
+  <li><a href="#calling-an-llm-api" id="toc-calling-an-llm-api" class="nav-link" data-scroll-target="#calling-an-llm-api"><span class="header-section-number">41.11.2</span> Calling an LLM API</a></li>
+  <li><a href="#check-the-models-json-against-the-ledger" id="toc-check-the-models-json-against-the-ledger" class="nav-link" data-scroll-target="#check-the-models-json-against-the-ledger"><span class="header-section-number">41.11.3</span> Check the model’s JSON against the ledger</a></li>
+  </ul></li>
+  <li><a href="#from-answers-to-agents" id="toc-from-answers-to-agents" class="nav-link" data-scroll-target="#from-answers-to-agents"><span class="header-section-number">41.12</span> From answers to agents</a></li>
+  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary"><span class="header-section-number">41.13</span> Summary</a></li>
+  <li><a href="#try-it-yourself" id="toc-try-it-yourself" class="nav-link" data-scroll-target="#try-it-yourself"><span class="header-section-number">41.14</span> Try it yourself</a></li>
+  <li><a href="#words-to-remember" id="toc-words-to-remember" class="nav-link" data-scroll-target="#words-to-remember"><span class="header-section-number">41.15</span> Words to remember</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../part5/ch36-time-series.html">Part 5: ML for GL</a></li><li class="breadcrumb-item"><a href="../part5/ch41-transformers-llms.html"><span class="chapter-number">41</span>&nbsp; <span class="chapter-title">Transformers and LLMs for finance text</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span id="sec-ch41" class="quarto-section-identifier"><span class="chapter-number">41</span>&nbsp; <span class="chapter-title">Transformers and LLMs for finance text</span></span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p><strong>In this chapter</strong></p>
+<ul>
+<li>Why word counts miss meaning and word order, and how tokens and embeddings fix that.</li>
+<li>Attention, the core of a transformer, written in numpy with a heatmap you can read.</li>
+<li>How a large language model (LLM) learns by predicting the next token, with a tiny model trained on invoice memos.</li>
+<li>What LLMs are good and bad at in finance, and why every number must be checked against the ledger.</li>
+<li>Prompting patterns and retrieval (RAG), with a small retrieval demo over Riverbend’s policies.</li>
+</ul>
+<section id="can-the-computer-read-this-for-us" class="level2" data-number="41.1">
+<h2 data-number="41.1" class="anchored" data-anchor-id="can-the-computer-read-this-for-us"><span class="header-section-number">41.1</span> “Can the computer read this for us?”</h2>
+<p>It is the second week of the month at Riverbend Coffee Roasters. The accounts payable inbox holds three hundred supplier invoices as PDF files. The Portland cafe lease is up for renewal, and its contract is forty pages long. The CFO wants a short note that explains why utilities in Denver are 18% over budget.</p>
+<p>Someone in the finance team says: “A chatbot could do all of this in a minute.” Another person asks: “Can we trust it with our numbers?”</p>
+<p>Both are right. Large language models read and write text very well. They can also write a wrong number in a confident sentence. To use them safely, a finance team needs to know what happens inside.</p>
+<p>In <a href="ch40-nlp-for-gl.html" class="quarto-xref"><span>Chapter 40</span></a> we read journal descriptions with word counts and TF-IDF. Now we build the main parts of a <strong>transformer</strong> in numpy: tokens, embeddings, attention and next-token prediction. A transformer is the kind of neural network (<a href="ch38-neural-networks.html" class="quarto-xref"><span>Chapter 38</span></a>) inside every modern language model. We download no models, and everything runs in a few seconds.</p>
+<p><a href="#fig-llm-pipeline" class="quarto-xref">Figure&nbsp;<span>41.1</span></a> shows the path that text takes through a language model. Each box is a section of this chapter.</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div id="fig-llm-pipeline" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-llm-pipeline-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div>
+<pre class="mermaid mermaid-js" data-label="fig-llm-pipeline">%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    T["Invoice memo&lt;br/&gt;freight on arabica beans"] --&gt; K["Tokenizer&lt;br/&gt;freight, on, arab, ica, beans"]
+    K --&gt; E["Embeddings&lt;br/&gt;one vector per token"]
+    E --&gt; B["Transformer blocks&lt;br/&gt;attention + feed-forward"]
+    B --&gt; P["Next-token probabilities&lt;br/&gt;from 0.62, for 0.21, ..."]
+    P --&gt;|pick one, repeat| K
+</pre>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-llm-pipeline-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;41.1: The path of text through a language model. Text is cut into tokens, each token becomes a vector, transformer blocks let the vectors look at each other, and the last step gives a probability for every possible next token.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="why-word-counts-are-not-enough" class="level2" data-number="41.2">
+<h2 data-number="41.2" class="anchored" data-anchor-id="why-word-counts-are-not-enough"><span class="header-section-number">41.2</span> Why word counts are not enough</h2>
+<p>TF-IDF turns a memo into a vector of word weights. It works well for search, but it has two blind spots.</p>
+<ol type="1">
+<li><strong>Order.</strong> TF-IDF is a “bag of words”. It throws the words in a bag and counts them, so “Pay Diaz Inc before the bank loan” and “Pay the bank loan before Diaz Inc” look the same. For a payment run, the order is the whole point.</li>
+<li><strong>Meaning.</strong> Each word is its own column. “Freight” and “shipping” share no column, so TF-IDF says they have nothing in common.</li>
+</ol>
+<p>Let us see both problems with scikit-learn.</p>
+<div id="e9008332" class="cell" data-execution_count="1">
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> re</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> collections <span class="im">import</span> Counter, defaultdict</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.feature_extraction.text <span class="im">import</span> TfidfVectorizer</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.metrics.pairwise <span class="im">import</span> cosine_similarity</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>COFFEE, CREMA, TEAL, ORANGE, BLUE <span class="op">=</span> <span class="st">"#6f4e37"</span>, <span class="st">"#c8a27c"</span>, <span class="st">"#3b7d6e"</span>, <span class="st">"#f47230"</span>, <span class="st">"#257de0"</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>memos_demo <span class="op">=</span> [<span class="st">"Pay Diaz Inc before the bank loan"</span>,</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>              <span class="st">"Pay the bank loan before Diaz Inc"</span>,</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>              <span class="st">"Freight charge for arabica beans"</span>,</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>              <span class="st">"Shipping fee on arabica beans"</span>]</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>X <span class="op">=</span> TfidfVectorizer().fit_transform(memos_demo)</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>sim <span class="op">=</span> cosine_similarity(X)</span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Order swapped:            similarity </span><span class="sc">{</span>sim[<span class="dv">0</span>, <span class="dv">1</span>]<span class="sc">:.2f}</span><span class="ss">"</span>)</span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Freight vs shipping memo: similarity </span><span class="sc">{</span>sim[<span class="dv">2</span>, <span class="dv">3</span>]<span class="sc">:.2f}</span><span class="ss"> (only 'arabica beans' is shared)"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Order swapped:            similarity 1.00
+Freight vs shipping memo: similarity 0.29 (only 'arabica beans' is shared)</code></pre>
+</div>
+</div>
+<p>The first pair scores a perfect 1.00, although the memos ask for opposite things. The second pair means the same but scores low. A transformer fixes both: positions keep the order, and embeddings put similar words close together.</p>
+</section>
+<section id="tokens-cutting-text-into-pieces" class="level2" data-number="41.3">
+<h2 data-number="41.3" class="anchored" data-anchor-id="tokens-cutting-text-into-pieces"><span class="header-section-number">41.3</span> Tokens: cutting text into pieces</h2>
+<p>A model cannot read letters. It reads numbers. The first step is to cut text into pieces called <strong>tokens</strong> and give each token an ID number. The list of all tokens a model knows is its <strong>vocabulary</strong>.</p>
+<p>Whole words as tokens fail on new words: a new vendor name or a typo like “arabicca” has no ID. Single letters make every memo a long list of pieces that carry little meaning.</p>
+<p>Modern models use <strong>subword tokens</strong>, pieces between a letter and a word. Common words stay whole. Rare words break into common pieces, so “reroasting” might become “re” + “roast” + “ing”. The most common method is <strong>byte-pair encoding (BPE)</strong>. Its idea is very simple:</p>
+<ol type="1">
+<li>Start with single letters as tokens.</li>
+<li>Count every pair of tokens that sit next to each other.</li>
+<li>Merge the most common pair into one new token.</li>
+<li>Repeat until the vocabulary is big enough.</li>
+</ol>
+<section id="sample-invoice-memos" class="level3" data-number="41.3.1">
+<h3 data-number="41.3.1" class="anchored" data-anchor-id="sample-invoice-memos"><span class="header-section-number">41.3.1</span> Sample invoice memos</h3>
+<p>We need text to learn from. Riverbend’s ledger descriptions are short (“Green coffee from Diaz Inc”), so we generate a set of supplier invoice memos.</p>
+<div class="callout callout-style-default callout-note callout-titled" title="This is sample data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This is sample data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Riverbend Coffee Roasters is not a real company. We generate 600 invoice memos with numpy and a fixed seed, from nine templates. They use the four green coffee vendors of the <code>erp_gl</code> sample ledger, Riverbend’s four cafe cities, and the words real AP clerks mix freely: “freight”, “shipping” and “delivery” for the same charge, “invoice” and “bill” for the same document, “rent” and “lease” for the same cost. Real memos are messier, with typos and codes, but they have the same shape.</p>
+</div>
+</div>
+<div id="8061042a" class="cell" data-execution_count="2">
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">41</span>)</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>VENDORS <span class="op">=</span> [<span class="st">"Jones PLC"</span>, <span class="st">"Diaz Inc"</span>, <span class="st">"Gould-Foster"</span>, <span class="st">"Lewis, Miller and Barnes"</span>]</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>CITIES <span class="op">=</span> [<span class="st">"Seattle"</span>, <span class="st">"Portland"</span>, <span class="st">"Denver"</span>, <span class="st">"Austin"</span>]</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>MONTHS <span class="op">=</span> [<span class="st">"January"</span>, <span class="st">"February"</span>, <span class="st">"March"</span>, <span class="st">"April"</span>, <span class="st">"May"</span>, <span class="st">"June"</span>]</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>WORDS <span class="op">=</span> {<span class="st">"doc"</span>: [<span class="st">"invoice"</span>, <span class="st">"bill"</span>], <span class="st">"coffee"</span>: [<span class="st">"green coffee"</span>, <span class="st">"arabica beans"</span>, <span class="st">"robusta beans"</span>],</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>         <span class="st">"ship"</span>: [<span class="st">"freight"</span>, <span class="st">"shipping"</span>, <span class="st">"delivery"</span>], <span class="st">"rent"</span>: [<span class="st">"rent"</span>, <span class="st">"lease"</span>],</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>         <span class="st">"equip"</span>: [<span class="st">"roaster"</span>, <span class="st">"grinder"</span>, <span class="st">"espresso machine"</span>], <span class="st">"fix"</span>: [<span class="st">"repair"</span>, <span class="st">"service"</span>, <span class="st">"maintenance"</span>],</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>         <span class="st">"power"</span>: [<span class="st">"electricity"</span>, <span class="st">"water"</span>, <span class="st">"gas"</span>], <span class="st">"pay"</span>: [<span class="st">"payment"</span>, <span class="st">"remittance"</span>]}</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>TEMPLATES <span class="op">=</span> [<span class="st">"</span><span class="sc">{doc}</span><span class="st"> for </span><span class="sc">{coffee}</span><span class="st"> from </span><span class="sc">{vendor}</span><span class="st">"</span>, <span class="st">"</span><span class="sc">{ship}</span><span class="st"> charge for </span><span class="sc">{coffee}</span><span class="st"> order from </span><span class="sc">{vendor}</span><span class="st">"</span>,</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>             <span class="st">"</span><span class="sc">{ship}</span><span class="st"> fee on </span><span class="sc">{coffee}</span><span class="st"> shipment </span><span class="sc">{month}</span><span class="st">"</span>, <span class="st">"</span><span class="sc">{rent}</span><span class="st"> for </span><span class="sc">{city}</span><span class="st"> cafe </span><span class="sc">{month}</span><span class="st">"</span>,</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>             <span class="st">"monthly </span><span class="sc">{rent}</span><span class="st"> </span><span class="sc">{city}</span><span class="st"> cafe"</span>, <span class="st">"</span><span class="sc">{fix}</span><span class="st"> of </span><span class="sc">{equip}</span><span class="st"> at </span><span class="sc">{city}</span><span class="st"> roastery"</span>,</span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>             <span class="st">"</span><span class="sc">{fix}</span><span class="st"> call for </span><span class="sc">{equip}</span><span class="st"> in </span><span class="sc">{city}</span><span class="st"> cafe"</span>, <span class="st">"</span><span class="sc">{power}</span><span class="st"> </span><span class="sc">{doc}</span><span class="st"> for </span><span class="sc">{city}</span><span class="st"> cafe </span><span class="sc">{month}</span><span class="st">"</span>,</span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>             <span class="st">"</span><span class="sc">{pay}</span><span class="st"> to </span><span class="sc">{vendor}</span><span class="st"> for </span><span class="sc">{doc}</span><span class="st">"</span>]</span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> one(options):</span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> options[rng.integers(<span class="bu">len</span>(options))]</span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> make_memo():</span>
+<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a>    fill <span class="op">=</span> {k: one(v) <span class="cf">for</span> k, v <span class="kw">in</span> WORDS.items()}</span>
+<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> one(TEMPLATES).<span class="bu">format</span>(vendor<span class="op">=</span>one(VENDORS), city<span class="op">=</span>one(CITIES), month<span class="op">=</span>one(MONTHS), <span class="op">**</span>fill)</span>
+<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-22"><a href="#cb3-22" aria-hidden="true" tabindex="-1"></a>memos <span class="op">=</span> [make_memo() <span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">600</span>)]</span>
+<span id="cb3-23"><a href="#cb3-23" aria-hidden="true" tabindex="-1"></a>memos[:<span class="dv">5</span>]</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="2">
+<pre><code>['lease for Seattle cafe March',
+ 'remittance to Gould-Foster for bill',
+ 'monthly rent Austin cafe',
+ 'repair call for grinder in Denver cafe',
+ 'electricity invoice for Portland cafe January']</code></pre>
+</div>
+</div>
+</section>
+<section id="byte-pair-encoding-from-scratch" class="level3" data-number="41.3.2">
+<h3 data-number="41.3.2" class="anchored" data-anchor-id="byte-pair-encoding-from-scratch"><span class="header-section-number">41.3.2</span> Byte-pair encoding from scratch</h3>
+<p>Our BPE works on words. Each word starts as a list of letters plus an end marker <code>_</code>, so the model knows where a word stops. We count pairs across all words, weighted by how often each word appears, and merge the winner.</p>
+<div id="c818e086" class="cell" data-execution_count="3">
+<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> words_of(text):</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> re.findall(<span class="vs">r"[a-z]+"</span>, text.lower())</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>word_counts <span class="op">=</span> Counter(w <span class="cf">for</span> m <span class="kw">in</span> memos <span class="cf">for</span> w <span class="kw">in</span> words_of(m))</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>split <span class="op">=</span> {w: <span class="bu">list</span>(w) <span class="op">+</span> [<span class="st">"_"</span>] <span class="cf">for</span> w <span class="kw">in</span> word_counts}       <span class="co"># word -&gt; current tokens</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> most_common_pair(split, word_counts):</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>    pairs <span class="op">=</span> Counter()</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> w, toks <span class="kw">in</span> split.items():</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> a, b <span class="kw">in</span> <span class="bu">zip</span>(toks, toks[<span class="dv">1</span>:]):</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>            pairs[(a, b)] <span class="op">+=</span> word_counts[w]</span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> pairs.most_common(<span class="dv">1</span>)[<span class="dv">0</span>][<span class="dv">0</span>] <span class="cf">if</span> pairs <span class="cf">else</span> <span class="va">None</span></span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> apply_merge(toks, pair):</span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>    out, i <span class="op">=</span> [], <span class="dv">0</span></span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>    <span class="cf">while</span> i <span class="op">&lt;</span> <span class="bu">len</span>(toks):</span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> i <span class="op">+</span> <span class="dv">1</span> <span class="op">&lt;</span> <span class="bu">len</span>(toks) <span class="kw">and</span> (toks[i], toks[i <span class="op">+</span> <span class="dv">1</span>]) <span class="op">==</span> pair:</span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a>            out.append(toks[i] <span class="op">+</span> toks[i <span class="op">+</span> <span class="dv">1</span>])<span class="op">;</span> i <span class="op">+=</span> <span class="dv">2</span></span>
+<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a>        <span class="cf">else</span>:</span>
+<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a>            out.append(toks[i])<span class="op">;</span> i <span class="op">+=</span> <span class="dv">1</span></span>
+<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> out</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>Now we learn 150 merges and record how many tokens the whole memo set needs after each one.</p>
+<div id="3e315325" class="cell" data-execution_count="4">
+<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>merges, tokens_per_memo <span class="op">=</span> [], []</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> step <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">150</span>):</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>    total <span class="op">=</span> <span class="bu">sum</span>(<span class="bu">len</span>(split[w]) <span class="op">*</span> c <span class="cf">for</span> w, c <span class="kw">in</span> word_counts.items())</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>    tokens_per_memo.append(total <span class="op">/</span> <span class="bu">len</span>(memos))</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>    pair <span class="op">=</span> most_common_pair(split, word_counts)</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> pair <span class="kw">is</span> <span class="va">None</span>:</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>        <span class="cf">break</span></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>    merges.append(pair)</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>    split <span class="op">=</span> {w: apply_merge(t, pair) <span class="cf">for</span> w, t <span class="kw">in</span> split.items()}</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"First 8 merges:"</span>, [<span class="st">""</span>.join(p) <span class="cf">for</span> p <span class="kw">in</span> merges[:<span class="dv">8</span>]])</span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> bpe_tokenize(word):</span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>    toks <span class="op">=</span> <span class="bu">list</span>(word) <span class="op">+</span> [<span class="st">"_"</span>]</span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> pair <span class="kw">in</span> merges:</span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>        toks <span class="op">=</span> apply_merge(toks, pair)</span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> toks</span>
+<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> w <span class="kw">in</span> [<span class="st">"remittance"</span>, <span class="st">"roastery"</span>, <span class="st">"reroasting"</span>, <span class="st">"arabicca"</span>]:</span>
+<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>w<span class="sc">:12s}</span><span class="ss"> -&gt; </span><span class="sc">{</span>bpe_tokenize(w)<span class="sc">}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>First 8 merges: ['e_', 'r_', 'in', 'fo', 'an', 'for_', 'ca', 'er_']
+remittance   -&gt; ['re', 'mi', 't', 't', 'ance_']
+roastery     -&gt; ['roastery_']
+reroasting   -&gt; ['re', 'roast', 'in', 'g', '_']
+arabicca     -&gt; ['arabi', 'c', 'ca', '_']</code></pre>
+</div>
+</div>
+<p>The first merges glue together very common letter pairs and word endings. After 150 merges, frequent words such as “roastery” are one token, and “remittance” is down to a few pieces. The unseen word “reroasting” still gets tokens, made of pieces the tokenizer knows. So does the typo “arabicca”. Nothing is ever “unknown”.</p>
+<div id="cell-fig-bpe-merges" class="cell" data-execution_count="5">
+<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>words_per_memo <span class="op">=</span> np.mean([<span class="bu">len</span>(words_of(m)) <span class="cf">for</span> m <span class="kw">in</span> memos])</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">7</span>, <span class="fl">3.6</span>))</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>ax.plot(<span class="bu">range</span>(<span class="bu">len</span>(tokens_per_memo)), tokens_per_memo, color<span class="op">=</span>COFFEE, lw<span class="op">=</span><span class="fl">2.5</span>)</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>ax.axhline(words_per_memo, color<span class="op">=</span>TEAL, ls<span class="op">=</span><span class="st">"--"</span>)</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>ax.annotate(<span class="st">"one token per word"</span>, (<span class="dv">100</span>, words_per_memo), xytext<span class="op">=</span>(<span class="dv">0</span>, <span class="dv">6</span>),</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>            textcoords<span class="op">=</span><span class="st">"offset points"</span>, color<span class="op">=</span>TEAL)</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"Number of merges learned"</span>)</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"Tokens per memo"</span>)</span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"BPE: more merges, shorter memos"</span>)</span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-bpe-merges" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-bpe-merges-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch41-transformers-llms_files/figure-html/fig-bpe-merges-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-bpe-merges-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;41.2: Average number of tokens per invoice memo as byte-pair encoding learns more merges (sample data). Each merge adds one token to the vocabulary and makes the memos shorter.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p><a href="#fig-bpe-merges" class="quarto-xref">Figure&nbsp;<span>41.2</span></a> shows the trade. Large models stop at about 30,000 to 200,000 tokens, and one token is about three quarters of an English word. Numbers split into odd pieces: “26,493.46” may become “26”, “,”, “493”, “.”, “46”. This is one reason language models are weak at arithmetic.</p>
+</section>
+</section>
+<section id="embeddings-words-as-vectors" class="level2" data-number="41.4">
+<h2 data-number="41.4" class="anchored" data-anchor-id="embeddings-words-as-vectors"><span class="header-section-number">41.4</span> Embeddings: words as vectors</h2>
+<p>Each token ID now becomes a vector of numbers called an <strong>embedding</strong>. The goal is that tokens with similar meanings get vectors that point in similar directions.</p>
+<p>How can a computer learn meaning from memos alone? Through an old idea from linguistics: <em>you know a word by the company it keeps</em>. “Freight”, “shipping” and “delivery” all appear before “charge for” and “fee on”, so they must mean something similar.</p>
+<p>We measure “similar direction” with <strong>cosine similarity</strong>:</p>
+<p><span class="math display">\[
+\cos(\mathbf{a}, \mathbf{b}) = \frac{\mathbf{a} \cdot \mathbf{b}}{\lVert \mathbf{a} \rVert \, \lVert \mathbf{b} \rVert}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(\mathbf{a}\)</span> and <span class="math inline">\(\mathbf{b}\)</span> are the embedding vectors of two words.</li>
+<li><span class="math inline">\(\mathbf{a} \cdot \mathbf{b}\)</span> is the dot product: multiply matching numbers and add them up.</li>
+<li><span class="math inline">\(\lVert \mathbf{a} \rVert\)</span> is the length of <span class="math inline">\(\mathbf{a}\)</span>.</li>
+<li>The result is 1 for the same direction, 0 for unrelated, and <span class="math inline">\(-1\)</span> for opposite.</li>
+</ul>
+<p>We train tiny embeddings in three steps:</p>
+<ol type="1">
+<li>Build a <strong>co-occurrence matrix</strong>: for every pair of words, count how often they appear within two words of each other.</li>
+<li>Turn counts into <strong>PPMI</strong> (positive pointwise mutual information). PPMI asks “do these two words appear together more often than chance?” and keeps only the positive answers. This stops common words like “for” from dominating.</li>
+<li>Squeeze the matrix with <strong>SVD</strong> (singular value decomposition) down to 8 numbers per word. SVD keeps the strongest patterns and drops the noise.</li>
+</ol>
+<div id="8f776798" class="cell" data-execution_count="6">
+<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>docs <span class="op">=</span> [words_of(m) <span class="cf">for</span> m <span class="kw">in</span> memos]</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>vocab <span class="op">=</span> <span class="bu">sorted</span>({w <span class="cf">for</span> d <span class="kw">in</span> docs <span class="cf">for</span> w <span class="kw">in</span> d})</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>idx <span class="op">=</span> {w: i <span class="cf">for</span> i, w <span class="kw">in</span> <span class="bu">enumerate</span>(vocab)}</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>C <span class="op">=</span> np.zeros((<span class="bu">len</span>(vocab), <span class="bu">len</span>(vocab)))</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> d <span class="kw">in</span> docs:</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> i, w <span class="kw">in</span> <span class="bu">enumerate</span>(d):</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> j <span class="kw">in</span> <span class="bu">range</span>(<span class="bu">max</span>(<span class="dv">0</span>, i <span class="op">-</span> <span class="dv">2</span>), <span class="bu">min</span>(<span class="bu">len</span>(d), i <span class="op">+</span> <span class="dv">3</span>)):</span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> j <span class="op">!=</span> i:</span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>                C[idx[w], idx[d[j]]] <span class="op">+=</span> <span class="dv">1</span></span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>total <span class="op">=</span> C.<span class="bu">sum</span>()</span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>p_word, p_ctx <span class="op">=</span> C.<span class="bu">sum</span>(<span class="dv">1</span>, keepdims<span class="op">=</span><span class="va">True</span>) <span class="op">/</span> total, C.<span class="bu">sum</span>(<span class="dv">0</span>, keepdims<span class="op">=</span><span class="va">True</span>) <span class="op">/</span> total</span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a><span class="cf">with</span> np.errstate(divide<span class="op">=</span><span class="st">"ignore"</span>):</span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a>    ppmi <span class="op">=</span> np.maximum(np.log((C <span class="op">/</span> total) <span class="op">/</span> (p_word <span class="op">*</span> p_ctx)), <span class="dv">0</span>)</span>
+<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a>U, S, Vt <span class="op">=</span> np.linalg.svd(ppmi)</span>
+<span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a>emb <span class="op">=</span> U[:, :<span class="dv">8</span>] <span class="op">*</span> S[:<span class="dv">8</span>]                                  <span class="co"># 8 numbers per word</span></span>
+<span id="cb9-19"><a href="#cb9-19" aria-hidden="true" tabindex="-1"></a>unit <span class="op">=</span> emb <span class="op">/</span> np.linalg.norm(emb, axis<span class="op">=</span><span class="dv">1</span>, keepdims<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb9-20"><a href="#cb9-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-21"><a href="#cb9-21" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> nearest(word, k<span class="op">=</span><span class="dv">3</span>):</span>
+<span id="cb9-22"><a href="#cb9-22" aria-hidden="true" tabindex="-1"></a>    s <span class="op">=</span> unit <span class="op">@</span> unit[idx[word]]</span>
+<span id="cb9-23"><a href="#cb9-23" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> [<span class="ss">f"</span><span class="sc">{</span>vocab[i]<span class="sc">}</span><span class="ss"> (</span><span class="sc">{</span>s[i]<span class="sc">:.2f}</span><span class="ss">)"</span> <span class="cf">for</span> i <span class="kw">in</span> np.argsort(<span class="op">-</span>s)[<span class="dv">1</span>:k <span class="op">+</span> <span class="dv">1</span>]]</span>
+<span id="cb9-24"><a href="#cb9-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-25"><a href="#cb9-25" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> w <span class="kw">in</span> [<span class="st">"freight"</span>, <span class="st">"invoice"</span>, <span class="st">"lease"</span>, <span class="st">"repair"</span>, <span class="st">"denver"</span>]:</span>
+<span id="cb9-26"><a href="#cb9-26" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>w<span class="sc">:8s}</span><span class="ss"> -&gt; </span><span class="sc">{</span><span class="st">', '</span><span class="sc">.</span>join(nearest(w))<span class="sc">}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>freight  -&gt; delivery (1.00), shipping (1.00), arabica (0.94)
+invoice  -&gt; bill (1.00), for (0.80), and (0.61)
+lease    -&gt; rent (1.00), monthly (0.98), roastery (0.94)
+repair   -&gt; service (1.00), maintenance (1.00), call (1.00)
+denver   -&gt; austin (0.99), seattle (0.99), portland (0.99)</code></pre>
+</div>
+</div>
+<p>No one told the program that “freight” and “shipping” are the same thing. It found it from the company each word keeps. To draw the embeddings, we squeeze them once more to two numbers per word.</p>
+<div id="cell-fig-embedding-scatter" class="cell" data-execution_count="7">
+<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.decomposition <span class="im">import</span> PCA</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>show <span class="op">=</span> [<span class="st">"freight"</span>, <span class="st">"shipping"</span>, <span class="st">"delivery"</span>, <span class="st">"invoice"</span>, <span class="st">"bill"</span>, <span class="st">"rent"</span>, <span class="st">"lease"</span>,</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>        <span class="st">"roaster"</span>, <span class="st">"grinder"</span>, <span class="st">"espresso"</span>, <span class="st">"repair"</span>, <span class="st">"service"</span>, <span class="st">"maintenance"</span>,</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>        <span class="st">"electricity"</span>, <span class="st">"water"</span>, <span class="st">"gas"</span>, <span class="st">"arabica"</span>, <span class="st">"robusta"</span>, <span class="st">"seattle"</span>, <span class="st">"portland"</span>,</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>        <span class="st">"denver"</span>, <span class="st">"austin"</span>, <span class="st">"payment"</span>, <span class="st">"remittance"</span>]</span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>xy <span class="op">=</span> PCA(n_components<span class="op">=</span><span class="dv">2</span>, random_state<span class="op">=</span><span class="dv">0</span>).fit_transform(unit)</span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>groups <span class="op">=</span> []                                    <span class="co"># words that land on almost the same spot</span></span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> w <span class="kw">in</span> show:</span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> g <span class="kw">in</span> groups:</span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> np.linalg.norm(xy[idx[w]] <span class="op">-</span> xy[idx[g[<span class="dv">0</span>]]]) <span class="op">&lt;</span> <span class="fl">0.12</span>:</span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a>            g.append(w)<span class="op">;</span> <span class="cf">break</span></span>
+<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">else</span>:</span>
+<span id="cb11-13"><a href="#cb11-13" aria-hidden="true" tabindex="-1"></a>        groups.append([w])</span>
+<span id="cb11-14"><a href="#cb11-14" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="fl">7.5</span>, <span class="dv">5</span>))</span>
+<span id="cb11-15"><a href="#cb11-15" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> g <span class="kw">in</span> groups:</span>
+<span id="cb11-16"><a href="#cb11-16" aria-hidden="true" tabindex="-1"></a>    x, y <span class="op">=</span> xy[idx[g[<span class="dv">0</span>]]]</span>
+<span id="cb11-17"><a href="#cb11-17" aria-hidden="true" tabindex="-1"></a>    ax.scatter(x, y, color<span class="op">=</span>COFFEE, s<span class="op">=</span><span class="dv">40</span>)</span>
+<span id="cb11-18"><a href="#cb11-18" aria-hidden="true" tabindex="-1"></a>    left <span class="op">=</span> x <span class="op">&lt;</span> <span class="dv">0</span>                                 <span class="co"># put labels outward so they do not overlap</span></span>
+<span id="cb11-19"><a href="#cb11-19" aria-hidden="true" tabindex="-1"></a>    ax.annotate(<span class="st">" / "</span>.join(g), (x, y), xytext<span class="op">=</span>(<span class="op">-</span><span class="dv">6</span> <span class="cf">if</span> left <span class="cf">else</span> <span class="dv">6</span>, <span class="dv">4</span>), textcoords<span class="op">=</span><span class="st">"offset points"</span>,</span>
+<span id="cb11-20"><a href="#cb11-20" aria-hidden="true" tabindex="-1"></a>                ha<span class="op">=</span><span class="st">"right"</span> <span class="cf">if</span> left <span class="cf">else</span> <span class="st">"left"</span>, fontsize<span class="op">=</span><span class="dv">9</span>)</span>
+<span id="cb11-21"><a href="#cb11-21" aria-hidden="true" tabindex="-1"></a>ax.margins(x<span class="op">=</span><span class="fl">0.45</span>, y<span class="op">=</span><span class="fl">0.1</span>)</span>
+<span id="cb11-22"><a href="#cb11-22" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"Dimension 1"</span>)</span>
+<span id="cb11-23"><a href="#cb11-23" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"Dimension 2"</span>)</span>
+<span id="cb11-24"><a href="#cb11-24" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Similar words sit close together"</span>)</span>
+<span id="cb11-25"><a href="#cb11-25" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-embedding-scatter" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-embedding-scatter-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch41-transformers-llms_files/figure-html/fig-embedding-scatter-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-embedding-scatter-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;41.3: Word embeddings learned from 600 sample invoice memos, reduced to two dimensions. Words used in the same way land close together: freight, shipping and delivery; invoice and bill; rent and lease; the equipment words; the city names.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>In <a href="#fig-embedding-scatter" class="quarto-xref">Figure&nbsp;<span>41.3</span></a> the words form clear groups. Real models learn thousands of numbers per token from billions of sentences, with the same idea.</p>
+<div class="callout callout-style-default callout-note callout-titled" title="Embeddings are useful on their own">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Embeddings are useful on their own
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>You do not need a full language model to use embeddings. An embedding search finds “shipping fee” when you search for “freight charge”, which TF-IDF cannot do. Many finance teams use embeddings to group vendor names, match bank lines to invoices, and find similar journal entries.</p>
+</div>
+</div>
+</section>
+<section id="attention-letting-words-look-at-each-other" class="level2" data-number="41.5">
+<h2 data-number="41.5" class="anchored" data-anchor-id="attention-letting-words-look-at-each-other"><span class="header-section-number">41.5</span> Attention: letting words look at each other</h2>
+<p>An embedding gives “invoice” the same vector in every memo. But meaning depends on the neighbours: “pay the Diaz invoice” is about a supplier, “credit note for the Diaz invoice” is about a correction. <strong>Attention</strong> lets each token look at the other tokens and mix in what it needs.</p>
+<p>Read this memo: “Invoice from Diaz for arabica beans freight”. When the model works on the word “invoice”, it asks three things:</p>
+<ul>
+<li><strong>Query (Q)</strong>: what is this token looking for? “Invoice” looks for <em>who</em> sent it and <em>what</em> it is for.</li>
+<li><strong>Key (K)</strong>: what does each token offer? “Diaz” offers “I am a vendor”. “Beans” offers “I am a product”.</li>
+<li><strong>Value (V)</strong>: what does each token pass on if it is chosen? The actual information, such as which vendor.</li>
+</ul>
+<p>It works like a ledger search. The query is your search text, the keys are the column you match on, and the values are the rows you get back. But attention returns a weighted mix of all rows, not one exact match.</p>
+<section id="the-formula" class="level3" data-number="41.5.1">
+<h3 data-number="41.5.1" class="anchored" data-anchor-id="the-formula"><span class="header-section-number">41.5.1</span> The formula</h3>
+<p><strong>Scaled dot-product attention</strong> is one line of math:</p>
+<p><span class="math display">\[
+\text{Attention}(Q,K,V) = \text{softmax}\left(\frac{QK^\top}{\sqrt{d_k}}\right)V
+\]</span></p>
+<ul>
+<li><span class="math inline">\(Q\)</span> is a matrix with one query vector per token (one row each).</li>
+<li><span class="math inline">\(K\)</span> is a matrix with one key vector per token.</li>
+<li><span class="math inline">\(V\)</span> is a matrix with one value vector per token.</li>
+<li><span class="math inline">\(QK^\top\)</span> multiplies every query with every key. The result is a table of <strong>scores</strong>: row <span class="math inline">\(i\)</span>, column <span class="math inline">\(j\)</span> says how well token <span class="math inline">\(i\)</span>’s query matches token <span class="math inline">\(j\)</span>’s key.</li>
+<li><span class="math inline">\(d_k\)</span> is the length of each key vector. Dividing by <span class="math inline">\(\sqrt{d_k}\)</span> keeps the scores from growing too big when vectors are long.</li>
+<li><span class="math inline">\(\text{softmax}\)</span> turns each row of scores into weights that are positive and add up to 1: <span class="math inline">\(\text{softmax}(z)_j = \dfrac{e^{z_j}}{\sum_m e^{z_m}}\)</span>.</li>
+<li>Multiplying by <span class="math inline">\(V\)</span> gives each token a weighted average of all value vectors.</li>
+</ul>
+<p>In a trained model, <span class="math inline">\(Q\)</span>, <span class="math inline">\(K\)</span> and <span class="math inline">\(V\)</span> come from the embeddings <span class="math inline">\(X\)</span> through three learned matrices: <span class="math inline">\(Q = XW_Q\)</span>, <span class="math inline">\(K = XW_K\)</span>, <span class="math inline">\(V = XW_V\)</span>. Training (<a href="../part4/ch35-optimization.html" class="quarto-xref"><span>Chapter 35</span></a>) finds good values for <span class="math inline">\(W_Q\)</span>, <span class="math inline">\(W_K\)</span> and <span class="math inline">\(W_V\)</span>.</p>
+</section>
+<section id="a-worked-example-by-hand" class="level3" data-number="41.5.2">
+<h3 data-number="41.5.2" class="anchored" data-anchor-id="a-worked-example-by-hand"><span class="header-section-number">41.5.2</span> A worked example by hand</h3>
+<p>Take three tokens with 2-number vectors. We use the same vectors for queries, keys and values, so <span class="math inline">\(Q = K = V\)</span>.</p>
+<div id="15fe6c2f" class="cell" data-execution_count="8">
+<div class="sourceCode cell-code" id="cb12"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> softmax(z, axis<span class="op">=-</span><span class="dv">1</span>):</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>    z <span class="op">=</span> z <span class="op">-</span> z.<span class="bu">max</span>(axis<span class="op">=</span>axis, keepdims<span class="op">=</span><span class="va">True</span>)              <span class="co"># for numerical safety</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>    e <span class="op">=</span> np.exp(z)</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> e <span class="op">/</span> e.<span class="bu">sum</span>(axis<span class="op">=</span>axis, keepdims<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> attention(Q, K, V, mask<span class="op">=</span><span class="va">None</span>):</span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>    scores <span class="op">=</span> Q <span class="op">@</span> K.T <span class="op">/</span> np.sqrt(K.shape[<span class="dv">1</span>])</span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> mask <span class="kw">is</span> <span class="kw">not</span> <span class="va">None</span>:</span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>        scores <span class="op">=</span> np.where(mask, scores, <span class="op">-</span><span class="fl">1e9</span>)</span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a>    weights <span class="op">=</span> softmax(scores)</span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> weights <span class="op">@</span> V, weights</span>
+<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a>tiny <span class="op">=</span> np.array([[<span class="fl">1.0</span>, <span class="fl">0.0</span>],      <span class="co"># pay</span></span>
+<span id="cb12-14"><a href="#cb12-14" aria-hidden="true" tabindex="-1"></a>                 [<span class="fl">0.0</span>, <span class="fl">2.0</span>],      <span class="co"># Diaz</span></span>
+<span id="cb12-15"><a href="#cb12-15" aria-hidden="true" tabindex="-1"></a>                 [<span class="fl">0.5</span>, <span class="fl">1.5</span>]])     <span class="co"># invoice</span></span>
+<span id="cb12-16"><a href="#cb12-16" aria-hidden="true" tabindex="-1"></a>out, w <span class="op">=</span> attention(tiny, tiny, tiny)</span>
+<span id="cb12-17"><a href="#cb12-17" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(pd.DataFrame(w.<span class="bu">round</span>(<span class="dv">2</span>), index<span class="op">=</span>[<span class="st">"pay"</span>, <span class="st">"Diaz"</span>, <span class="st">"invoice"</span>],</span>
+<span id="cb12-18"><a href="#cb12-18" aria-hidden="true" tabindex="-1"></a>                   columns<span class="op">=</span>[<span class="st">"pay"</span>, <span class="st">"Diaz"</span>, <span class="st">"invoice"</span>]))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>          pay  Diaz  invoice
+pay      0.46  0.22     0.32
+Diaz     0.04  0.64     0.32
+invoice  0.09  0.53     0.37</code></pre>
+</div>
+</div>
+<p>Look at the “invoice” row. Its query is most like the key of “Diaz”, so “Diaz” gets the biggest weight, 0.53. The new vector for “invoice” is now about half “Diaz”. The word has picked up who the invoice is from.</p>
+</section>
+<section id="attention-on-a-real-memo" class="level3" data-number="41.5.3">
+<h3 data-number="41.5.3" class="anchored" data-anchor-id="attention-on-a-real-memo"><span class="header-section-number">41.5.3</span> Attention on a real memo</h3>
+<p>Now we use our learned embeddings as the vectors. We have not trained <span class="math inline">\(W_Q\)</span> and <span class="math inline">\(W_K\)</span>, so we use the embeddings directly: each word attends to words that are used in similar ways.</p>
+<div id="cell-fig-attention-heatmap" class="cell" data-execution_count="9">
+<div class="sourceCode cell-code" id="cb14"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>sentence <span class="op">=</span> <span class="st">"invoice from diaz for arabica beans freight"</span>.split()</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>Xs <span class="op">=</span> emb[[idx[w] <span class="cf">for</span> w <span class="kw">in</span> sentence]]</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>_, w_full <span class="op">=</span> attention(Xs, Xs, Xs)</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>causal <span class="op">=</span> np.tril(np.ones((<span class="bu">len</span>(sentence), <span class="bu">len</span>(sentence)), dtype<span class="op">=</span><span class="bu">bool</span>))</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>_, w_causal <span class="op">=</span> attention(Xs, Xs, Xs, mask<span class="op">=</span>causal)</span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="dv">11</span>, <span class="fl">4.6</span>))</span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> ax, wts, title <span class="kw">in</span> [(axes[<span class="dv">0</span>], w_full, <span class="st">"Full attention"</span>), (axes[<span class="dv">1</span>], w_causal, <span class="st">"Causal mask (GPT style)"</span>)]:</span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a>    ax.imshow(wts, cmap<span class="op">=</span><span class="st">"YlOrBr"</span>, vmin<span class="op">=</span><span class="dv">0</span>, vmax<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a>    ax.set_xticks(<span class="bu">range</span>(<span class="bu">len</span>(sentence)), sentence, rotation<span class="op">=</span><span class="dv">45</span>, ha<span class="op">=</span><span class="st">"right"</span>)</span>
+<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a>    ax.set_yticks(<span class="bu">range</span>(<span class="bu">len</span>(sentence)), sentence)</span>
+<span id="cb14-12"><a href="#cb14-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(<span class="bu">len</span>(sentence)):</span>
+<span id="cb14-13"><a href="#cb14-13" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> j <span class="kw">in</span> <span class="bu">range</span>(<span class="bu">len</span>(sentence)):</span>
+<span id="cb14-14"><a href="#cb14-14" aria-hidden="true" tabindex="-1"></a>            ax.text(j, i, <span class="ss">f"</span><span class="sc">{</span>wts[i, j]<span class="sc">:.2f}</span><span class="ss">"</span>, ha<span class="op">=</span><span class="st">"center"</span>, va<span class="op">=</span><span class="st">"center"</span>, fontsize<span class="op">=</span><span class="dv">7</span>,</span>
+<span id="cb14-15"><a href="#cb14-15" aria-hidden="true" tabindex="-1"></a>                    color<span class="op">=</span><span class="st">"white"</span> <span class="cf">if</span> wts[i, j] <span class="op">&gt;</span> <span class="fl">0.5</span> <span class="cf">else</span> <span class="st">"black"</span>)</span>
+<span id="cb14-16"><a href="#cb14-16" aria-hidden="true" tabindex="-1"></a>    ax.set_xlabel(<span class="st">"Attends to (key)"</span>)</span>
+<span id="cb14-17"><a href="#cb14-17" aria-hidden="true" tabindex="-1"></a>    ax.set_title(title)</span>
+<span id="cb14-18"><a href="#cb14-18" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].set_ylabel(<span class="st">"Token (query)"</span>)</span>
+<span id="cb14-19"><a href="#cb14-19" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb14-20"><a href="#cb14-20" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-attention-heatmap" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-attention-heatmap-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch41-transformers-llms_files/figure-html/fig-attention-heatmap-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-attention-heatmap-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;41.4: Attention weights for one memo, using the sample embeddings as queries and keys. Each row is a token looking at the others, and each row adds up to 1. Darker means more attention. Right: the same weights with a causal mask, so each token sees only the tokens before it.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>In <a href="#fig-attention-heatmap" class="quarto-xref">Figure&nbsp;<span>41.4</span></a>, each word attends mostly to itself, because a vector always matches itself best. Beyond that, “arabica” and “freight” attend strongly to each other, because they appear in the same kind of memo, and “from” looks at “diaz”. With trained <span class="math inline">\(W_Q\)</span> and <span class="math inline">\(W_K\)</span>, a model learns sharper and more useful patterns, such as “invoice looks for its vendor” or “this amount belongs to this vendor”.</p>
+<p>The right panel shows the <strong>causal mask</strong> used by text generators. A token may look only at itself and the tokens before it, never at future tokens. When the model learns to guess the next word, it must not peek at the answer.</p>
+</section>
+</section>
+<section id="multi-head-attention-and-the-transformer-block" class="level2" data-number="41.6">
+<h2 data-number="41.6" class="anchored" data-anchor-id="multi-head-attention-and-the-transformer-block"><span class="header-section-number">41.6</span> Multi-head attention and the transformer block</h2>
+<p>One attention step answers one kind of question. A memo has many relations at once: vendor, product, month, amount. So a transformer runs several attention steps side by side, each with its own <span class="math inline">\(W_Q\)</span>, <span class="math inline">\(W_K\)</span> and <span class="math inline">\(W_V\)</span>. Each one is a <strong>head</strong>, and together they are <strong>multi-head attention</strong>. One head may link amounts to vendors, another dates to periods. The heads’ outputs are joined and mixed by one more matrix.</p>
+<p>Attention itself does not know the order of tokens. If you shuffle the tokens, each output row moves with its token but does not change. So the model adds a <strong>position embedding</strong>, a vector that says “I am token number 3”, to every token at the start. This is how a transformer tells “Pay Diaz before the bank” from “Pay the bank before Diaz”, the problem TF-IDF could not solve.</p>
+<p>A <strong>transformer block</strong> wraps multi-head attention with a few more parts, as shown in <a href="#fig-transformer-block" class="quarto-xref">Figure&nbsp;<span>41.5</span></a>:</p>
+<ul>
+<li>A <strong>feed-forward network</strong>, a small neural network (<a href="ch38-neural-networks.html" class="quarto-xref"><span>Chapter 38</span></a>) that works on each token by itself, after attention has mixed in context.</li>
+<li><strong>Residual connections</strong>: each part adds its output to its input instead of replacing it. Information from the start can flow straight through.</li>
+<li><strong>Layer normalization</strong>: rescales each token’s vector to mean 0 and spread 1, which keeps training stable.</li>
+</ul>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div id="fig-transformer-block" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-transformer-block-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div>
+<pre class="mermaid mermaid-js" data-label="fig-transformer-block">%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart TD
+    IN["Token embeddings&lt;br/&gt;+ position embeddings"] --&gt; MHA
+    subgraph BLOCK ["Transformer block, repeated N times"]
+        MHA["Multi-head attention&lt;br/&gt;head 1, head 2, ... head h"] --&gt; AN1["Add input back&lt;br/&gt;+ layer norm"]
+        AN1 --&gt; FF["Feed-forward network&lt;br/&gt;on each token"]
+        FF --&gt; AN2["Add input back&lt;br/&gt;+ layer norm"]
+    end
+    AN2 --&gt; OUT["Linear layer + softmax&lt;br/&gt;probability of each next token"]
+</pre>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-transformer-block-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;41.5: One transformer block. Tokens get embeddings plus positions. Multi-head attention mixes information between tokens, a feed-forward network works on each token, and residual connections with layer normalization keep training stable. Large models stack many blocks before the final next-token layer.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>Here is one block in numpy. The weights are random, so the output means nothing yet. The point is to see that the whole thing is a few matrix multiplications, and that the shape goes in and comes out the same.</p>
+<div id="02faf8c8" class="cell" data-execution_count="10">
+<div class="sourceCode cell-code" id="cb15"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> layer_norm(x, eps<span class="op">=</span><span class="fl">1e-5</span>):</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> (x <span class="op">-</span> x.mean(<span class="op">-</span><span class="dv">1</span>, keepdims<span class="op">=</span><span class="va">True</span>)) <span class="op">/</span> np.sqrt(x.var(<span class="op">-</span><span class="dv">1</span>, keepdims<span class="op">=</span><span class="va">True</span>) <span class="op">+</span> eps)</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> transformer_block(x, W, n_heads<span class="op">=</span><span class="dv">2</span>, mask<span class="op">=</span><span class="va">None</span>):</span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>    d <span class="op">=</span> x.shape[<span class="dv">1</span>]<span class="op">;</span> dh <span class="op">=</span> d <span class="op">//</span> n_heads</span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>    heads <span class="op">=</span> []</span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> h <span class="kw">in</span> <span class="bu">range</span>(n_heads):</span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a>        cols <span class="op">=</span> <span class="bu">slice</span>(h <span class="op">*</span> dh, (h <span class="op">+</span> <span class="dv">1</span>) <span class="op">*</span> dh)</span>
+<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a>        out, _ <span class="op">=</span> attention(x <span class="op">@</span> W[<span class="st">"q"</span>][:, cols], x <span class="op">@</span> W[<span class="st">"k"</span>][:, cols], x <span class="op">@</span> W[<span class="st">"v"</span>][:, cols], mask)</span>
+<span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a>        heads.append(out)</span>
+<span id="cb15-11"><a href="#cb15-11" aria-hidden="true" tabindex="-1"></a>    x <span class="op">=</span> layer_norm(x <span class="op">+</span> np.concatenate(heads, axis<span class="op">=</span><span class="dv">1</span>) <span class="op">@</span> W[<span class="st">"o"</span>])     <span class="co"># attention + residual</span></span>
+<span id="cb15-12"><a href="#cb15-12" aria-hidden="true" tabindex="-1"></a>    ff <span class="op">=</span> np.maximum(<span class="dv">0</span>, x <span class="op">@</span> W[<span class="st">"ff1"</span>]) <span class="op">@</span> W[<span class="st">"ff2"</span>]                     <span class="co"># ReLU feed-forward</span></span>
+<span id="cb15-13"><a href="#cb15-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> layer_norm(x <span class="op">+</span> ff)                                       <span class="co"># feed-forward + residual</span></span>
+<span id="cb15-14"><a href="#cb15-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-15"><a href="#cb15-15" aria-hidden="true" tabindex="-1"></a>wr <span class="op">=</span> np.random.default_rng(<span class="dv">7</span>)</span>
+<span id="cb15-16"><a href="#cb15-16" aria-hidden="true" tabindex="-1"></a>d_model <span class="op">=</span> <span class="dv">8</span></span>
+<span id="cb15-17"><a href="#cb15-17" aria-hidden="true" tabindex="-1"></a>W <span class="op">=</span> {k: wr.normal(<span class="dv">0</span>, <span class="fl">0.3</span>, (d_model, d_model)) <span class="cf">for</span> k <span class="kw">in</span> [<span class="st">"q"</span>, <span class="st">"k"</span>, <span class="st">"v"</span>, <span class="st">"o"</span>]}</span>
+<span id="cb15-18"><a href="#cb15-18" aria-hidden="true" tabindex="-1"></a>W[<span class="st">"ff1"</span>], W[<span class="st">"ff2"</span>] <span class="op">=</span> wr.normal(<span class="dv">0</span>, <span class="fl">0.3</span>, (d_model, <span class="dv">32</span>)), wr.normal(<span class="dv">0</span>, <span class="fl">0.3</span>, (<span class="dv">32</span>, d_model))</span>
+<span id="cb15-19"><a href="#cb15-19" aria-hidden="true" tabindex="-1"></a>y <span class="op">=</span> transformer_block(Xs, W, mask<span class="op">=</span>causal)</span>
+<span id="cb15-20"><a href="#cb15-20" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"in:"</span>, Xs.shape, <span class="st">" out:"</span>, y.shape)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>in: (7, 8)  out: (7, 8)</code></pre>
+</div>
+</div>
+<p>Seven tokens with 8 numbers each go in and come out. A large model has the same structure, with thousands of numbers per token, dozens of heads and up to about a hundred blocks. Its <strong>parameters</strong>, the numbers in the <span class="math inline">\(W\)</span> matrices, add up to billions.</p>
+</section>
+<section id="how-a-large-language-model-learns" class="level2" data-number="41.7">
+<h2 data-number="41.7" class="anchored" data-anchor-id="how-a-large-language-model-learns"><span class="header-section-number">41.7</span> How a large language model learns</h2>
+<p>A <strong>large language model (LLM)</strong> is a stack of transformer blocks trained on a huge amount of text. Its training task sounds almost too simple: <strong>predict the next token</strong>.</p>
+<p>Show the model “Freight charge for arabica beans order from”. It gives a probability for every token in its vocabulary. If the true next word is “Diaz”, the loss is small when the model gave “Diaz” a high probability. The loss is the <strong>cross-entropy</strong>, the same idea as the log loss of a classifier:</p>
+<p><span class="math display">\[
+\mathcal{L} = -\frac{1}{N} \sum_{t=1}^{N} \log p\left(x_t \mid x_1, \dots, x_{t-1}\right)
+\]</span></p>
+<ul>
+<li><span class="math inline">\(x_t\)</span> is the true token at position <span class="math inline">\(t\)</span>.</li>
+<li><span class="math inline">\(x_1, \dots, x_{t-1}\)</span> are the tokens before it (the context).</li>
+<li><span class="math inline">\(p(x_t \mid \dots)\)</span> is the probability the model gave to the true token.</li>
+<li><span class="math inline">\(N\)</span> is the number of tokens in the training text.</li>
+<li>The minus sign makes the loss positive. A perfect model has loss 0.</li>
+</ul>
+<p>We often report <span class="math inline">\(e^{\mathcal{L}}\)</span>, the <strong>perplexity</strong>. It reads as “the model is as unsure as if it picked from this many equally likely tokens”. Lower is better.</p>
+<p>Gradient descent (<a href="../part4/ch35-optimization.html" class="quarto-xref"><span>Chapter 35</span></a>) lowers this loss over trillions of tokens. To predict well, the model must learn grammar, facts, and the style of invoices and contracts. Nobody labels the data. The text is its own answer key.</p>
+<section id="a-tiny-next-token-model" class="level3" data-number="41.7.1">
+<h3 data-number="41.7.1" class="anchored" data-anchor-id="a-tiny-next-token-model"><span class="header-section-number">41.7.1</span> A tiny next-token model</h3>
+<p>We cannot train a transformer in a few seconds on a laptop. But we can train the simplest next-token model, a <strong>bigram model</strong>. It predicts the next word from the one word before it, by counting. Same task, same loss, just one word of context instead of thousands of tokens.</p>
+<p>We train on 480 memos and keep 120 memos aside as a test set.</p>
+<div id="87cb3f9f" class="cell" data-execution_count="11">
+<div class="sourceCode cell-code" id="cb17"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> with_marks(ms):</span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> [[<span class="st">"&lt;s&gt;"</span>] <span class="op">+</span> words_of(m) <span class="op">+</span> [<span class="st">"&lt;/s&gt;"</span>] <span class="cf">for</span> m <span class="kw">in</span> ms]     <span class="co"># start and end of memo</span></span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>train, test <span class="op">=</span> with_marks(memos[:<span class="dv">480</span>]), with_marks(memos[<span class="dv">480</span>:])</span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>V_words <span class="op">=</span> <span class="bu">sorted</span>({w <span class="cf">for</span> s <span class="kw">in</span> train <span class="cf">for</span> w <span class="kw">in</span> s[<span class="dv">1</span>:]})           <span class="co"># words that can come next</span></span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a>bigram, unigram <span class="op">=</span> defaultdict(Counter), Counter()</span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> s <span class="kw">in</span> train:</span>
+<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> a, b <span class="kw">in</span> <span class="bu">zip</span>(s, s[<span class="dv">1</span>:]):</span>
+<span id="cb17-9"><a href="#cb17-9" aria-hidden="true" tabindex="-1"></a>        bigram[a][b] <span class="op">+=</span> <span class="dv">1</span></span>
+<span id="cb17-10"><a href="#cb17-10" aria-hidden="true" tabindex="-1"></a>        unigram[b] <span class="op">+=</span> <span class="dv">1</span></span>
+<span id="cb17-11"><a href="#cb17-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-12"><a href="#cb17-12" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> p_bigram(prev, nxt, k<span class="op">=</span><span class="fl">0.1</span>):                                <span class="co"># k: add-k smoothing</span></span>
+<span id="cb17-13"><a href="#cb17-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> (bigram[prev][nxt] <span class="op">+</span> k) <span class="op">/</span> (<span class="bu">sum</span>(bigram[prev].values()) <span class="op">+</span> k <span class="op">*</span> <span class="bu">len</span>(V_words))</span>
+<span id="cb17-14"><a href="#cb17-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-15"><a href="#cb17-15" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> p_unigram(prev, nxt, k<span class="op">=</span><span class="fl">0.1</span>):                               <span class="co"># ignores the previous word</span></span>
+<span id="cb17-16"><a href="#cb17-16" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> (unigram[nxt] <span class="op">+</span> k) <span class="op">/</span> (<span class="bu">sum</span>(unigram.values()) <span class="op">+</span> k <span class="op">*</span> <span class="bu">len</span>(V_words))</span>
+<span id="cb17-17"><a href="#cb17-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-18"><a href="#cb17-18" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> perplexity(model, sents):</span>
+<span id="cb17-19"><a href="#cb17-19" aria-hidden="true" tabindex="-1"></a>    logs <span class="op">=</span> [np.log(model(a, b)) <span class="cf">for</span> s <span class="kw">in</span> sents <span class="cf">for</span> a, b <span class="kw">in</span> <span class="bu">zip</span>(s, s[<span class="dv">1</span>:])]</span>
+<span id="cb17-20"><a href="#cb17-20" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> np.exp(<span class="op">-</span>np.mean(logs))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>The <strong>add-k smoothing</strong> gives every pair a small count, so a pair we never saw in training does not get probability zero. Now the honest test on the held-out memos, against two baselines:</p>
+<div id="640daa36" class="cell" data-execution_count="12">
+<div class="sourceCode cell-code" id="cb18"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>results <span class="op">=</span> pd.Series({<span class="st">"Uniform guess (every word equal)"</span>: <span class="bu">float</span>(<span class="bu">len</span>(V_words)),</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>                     <span class="st">"Unigram (word frequency only)"</span>: perplexity(p_unigram, test),</span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>                     <span class="st">"Bigram (previous word)"</span>: perplexity(p_bigram, test)})</span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>results.<span class="bu">round</span>(<span class="dv">1</span>).to_frame(<span class="st">"Test perplexity"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="12">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">Test perplexity</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">Uniform guess (every word equal)</td>
+<td>60.0</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">Unigram (word frequency only)</td>
+<td>42.8</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">Bigram (previous word)</td>
+<td>3.3</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Guessing blindly is like choosing among all 60 possible next words. Knowing how common each word is helps a little. Knowing the previous word cuts the choice to about three words. Every extra word of context helps more, and that is why LLMs read thousands of tokens at once.</p>
+<div id="cell-fig-next-token" class="cell" data-execution_count="13">
+<div class="sourceCode cell-code" id="cb19"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="dv">10</span>, <span class="fl">3.6</span>))</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> ax, prev <span class="kw">in</span> <span class="bu">zip</span>(axes, [<span class="st">"freight"</span>, <span class="st">"for"</span>]):</span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>    top <span class="op">=</span> pd.Series({w: p_bigram(prev, w) <span class="cf">for</span> w <span class="kw">in</span> V_words}).nlargest(<span class="dv">6</span>)</span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>    ax.barh(top.index[::<span class="op">-</span><span class="dv">1</span>], top.values[::<span class="op">-</span><span class="dv">1</span>], color<span class="op">=</span>[CREMA] <span class="op">*</span> <span class="dv">5</span> <span class="op">+</span> [COFFEE])</span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a>    ax.set_xlim(<span class="dv">0</span>, <span class="dv">1</span>)</span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a>    ax.set_xlabel(<span class="st">"Probability of next word"</span>)</span>
+<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a>    ax.set_title(<span class="ss">f"After '</span><span class="sc">{</span>prev<span class="sc">}</span><span class="ss">'"</span>)</span>
+<span id="cb19-8"><a href="#cb19-8" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb19-9"><a href="#cb19-9" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-next-token" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-next-token-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch41-transformers-llms_files/figure-html/fig-next-token-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-next-token-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;41.6: Next-word probabilities from the bigram model trained on sample memos. After ‘freight’ only two words are likely. After ‘for’ the model must choose among products, documents and cities, so it is much less sure.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>A language model writes text by repeating this step: pick a next token from the probabilities, add it to the text, and predict again. Let us generate a few memos.</p>
+<div id="38bd845b" class="cell" data-execution_count="14">
+<div class="sourceCode cell-code" id="cb20"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>gen <span class="op">=</span> np.random.default_rng(<span class="dv">3</span>)</span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">6</span>):</span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>    word, out <span class="op">=</span> <span class="st">"&lt;s&gt;"</span>, []</span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">while</span> <span class="bu">len</span>(out) <span class="op">&lt;</span> <span class="dv">12</span>:</span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a>        nxt <span class="op">=</span> <span class="bu">list</span>(bigram[word])</span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a>        p <span class="op">=</span> np.array([bigram[word][w] <span class="cf">for</span> w <span class="kw">in</span> nxt], dtype<span class="op">=</span><span class="bu">float</span>)</span>
+<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a>        word <span class="op">=</span> nxt[gen.choice(<span class="bu">len</span>(nxt), p<span class="op">=</span>p <span class="op">/</span> p.<span class="bu">sum</span>())]</span>
+<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> word <span class="op">==</span> <span class="st">"&lt;/s&gt;"</span>:</span>
+<span id="cb20-9"><a href="#cb20-9" aria-hidden="true" tabindex="-1"></a>            <span class="cf">break</span></span>
+<span id="cb20-10"><a href="#cb20-10" aria-hidden="true" tabindex="-1"></a>        out.append(word)</span>
+<span id="cb20-11"><a href="#cb20-11" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="st">" "</span>.join(out))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>remittance to lewis miller and barnes
+monthly lease for invoice for roaster at portland roastery
+freight charge for seattle roastery
+electricity bill for green coffee from gould foster for robusta beans from
+freight fee on robusta beans shipment june
+water bill for denver cafe june</code></pre>
+</div>
+</div>
+<p>Most lines look like real memos. Now read them again. “Freight charge for Seattle roastery” sounds fine, but no template ever wrote it, and no memo ever charged freight to a roastery. “Electricity bill for green coffee from Gould Foster” mixes two different invoices. The model glued common pieces together into something that <em>sounds</em> right. That is a <strong>hallucination</strong>: fluent text that is not true. Large models do the same thing, only far more convincingly.</p>
+<div class="callout callout-style-default callout-tip callout-titled" title="From a next-token model to a chat assistant">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+From a next-token model to a chat assistant
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>A model trained only on next-token prediction is called a <strong>base model</strong>. It continues text, but it does not follow instructions well. Providers then <strong>fine-tune</strong> it, which means more training on smaller, chosen data: first on examples of good answers to instructions, then with feedback from people who rank answers. That turns a text continuer into a helpful assistant. Underneath, it is still predicting the next token.</p>
+</div>
+</div>
+</section>
+</section>
+<section id="what-llms-are-good-and-bad-at-in-finance" class="level2" data-number="41.8">
+<h2 data-number="41.8" class="anchored" data-anchor-id="what-llms-are-good-and-bad-at-in-finance"><span class="header-section-number">41.8</span> What LLMs are good and bad at in finance</h2>
+<p>The bigram demo shows the core strength and the core weakness. An LLM is excellent at the <em>form</em> of text. It has no built-in link to the <em>truth</em> of your ledger.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Good at</th>
+<th>Bad at</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Summarising a 40-page lease: term, rent, escalation, renewal options</td>
+<td>Adding up numbers or computing a variance reliably</td>
+</tr>
+<tr class="even">
+<td>Drafting variance notes from numbers <em>you</em> give it</td>
+<td>Knowing your numbers. It has never seen your ledger</td>
+</tr>
+<tr class="odd">
+<td>Extracting fields from invoices: vendor, date, PO, total</td>
+<td>Saying “I do not know”. It tends to guess</td>
+</tr>
+<tr class="even">
+<td>Classifying memos into expense categories</td>
+<td>Giving the same answer twice, unless settings fix it</td>
+</tr>
+<tr class="odd">
+<td>Explaining an accounting rule in plain words</td>
+<td>Being up to date. It knows nothing after its training date</td>
+</tr>
+<tr class="even">
+<td>Translating supplier emails</td>
+<td>Keeping a secret you paste into a public service</td>
+</tr>
+</tbody>
+</table>
+<p>Three warnings matter most for a finance team:</p>
+<ol type="1">
+<li><strong>Hallucinated numbers.</strong> A model can write “utilities rose 18% to <span class="math inline">\(\$14,320\)</span>” when the ledger says <span class="math inline">\(\$13,420\)</span>. It predicts likely tokens, not correct sums.</li>
+<li><strong>Privacy.</strong> In <a href="ch40-nlp-for-gl.html" class="quarto-xref"><span>Chapter 40</span></a> we saw that journal descriptions can hold employee names, salaries and customer details. Text sent to an outside service leaves your control. Check your company’s policy and the provider’s data terms first. Remove personal data, or use a model that runs inside your own network.</li>
+<li><strong>Check every number against the ledger.</strong> Treat an LLM like a new junior analyst who writes well and never says “I am not sure”. Every amount, date and account it returns is a claim that Python can check against the general ledger. We do that at the end of this chapter.</li>
+</ol>
+</section>
+<section id="prompting-patterns-for-finance-tasks" class="level2" data-number="41.9">
+<h2 data-number="41.9" class="anchored" data-anchor-id="prompting-patterns-for-finance-tasks"><span class="header-section-number">41.9</span> Prompting patterns for finance tasks</h2>
+<p>The text you send to an LLM is the <strong>prompt</strong>. A good prompt for finance work usually has five parts:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Part</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Role</td>
+<td>“You are an accounts payable assistant at a coffee company.”</td>
+</tr>
+<tr class="even">
+<td>Context</td>
+<td>The invoice text, or the policy passages, or a table of numbers.</td>
+</tr>
+<tr class="odd">
+<td>Task</td>
+<td>“Extract the vendor, invoice date, PO number and total.”</td>
+</tr>
+<tr class="even">
+<td>Format</td>
+<td>“Answer only with JSON with these keys: …”</td>
+</tr>
+<tr class="odd">
+<td>Rules</td>
+<td>“If a field is missing, use null. Do not guess. Do not calculate.”</td>
+</tr>
+</tbody>
+</table>
+<p>Some patterns help a lot:</p>
+<ul>
+<li><strong>Give the numbers, ask for words.</strong> Compute the variance in Python, then ask the model only to explain it. Never ask it to compute.</li>
+<li><strong>Few-shot examples.</strong> Show one or two finished examples (an invoice and its correct JSON) before the real one.</li>
+<li><strong>Allow “I do not know”.</strong> Say “If the answer is not in the context, reply NOT FOUND”.</li>
+<li><strong>Ask for sources.</strong> “Quote the sentence from the policy that supports your answer.”</li>
+<li><strong>Turn the randomness down.</strong> Most APIs have a <strong>temperature</strong> setting. Temperature 0 makes the model pick the most likely token, so answers are more repeatable.</li>
+</ul>
+</section>
+<section id="retrieval-giving-the-model-the-right-pages-rag" class="level2" data-number="41.10">
+<h2 data-number="41.10" class="anchored" data-anchor-id="retrieval-giving-the-model-the-right-pages-rag"><span class="header-section-number">41.10</span> Retrieval: giving the model the right pages (RAG)</h2>
+<p>An LLM does not know Riverbend’s travel policy or its close calendar. Pasting every policy into every prompt is slow and costly. The common answer is <strong>retrieval-augmented generation (RAG)</strong>: first <em>retrieve</em> the few passages that match the question, then put only those passages into the prompt, and let the model <em>generate</em> an answer from them.</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div id="fig-rag-flow" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-rag-flow-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div>
+<pre class="mermaid mermaid-js" data-label="fig-rag-flow">%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    Q["Question&lt;br/&gt;Can I expense a team lunch?"] --&gt; R["Retriever&lt;br/&gt;TF-IDF or embeddings"]
+    D[("Policy library&lt;br/&gt;expense, travel, close, AP")] --&gt; R
+    R --&gt; C["Top passages"]
+    C --&gt; P["Prompt&lt;br/&gt;rules + passages + question"]
+    Q --&gt; P
+    P --&gt; L["LLM"]
+    L --&gt; A["Answer with quoted source"]
+    A --&gt; H["Human or Python check"]
+</pre>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-rag-flow-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;41.7: Retrieval-augmented generation. The question is matched against a library of company documents. Only the best passages go into the prompt, together with rules. The answer is checked before anyone relies on it.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The model answers from <em>your</em> documents, you can see which passage it used, and when a policy changes you update the library, not the model.</p>
+<section id="a-tiny-retriever-over-riverbends-policies" class="level3" data-number="41.10.1">
+<h3 data-number="41.10.1" class="anchored" data-anchor-id="a-tiny-retriever-over-riverbends-policies"><span class="header-section-number">41.10.1</span> A tiny retriever over Riverbend’s policies</h3>
+<div class="callout callout-style-default callout-note callout-titled" title="This is sample data">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This is sample data
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Riverbend Coffee Roasters is not a real company, and these eight policy texts are made up. They are short versions of the policies a real finance team keeps: expenses, travel, capitalization, the close calendar, vendor setup, purchase approvals, petty cash and credit cards. Real policies are longer, so real systems first cut them into passages of a few hundred words.</p>
+</div>
+</div>
+<div id="96721eab" class="cell" data-execution_count="15">
+<div class="sourceCode cell-code" id="cb22"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>policies <span class="op">=</span> {</span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Expenses"</span>: <span class="st">"Meals with customers or staff may be expensed up to 50 dollars per person. "</span></span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>                <span class="st">"Alcohol is not reimbursed. Submit receipts within 30 days."</span>,</span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Travel"</span>: <span class="st">"Book economy flights at least 14 days ahead. Hotels up to 220 dollars per night. "</span></span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a>              <span class="st">"Use a taxi or ride share only when public transport is not practical."</span>,</span>
+<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Capitalization"</span>: <span class="st">"Equipment such as roasters, grinders and espresso machines costing "</span></span>
+<span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a>                      <span class="st">"5,000 dollars or more is capitalized and depreciated over 7 years."</span>,</span>
+<span id="cb22-8"><a href="#cb22-8" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Close calendar"</span>: <span class="st">"The month end close finishes on business day 5. Accruals are due on "</span></span>
+<span id="cb22-9"><a href="#cb22-9" aria-hidden="true" tabindex="-1"></a>                      <span class="st">"day 2 and the trial balance is reviewed on day 4."</span>,</span>
+<span id="cb22-10"><a href="#cb22-10" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Vendor setup"</span>: <span class="st">"New vendors need a tax form, bank details confirmed by phone call, and "</span></span>
+<span id="cb22-11"><a href="#cb22-11" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"approval from the controller before the first payment."</span>,</span>
+<span id="cb22-12"><a href="#cb22-12" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Purchase approval"</span>: <span class="st">"Purchase orders above 10,000 dollars need CFO approval. Green coffee "</span></span>
+<span id="cb22-13"><a href="#cb22-13" aria-hidden="true" tabindex="-1"></a>                         <span class="st">"contracts need a signed quality specification."</span>,</span>
+<span id="cb22-14"><a href="#cb22-14" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Petty cash"</span>: <span class="st">"Each cafe keeps 300 dollars petty cash. Count it weekly and record every "</span></span>
+<span id="cb22-15"><a href="#cb22-15" aria-hidden="true" tabindex="-1"></a>                  <span class="st">"payout with a receipt."</span>,</span>
+<span id="cb22-16"><a href="#cb22-16" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Credit cards"</span>: <span class="st">"Company cards are for business use only. Reconcile the card statement "</span></span>
+<span id="cb22-17"><a href="#cb22-17" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"every month and attach receipts for each charge."</span>,</span>
+<span id="cb22-18"><a href="#cb22-18" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb22-19"><a href="#cb22-19" aria-hidden="true" tabindex="-1"></a>names, texts <span class="op">=</span> <span class="bu">list</span>(policies), <span class="bu">list</span>(policies.values())</span>
+<span id="cb22-20"><a href="#cb22-20" aria-hidden="true" tabindex="-1"></a>vectorizer <span class="op">=</span> TfidfVectorizer(stop_words<span class="op">=</span><span class="st">"english"</span>).fit(texts)</span>
+<span id="cb22-21"><a href="#cb22-21" aria-hidden="true" tabindex="-1"></a>P <span class="op">=</span> vectorizer.transform(texts)</span>
+<span id="cb22-22"><a href="#cb22-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-23"><a href="#cb22-23" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> retrieve(question, k<span class="op">=</span><span class="dv">2</span>):</span>
+<span id="cb22-24"><a href="#cb22-24" aria-hidden="true" tabindex="-1"></a>    scores <span class="op">=</span> cosine_similarity(vectorizer.transform([question]), P)[<span class="dv">0</span>]</span>
+<span id="cb22-25"><a href="#cb22-25" aria-hidden="true" tabindex="-1"></a>    order <span class="op">=</span> [i <span class="cf">for</span> i <span class="kw">in</span> np.argsort(<span class="op">-</span>scores)[:k] <span class="cf">if</span> scores[i] <span class="op">&gt;</span> <span class="dv">0</span>]   <span class="co"># zero means no shared word</span></span>
+<span id="cb22-26"><a href="#cb22-26" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> [(names[i], texts[i], scores[i]) <span class="cf">for</span> i <span class="kw">in</span> order], scores</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>Now we ask a question and look at the score of every policy.</p>
+<div id="cell-fig-rag-scores" class="cell" data-execution_count="16">
+<div class="sourceCode cell-code" id="cb23"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>question <span class="op">=</span> <span class="st">"Can I expense a team lunch with alcohol?"</span></span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>top, scores <span class="op">=</span> retrieve(question)</span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>order <span class="op">=</span> np.argsort(scores)</span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">7</span>, <span class="fl">3.6</span>))</span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>ax.barh([names[i] <span class="cf">for</span> i <span class="kw">in</span> order], scores[order],</span>
+<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a>        color<span class="op">=</span>[COFFEE <span class="cf">if</span> names[i] <span class="op">==</span> top[<span class="dv">0</span>][<span class="dv">0</span>] <span class="cf">else</span> CREMA <span class="cf">for</span> i <span class="kw">in</span> order])</span>
+<span id="cb23-7"><a href="#cb23-7" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"Cosine similarity to the question"</span>)</span>
+<span id="cb23-8"><a href="#cb23-8" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Which policy answers the question?"</span>)</span>
+<span id="cb23-9"><a href="#cb23-9" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-rag-scores" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-rag-scores-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="ch41-transformers-llms_files/figure-html/fig-rag-scores-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-rag-scores-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;41.8: TF-IDF similarity between the question ‘Can I expense a team lunch with alcohol?’ and each sample policy. The expenses policy wins clearly, so only that passage needs to go into the prompt.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>How good is the retriever? We write ten test questions, each with the policy that should answer it, and count how often the top result is right. A random pick would be right one time in eight.</p>
+<div id="c5e3bfeb" class="cell" data-execution_count="17">
+<div class="sourceCode cell-code" id="cb24"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>tests <span class="op">=</span> [(<span class="st">"Can I expense a team lunch with alcohol?"</span>, <span class="st">"Expenses"</span>),</span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>         (<span class="st">"What is the hotel limit per night?"</span>, <span class="st">"Travel"</span>),</span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>         (<span class="st">"Do we capitalize a new grinder that costs 6,000 dollars?"</span>, <span class="st">"Capitalization"</span>),</span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a>         (<span class="st">"When are accruals due in the close?"</span>, <span class="st">"Close calendar"</span>),</span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a>         (<span class="st">"What do we need before paying a new vendor?"</span>, <span class="st">"Vendor setup"</span>),</span>
+<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a>         (<span class="st">"Who approves a purchase order of 25,000 dollars?"</span>, <span class="st">"Purchase approval"</span>),</span>
+<span id="cb24-7"><a href="#cb24-7" aria-hidden="true" tabindex="-1"></a>         (<span class="st">"How often do cafes count petty cash?"</span>, <span class="st">"Petty cash"</span>),</span>
+<span id="cb24-8"><a href="#cb24-8" aria-hidden="true" tabindex="-1"></a>         (<span class="st">"Do I need receipts for company card charges?"</span>, <span class="st">"Credit cards"</span>),</span>
+<span id="cb24-9"><a href="#cb24-9" aria-hidden="true" tabindex="-1"></a>         (<span class="st">"Can I take a cab from the airport?"</span>, <span class="st">"Travel"</span>),</span>
+<span id="cb24-10"><a href="#cb24-10" aria-hidden="true" tabindex="-1"></a>         (<span class="st">"Is a dinner with a client reimbursable?"</span>, <span class="st">"Expenses"</span>)]</span>
+<span id="cb24-11"><a href="#cb24-11" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> top_name(q):</span>
+<span id="cb24-12"><a href="#cb24-12" aria-hidden="true" tabindex="-1"></a>    found, _ <span class="op">=</span> retrieve(q, k<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb24-13"><a href="#cb24-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> found[<span class="dv">0</span>][<span class="dv">0</span>] <span class="cf">if</span> found <span class="cf">else</span> <span class="st">"(nothing found)"</span></span>
+<span id="cb24-14"><a href="#cb24-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-15"><a href="#cb24-15" aria-hidden="true" tabindex="-1"></a>hits <span class="op">=</span> [(q, want, top_name(q)) <span class="cf">for</span> q, want <span class="kw">in</span> tests]</span>
+<span id="cb24-16"><a href="#cb24-16" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"TF-IDF top-1 accuracy: </span><span class="sc">{</span>np<span class="sc">.</span>mean([w <span class="op">==</span> g <span class="cf">for</span> _, w, g <span class="kw">in</span> hits])<span class="sc">:.0%}</span><span class="ss">   random: </span><span class="sc">{</span><span class="dv">1</span><span class="op">/</span><span class="bu">len</span>(names)<span class="sc">:.1%}</span><span class="ss">"</span>)</span>
+<span id="cb24-17"><a href="#cb24-17" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> q, want, got <span class="kw">in</span> hits:</span>
+<span id="cb24-18"><a href="#cb24-18" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> want <span class="op">!=</span> got:</span>
+<span id="cb24-19"><a href="#cb24-19" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="ss">f"MISS  '</span><span class="sc">{</span>q<span class="sc">}</span><span class="ss">'  wanted </span><span class="sc">{</span>want<span class="sc">}</span><span class="ss">, got </span><span class="sc">{</span>got<span class="sc">}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>TF-IDF top-1 accuracy: 80%   random: 12.5%
+MISS  'Can I take a cab from the airport?'  wanted Travel, got (nothing found)
+MISS  'Is a dinner with a client reimbursable?'  wanted Expenses, got (nothing found)</code></pre>
+</div>
+</div>
+<p>TF-IDF does well when the question uses the policy’s own words. It fails on synonyms, and here it finds nothing at all for two questions. “Cab” never appears in the travel policy, which says “taxi”. “Dinner with a client” shares no word with “meals with customers”, and “reimbursable” is not the same word as “reimbursed”. This is the same blind spot we saw at the start of the chapter. Real RAG systems use embeddings for retrieval, so “cab” lands near “taxi”, just as “freight” landed near “shipping” in <a href="#fig-embedding-scatter" class="quarto-xref">Figure&nbsp;<span>41.3</span></a>. Many systems combine both: keywords for exact codes such as “PO-250113”, embeddings for meaning.</p>
+</section>
+<section id="the-prompt-we-would-send" class="level3" data-number="41.10.2">
+<h3 data-number="41.10.2" class="anchored" data-anchor-id="the-prompt-we-would-send"><span class="header-section-number">41.10.2</span> The prompt we would send</h3>
+<p>The last step of RAG is to build the prompt. We do not call any model here. We only build the text, so you can see exactly what would be sent.</p>
+<div id="b0cee11f" class="cell" data-execution_count="18">
+<div class="sourceCode cell-code" id="cb26"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>PROMPT_TEMPLATE <span class="op">=</span> <span class="st">"""You are a finance policy assistant at Riverbend Coffee Roasters.</span></span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a><span class="st">Answer the question using ONLY the policy passages below.</span></span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a><span class="st">Quote the sentence you used. If the passages do not answer it, reply NOT FOUND.</span></span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a><span class="st">Policy passages:</span></span>
+<span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a><span class="sc">{passages}</span></span>
+<span id="cb26-7"><a href="#cb26-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-8"><a href="#cb26-8" aria-hidden="true" tabindex="-1"></a><span class="st">Question: </span><span class="sc">{question}</span></span>
+<span id="cb26-9"><a href="#cb26-9" aria-hidden="true" tabindex="-1"></a><span class="st">Answer:"""</span></span>
+<span id="cb26-10"><a href="#cb26-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-11"><a href="#cb26-11" aria-hidden="true" tabindex="-1"></a>passages <span class="op">=</span> <span class="st">"</span><span class="ch">\n</span><span class="st">"</span>.join(<span class="ss">f"[</span><span class="sc">{</span>name<span class="sc">}</span><span class="ss">] </span><span class="sc">{</span>text<span class="sc">}</span><span class="ss">"</span> <span class="cf">for</span> name, text, _ <span class="kw">in</span> top)</span>
+<span id="cb26-12"><a href="#cb26-12" aria-hidden="true" tabindex="-1"></a>prompt <span class="op">=</span> PROMPT_TEMPLATE.<span class="bu">format</span>(passages<span class="op">=</span>passages, question<span class="op">=</span>question)</span>
+<span id="cb26-13"><a href="#cb26-13" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(prompt)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>You are a finance policy assistant at Riverbend Coffee Roasters.
+Answer the question using ONLY the policy passages below.
+Quote the sentence you used. If the passages do not answer it, reply NOT FOUND.
+
+Policy passages:
+[Expenses] Meals with customers or staff may be expensed up to 50 dollars per person. Alcohol is not reimbursed. Submit receipts within 30 days.
+
+Question: Can I expense a team lunch with alcohol?
+Answer:</code></pre>
+</div>
+</div>
+<p>The model would now read one short passage instead of the whole policy library. The travel policy scored zero, so the retriever left it out. A good answer says that meals are fine up to 50 dollars per person, that alcohol is not reimbursed, and quotes the sentence.</p>
+</section>
+</section>
+<section id="using-real-models-on-your-own-machine" class="level2" data-number="41.11">
+<h2 data-number="41.11" class="anchored" data-anchor-id="using-real-models-on-your-own-machine"><span class="header-section-number">41.11</span> Using real models on your own machine</h2>
+<p>The demos above show the ideas. To use a real pretrained model, you need the internet and some extra packages. The listings below do not run when this book is built. <strong>Run them on your own machine.</strong></p>
+<section id="hugging-face-transformers" class="level3" data-number="41.11.1">
+<h3 data-number="41.11.1" class="anchored" data-anchor-id="hugging-face-transformers"><span class="header-section-number">41.11.1</span> Hugging Face transformers</h3>
+<p>The open-source <code>transformers</code> library downloads pretrained models and wraps them in a <code>pipeline</code>, a ready-made function for a common task.</p>
+<div class="sourceCode" id="cb28"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install transformers torch</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode" id="cb29"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Run this on your own machine. It downloads models the first time.</span></span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> transformers <span class="im">import</span> pipeline</span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb29-4"><a href="#cb29-4" aria-hidden="true" tabindex="-1"></a>summarize <span class="op">=</span> pipeline(<span class="st">"summarization"</span>)              <span class="co"># uses the library's default model</span></span>
+<span id="cb29-5"><a href="#cb29-5" aria-hidden="true" tabindex="-1"></a>lease_text <span class="op">=</span> <span class="bu">open</span>(<span class="st">"portland_lease.txt"</span>).read()</span>
+<span id="cb29-6"><a href="#cb29-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(summarize(lease_text[:<span class="dv">3000</span>], max_length<span class="op">=</span><span class="dv">120</span>)[<span class="dv">0</span>][<span class="st">"summary_text"</span>])</span>
+<span id="cb29-7"><a href="#cb29-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb29-8"><a href="#cb29-8" aria-hidden="true" tabindex="-1"></a>classify <span class="op">=</span> pipeline(<span class="st">"zero-shot-classification"</span>)    <span class="co"># no training data needed</span></span>
+<span id="cb29-9"><a href="#cb29-9" aria-hidden="true" tabindex="-1"></a>memo <span class="op">=</span> <span class="st">"Delivery charge for arabica beans order from Diaz Inc"</span></span>
+<span id="cb29-10"><a href="#cb29-10" aria-hidden="true" tabindex="-1"></a>labels <span class="op">=</span> [<span class="st">"freight"</span>, <span class="st">"rent"</span>, <span class="st">"repairs"</span>, <span class="st">"utilities"</span>, <span class="st">"green coffee"</span>]</span>
+<span id="cb29-11"><a href="#cb29-11" aria-hidden="true" tabindex="-1"></a>result <span class="op">=</span> classify(memo, candidate_labels<span class="op">=</span>labels)</span>
+<span id="cb29-12"><a href="#cb29-12" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(result[<span class="st">"labels"</span>][<span class="dv">0</span>], <span class="bu">round</span>(result[<span class="st">"scores"</span>][<span class="dv">0</span>], <span class="dv">2</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p><strong>Zero-shot classification</strong> sorts text into labels it was never trained on, by comparing meanings. It is a quick way to get a first expense category for memos, before you build your own classifier as in <a href="ch40-nlp-for-gl.html" class="quarto-xref"><span>Chapter 40</span></a>.</p>
+</section>
+<section id="calling-an-llm-api" class="level3" data-number="41.11.2">
+<h3 data-number="41.11.2" class="anchored" data-anchor-id="calling-an-llm-api"><span class="header-section-number">41.11.2</span> Calling an LLM API</h3>
+<p>Most hosted LLM providers offer an HTTP endpoint that takes a list of <strong>messages</strong> and returns the model’s reply. Each provider has its own URL, model names and small differences in the JSON, so check its documentation. The sketch below keeps the provider details in environment variables. Never write an API key into your code or your notebook.</p>
+<div class="sourceCode" id="cb30"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="bu">export</span> <span class="va">LLM_API_URL</span><span class="op">=</span><span class="st">"https://your-provider.example/v1/chat/completions"</span></span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a><span class="bu">export</span> <span class="va">LLM_API_KEY</span><span class="op">=</span><span class="st">"paste-your-key-here-not-in-code"</span></span>
+<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a><span class="bu">export</span> <span class="va">LLM_MODEL</span><span class="op">=</span><span class="st">"the-model-name-your-provider-gives"</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode" id="cb31"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Run this on your own machine. It sends the invoice text to an outside service.</span></span>
+<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> json, os, requests</span>
+<span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb31-4"><a href="#cb31-4" aria-hidden="true" tabindex="-1"></a>invoice_text <span class="op">=</span> <span class="bu">open</span>(<span class="st">"diaz_invoice_0113.txt"</span>).read()</span>
+<span id="cb31-5"><a href="#cb31-5" aria-hidden="true" tabindex="-1"></a>system <span class="op">=</span> (<span class="st">"You extract fields from supplier invoices. Reply with JSON only, with keys "</span></span>
+<span id="cb31-6"><a href="#cb31-6" aria-hidden="true" tabindex="-1"></a>          <span class="st">"vendor, invoice_date (YYYY-MM-DD), po_number, currency, total. "</span></span>
+<span id="cb31-7"><a href="#cb31-7" aria-hidden="true" tabindex="-1"></a>          <span class="st">"Use null for any field that is not in the text. Do not calculate anything."</span>)</span>
+<span id="cb31-8"><a href="#cb31-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb31-9"><a href="#cb31-9" aria-hidden="true" tabindex="-1"></a>response <span class="op">=</span> requests.post(</span>
+<span id="cb31-10"><a href="#cb31-10" aria-hidden="true" tabindex="-1"></a>    os.environ[<span class="st">"LLM_API_URL"</span>],</span>
+<span id="cb31-11"><a href="#cb31-11" aria-hidden="true" tabindex="-1"></a>    headers<span class="op">=</span>{<span class="st">"Authorization"</span>: <span class="ss">f"Bearer </span><span class="sc">{</span>os<span class="sc">.</span>environ[<span class="st">'LLM_API_KEY'</span>]<span class="sc">}</span><span class="ss">"</span>},</span>
+<span id="cb31-12"><a href="#cb31-12" aria-hidden="true" tabindex="-1"></a>    json<span class="op">=</span>{<span class="st">"model"</span>: os.environ[<span class="st">"LLM_MODEL"</span>], <span class="st">"temperature"</span>: <span class="dv">0</span>,</span>
+<span id="cb31-13"><a href="#cb31-13" aria-hidden="true" tabindex="-1"></a>          <span class="st">"messages"</span>: [{<span class="st">"role"</span>: <span class="st">"system"</span>, <span class="st">"content"</span>: system},</span>
+<span id="cb31-14"><a href="#cb31-14" aria-hidden="true" tabindex="-1"></a>                       {<span class="st">"role"</span>: <span class="st">"user"</span>, <span class="st">"content"</span>: invoice_text}]},</span>
+<span id="cb31-15"><a href="#cb31-15" aria-hidden="true" tabindex="-1"></a>    timeout<span class="op">=</span><span class="dv">60</span>,</span>
+<span id="cb31-16"><a href="#cb31-16" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb31-17"><a href="#cb31-17" aria-hidden="true" tabindex="-1"></a>response.raise_for_status()</span>
+<span id="cb31-18"><a href="#cb31-18" aria-hidden="true" tabindex="-1"></a>reply <span class="op">=</span> response.json()[<span class="st">"choices"</span>][<span class="dv">0</span>][<span class="st">"message"</span>][<span class="st">"content"</span>]</span>
+<span id="cb31-19"><a href="#cb31-19" aria-hidden="true" tabindex="-1"></a>fields <span class="op">=</span> json.loads(reply)          <span class="co"># may fail: the model can add extra text</span></span>
+<span id="cb31-20"><a href="#cb31-20" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(fields)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>Before you run this on real invoices, read the privacy warning above. Supplier invoices may hold bank details and personal names.</p>
+</section>
+<section id="check-the-models-json-against-the-ledger" class="level3" data-number="41.11.3">
+<h3 data-number="41.11.3" class="anchored" data-anchor-id="check-the-models-json-against-the-ledger"><span class="header-section-number">41.11.3</span> Check the model’s JSON against the ledger</h3>
+<p>This part runs here, because it is plain Python. We take two replies that a model <em>could</em> return for Diaz Inc’s January invoice. The first is correct. The second has two digits of the total swapped, an error a busy reviewer would miss.</p>
+<div id="e4174fea" class="cell" data-execution_count="19">
+<div class="sourceCode cell-code" id="cb32"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> erp_gl.sample_data <span class="im">import</span> build_sample_ledger</span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a>lines <span class="op">=</span> build_sample_ledger().lines_frame()</span>
+<span id="cb32-4"><a href="#cb32-4" aria-hidden="true" tabindex="-1"></a>ap_invoices <span class="op">=</span> lines[(lines.source <span class="op">==</span> <span class="st">"AP"</span>) <span class="op">&amp;</span> (lines.account <span class="op">==</span> <span class="st">"2000"</span>) <span class="op">&amp;</span> (lines.credit <span class="op">&gt;</span> <span class="dv">0</span>)]</span>
+<span id="cb32-5"><a href="#cb32-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-6"><a href="#cb32-6" aria-hidden="true" tabindex="-1"></a>replies <span class="op">=</span> {</span>
+<span id="cb32-7"><a href="#cb32-7" aria-hidden="true" tabindex="-1"></a>    <span class="st">"reply A"</span>: <span class="st">'{"vendor": "Diaz Inc", "invoice_date": "2025-01-13", '</span></span>
+<span id="cb32-8"><a href="#cb32-8" aria-hidden="true" tabindex="-1"></a>               <span class="st">'"po_number": "PO-250113", "currency": "USD", "total": 26493.46}'</span>,</span>
+<span id="cb32-9"><a href="#cb32-9" aria-hidden="true" tabindex="-1"></a>    <span class="st">"reply B"</span>: <span class="st">'{"vendor": "Diaz Inc", "invoice_date": "2025-01-13", '</span></span>
+<span id="cb32-10"><a href="#cb32-10" aria-hidden="true" tabindex="-1"></a>               <span class="st">'"po_number": "PO-250113", "currency": "USD", "total": 26943.46}'</span>,</span>
+<span id="cb32-11"><a href="#cb32-11" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb32-12"><a href="#cb32-12" aria-hidden="true" tabindex="-1"></a>ap_invoices[ap_invoices.reference <span class="op">==</span> <span class="st">"PO-250113"</span>][[<span class="st">"entry_id"</span>, <span class="st">"date"</span>, <span class="st">"reference"</span>, <span class="st">"description"</span>, <span class="st">"credit"</span>]]</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="19">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">entry_id</th>
+<th data-quarto-table-cell-role="th">date</th>
+<th data-quarto-table-cell-role="th">reference</th>
+<th data-quarto-table-cell-role="th">description</th>
+<th data-quarto-table-cell-role="th">credit</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">327</td>
+<td>135</td>
+<td>2025-01-13</td>
+<td>PO-250113</td>
+<td>Green coffee from Diaz Inc</td>
+<td>26493.46</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>The validator checks the JSON’s shape first, then every claim against the ledger line with the same PO number.</p>
+<div id="94fdbbaa" class="cell" data-execution_count="20">
+<div class="sourceCode cell-code" id="cb33"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> json</span>
+<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a>REQUIRED <span class="op">=</span> {<span class="st">"vendor"</span>: <span class="bu">str</span>, <span class="st">"invoice_date"</span>: <span class="bu">str</span>, <span class="st">"po_number"</span>: <span class="bu">str</span>, <span class="st">"currency"</span>: <span class="bu">str</span>, <span class="st">"total"</span>: <span class="bu">float</span>}</span>
+<span id="cb33-4"><a href="#cb33-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb33-5"><a href="#cb33-5" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> validate_invoice_json(text, ledger_ap):</span>
+<span id="cb33-6"><a href="#cb33-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">try</span>:</span>
+<span id="cb33-7"><a href="#cb33-7" aria-hidden="true" tabindex="-1"></a>        data <span class="op">=</span> json.loads(text)</span>
+<span id="cb33-8"><a href="#cb33-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">except</span> json.JSONDecodeError:</span>
+<span id="cb33-9"><a href="#cb33-9" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> {<span class="st">"valid JSON"</span>: <span class="va">False</span>}</span>
+<span id="cb33-10"><a href="#cb33-10" aria-hidden="true" tabindex="-1"></a>    checks <span class="op">=</span> {<span class="st">"valid JSON"</span>: <span class="va">True</span>,</span>
+<span id="cb33-11"><a href="#cb33-11" aria-hidden="true" tabindex="-1"></a>              <span class="st">"all fields, right types"</span>: <span class="bu">all</span>(<span class="bu">isinstance</span>(data.get(k), t) <span class="cf">for</span> k, t <span class="kw">in</span> REQUIRED.items())}</span>
+<span id="cb33-12"><a href="#cb33-12" aria-hidden="true" tabindex="-1"></a>    match <span class="op">=</span> ledger_ap[ledger_ap.reference <span class="op">==</span> data.get(<span class="st">"po_number"</span>)]</span>
+<span id="cb33-13"><a href="#cb33-13" aria-hidden="true" tabindex="-1"></a>    checks[<span class="st">"PO found in ledger"</span>] <span class="op">=</span> <span class="bu">len</span>(match) <span class="op">==</span> <span class="dv">1</span></span>
+<span id="cb33-14"><a href="#cb33-14" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="bu">len</span>(match) <span class="op">==</span> <span class="dv">1</span>:</span>
+<span id="cb33-15"><a href="#cb33-15" aria-hidden="true" tabindex="-1"></a>        row <span class="op">=</span> match.iloc[<span class="dv">0</span>]</span>
+<span id="cb33-16"><a href="#cb33-16" aria-hidden="true" tabindex="-1"></a>        checks[<span class="st">"vendor matches"</span>] <span class="op">=</span> <span class="bu">str</span>(data.get(<span class="st">"vendor"</span>)) <span class="kw">in</span> row.description</span>
+<span id="cb33-17"><a href="#cb33-17" aria-hidden="true" tabindex="-1"></a>        checks[<span class="st">"date matches"</span>] <span class="op">=</span> data.get(<span class="st">"invoice_date"</span>) <span class="op">==</span> <span class="bu">str</span>(row.date)[:<span class="dv">10</span>]</span>
+<span id="cb33-18"><a href="#cb33-18" aria-hidden="true" tabindex="-1"></a>        checks[<span class="st">"total matches to the cent"</span>] <span class="op">=</span> <span class="bu">abs</span>(<span class="bu">float</span>(data.get(<span class="st">"total"</span>, <span class="dv">0</span>)) <span class="op">-</span> row.credit) <span class="op">&lt;</span> <span class="fl">0.005</span></span>
+<span id="cb33-19"><a href="#cb33-19" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> checks</span>
+<span id="cb33-20"><a href="#cb33-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb33-21"><a href="#cb33-21" aria-hidden="true" tabindex="-1"></a>pd.DataFrame({name: validate_invoice_json(text, ap_invoices) <span class="cf">for</span> name, text <span class="kw">in</span> replies.items()})</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="20">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">reply A</th>
+<th data-quarto-table-cell-role="th">reply B</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">valid JSON</td>
+<td>True</td>
+<td>True</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">all fields, right types</td>
+<td>True</td>
+<td>True</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">PO found in ledger</td>
+<td>True</td>
+<td>True</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">vendor matches</td>
+<td>True</td>
+<td>True</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">date matches</td>
+<td>True</td>
+<td>True</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">total matches to the cent</td>
+<td>True</td>
+<td>False</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Reply A passes every check. Reply B looks just as confident, but its total is <span class="math inline">\(\$450\)</span> too high, and the validator catches it at once. In a real AP process, a failed check sends the invoice to a person instead of posting it. The model saves typing. The ledger keeps the truth.</p>
+<div class="callout callout-style-default callout-tip callout-titled" title="In the real world">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+In the real world
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Large ERP systems now ship “intelligent document” features that read invoices with language models. The careful ones follow the same pattern as our validator: the model proposes the fields, and rules check them against the purchase order, the goods receipt and the vendor master before anything posts. This is the old <strong>three-way match</strong> of accounts payable, with a language model doing the data entry.</p>
+</div>
+</div>
+<div class="callout callout-style-default callout-warning callout-titled" title="Common mistakes">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Common mistakes
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>Asking the model to do math.</strong> Compute totals and variances in Python or SQL. Ask the model only for words.</li>
+<li><strong>Trusting fluent text.</strong> A well-written answer is not a correct answer. Check every number and date against the ledger.</li>
+<li><strong>Pasting confidential data into a public chatbot.</strong> Payroll, customer lists and unreleased results must follow your data policy.</li>
+<li><strong>Putting API keys in code.</strong> Use environment variables or a secrets manager, and never commit keys to Git.</li>
+<li><strong>No test set.</strong> Keep a set of invoices with known answers and measure the error rate before and after every prompt change, just as we tested the retriever.</li>
+</ul>
+</div>
+</div>
+</section>
+</section>
+<section id="from-answers-to-agents" class="level2" data-number="41.12">
+<h2 data-number="41.12" class="anchored" data-anchor-id="from-answers-to-agents"><span class="header-section-number">41.12</span> From answers to agents</h2>
+<p>In this chapter the model answers one question at a time, and Python checks the answer. The next step is an <strong>AI agent</strong>: a model that can plan several steps and call tools by itself, such as “query the ledger”, “open the vendor record” or “draft the journal entry for review”. Agents need careful limits, logs and approvals, because they act and do not just write. Book 4 of the ERP from Scratch series, on AI agents, builds them step by step on top of the ideas here.</p>
+</section>
+<section id="summary" class="level2" data-number="41.13">
+<h2 data-number="41.13" class="anchored" data-anchor-id="summary"><span class="header-section-number">41.13</span> Summary</h2>
+<ul>
+<li>TF-IDF counts words, so it misses word order and treats synonyms as unrelated.</li>
+<li>Byte-pair encoding cuts text into subword tokens, so no word is ever unknown.</li>
+<li>Embeddings turn tokens into vectors. We learned them from co-occurrence counts with PPMI and SVD, and “freight” landed next to “shipping”.</li>
+<li>Attention, <span class="math inline">\(\text{softmax}(QK^\top/\sqrt{d_k})V\)</span>, lets each token mix in information from the others. Multi-head attention, position embeddings, feed-forward networks and residual connections make a transformer block.</li>
+<li>An LLM is trained to predict the next token. Our bigram model cut test perplexity from 60 to about 3, and it also hallucinated fluent but false memos.</li>
+<li>LLMs are good with words and bad with numbers they were not given. Protect confidential data and check every number against the ledger.</li>
+<li>Good prompts give a role, context, task, format and rules. RAG puts the right policy passages into the prompt.</li>
+</ul>
+</section>
+<section id="try-it-yourself" class="level2" data-number="41.14">
+<h2 data-number="41.14" class="anchored" data-anchor-id="try-it-yourself"><span class="header-section-number">41.14</span> Try it yourself</h2>
+<ol type="1">
+<li>Add a tenth template to the memo generator, such as <code>"{courier} fee for {doc} to {vendor}"</code> with couriers “courier”, “express” and “parcel”. Retrain the embeddings. Do the new words land near “freight” and “shipping”?</li>
+<li>Run byte-pair encoding with 50 and with 300 merges. How do “reroasting” and “arabicca” split each time? Plot both curves of tokens per memo.</li>
+<li>Change the bigram model into a <strong>trigram</strong> model that uses the two previous words. Does the test perplexity fall? Do the generated memos still hallucinate?</li>
+<li>Fix the two retrieval misses without embeddings: add a small synonym list (“cab” means “taxi”, “dinner” means “meal”, “client” means “customer”) and expand each question before retrieval. What is the new accuracy? Why does this approach not scale?</li>
+</ol>
+</section>
+<section id="words-to-remember" class="level2" data-number="41.15">
+<h2 data-number="41.15" class="anchored" data-anchor-id="words-to-remember"><span class="header-section-number">41.15</span> Words to remember</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Word</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Transformer</td>
+<td>A neural network built from attention blocks, used by modern language models</td>
+</tr>
+<tr class="even">
+<td>Token</td>
+<td>A piece of text (word, part of a word or symbol) that a model reads as one ID</td>
+</tr>
+<tr class="odd">
+<td>Byte-pair encoding (BPE)</td>
+<td>A tokenizer that learns subword tokens by merging the most common pairs</td>
+</tr>
+<tr class="even">
+<td>Embedding</td>
+<td>A vector of numbers that stands for a token’s meaning</td>
+</tr>
+<tr class="odd">
+<td>Cosine similarity</td>
+<td>How closely two vectors point the same way, from <span class="math inline">\(-1\)</span> to 1</td>
+</tr>
+<tr class="even">
+<td>PPMI</td>
+<td>A score of whether two words appear together more often than chance</td>
+</tr>
+<tr class="odd">
+<td>Attention</td>
+<td>A step where each token mixes in information from other tokens</td>
+</tr>
+<tr class="even">
+<td>Query, key, value</td>
+<td>What a token looks for, what it offers, and what it passes on</td>
+</tr>
+<tr class="odd">
+<td>Softmax</td>
+<td>Turns scores into positive weights that add up to 1</td>
+</tr>
+<tr class="even">
+<td>Causal mask</td>
+<td>A rule that lets a token see only earlier tokens</td>
+</tr>
+<tr class="odd">
+<td>Multi-head attention</td>
+<td>Several attention steps side by side, each learning different relations</td>
+</tr>
+<tr class="even">
+<td>Position embedding</td>
+<td>A vector added to each token to say where it sits in the text</td>
+</tr>
+<tr class="odd">
+<td>Large language model (LLM)</td>
+<td>A big transformer trained to predict the next token on huge amounts of text</td>
+</tr>
+<tr class="even">
+<td>Perplexity</td>
+<td><span class="math inline">\(e^{\text{loss}}\)</span>, how many tokens the model is choosing between on average</td>
+</tr>
+<tr class="odd">
+<td>Hallucination</td>
+<td>Fluent model output that is not true</td>
+</tr>
+<tr class="even">
+<td>Fine-tuning</td>
+<td>Extra training on smaller, chosen data to shape a model’s behaviour</td>
+</tr>
+<tr class="odd">
+<td>Temperature</td>
+<td>A setting that controls how random the model’s token choices are</td>
+</tr>
+<tr class="even">
+<td>Retrieval-augmented generation (RAG)</td>
+<td>Finding relevant passages first and putting them in the prompt</td>
+</tr>
+<tr class="odd">
+<td>AI agent</td>
+<td>A model that plans steps and calls tools by itself</td>
+</tr>
+</tbody>
+</table>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const onCopySuccess = function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  }
+  const getTextToCopy = function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+    text: getTextToCopy
+  });
+  clipboard.on('success', onCopySuccess);
+  if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+    const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+      text: getTextToCopy,
+      container: window.document.getElementById('quarto-embedded-source-code-modal')
+    });
+    clipboardModal.on('success', onCopySuccess);
+  }
+    var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+    var mailtoRegex = new RegExp(/^mailto:/);
+      var filterRegex = new RegExp("https:\/\/amitxshukla\.github\.io\/GeneralLedger\/");
+    var isInternal = (href) => {
+        return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+    }
+    // Inspect non-navigation links and adorn them if external
+ 	var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+    for (var i=0; i<links.length; i++) {
+      const link = links[i];
+      if (!isInternal(link.href)) {
+        // undo the damage that might have been done by quarto-nav.js in the case of
+        // links that we want to consider external
+        if (link.dataset.originalHref !== undefined) {
+          link.href = link.dataset.originalHref;
+        }
+      }
+    }
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      if (note) {
+        return note.innerHTML;
+      } else {
+        return "";
+      }
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../part5/ch40-nlp-for-gl.html" class="pagination-link" aria-label="NLP for GL">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">40</span>&nbsp; <span class="chapter-title">NLP for GL</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../part5/ch42-graph-analytics.html" class="pagination-link" aria-label="Graph analytics in Neo4j">
+        <span class="nav-page-text"><span class="chapter-number">42</span>&nbsp; <span class="chapter-title">Graph analytics in Neo4j</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>
