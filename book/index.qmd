@@ -23,10 +23,10 @@ with statistics and machine learning on ledger data.
 
 This book is the first of four in the **ERP from Scratch** series. Together, the four books are one course, all in Python, that builds a working ERP from double-entry basics to AI agents. Every module in the series posts journal entries into the general ledger you build in this book, so all four books share one data model.
 
-1. **General ledger** (this book): the core that every other module posts into.
-2. **Procure to pay**: buying from suppliers and paying them.
-3. **E-commerce**: selling to customers and collecting the cash.
-4. **AI agents**: assistants that read and act across all three.
+1. **[General ledger](https://amitxshukla.github.io/GeneralLedger/)** (this book): the core that every other module posts into.
+2. **[Procure to pay](https://amitxshukla.github.io/P2P/)**: buying from suppliers and paying them.
+3. **[E-commerce](https://amitxshukla.github.io/ecommerce/)**: selling to customers and collecting the cash.
+4. **[AI agents](https://amitxshukla.github.io/erpagents/)**: assistants that read and act across all three.
 
 ## Who this book is for
 
